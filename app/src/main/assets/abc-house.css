@@ -92,7 +92,8 @@
 #abc-house.won .abc-controls{grid-template-columns:minmax(44px,1fr) 1.45fr 1.6fr 2fr}
 #abc-house.won #abc-submit{background:#a2ee87}
 #abc-house.won #abc-submit i{display:none}
-#abc-house #abc-erase{background:#ffc1b5}
+/* Keep a wobbly tap inside Erase from turning into a browser pan. */
+#abc-house #abc-erase{background:#ffc1b5;touch-action:none}
 #abc-house #abc-erase.undo{background:#fff8e5}
 #abc-erase:not(.undo) svg,#abc-erase.undo i{display:none}
 #abc-erase svg{width:1.1em;height:1.1em}

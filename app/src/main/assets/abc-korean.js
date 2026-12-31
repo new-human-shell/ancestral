@@ -32,45 +32,39 @@ window.ABCKorean=(()=>{
   const middle='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
   const last=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
   const endings=['','k','k','k','n','n','n','t','l','k','m','p','l','l','p','l','m','p','p','t','t','ng','t','t','k','t','p','t'];
-  function block(ch,whole='',gloss=''){
+  function block(ch,spelling='',examples=[]){
     const n=ch.charCodeAt(0)-0xAC00;
     const onset=first[Math.floor(n/588)],vowel=middle[Math.floor(n/28)%21],tail=n%28;
     const index=consonants.indexOf(onset),v=vowels.find(row=>row[0]===vowel);
     const parts=[onset,vowel],sounds=[names[index],v[3]];
     if(tail){parts.push(last[tail]);sounds.push(names[consonants.indexOf(last[tail])]);}
-    const note=whole?whole+' · '+gloss:parts.join(' + ')+' = '+ch;
-    return [ch,parts.join('+'),initialSound[index]+v[1]+endings[tail],ch,sounds.join(', '),note,whole||ch];
+    const reading=spelling||initialSound[index]+v[1]+endings[tail];
+    const full=examples.map(([name])=>name);
+    const note=examples.length===1?examples[0].join(' · '):
+      full.length?full.join(' · '):parts.join(' + ')+' = '+ch;
+    return [ch,parts.join('+'),reading,ch,sounds.join(', '),note,full.join(', ')||ch];
   }
 
-  // Official profiles https://weverse.io/bts/highlight?hl=ko
-  // Fan vocabulary https://magazine.weverse.io/article/view/867?lang=ko
-  // 알엠 spells out the spoken initials RM. Show familiar stage spellings
-  // with the names, independently of each block's Korean romanization.
+  // Family and given names, with their familiar spellings in English.
+  // https://www.koreana.or.kr/koreana/na/ntt/selectNttInfo.do?bbsId=1114&nttSn=52103
   const members=[
-    ['알엠','RM','김남준'],['진','Jin','김석진'],['슈가','SUGA','민윤기'],
-    ['제이홉','j-hope','정호석'],['지민','Jimin','박지민'],['뷔','V','김태형'],['정국','Jung Kook','전정국']
+    ['김남준','Kim','Nam','Joon'],['김석진','Kim','Seok','Jin'],['민윤기','Min','Yoon','Gi'],
+    ['정호석','Jung','Ho','Seok'],['박지민','Park','Ji','Min'],['김태형','Kim','Tae','Hyung'],
+    ['전정국','Jeon','Jung','Kook']
   ];
-  const fanWords=[
-    ['방탄소년단','BTS'],['아미','ARMY'],['보라해','I purple you'],['아미밤','Light stick'],
-    ['응원봉','Light stick'],['서울','Seoul'],['노래','Song'],['무대','Stage']
-  ];
-  const concert=[
-    ['콘서트','Concert'],['음악','Music'],['춤','Dance'],['하트','Heart'],['사랑해','I love you'],
-    ['일곱','Seven'],['친구','Friend'],['손뼉','Clap'],['함께','Together']
-  ];
-  function syllables(age){
-    const seen=new Set(),result=[];
-    const groups=[...members,...members.map(([,name,full])=>[full,name]),...fanWords];
-    if(age===4)groups.push(...concert);
-    for(const [word,meaning] of groups){
-      for(const ch of word){
-        if(seen.has(ch))continue;
-        seen.add(ch);
-        result.push(block(ch,word,meaning));
-      }
+  function syllables(){
+    // One card per block. Keep all the examples when a name is shared.
+    const spellings=new Map();
+    for(const [name,...parts] of members){
+      Array.from(name).forEach((ch,i)=>spellings.set(ch,parts[i]));
     }
-    return result;
+    return Array.from(spellings,([ch,spelling])=>{
+      const examples=members.filter(([name])=>name.includes(ch)).map(([name,family,start,end])=>
+        [name,family+' '+start+end.toLowerCase()]);
+      return block(ch,spelling,examples);
+    }).sort((a,b)=>a[2].localeCompare(b[2],'en'));
   }
+  const nameCards=syllables();
   function blocks(age){
     const syllables=age===4?'아가간강감갈각':'아가간강';
     const series=age===4?['가나다라마바사아자차카타파하','고노도로모보소오조초코토포호','기니디리미비시이지치키티피히']:[a.slice(0,14)];
@@ -105,7 +99,7 @@ window.ABCKorean=(()=>{
   const makeDecks=age=>[
     deck('Vowels',age===3?vowels.slice(0,14):vowels),
     deck('Consonants',age===3?consonantCards.slice(0,14):consonantCards),
-    deck('Syllables',syllables(age)),deck('Blocks',blocks(age)),deck('Words',age===3?easy:words)
+    deck('Syllables',nameCards),deck('Blocks',blocks(age)),deck('Words',age===3?easy:words)
   ];
   const starter=makeDecks(3),next=makeDecks(4);
   const decks=age=>age===4?next:starter;

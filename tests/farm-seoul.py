@@ -73,7 +73,7 @@ def run(browser):
     step()
     shot('bts-syllables')
     assert ev('ABCHouse.age()')==4
-    assert '알엠' in p.inner_text('#abc-example')
+    assert '민윤기' in p.inner_text('#abc-example')
     p.tap('#abc-helper')
     assert p.locator('#abc-family .af-faces button').count()==8
     shot('bts-family')

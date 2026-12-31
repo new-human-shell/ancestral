@@ -10,6 +10,8 @@ CASES = {
     'farm-admin-back': 'farm-admin.js',
     'farm-media-back': 'farm-images.js farm-videos.js farm-notes.js',
     'abc-back': 'abc-house.js',
+    'abc-handwriting': 'abc-house.js abc-house.css abc-korean.js',
+    'abc-korean': 'abc-korean.js',
     'release-sync': '',
     'farm-updates': 'farm-updates.js',
     'farm-nameless': 'farm-nameless.js farm-updates.js farm-devices.js farm-system.js',

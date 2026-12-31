@@ -170,11 +170,10 @@ def run(browser):
         assert glyph() == 'ㄱ'
         finish([(28, 35), (80, 33), (82, 78)])
         page.locator('#abc-hangul button').nth(2).tap()
-        assert glyph() == '알'
+        assert glyph() == '기'
         reject_blank_and_scribble()
-        finish([(38, 19), (24, 23), (18, 36), (26, 47), (39, 51), (53, 46), (56, 36), (51, 23), (38, 19)],
-               [(76, 14), (79, 55)], [(77, 34), (94, 35)],
-               [(28, 65), (78, 64), (77, 79)], [(78, 79), (31, 80), (30, 95), (83, 94)])
+        finish([(27, 25), (61, 26), (58, 45), (46, 63), (25, 78)],
+               [(86, 15), (87, 54), (85, 98)])
         assert tickets() == 9
         for tab in (1, 0):
             page.tap('#abc-exit')

@@ -24,7 +24,7 @@ On your Ancestral phone open **Flights → Book a flight → Asia → Seoul**. B
 
 The booth’s **Get the real app** option opens [BTS House](https://ld0.org/bts-house/) for a grown-up. Add it to your device’s home screen. After the initial download, the games work offline. Each standalone house has its own save.
 
-Tap one of seven musical mascots or Ramya for help. Try switching roles after each stroke. In **Hangul**, pick **Vowels**, **Consonants** or **Syllables**. Trace ㅏ and tap **ㅇ + ㅏ = 아** to hear the syllable. Initial ㅇ is silent. Syllables begins with the members’ stage names, then adds Korean names and words like 아미 and 보라해. Tap the yellow name to hear it whole. The card picker also has **Blocks** (아, 가, 간) and **Words**. Age 4 adds more vowels, consonants, blocks and vocabulary. For spoken Korean, use a Korean voice installed on the device. New spoken English directions use a local English voice.
+Tap one of seven musical mascots or Ramya for help. Try switching roles after each stroke. In **Hangul**, pick **Vowels**, **Consonants** or **Syllables**. Trace ㅏ and tap **ㅇ + ㅏ = 아** to hear the syllable. Initial ㅇ is silent. **Syllables** contains the 16 distinct blocks in the seven members’ Korean family and given names. Both ages get the same cards, alphabetized by English spelling. Look under J for 정 (Jung) and K for 국 (Kook). Tap the yellow example to hear each full name that uses the block. The card picker also has **Blocks** (아, 가, 간) and **Words**. Age 4 adds more vowels, consonants, blocks and vocabulary. For spoken Korean, use a Korean voice installed on the device. New spoken English directions use a local English voice.
 
 ## One more hand
 
@@ -81,7 +81,7 @@ The active character's save keeps the tickets, tracing stars, place in each game
 
 ## Cards and voices
 
-Trace the pale shape with a finger, taking as long as you like between strokes. Cover nearly all of the guide to earn three tickets and a star automatically. Tap **Submit** for a more forgiving check at any point. The same green button becomes **Continue** after success. Age 3 gives small hands a wider margin for wobbles and short strokes than Age 4. You can keep drawing if there’s more to do. Tap **Again** to practice.
+Trace the pale shape with a finger, taking as long as you like between strokes. Trace the whole shape to earn three tickets and a star automatically. Tap **Submit** for a more forgiving check. Both checks look for the crossbar in ㅐ, even when the two uprights are close together. Look for a gold dot where a line is missing. The same green button becomes **Continue** after success. Age 3 gives small hands a wider margin for wobbles and short strokes than Age 4. You can keep drawing if there’s more to do. Tap **Again** to practice.
 
 Tap the yellow card stack in **ABC**, then **Scripts & quizzes**. Pick a writing system and a set. You can also start from the letter you just drew.
 
@@ -109,7 +109,7 @@ Changing prompts can also use a local English voice on the device. The short dir
 
 Each line of `abc-cards.js` holds a glyph, English cue, tone-marked pinyin and deck membership. K means Kangxi, H means Heisig-style and B means both. The English and Mandarin scripts are loaded only when ABC House plays audio. Their keys must match the English and pinyin fields exactly.
 
-The scorer uses the same 112-pixel shape the player sees. It compares coverage of the guide and the proportion of ink near it, with a margin for small hands. No stroke direction, sequence or time limit is imposed. The picture activities in `abc-play.js` draw the artwork locally and use the same bundled recordings as the cards.
+The scorer uses the same 112-pixel shape the player sees. It compares the amount of the guide covered, how much ink stays near it, and how far the finger travels along each straight bar. The margin narrows gradually from age three and stays the same from seven onward. The yard currently offers ages three and four. You can draw either way, lift your finger and finish in any order. There is no time limit. The picture activities in `abc-play.js` draw the artwork locally and use the same bundled recordings as the cards.
 
 ## Checks
 
@@ -118,6 +118,7 @@ Run from the repository root with Playwright and Chromium. Set `CHROMIUM` for a 
 ```sh
 python3 tests/abc-yard.py
 python3 tests/abc-trace-ages.py
+python3 tests/abc-handwriting.py
 python3 tests/abc-four-yard.py
 python3 tests/abc-four-play.py
 python3 tests/abc-korean.py

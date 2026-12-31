@@ -13,14 +13,19 @@ window.ABCHouse=(()=>{
     ch=>ABCCards.find(row=>row[0]===ch)).filter(Boolean);
   const nextDecks=[['Word families',combinations],...chineseDecks];
   // Margins are measured on the same 112px canvas at every display size.
-  // Submit accepts a recognisable attempt. Auto-finish waits for the tips.
-  const tolerance=()=>level===3
-    ?{margin:9,reach:7,coverage:.68,accuracy:.60,complete:.965}
-    :{margin:7,reach:6,coverage:.75,accuracy:.68,complete:.986};
+  // Submit forgives short tips. Even the oldest level allows a finger to
+  // wobble, lift and retrace. The writing rules are separate from the decks.
+  function tolerance(age){
+    const step=Math.max(0,Math.min(age-3,4));
+    return {margin:9-Math.ceil(step/2),reach:step?6:7,coverage:step ? .75 : .68,
+      accuracy:.76+.025*step,complete:step ? .98 : .965,line:.39+.035*step,
+      drift:10-step,ink:1.58-.04*step,distance:.224-.008*step};
+  }
   let edition='abcHouse',level=3,key=edition,meaning=chineseDecks,decks=meaning;
   const bts=()=>edition==='btsHouse';
   const title=()=>bts()?'BTS House':'ABC House';
   let dialog,book,deck,card,mask,near,pen,won,down,travel,last,savedFocus,owner,beforeStroke,onTrack;
+  let rule,lines,segments,anchor;
   // A few unfinished pages stay in memory for this player. Keep ink out of saves.
   const drafts=new Map();
   const pageKey=()=>[key,book.section,deck,card,glyph(current()[0])].join('/');
@@ -172,6 +177,61 @@ window.ABCHouse=(()=>{
     }
     return pass(pass(bits,1,side),side,1);
   }
+  // Locate straight bars on the actual guide, including short crossbars.
+  // Scan both ways for a solid strip with a flat edge. Keep one line for
+  // the whole thickness of a bar, ignoring corners and small font details.
+  function guideLines(){
+    const runs=[],bars=[];
+    for(const axis of [0,1]){
+      const along=axis?side:1,across=axis?1:side;
+      for(let v=2;v<side-2;v++){
+        let start=0,flat=0;
+        for(let u=0;u<=side;u++){
+          const i=v*across+u*along;
+          if(u<side&&mask[i]&&mask[i-2*across]&&mask[i+2*across]){
+            if(!mask[i-3*across]||!mask[i+3*across])flat++;
+            continue;
+          }
+          if(u-start>=20&&flat>=8)runs.push({axis,v,start,end:u});
+          start=u+1;flat=0;
+        }
+      }
+    }
+    runs.sort((a,b)=>(b.end-b.start)-(a.end-a.start));
+    for(const r of runs){
+      const same=bars.find(b=>b.axis===r.axis&&Math.abs(b.v-r.v)<=8&&b.start<r.end&&b.end>r.start);
+      if(!same)bars.push(r);
+      else if(Math.abs(same.start-r.start)<4&&Math.abs(same.end-r.end)<4)same.v=(same.v+r.v)/2;
+    }
+    return bars;
+  }
+  // Only motion along the bar counts. Wide pen tips, dots, repeated passes
+  // and two uprights close together cannot paint in the middle of ㅐ.
+  function lineScore(){
+    let length=0,covered=0,missing=-1;
+    for(const {axis,v,start,end} of lines){
+      const marked=new Uint8Array(side);
+      for(const [a,b] of segments){
+        const du=b[axis]-a[axis],dv=b[1-axis]-a[1-axis];
+        if(Math.abs(du)<=Math.abs(dv))continue;
+        const lo=Math.max(start,Math.round(Math.min(a[axis],b[axis])));
+        const hi=Math.min(end,Math.round(Math.max(a[axis],b[axis])));
+        for(let u=lo;u<hi;u++){
+          const y=a[1-axis]+(u+.5-a[axis])*dv/du;
+          if(Math.abs(y-v)<=rule.drift)marked[u]=1;
+        }
+      }
+      const span=marked.reduce((n,x)=>n+x,0);
+      length+=end-start;covered+=span;
+      // Leave space for a small gap at each end of a short connecting bar.
+      const required=rule.line+(end-start>=55 ? .18 : 0);
+      if(missing<0&&span<(end-start)*required){
+        const mid=Math.floor((start+end)/2);
+        missing=axis?mid*side+Math.round(v):Math.round(v)*side+mid;
+      }
+    }
+    return {length,covered,missing};
+  }
   function guide(){
     const ctx=$('guide').getContext('2d',{willReadFrequently:true});
     ctx.clearRect(0,0,side,side);
@@ -181,24 +241,26 @@ window.ABCHouse=(()=>{
     const scale=Math.min(.94,86/Math.max(w,h));
     ctx.save();ctx.translate(side/2,side/2);ctx.scale(scale,scale);
     ctx.fillStyle='#b4c8c1';ctx.fillText(ch,m.actualBoundingBoxLeft-w/2,m.actualBoundingBoxAscent-h/2);ctx.restore();
-    mask=pixels(ctx);near=spread(mask,tolerance().margin);
+    mask=pixels(ctx);near=spread(mask,rule.margin);lines=guideLines();
     $('ink').setAttribute('aria-label','Trace '+ch+' · '+current()[1]+(sound()?'':' · '+current()[2]));
   }
   function result(){
-    const rule=tolerance(),ink=pixels(pen),filled=spread(ink,rule.reach);
+    const ink=pixels(pen),filled=spread(ink,rule.reach);
     let stamped=0,good=0,count=0,hits=0;
     for(let i=0;i<mask.length;i++){
       if(mask[i]){count++;hits+=filled[i];}
       if(ink[i]){stamped++;good+=near[i];}
     }
     const coverage=hits/Math.max(1,count),accuracy=good/Math.max(1,stamped);
-    // A filled square or repeated zigzags can cover an entire dense character.
-    const scribble=stamped>Math.max(900,count*2.8)||travel>Math.max(165,count*.85);
-    // Keep the generous check for a child who asks us to look. Automatic
-    // credit waits for nearly the whole outline, in any order, within the
-    // same finger-width margin. Three strokes of 木 can already reach 80%.
-    const pass=coverage>=rule.coverage&&accuracy>=rule.accuracy&&!scribble&&stamped>=Math.max(80,count*.19);
-    return {coverage,accuracy,pass,complete:pass&&coverage>=rule.complete,reset:scribble||accuracy<rule.accuracy-.15};
+    const {length,covered,missing}=lineScore();
+    // On shapes almost entirely made of bars (about seven pixels wide),
+    // most movement should follow those bars. Allow for curves elsewhere.
+    const stray=length*7>count*.9&&covered<travel*.61;
+    const scribble=stamped>count*rule.ink+90||travel>count*rule.distance+40;
+    const pass=coverage>=rule.coverage&&accuracy>=rule.accuracy&&!scribble&&
+      travel>=count*.053&&missing<0&&!stray;
+    return {coverage,accuracy,pass,complete:pass&&coverage>=rule.complete,
+      missing,reset:scribble||accuracy<rule.accuracy-.15||stray&&missing<0};
   }
   function point(e){
     const r=$('ink').getBoundingClientRect();
@@ -206,8 +268,13 @@ window.ABCHouse=(()=>{
   }
   function stroke(e){
     const pt=point(e);
-    if(!last)last=pt;
+    if(!last)anchor=last=pt;
     travel+=Math.hypot(pt[0]-last[0],pt[1]-last[1]);
+    // Measure direction over several pixels so touch jitter and event rate
+    // don't matter. Start afresh after each lift, in either direction.
+    if(Math.hypot(pt[0]-anchor[0],pt[1]-anchor[1])>=4){
+      segments.push([anchor,pt]);anchor=pt;
+    }
     pen.beginPath();pen.moveTo(...last);pen.lineTo(...pt);pen.stroke();
     last=pt;
   }
@@ -220,13 +287,23 @@ window.ABCHouse=(()=>{
   function begin(e){
     if(won||down!==null||e.button!==0||!mask)return;
     hideCue();
-    beforeStroke={ink:pen.getImageData(0,0,side,side),travel};
-    down=e.pointerId;e.currentTarget.setPointerCapture(down);last=null;
+    beforeStroke={ink:pen.getImageData(0,0,side,side),travel,segments};
+    segments=segments.slice();
+    e.currentTarget.setPointerCapture(e.pointerId);down=e.pointerId;last=null;
     draw(e);
+  }
+  function cancelStroke(){
+    if(down==null)return;
+    // Drop ownership before releasing capture. Late move/up events from this
+    // finger must never restore ink or award a ticket after Erase.
+    const id=down,canvas=$('ink');
+    down=null;last=null;
+    undoStroke();
+    if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   }
   function undoStroke(){
     pen.putImageData(beforeStroke.ink,0,0);
-    travel=beforeStroke.travel;
+    travel=beforeStroke.travel;segments=beforeStroke.segments;
   }
   function hideCue(){
     $('cue')?.remove();
@@ -237,7 +314,7 @@ window.ABCHouse=(()=>{
     hideCue();
     if(won){$('recall')?.click();return;}
     if(!mask||down!==null)return;
-    const filled=spread(pixels(pen),tolerance().reach);
+    const filled=spread(pixels(pen),rule.reach);
     let best=-1,spot=-1;
     for(let i=0;i<mask.length;i++){
       if(!mask[i]||filled[i])continue;
@@ -248,6 +325,7 @@ window.ABCHouse=(()=>{
       }
       if(density>best){best=density;spot=i;}
     }
+    if(spot<0)spot=lineScore().missing;
     if(spot<0){$('erase').classList.add('suggest');return;}
     const dot=document.createElement('i');
     dot.id='abc-cue';dot.setAttribute('aria-hidden','true');
@@ -294,28 +372,28 @@ window.ABCHouse=(()=>{
   }
   function finish(e){
     if(e.pointerId!==down)return;
-    if(e.type==='pointerup')draw(e);
+    if(e.type!=='pointerup')return cancelStroke();
+    draw(e);
     down=null;last=null;
-    if(e.type!=='pointerup')return undoStroke();
     const score=result();
     if(score.complete)return reward();
     const earlier=$('progress').value;
-    if(onTrack&&(score.reset||score.accuracy<tolerance().accuracy)){
+    if(onTrack&&(score.reset||score.accuracy<rule.accuracy)){
       // A stray swipe should not spoil the work already on the page.
       // Keep the good strokes and their progress, including after a turn.
       undoStroke();
     }else{
-      onTrack=score.coverage>0&&score.accuracy>=tolerance().accuracy&&!score.reset;
-      const progress=Math.min(.94,score.coverage*score.accuracy);
+      onTrack=score.coverage>0&&score.accuracy>=rule.accuracy&&!score.reset;
+      const progress=Math.min(score.missing<0 ? .94 : .85,score.coverage*score.accuracy);
       $('progress').value=progress;
       const key=pageKey();
       drafts.delete(key);
-      drafts.set(key,{ink:pen.getImageData(0,0,side,side),travel,onTrack,progress});
+      drafts.set(key,{ink:pen.getImageData(0,0,side,side),travel,segments,onTrack,progress});
       if(drafts.size>8)drafts.delete(drafts.keys().next().value);
       eraseLabel(false);
     }
     if($('progress').value>earlier+.005)ABCFamily.pass();
-    else traceHint();
+    if($('progress').value<=earlier+.005||score.missing>=0&&score.coverage>=.94)traceHint();
     $('message').textContent='Trace the gray lines';
     $('erase').classList.remove('suggest');
   }
@@ -341,12 +419,13 @@ window.ABCHouse=(()=>{
     if(!draft)return;
     if(draft.erased)return eraseLabel(true);
     pen.putImageData(draft.ink,0,0);
-    travel=draft.travel;onTrack=draft.onTrack;
+    travel=draft.travel;segments=draft.segments;onTrack=draft.onTrack;
     $('progress').value=draft.progress;
     $('message').textContent='Trace the gray lines';
   }
   function clear(){
-    down=null;travel=0;last=null;won=false;onTrack=false;
+    cancelStroke();
+    down=null;travel=0;segments=[];last=null;won=false;onTrack=false;
     hideCue();
     $('recall')?.remove();
     pen.clearRect(0,0,side,side);pen.lineCap='round';pen.lineJoin='round';
@@ -361,7 +440,10 @@ window.ABCHouse=(()=>{
     $('total').textContent=book.tickets;
     // Keep the original deck and card fields for existing Meaning saves.
     if(sound()){book.soundDeck=deck;book.soundCard=card;}
-    else{book.deck=deck;book.card=card;}
+    else{
+      book.deck=deck;book.card=card;
+      if(bts()&&deck===2)book.syllable=current()[0];
+    }
     if(owner===player())FarmLife.set(key,{...book,rounds:{...book.rounds}});
   }
   function selectSection(id){
@@ -462,7 +544,7 @@ window.ABCHouse=(()=>{
     });
   }
   function library(which=deck){
-    stop();down=null;
+    stop();cancelStroke();
     $('practice').hidden=true;
     const shelf=$('library');
     shelf.hidden=false;
@@ -524,7 +606,7 @@ window.ABCHouse=(()=>{
     if(window.ABCDuel?.back()||shop?.back()||window.ABCScripts?.back()||window.ABCFamily?.back()||
        window.ABCPlay?.mathBack()||window.ABCCats?.back())return true;
     if(!dialog?.open)return false;
-    down=null;
+    cancelStroke();
     if(dialog.dataset.page==='classic'&&!$('play').hidden&&$('play').querySelector('[data-game]:not([hidden])')?.back?.())return true;
     if(porch.back())return true;
     close();return true;
@@ -534,6 +616,7 @@ window.ABCHouse=(()=>{
   function close(){
     window.ABCDuel?.close();
     if(!dialog?.open&&!suspended)return;
+    cancelStroke();
     if(suspended)modal.removeEventListener('close',abandon);
     suspended=false;
     window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();
@@ -624,7 +707,7 @@ window.ABCHouse=(()=>{
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
       cats(){
-        stop();down=null;last=null;
+        stop();cancelStroke();
         ABCCats.open(dialog,book,save);
       },
       switchTo(id,select){
@@ -635,7 +718,7 @@ window.ABCHouse=(()=>{
           }else if(id!==previous)porch.remember(()=>select(previous));
         }
         if(!$('library').hidden)hideShelf();
-        stop();down=null;last=null;
+        stop();cancelStroke();
         porch.classic(id);
         $('practice').hidden=id!=='trace';
         if(id==='trace')listen('both',true);
@@ -651,15 +734,17 @@ window.ABCHouse=(()=>{
     // WebView may suppress the next click after a quick swipe. Handle touch
     // releases on the fixed controls, leaving the scrolling picker native.
     // Opening the card picker moves controls under the releasing finger.
-    // Swallow the synthetic click even when it lands on a different button.
+    // Some WebViews report the follow-up click as a mouse, which would
+    // immediately Undo an Erase. A real new press resets this guard, and
+    // keyboard or programmatic clicks have detail 0.
     let release=-Infinity;
     dialog.addEventListener('pointerdown',()=>{release=-Infinity;},true);
     dialog.addEventListener('click',e=>{
-      if(e.detail&&e.pointerType!=='mouse'&&performance.now()-release<500)e.stopImmediatePropagation();
+      if(e.detail&&performance.now()-release<500)e.stopImmediatePropagation();
     },true);
     for(const b of dialog.querySelectorAll('#abc-practice button,#abc-chinese button,#abc-hangul button')){
       b.addEventListener('pointerup',e=>{
-        if(e.pointerType!=='touch'||down!==null)return;
+        if(e.pointerType!=='touch'||(down!==null&&b!==$('erase')))return;
         release=performance.now();
         if(b.contains(document.elementFromPoint(e.clientX,e.clientY)))b.click();
       });
@@ -693,14 +778,16 @@ window.ABCHouse=(()=>{
     $('listen').onclick=()=>listen();
     $('prev').onclick=()=>show(card-1);
     $('erase').onclick=()=>{
-      if(down!==null)return;
+      // A second finger can erase while the first is still on the page.
+      // Only a fresh tap on the empty page can undo the erase.
+      const key=pageKey(),draft=drafts.get(key);
+      if(won)drafts.delete(key);
+      else if(draft)draft.erased=down!==null||!draft.erased;
       stop();clear();
-      const draft=drafts.get(pageKey());
-      if(draft)draft.erased=!draft.erased;
       resume();
     };
     $('submit').onclick=submit;
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelStroke();stop();}});
   }
   let greeted=false;
   async function open(app){
@@ -713,7 +800,9 @@ window.ABCHouse=(()=>{
   }
   async function start(){
     const lastKey=key;
-    level=FarmLife.get(edition+'Age',3)===4?4:3;
+    const age=FarmLife.get(edition+'Age',3);
+    level=Number.isInteger(age)&&age>=4?4:3;
+    rule=tolerance(level===3?3:age);
     key=edition+(level===4?'Four':'');
     if(owner!==player())drafts.clear();
     const previous=owner===player()&&lastKey===key?book:null;
@@ -731,6 +820,13 @@ window.ABCHouse=(()=>{
       stamps:Array.isArray(saved?.stamps)?saved.stamps.filter(c=>stamps.has(c)):[],
       deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
       traditional:saved?.traditional===true};
+    // The old name deck opened with stage names. Restore a surviving
+    // syllable by its glyph, never an unrelated card at the old position.
+    if(bts()&&book.deck===2){
+      const ch=saved.syllable??'알엠진슈가제이홉지민뷔정국김남준석윤기호박태형전'[saved.card];
+      book.card=Math.max(0,meaning[2][1].findIndex(row=>row[0]===ch));
+      book.syllable=meaning[2][1][book.card][0];
+    }
     book.kittens=saved?.kittens;
     for(const part of ['look','music','picnic','garden','idea','costume'])book[part]=saved?.[part];
     book.rounds={};
@@ -768,7 +864,7 @@ window.ABCHouse=(()=>{
       porch.greet();
     }
     await ready;
-    if(dialog.open&&book===opening&&!travel&&!won)guide();
+    if(dialog.open&&book===opening&&down===null&&!travel&&!won)guide();
   }
   function shortcut(head){
     const brand=head.querySelector('.farm-brand');

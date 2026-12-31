@@ -27,10 +27,15 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     expect(p.locator('#abc-total')).to_have_text('0')
     p.tap('#abc-helper')
     p.tap('[data-family=turns]')
-    # The tracing suite separately exercises real strokes and coverage.
-    p.evaluate("""document.querySelector('#abc-ink').getContext('2d')
-        .drawImage(document.querySelector('#abc-guide'),0,0)""")
-    p.tap('#abc-submit')
+    # Draw the four strokes of 木 so the hint, turn changes and reward all
+    # use the same input path as family play.
+    box = p.locator('#abc-ink').bounding_box()
+    for x1, y1, x2, y2 in [(17, 40, 95, 40), (56, 14, 56, 98),
+                           (56, 40, 14, 84), (56, 40, 98, 84)]:
+        p.mouse.move(box['x'] + x1*box['width']/112, box['y'] + y1*box['height']/112)
+        p.mouse.down()
+        p.mouse.move(box['x'] + x2*box['width']/112, box['y'] + y2*box['height']/112)
+        p.mouse.up()
     expect(p.locator('#abc-five b')).to_have_text('Ramya')
     expect(p.locator('#abc-cue')).to_have_count(0)
     p.tap('#abc-recall')

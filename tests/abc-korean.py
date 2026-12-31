@@ -25,10 +25,15 @@ def run(browser):
         if(!glyphs(vowels).startsWith('ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ')||!glyphs(cons).startsWith('ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'))return false;
         if(context(vowels[0])!=='ㅇ + ㅏ = 아'||example(vowels[0])!=='아')return false;
         if(prompts(cons[0]).map(p=>p[1]).join('/')!=='기역/가')return false;
-        if(!glyphs(names).startsWith('알엠진슈가제이홉지민뷔정국'))return false;
-        for(const text of '김남준 김석진 민윤기 정호석 박지민 김태형 전정국 방탄소년단 아미 보라해 아미밤'.split(' ')){
-          if(!names.some(row=>example(row)===text)||![...text].every(c=>glyphs(names).includes(c)))return false;
+        const realNames='김남준 김석진 민윤기 정호석 박지민 김태형 전정국'.split(' ');
+        if(glyphs(names)!=='기호형전지진준정김국민남박석태윤')return false;
+        if(names.map(row=>row[2]).join(' ')!=='Gi Ho Hyung Jeon Ji Jin Joon Jung Kim Kook Min Nam Park Seok Tae Yoon')return false;
+        for(const row of names){
+          const matches=realNames.filter(name=>name.includes(row[0]));
+          if(!matches.length||matches.join(', ')!==example(row)||!matches.every(name=>context(row).includes(name)))return false;
+          if(prompts(row)[1][1]!==row[0])return false;
         }
+        if(prompts(names[9]).map(p=>p[1]).join('/')!=='기역, 우, 기역/국')return false;
         if(!glyphs(blocks).startsWith('아가간')||blocks[2][1]!=='ㄱ+ㅏ+ㄴ')return false;
         if(prompts(blocks[2]).map(p=>p[1]).join('/')!=='기역, 아, 니은/간')return false;
         if(![...blocks,...names].every(row=>example(row).includes(row[0])&&row[1].split('+').length===row[0].normalize('NFD').length))return false;
@@ -50,7 +55,8 @@ def run(browser):
       tabs[1].click();
       if(document.querySelector('#abc-character').textContent!=='ㄱ')return false;
       tabs[2].click();
-      if(document.querySelector('#abc-example').textContent!=='알엠 · RM')return false;
+      if(document.querySelector('#abc-example').textContent!=='민윤기 · Min Yoongi')return false;
+      if(document.querySelector('#abc-sound').textContent!=='Gi')return false;
       const guide=document.querySelector('#abc-guide'),drawings=new Set();
       const n=ABCKorean.decks(3)[2][1].length;
       for(let i=0;i<n;i++){
@@ -62,14 +68,17 @@ def run(browser):
 
     # The new scripts room follows this house's Hangul card and saves.
     page.tap('#abc-cards')
+    assert page.locator('.abc-picks em').all_text_contents() == [
+        'Gi', 'Ho', 'Hyung', 'Jeon', 'Ji', 'Jin', 'Joon', 'Jung',
+        'Kim', 'Kook', 'Min', 'Nam', 'Park', 'Seok', 'Tae', 'Yoon']
     page.tap('#abc-scripts')
     assert not page.locator('[data-script=Hanzi]').count()
     assert page.inner_text('#as-decks button[aria-pressed=true]') == 'Syllables'
     page.tap('#as-name')
-    assert page.inner_text('#as-shape') == '알'
-    assert 'al' in page.locator('.as-answer').all_text_contents()
+    assert page.inner_text('#as-shape') == '기'
+    assert 'Gi' in page.locator('.as-answer').all_text_contents()
     page.tap('#as-draw')
-    assert page.inner_text('#abc-example') == '알엠 · RM'
+    assert page.inner_text('#abc-example') == '민윤기 · Min Yoongi'
     page.tap('#abc-cards')
     page.tap('#abc-scripts')
     page.tap('#as-script')
@@ -122,6 +131,19 @@ def run(browser):
       k.finish(+native[2][0].slice(7),true);
       return !await a&&await b;
     }""")
+    # The old Syllables order put 정 on card 12. Resume the same block,
+    # even after the updated deck saves it in its new position.
+    page.evaluate("""() => {
+      ABCHouse.close();
+      FarmLife.set('btsHouse',{section:'meaning',deck:2,card:11,tickets:9});
+    }""")
+    for _ in range(2):
+        page.evaluate("ABCHouse.open('btsHouse')")
+        page.tap('[data-visit=trace]')
+        assert page.inner_text('#abc-character') == '정'
+        assert page.inner_text('#abc-sound') == 'Jung'
+        assert page.inner_text('#abc-total') == '9'
+        page.evaluate('ABCHouse.close()')
     assert not errors, errors
     page.close()
 
