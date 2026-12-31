@@ -326,8 +326,18 @@ window.FarmSixSynth=(()=>{
         break;
       }
       case 'chains':
-        if(step===2){links(86,.038);strike(56,1780);}
-        else links(step?76:66,step ? .019 : .041);
+        if(!step)links(66,.041);
+        else if(step===1){
+          for(const t of [0,.138,.58,.718]){
+            note('sine',91,91,.073,.092,t);
+            note('sine',103,103,.06,.026,t);
+          }
+          note('triangle',42,43,.39,.12);noiseAt(180,.28,.26);
+        }else{
+          strike(56,1780);noiseAt(4250,.092,.38);
+          note('bass',46,25,.53,.26);links(86,.068);
+          for(let j=0;j<6;j++)noiseAt(1250+j*560,.13,.27-j*.037,.12+j*.041);
+        }
         break;
       case 'academic': // Pages, the scratching nib, the rejection stamp.
         if(!step)paper(2390,.064);
@@ -350,8 +360,8 @@ window.FarmSixSynth=(()=>{
         // The long version adds footsteps, a call, ticking and the view
         // from orbit. New cues replace the same disconnectable sound bus.
         if(step===3){
-          for(let j=0;j<7;j++){
-            const t=.012+j*.5;
+          for(let j=0;j<6;j++){
+            const t=.012+j*3.52/6;
             noiseAt(j%2?710:480,.073,.24,t);
             note('pluck',j%2?47:41,32,.079,.089,t);
             noiseAt(2300,.049,.088,t+.107);
@@ -375,6 +385,9 @@ window.FarmSixSynth=(()=>{
           note('bell',78,78,1.33,.085,.41);
         }else if(step===2){
           strike(52,285);note('brass',64,43,.27,.29);noiseAt(1170,.24,.39,.045);
+          // A rolling, delayed pressure front under the rising columns.
+          note('sine',43,29,2.38,.235,.18);note('bass',35,24,1.81,.115,.61);
+          for(let j=0;j<9;j++)noiseAt(190+63*(j%3),.48,.44-.027*j,.23+j*.29);
         }else{
           const spread=step?31:12;
           for(const side of [-1,1])note('horn',62+side*spread,62+side*(step?0:24),.28,.21);

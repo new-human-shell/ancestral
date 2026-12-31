@@ -7,10 +7,62 @@ window.FarmSixInvocations=(()=>{
   const ice='#a0efff',ivory='#fff9dc',amber='#ffc462',red='#ff5539',
     ink='#08071a',silver='#c9d3ea',rose='#ff3774';
   const lengths={samson:32000,proxy:8300,goyslop:7100,idf:7700,mossad:6900,theft:6600,
-    academic:7900,elsevier:7600,paywall:7200,bailiff:9200,typesetter:9400,chains:6700};
+    academic:7900,elsevier:7600,paywall:7200,bailiff:9200,typesetter:9400,chains:10200};
   const clamp=x=>min(1,max(0,x)),frac=x=>x-floor(x),seed=i=>frac(sin(i*17.17+13.8)*36171.133);
   const mix=(a,b,t)=>a+(b-a)*t;
   function ease(x){x=clamp(x);return x*x*(3-2*x);}
+  // Looking down over the North Pacific puts all four locations in view.
+  // Project once, including the terminator, then move the camera in 2D.
+  const rad=PI/180,north=64*rad,centre=158;
+  const sites=[[39.9,116.4],[17.4,78.5],[34.42,-119.7],[30.27,-97.74]].map(([lat,lon])=>{
+    const a=lat*rad,b=(lon-centre)*rad;
+    return [cos(a)*sin(b),cos(a)*cos(b)*sin(north)-sin(a)*cos(north)];
+  });
+  let earth,projection;
+  // Spread texture preparation over earlier frames. Seeking straight to
+  // orbit finishes any missing rows synchronously with the same image.
+  function* surfaceRows(){
+    const map=window.FarmLand?.(),size=448;
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+    const d=canvas.getContext('2d'),img=d.createImageData(size,size),data=img.data;
+    const grain=new Float32Array(65536);
+    for(let i=0;i<grain.length;i++)grain[i]=seed(i);
+    function noise(x,y){
+      const a=floor(x),b=floor(y),i=(a+b*256)&65535,u=x-a,v=y-b;
+      return mix(mix(grain[i],grain[(i+1)&65535],u),mix(grain[(i+256)&65535],grain[(i+257)&65535],u),v);
+    }
+    const sn=sin(north),cs=cos(north);
+    for(let j=0,k=0;j<size;j++){
+      if(j&&j%12===0)yield;
+      for(let i=0;i<size;i++,k+=4){
+        const x=(2*i+1)/size-1,y=(2*j+1)/size-1,q=1-x*x-y*y;
+        if(q<0)continue;
+        const z=Math.sqrt(q),lat=Math.asin(z*sn-y*cs)/rad;
+        const lon=(centre+Math.atan2(x,z*cs+y*sn)/rad+540)%360;
+        const a=min(719,floor((90-lat)*4))*1440+floor(lon*4);
+        const hill=noise(x*26,y*26),land=map?map[a]:noise(x*4,y*4)>.54;
+        const sun=clamp(.28-x*.66-y*.75+z*.15),rim=(1-z)**3;
+        const ice=lat+hill*8+noise(9*x,9*y)*6>86,night=land&&!ice&&lat<62&&hill>.52&&grain[k&65535]>.927;
+        const warp=noise(7*x,7*y);
+        const cloud=clamp((noise(16*x+2*warp,27*y+5*warp)+.6*noise(x*47,y*67)+.26*noise(x*147,y*141)-1.06)*2);
+        const lit=.54+.44*hill;
+        const haze=cloud*(.2+.8*sun);
+        data[k]=(night?223:8)+sun*(ice?196:land?78*lit:12)+haze*143+rim*102;
+        data[k+1]=(night?129:16)+sun*(ice?208:land?143*lit:82)+haze*155+rim*181;
+        data[k+2]=(night?67:40)+sun*(ice?201:land?133*lit:109)+haze*141+rim*225;
+        data[k+3]=255;
+      }
+    }
+    d.putImageData(img,0,0);earth=canvas;
+  }
+  function globe(finish){
+    if(!earth){
+      projection??=surfaceRows();
+      do{projection.next();}while(finish&&!earth);
+      if(earth)projection=null;
+    }
+    return earth;
+  }
   function draw(c,w,h,key,p,sky,drawCast){
     if(!(p>0&&p<1&&w>0&&h>0&&Object.hasOwn(lengths,key)))return;
     frame(c,w,h,key,p,sky,false,drawCast);
@@ -133,35 +185,6 @@ window.FarmSixInvocations=(()=>{
       }
       paint(null,color,2);
     }
-    // A lit crescent, bands of weather and tiny city lights on the dark side.
-    function planet(x,y,r,angle){
-      at(x,y,r/100,angle);
-      const haze=c.createRadialGradient(0,0,99,0,0,113);
-      stops(haze,[ice,'#81dfff66','#5b9dee00']);oval(0,0,114,114,haze);
-      oval(0,0,101,101,light(-61,-58,174,ivory,'#51cdda','#36439c','#100f32',ink),ice,.85);
-      c.save();c.clip();
-      for(let i=0;i<57;i++){
-        const u=seed(i)*190-95,v=sin(u*.047+i%4)*38+(seed(i+640)-.5)*92;
-        const a=seed(i+80)*17,b=a*seed(i+23);
-        shape(i%2?'#44b3a684':'#74cfa974',u-a,v-b,u-2,v-b*.3,u+a,v-b,u+a*1.3,v+b*.3,u+a*.4,v+b,u-2,v+b*.65);
-      }
-      for(let i=0;i<76;i++){
-        const u=seed(i+2)*204-102,v=seed(i+381)*198-104,r=4+21*seed(i+16);
-        c.beginPath();c.moveTo(u-r,v);
-        c.quadraticCurveTo(u+2,v-6,u+r,v+1);
-        c.quadraticCurveTo(u,v-2*seed(i+237),u-r,v);
-        paint(i%2?'#f9fce883':'#dedfe66e');
-      }
-      oval(0,0,102,102,light(-75,-66,160,'#fbffdf66','#d6ffff00','#06072ac0','#061024'));
-      for(let i=0;i<54;i++){
-        const u=seed(i+65)*166-83,v=45*sin(u*.061)+90*seed(i+23);
-        for(let k=0;k<4;k++)
-          box(u+seed(i+k)*7,v+seed(i+29+k)*4,.28+seed(i+k)*.56,.52,k%2?amber:ivory);
-      }
-      const rim=c.createRadialGradient(0,0,78,0,0,102);
-      oval(0,0,103,103,stops(rim,['#d0fcff00','#52b1fa2a','#befdffad']));
-      end();end();
-    }
     function lightning(radius,count,tint){
       if(radius<=0)return;
       for(let i=0;i<count;i++){
@@ -193,6 +216,7 @@ window.FarmSixInvocations=(()=>{
     // The ring of the eclipse, four matching watches, the ring around the
     // caster, then the limb of Earth. All cuts use the battle's clock.
     function samson(){
+      if(p<.68)globe(false);
       if(p>=.08&&p<.68||p>=.75&&p<.885){
         // Compose the streets and all four feeds below the spell name.
         // On short phones the old banner hid the top of the watches.
@@ -238,28 +262,42 @@ window.FarmSixInvocations=(()=>{
         lightning(power**3*432,9,'#de88ff');
         return;
       }
-      // The camera tears free of the four skies. Four expanding crowns of
-      // light coalesce into a single wave, exposing the arena beyond.
-      const t=phase(.885,1),pull=ease(t/.72),burn=ease(t/.53);
-      const r=547-409*pull,y=473-471*pull;
-      at(0,y,r/100,-.11-.66*t);
-      planet(0,0,100,0);
-      for(let i=0;i<4;i++){
-        const a=i*1.85+1.13*t;
-        const x=sin(a)*62,v=cos(a)*81;
-        const bright=1-t*.6;
-        glow(x,v,24+42*burn,red,bright);
-        glow(x,v,12+35*burn,amber,bright);
-        glow(x,v,7+16*burn,ivory,bright);
-        oval(x,v,5+t*63,1+t*32,null,'#ffdbaa9f',.7,a);
+      // Ascend over the Pacific. Pressure fronts follow the sphere and
+      // disappear behind the horizon before the final ring hits the arena.
+      const t=phase(.885,1),pull=ease(t/.65),burn=ease(t/.51);
+      const r=488-333*pull,y=374-371*pull;
+      at(0,y,r/100,-.2+.35*t);
+      oval(0,0,121,121,stops(c.createRadialGradient(0,0,99,0,0,121),
+        ['#acf5ff','#409cf65a','#305afa00']));
+      c.drawImage(globe(true),-100,-100,200,200);
+      oval(0,0,100,100,null,'#c6faff',.55);
+      for(let i=0;i<sites.length;i++){
+        const [u,v]=sites[i],z=Math.sqrt(1-u*u-v*v),a=atan2(v,u);
+        const energy=1-.69*burn,reach=.06+.72*burn;
+        at(0,0,1,a);
+        const x=hypot(u,v)*100;
+        // Project a circle around the surface normal at the epicentre.
+        for(let j=0;j<3;j++){
+          const k=reach*(1-.078*j),cx=x*cos(k),b=100*sin(k);
+          const edge=Math.acos(clamp(z*cos(k)*100/(x*sin(k))));
+          c.beginPath();c.ellipse(cx,0,b*z,b,0,edge,tau-edge);
+          paint(null,j===1?'#fff5b0':j?'#ff6331a6':'#ff962daa',j===1?.48:1.1);
+        }
+        glow(x,0,14+23*burn,'#fd3d1f',energy+.22);
+        glow(x,0,8+11*burn,'#ff9c14',energy);
+        glow(x,0,5+3*burn,ivory);
+        for(let j=0;j<14;j++){
+          const q=2.4*j,d=seed(i*16+j)*7;
+          oval(x+cos(q)*d*z,sin(q)*d,1.2*z,1.1,j%3?amber:ivory);
+        }
+        end();
       }
       end();
       const wave=phase(.932,1);
       if(wave){
-        at(0,y,1,-.27);
-        shock(wave,amber,.34);end();
+        at(0,y,1,-.27);shock(wave,amber,.34);end();
       }
-      glow(0,y,r*1.43,red,.36*burn);
+      glow(0,y,r*1.43,red,.27*burn);
       flare(0,y,229*burn,ivory);
     }
     function chess(){
@@ -569,17 +607,6 @@ window.FarmSixInvocations=(()=>{
         shock(phase(.753,.98),amber);
       }
     }
-    function chain(x,y,u,v,size,color){
-      const dist=hypot(x-u,y-v),n=max(1,min(54,floor(dist/(size*31))));
-      at(x,y,1,atan2(v-y,u-x));
-      for(let i=0;i<=n;i++){
-        const q=dist*i/n,a=22*size,b=(i%2?5:13)*size;
-        oval(q,0,a,b,null,ink,12*size);
-        oval(q,0,a,b,null,color,7*size);
-        oval(q,-1.8*size,a,b,null,ivory,1.7*size);
-      }
-      end();
-    }
     function lock(t){
       at(0,-22,1+hit*.16);
       at(0,-132+64*t);
@@ -792,8 +819,8 @@ window.FarmSixInvocations=(()=>{
         }
         glow(0,-44,99,tint,.74);end();
       }else{
-        chain(-144,-93,106,91,.76,'#737893');
-        chain(144,-93,-106,91,.76,'#737893');
+        sets.strand(c,-144,-93,106,91,.76,p);
+        sets.strand(c,144,-93,-106,91,.76,p);
         at(0,5,.27+.05*slam);lock(1);end();
       }
     }
@@ -816,7 +843,7 @@ window.FarmSixInvocations=(()=>{
         const gap=ramp(.26,.52);
         for(const s of [-1,1]){
           const x=s*gap*X*2.1;
-          chain(x-X,-s*X*.42,x+X,s*X*.42,1.36,'#87758c');
+          sets.strand(c,x-X,-s*X*.42,x+X,s*X*.42,1.36,p);
         }
       }
       box(-X,Y*.49,X*2,Y*.51,grad(0,Y*.49,0,Y,'#0c081900',ink));
@@ -827,10 +854,178 @@ window.FarmSixInvocations=(()=>{
       }
       debris(p*.64,tint,78);
     }
+    // The packing slip stays put while two identical trays change places.
+    // Follow the centre receiver to the cafe by the sea.
+    function pager(replacement,alert,active){
+      function bezel(x,y,w,h,r,color){
+        c.beginPath();c.roundRect(x,y,w,h,r);paint(color);
+      }
+      bezel(-126,-69,252,154,23,'#090c14');
+      bezel(-125,-70,250,146,21,grad(-124,0,124,0,'#121624','#536270','#1e2330','#64676e','#12111b'));
+      bezel(-124,-73,248,146,20,grad(0,-71,0,74,'#989ea4','#363e49','#18202b','#171822'));
+      bezel(-120,-70,240,138,18,grad(-88,-75,71,73,'#4b5460','#242932','#141721'));
+      line(-98,-70,86,-70,'#b5b9bd',1.7);
+      bezel(-110,-46,220,80,9,'#555760');bezel(-110,-48,220,80,9,'#10151a');
+      bezel(-101,-40,202,63,4,alert?grad(0,-40,0,24,'#90b872','#e6ffa2','#abdb76'):
+        grad(0,-40,0,24,'#546054','#a2b3a0','#899988'));
+      const text='#1c3028';
+      if(active){
+        for(let j=0;j<4;j++)box(-91+j*5,-23-j*3,3,4+j*3,text);
+        box(74,-32,17,10,text);box(91,-29,2,4,text);
+        line(76,-27,88,-27,'#b9d58e',5);
+        words('15:30',0,-25,15,text);
+        if(alert){
+          box(-88,-8,25,18,text);
+          line(-87,-7,-76,2,'#cfe792',2);line(-76,2,-64,-7,'#cfe792',2);
+          words('1 NEW PAGE',15,1,23,text,148);
+        }else words('17 SEP 2024',0,3,21,text);
+      }else words(replacement?'B  ·  0924':'A  ·  0924',0,-7,24,text);
+      shape('#fcffff26',-92,-39,11,-39,-21,22,-100,22,-100,-23);
+      words('P A G E R',-67,-58,12,'#dadadd',73);
+      for(let i=0;i<7;i++)line(-95+i*6,45,-95+i*6,57,'#0a0e17',3);
+      for(let i=0;i<3;i++){
+        const x=4+i*34;
+        bezel(x,40,28,21,7,ink);bezel(x,39,28,18,7,grad(x,39,x,58,'#87919a','#252d35'));
+        if(i<2){
+          const s=i?1:-1;
+          shape(silver,x+14+s*5,48,x+14-s*4,43,x+14-s*4,53);
+        }else line(x+10,48,x+19,48,ivory,2);
+      }
+      const lamp=replacement?'#f14931':'#4ccdde';
+      oval(94,-58,7,6,ink);oval(94,-58,5,4,alert?ivory:lamp);
+      if(alert)glow(94,-58,33,red,.92);
+      else if(!active)glow(94,-58,18,lamp,.63);
+    }
+    function consignment(){
+      const turn=ramp(.273,.459),lift=sin(PI*turn),push=ramp(.452,.53);
+      wash(grad(-X,-Y,X,Y,'#04101e','#335061','#091021'));
+      at(0,22,1+.18*push,-.11+.14*turn);
+      for(let i=-Math.ceil(R/57);i<=Math.ceil(R/57);i++){
+        const x=i*57+57*frac(p*6);
+        box(x,-R,46,2*R,grad(x,0,x+46,0,'#122330','#677381','#3e505d','#081523'));
+      }
+      box(-240,-205,480,437,'#311f1b');
+      box(-235,-201,470,426,grad(-234,0,234,0,'#b17f50','#efd3a0','#aa7948'));
+      box(-221,-187,442,335,'#422920');
+      for(const s of [-1,1]){
+        at(225*s,0,s,0,1);
+        shape(grad(0,0,135,0,'#664127','#d09b61','#ac794c'),0,-198,108,-228,120,231,0,217);
+        line(10,-197,10,214,'#f2c486',2);end();
+      }
+      function tray(x,y,second,scale){
+        at(x,y,scale);
+        box(-217,-183,434,326,'#151719');
+        box(-213,-179,426,318,'#3b3d40');
+        for(let i=0;i<9;i++){
+          const a=(i%3-1)*140,b=(floor(i/3)-1)*105-21;
+          box(a-67,b-49,134,98,'#080c13');
+          at(a,b,.51);pager(second,false,false);end();
+        }
+        box(-211,-177,422,4,second?red:ice);
+        end();
+      }
+      if(turn<1)tray(-turn*(X+360),-62*lift,false,1+.15*lift);
+      if(turn>0)tray((1-turn)*(X+360),54*lift,true,1+.17*lift);
+      box(-198,156,396,58,'#e9d9b8');
+      words('PAGERS',-93,186,34,'#2b2420',165);
+      for(let i=0;i<41;i++)box(22+i*4,165,1+floor(seed(i)*3),39,'#211c17');
+      end();
+      for(const s of [-1,1]){
+        const y=s*(289+196*lift+210*push);
+        sets.strand(c,-X-22,y-s*48,X+22,y+s*48,1.07,p);
+      }
+      if(push){
+        at(0,0,.51+1.24*push,-.06*push);pager(true,false,false);end();
+      }
+    }
+    function terrace(){
+      // Rooftop water tanks, aerials and long reflections beyond the table.
+      wash(grad(0,-Y,0,45,'#345869','#97c8c7','#ffd8a0','#b67956'));
+      glow(194,-189,320,'#ffde9f',.66);
+      box(-X,-111,2*X,157,grad(0,-111,0,34,'#6e9b9c','#e8bd91'));
+      for(let j=0;j<53;j++){
+        const y=-109+seed(j)*77,x=200+sin(j*8+p*7)*114;
+        line(x,y,x+23+seed(j+9)*59,y,'#ffeaca9c',1.9);
+      }
+      for(let row=0;row<2;row++)for(let i=-Math.ceil(X/61)-1;i<=Math.ceil(X/61);i++){
+        const x=i*61+row*31-p*row*16,y=-33-seed(i+row*33)*129+row*62;
+        const tint=row?'#59484a':'#887675',sun=row?'#cb9261':'#e9be91';
+        box(x,y,62,174,tint);box(x,y,18,174,sun);
+        if(i%3){
+          box(x+21,y-15,13,16,tint);line(x+44,y,x+44,y-34,tint,1.7);line(x+34,y-30,x+52,y-33,tint,1.7);
+        }
+        for(let k=0;k<6;k++){
+          box(x+27,y+6+20*k,27,13,'#352f3f80');box(x+18,y+16+20*k,42,3,sun);
+        }
+      }
+      box(-X,-179,2*X,234,grad(0,-176,0,12,'#ffe6b623','#ecb78560','#3a182350'));
+      box(-X,30,2*X,Y,grad(0,30,0,Y,'#e9b37b','#936247','#583333','#211821'));
+      for(let j=0;j<68;j++){
+        const y=31+seed(j+22)*Y,x=2*X*seed(j)-X;
+        line(x,y,x+seed(j+2)*241,y-2,'#3b18232c',seed(j+6)*5);
+      }
+      const cx=233+(p-.54)*168;
+      oval(cx,77,106,26,'#381b27aa');oval(cx,62,105,24,'#e6bd99');
+      oval(cx,57,103,24,'#fff6db');
+      oval(cx-61,9,28,27,null,'#e2c4a3',11);
+      shape(grad(cx-68,0,cx+68,0,'#ffe8bd','#fff7df','#aa775e'),cx-68,-26,cx+68,-26,cx+44,57,cx-44,57);
+      oval(cx,56,44,9,'#d3a886');oval(cx,-26,68,19,'#fffce8');oval(cx,-25,61,14,'#472519');
+      oval(cx,-23,55,10,'#2d1717');
+      box(-X,-189,2*X,48,'#0b1927ce');
+      words('BEIRUT  ·  17 SEP 2024',0,-165,25,ivory,475);
+    }
     function chains(){
-      crypt('#35ffc7',1);
-      sets.shackles(c,X,Y,phase(.23,.78));
-      shock(phase(.744,1),'#35ffc7');
+      if(p<.53){consignment();return;}
+      const approach=ramp(.53,.732),alert=p>=.57,impact=phase(.78,1);
+      if(p<.89){
+        terrace();
+        if(p<.78){
+          const buzz=alert?sin((p-.57)*480)*(1-ramp(.68,.736)):0;
+          const size=1.61+.42*approach;
+          oval(2,150,142*size,44*size,'#1c0e1b8a');
+          at(-14+3*buzz,48+2*buzz,size,-.087+.11*approach+.01*buzz);
+          pager(true,alert,true);end();
+          glow(162,-66,86,red,ramp(.708,.78)*.71);
+          return;
+        }
+      }else wash(ink);
+      const burn=1-ramp(.78,.876),spread=impact**.64;
+      wash('rgba(6,8,24,'+ramp(.78,.887)+')');
+      // The lit screen and buttons break off with the shell. Each piece
+      // starts exactly where it was in the previous frame.
+      if(impact<.34){
+        at(-14,48,2.03,.023);
+        c.globalAlpha*=1-ramp(.812,.851);
+        for(let j=0;j<8;j++){
+          const a=j*PI/4,b=a+PI/4,q=(a+b)/2,d=spread*(125+seed(j)*176);
+          at(cos(q)*d,sin(q)*d+177*impact*impact,1,(j%2?1:-1)*4*impact);
+          c.beginPath();c.moveTo(0,0);c.lineTo(185*cos(a),185*sin(a));
+          c.lineTo(185*cos(b),185*sin(b));c.closePath();c.clip();
+          pager(true,true,true);end();
+        }
+        end();
+      }
+      glow(0,50,1.8*R,'#ff6221',burn*.79);
+      glow(0,50,60+600*ramp(.78,.809),ivory,burn*burn);
+      for(let j=0;j<103;j++){
+        const a=j*2.4,r=spread*(124+seed(j+14)*1.72*R);
+        const x=cos(a)*r,y=47+sin(a)*r+298*impact*impact;
+        if(j%3){
+          line(x,y,x-cos(a)*67*burn,y-sin(a)*67*burn,j%2?'#ffd780':ivory,1+seed(j)*3);
+          continue;
+        }
+        at(x,y,.38+seed(j)*1.6,a+impact*13);
+        shape(j%4?'#18212e':'#719f85',-20,-12,23,-10,18,7,-6,11);
+        line(-20,-12,23,-10,'#fdba68',2);end();
+      }
+      for(let j=0;j<19;j++){
+        const a=j*2.4,r=spread*(91+seed(j+7)*307);
+        const x=cos(a)*r,y=36+sin(a)*r-154*impact;
+        glow(x,y,67+142*spread,j%3?'#493645':'#ffad48',sin(PI*impact)*.56);
+      }
+      flare(0,40,730*burn,ivory);
+      shock(phase(.78,.913),amber,.77);
+      sets.shackles(c,X,Y,phase(.79,.959));
     }
     // The first shot of each spell starts on the caster. The object
     // condenses in front of his chest, then fills the lens at the cut.

@@ -33,7 +33,7 @@ window.FarmSixRegent=(()=>{
 
   // RGB, metallic highlight, strength of the painted albedo.
   const material=(n,m=0,u=0)=>[(n>>16)/255,((n>>8)&255)/255,(n&255)/255,m,u];
-  const skin=material(0xc47660,.08),hair=material(0xa69bb3,.12),
+  const skin=material(0xc47660,.08),
     brass=material(0xe8a148,.83),gold=material(0xffd681,.95),copper=material(0x9e522f,.58),
     ink=material(0x251c46,.18),suit=material(0x332649,.13),satin=material(0x4e3965,.22),
     azure=material(0x184cb9,.55),linen=material(0xf6e5ed,.16),
@@ -107,8 +107,12 @@ window.FarmSixRegent=(()=>{
     // Vary the depth of successive horizontal sections through the jaw,
     // cheekbones, brow, forehead and skull. The texture fades at the temples.
     part('neck');
-    lathe([[128,69,66,-6],[185,70,67,-4],[229,74,73,0],[256,81,71,-3]],skin,24,
-      (p,a)=>[p,painted(skin,smooth(cos(a)*2)),[p[0]*.93,min(214,p[1])]]);
+    lathe([[128,64,61,-8],[176,60,59,-8],[192,61,60,-7],[214,65,63,-4],[229,71,68,0],[256,81,71,-3]],skin,32,
+      (p,a)=>{
+        const shade=.67+.33*smooth((p[1]-174)/38);
+        const flesh=material(0x894943,.025);
+        return [p,painted(flesh,smooth(cos(a)*2)*shade),[p[0]*.93,min(214,188+max(0,p[1]-170)*.56)]];
+      });
     part('head');
     const rows=[[1,0,0,-9],[2,10,15,-9],[7,29,41,-7],[14,46,61,-6],[20,59,70,-4],[28,68,77,-5],[38,77,82,-5],
       [50,83,85,-7],[61,84,89,-6],[67,84,90,-6],[74,83,87,-6],[81,82,85,-6],
@@ -120,46 +124,55 @@ window.FarmSixRegent=(()=>{
     // can move without dragging the cheeks or stretching the painted brows.
     const sections=[];
     for(let j=1;j<rows.length;j++){
-      const n=rows[j][0]>=56&&rows[j][0]<153?4:2;
+      const n=rows[j][0]>=56&&rows[j][0]<153?5:2;
       for(let i=0;i<n;i++)sections.push(mix(rows[j-1],rows[j],i/n));
     }
     sections.push(rows[rows.length-1]);
+    const flesh=material(0xae6659,.024),shadow=material(0x746786,.035),silverTip=material(0xc4b4cb,.09);
     lathe(sections,skin,128,([x,y,z],a)=>{
-      const side=abs(x),front=smooth(cos(a)*3),k=smooth((cos(a)-.04)*2.6);
-      z+=front*(gauss(x,y-99,14,14)*18+gauss(x,y-85,10,26)*13+
-        gauss(side-13,y-105,8,6)*11-gauss(side-31,y-81,18,10)*10+
-        gauss(side-31,y-81,12,5)*4+gauss(side-34,y-66,27,8)*7+gauss(side-45,y-104,22,17)*11+
-        gauss(x,y-129,29,11)*8-gauss(x,y-143,21,6)*4+gauss(x,y-161,34,15)*11);
-      const grey=y<41+smooth((.58-cos(a))*1.3)*105+smooth((side-55)/26)*58;
-      // Keep the original silver part and temple highlights around the skull.
-      const temple=smooth((y-22)/27)*smooth((130-y)/27)*smooth((side-47)/33);
-      const silver=1-smooth((y-21)/33),tx=x*(1+.082*temple-.12*silver);
-      // Along the crest, sample inside the edge of the painted locks so
-      // the transparent sky between strands never shows up as a bald patch.
-      const ty=min(y,194)+silver*(6.4-.43*y+.0042*tx*tx+.07*tx);
-      return [[x*(1+.066*temple),y,z],painted(grey?hair:skin,k),[tx,ty]];
+      const ca=cos(a),side=abs(x),front=smooth(ca*3),k=smooth((ca-.04)*2.6);
+      // The painting looks up from below the chin. Restore the height of
+      // the forehead and bridge, and turn the underside of the nose under
+      // the tip, before letting the camera choose the actual viewing angle.
+      const brow=smooth(y/41),jaw=smooth((y-116)/60);
+      const bridge=gauss(x,y-89,17,17);
+      const height=y+9*brow-6*jaw+front*bridge*8;
+      const width=1-.04*brow-.025*jaw;
+      // Brow, orbital rim, globe, zygoma. Keep the tip and alae distinct
+      // from the lips even in profile, with a shallow philtrum between.
+      z+=front*(gauss(side-32,y-65,26,10)*5-gauss(side-31,y-81,19,11)*6+
+        gauss(side-31,y-81,12,6)*3+gauss(side-42,y-102,24,19)*9+
+        gauss(x,y-83,11,26)*14+gauss(x,y-94,12,13)*13+
+        gauss(side-12,y-103,8,7)*8-gauss(x,y-115,6,5)*1.5+
+        gauss(x,y-130,31,16)*6-gauss(x,y-145,22,7)*2+gauss(x,y-159,32,18)*4);
+      // Comb the silver part continuously around the temples. A gradual
+      // transition in the base colour avoids a hard line in rear views.
+      const hairline=36+smooth((.68-ca)*1.62)*55+smooth((side-56)/26)*8+
+        39*smooth((.1-ca)*2.6);
+      const temple=smooth((y-22)/27)*smooth((120-y)/32)*smooth((side-47)/33);
+      const silver=1-smooth((y-21)/33),tx=x*(1+.075*temple-.12*silver);
+      const lock=6.5-.42*y+.0045*tx*tx+.073*tx;
+      const ty=min(y,194)+silver*lock;
+      const ash=smooth((hairline-y+14)/22);
+      // Comb around the same skull surface as the face, so a profile
+      // never reveals the edges of separate hair strips or a second shell.
+      const comb=side*.18+y*.45+ca*12+sin(y*.06+ca*1.5)*1.6;
+      const thread=sin(comb)+.42*sin(comb*1.51)+.39*cos(comb*.63);
+      const locks=mix(shadow,silverTip,.56+.17*thread);
+      const root=ash*(1-k)*thread*.003*smooth((y-43)/25);
+      const shade=1-.23*front*smooth((y-166)/28);
+      return [[x*width*(1+.059*temple+root),height,z*(1+root)],painted(mix(flesh,locks,ash),k*shade),[tx,ty]];
     });
     for(const s of [-1,1]){
-      ball([s*87,139,-1],[19,34,13],skin,16,12,(p,a)=>[p,painted(skin,smooth(2*cos(a))),[p[0],p[1]+3]]);
-      for(let i=0;i<20;i++){
-        // Taper each lock into the painted silver temples, then sweep it back.
-        patch(4,14,(u,v)=>{
-          const a=.92+v*1.64+i*.017,b=.23+i*.058+u*.081+v*.55;
-          const r=.975+.015*sin(PI*u)+.05*sin(PI*v);
-          const p=[s*90*r*sin(a)*sin(b),99-99*cos(b),-6+91*r*cos(a)*sin(b)];
-          const strand=material([0xa99bb2,0xc7b8d0,0xb7a9c3,0xb1a4bb][i%4],.1);
-          return [p,painted(strand,1-smooth((a-1.1)*2.2)),[s*min(87,abs(p[0])),p[1]]];
-        });
-      }
-    }
-    // Combed locks around the occiput and over the crown.
-    for(let i=-13;i<=13;i++){
-      const a=i*.112,tip=146-abs(i)*1.3;
-      patch(3,9,(u,v)=>{
-        const b=(a+(u-.5)*.124)+.21*(1-v),q=.11+v*(1.96-abs(i)*.022);
-        const shell=1.023+sin(u*PI)*.016;
-        return [[shell*85*sin(b)*sin(q),3+tip*(1-cos(q))*.67,-10-shell*86*cos(b)*sin(q)],
-          i%3===0?material(0x9586a2,.16):hair];
+      // A raised helix around a shallow bowl. The opening turns partly
+      // outwards, so the ear remains visible on both sides of the head.
+      patch(28,13,(u,v)=>{
+        const a=TAU*u,r=sin(PI*v),outer=r*cos(a),down=r*sin(a);
+        const rim=3.2*exp(-((r-.81)**2)/.0256);
+        const depth=(v<.5?7+rim-4*gauss(outer+.13,down,.44,.56):6)*cos(PI*v);
+        const lateral=outer*(18-2*down)-down*2;
+        return [[s*(78+lateral*.72+depth*.69),111+28*down,2-lateral*.69+depth*.72],
+          painted(flesh,smooth((.61-v)/.22)),[s*(88+outer*17),144+down*31]];
       });
     }
     part('body');
@@ -397,19 +410,24 @@ window.FarmSixRegent=(()=>{
       // Only the facial surface receives expression weights. Distances are
       // measured on the bind mesh, so the expression survives a camera orbit.
       if(expression!=vec4(0.) && point.z>30.){
-        float x=abs(point.x), y=point.y;
+        // Painted landmarks stay in texture space as the nose and
+        // forehead change depth. Close upper lids over the irises,
+        // leaving the lower lids and the outside corners nearly still.
+        float x=abs(surface.z*1086.-543.), y=surface.w*1448.;
         float blink=expression.x, scowl=expression.y, jaw=expression.z;
-        float lid=y-81.-.012*(x-31.)*(x-31.)+step(0.,point.x);
-        float shut=blink*(1.-smoothstep(9.,18.,abs(x-31.)))*
-                   (1.-smoothstep(6.,15.,abs(lid)));
-        float brow=(1.-smoothstep(8.,25.,abs(x-27.)))*(1.-smoothstep(4.,16.,abs(y-64.)));
-        float tension=brow*(scowl*(1.25-x*.023)+sign(point.x)*expression.w);
-        float hinge=smoothstep(119.,156.,y)*(1.-smoothstep(51.,80.,x));
-        float lip=(1.-smoothstep(1.,10.,abs(y-129.-.009*x*x)))*(1.-smoothstep(16.,37.,x));
-        point.y+=shut*(1.3-lid*.94)+tension*4.+jaw*hinge*6.+
-                 lip*(scowl*(x*.08-.9)+jaw*(y-129.)*.25);
-        point.x-=sign(point.x)*(tension*1.9+lip*scowl*1.3);
-        point.z+=2.*shut+2.*tension+lip*(jaw+scowl)-3.*hinge*jaw;
+        float corner=x-31.;
+        float lid=y-81.-.007*corner*corner+.87*sign(point.x);
+        float shut=blink*(1.-smoothstep(11.,19.,abs(corner)))*
+                   (1.-smoothstep(5.,11.,abs(lid)));
+        float brow=(1.-smoothstep(8.,25.,abs(x-27.)))*(1.-smoothstep(4.,15.,abs(y-64.)));
+        float tension=brow*(scowl*(1.15-x*.022)+sign(point.x)*expression.w);
+        float hinge=smoothstep(121.,156.,y)*(1.-smoothstep(51.,80.,x));
+        float seam=y-129.-.008*x*x;
+        float lip=(1.-smoothstep(1.,11.,abs(seam)))*(1.-smoothstep(16.,37.,x));
+        point.y+=shut*(3.35-.012*corner*corner-lid*.9)+tension*3.+jaw*hinge*4.4+
+                 lip*(scowl*(x*.061-.65)+jaw*seam*.15);
+        point.x-=sign(point.x)*(tension*1.6+lip*scowl*.9);
+        point.z+=1.15*shut+1.4*tension+lip*(jaw+scowl)-2.1*hinge*jaw;
       }
       vec3 p=(bone*vec4(point,1.)).xyz;
       eye=vec3(0.,0.,distanceToEye)-p;
@@ -444,6 +462,13 @@ window.FarmSixRegent=(()=>{
       float strip=pow(max(0.,1.-abs(ref.y+.24)*2.),9.);
       color+=sun*uv.x*(gleam*.83+strip*.39)+rim*(moon*.49+sun*.26)*(1.-ink*.58);
       color+=sun*pulse*(.12+rim*.32+uv.x*.19)*(1.-ink*.63);
+      // The skin already carries a painted key light. Let the second
+      // light wrap gently instead of putting a metal glint on the lips.
+      if(uv.x<.03){
+        float bounce=max(0.,dot(n,vec3(.5,-.38,.73)));
+        color+=ink*(vec3(.044,.036,.039)*bounce-vec3(.019,.013,.014));
+        color*=.93+.07*smoothstep(.3,.73,uv.y);
+      }
       // Preserve highlight detail on hair and linen under the crown flare.
       vec3 bright=max(color-.79,vec3(0.));
       color-=bright*bright/(bright+.21)*(1.-smoothstep(.18,.45,uv.x));
@@ -558,8 +583,8 @@ window.FarmSixRegent=(()=>{
     };
     const blink=max(blinkAt(2.75),blinkAt(7.95),blinkAt(11.14));
     const expression=[max(recoil,blink*(1-glare)),.09+.14*breath+.24*heat+.55*max(spell,glare)+.29*blow+.38*beat,
-      .16+.15*cos(phase)+.52*spell+.48*recoil-.31*glare,.115+.11*sin(t*1.29)+grip*.58];
-    pose.head=rotate(torso,[0,195,0],-.016+.087*sin(phase+.41)+.105*spell-.31*glare-.14*blow-.12*beat+.27*recoil,
+      clamp(.14+.12*cos(phase)+.62*spell+.49*recoil-.14*glare),.09+.08*sin(t*1.29)+grip*.33];
+    pose.head=rotate(torso,[0,195,0],-.081+.057*sin(phase+.41)+.085*spell-.135*glare-.14*blow-.12*beat+.19*recoil,
       .046*sin(t*.91)-.18*draw+.28*blow,.026*cos(t*1.37)-.046*spell-.085*grip);
     for(const s of [-1,1]){
       const lead=s<0?1:0;

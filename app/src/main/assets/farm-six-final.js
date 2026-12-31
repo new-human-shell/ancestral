@@ -637,9 +637,12 @@ window.FarmSixFinal=(()=>{
         showBeat();
       }
       if(s.enemy&&!s.skip&&!reduced&&!q.kind){
-        if(long&&q.key==='samson')FarmSixInvocations.cues?.(s,fx);
-        if(s.p>=.24&&!s.wind){s.wind=true;fx('invocation',q.key,0);}
-        if(s.p>=.57&&!s.chord){s.chord=true;fx('invocation',q.key,1);}
+        // A generic wind-up would cut the footsteps or the call short.
+        if(long&&q.key==='samson')FarmSixInvocations.cues(s,fx);
+        else{
+          if(s.p>=.24&&!s.wind){s.wind=true;fx('invocation',q.key,0);}
+          if(s.p>=.57&&!s.chord){s.chord=true;fx('invocation',q.key,1);}
+        }
       }
       if(s.p>=(s.enemy&&q.kind ? .65 : s.enemy||ensemble ? .78 : .54)&&!s.resolved){
         if(ensemble&&!s.skip)fx('octet-hit');

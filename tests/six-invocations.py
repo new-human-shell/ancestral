@@ -42,8 +42,29 @@ TEST = """() => {
     render('samson',p,682,216);
     check(cities.every(city=>labels.includes(city)),'missing connection');
   }
+  const blast=render('samson',.854),orbit=render('samson',.898);
+  check(blast!==render('samson',.795),'stationary fireball');
+  render('samson',.842,682,216);
+  check(blast===render('samson',.854)&&orbit===render('samson',.898),'rotation changed the finale');
   render('samson',.71);render('samson',.90);
   check(casts.join()==='samson','caster insert');
+  check(duration('chains')===10200,'full pager sequence');
+  render('chains',.25);
+  check(labels.includes('PAGERS')&&labels.some(s=>s.startsWith('A  ·')),'original shipment');
+  render('chains',.47);
+  check(labels.some(s=>s.startsWith('B  ·'))&&!labels.some(s=>s.startsWith('A  ·')),'swap');
+  render('chains',.555);
+  check(labels.includes('15:30')&&!labels.includes('1 NEW PAGE'),'idle LCD');
+  const page=render('chains',.64);
+  check(labels.includes('1 NEW PAGE'),'missed page');
+  check(render('chains',.798)!==page&&page===render('chains',.64),'impact or rewind');
+  const metal=FarmSixTableaux.strand;
+  let harness=0;
+  FarmSixTableaux.strand=(...args)=>{harness++;metal(...args);};
+  for(const key of ['bailiff','typesetter'])render(key,.29);
+  render('bailiff',.65);
+  check(harness===6,'different chains in close-up');
+  FarmSixTableaux.strand=metal;
   const heard=[],s={threat:{key:'samson'}},fx=(e,k,v)=>heard.push(v);
   for(const p of [.081,.19,.3,.41,.52,.61,.68,.885]){
     s.p=p;cues(s,fx);cues(s,fx);
@@ -64,7 +85,7 @@ TEST = """() => {
 
 def run(browser):
     p = browser.new_page()
-    for name in ('farm-six-tableaux.js', 'farm-six-invocations.js'):
+    for name in ('farm-land.js', 'farm-six-tableaux.js', 'farm-six-invocations.js'):
         p.add_script_tag(content=(ASSETS / name).read_text())
     p.evaluate(TEST)
     p.close()
