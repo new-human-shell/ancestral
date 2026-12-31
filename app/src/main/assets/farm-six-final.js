@@ -194,25 +194,43 @@ window.FarmSixFinal=(()=>{
       if(type==='yhwh')return {damage:power+7,heal:12,tip:'Hit + heal'};
       return {damage:Math.round(power*1.52),weaken:true,tip:'Weaken'};
     }
+    const restorative=id=>['mark','mei'].includes(role(id));
+    const gainHP=(h,amount)=>deck.restoredHP(h,amount,Math.ceil);
+    // Plan once at the turn boundary. A bench revival may have no visible sprite.
+    function planRecovery({heal,snack,revive}){
+      const recovery={};
+      const revived=snack?(!snack.hp?snack:null):revive&&heroes.find(h=>!h.hp);
+      let total=0;
+      if(heal)for(const h of snack?[snack]:heroes){
+        if(!h.hp&&h!==revived)continue;
+        const gain=gainHP(h,heal);
+        if(gain){recovery[h.id]=gain;total+=gain;}
+      }
+      return {recovery,revived,total};
+    }
     function moves(){
       const a=line[0],threat=forecast(),power=skill(a);
       const counter=guards.includes(a.id)?62:42;
       const cost=3+Number(threat.key==='elsevier'),bonus=fee&&coins>=fee?0:fee?32:0;
       const action=(key,title,tip,effect,locked=false)=>({key,title,gain:0,...effect,tip,locked});
-      if(mode==='pair')return line.slice(1).map(h=>{
+      const hurt=heroes.filter(h=>h.hp<h.max);
+      const partners=line.slice(1);
+      if(mode==='pair')return partners.map(h=>{
         const support=role(h.id);
-        const heal=['mark','mei'].includes(support);
+        const heal=restorative(h.id);
         const shield=['jarrod','brian','mandi'].includes(support);
         const splash=['susie','luna','yhwh'].includes(support);
         const damage=heal?0:(shield||splash?82:108)-bonus;
-        const tip=heal?'Heal + revive':shield?'Hit + shield':splash?'All foes':damage+' damage';
-        return action('pair-'+h.id,h.name,tip,{partner:h.id,damage,heal:heal?43:0,revive:heal,shield,splash,gain:-cost});
+        const tip=heal?(hurt.length?'Heal + revive':'Full HP'):shield?'Hit + shield':splash?'All foes':damage+' damage';
+        return action('pair-'+h.id,h.name,tip,{partner:h.id,damage,heal:heal?43:0,revive:heal,shield,splash,gain:-cost},heal&&!hurt.length);
       });
       if(mode==='snack'){
-        const hurt=heroes.filter(u=>u.hp<u.max).sort((a,b)=>a.hp/a.max-b.hp/b.max);
+        hurt.sort((a,b)=>a.hp/a.max-b.hp/b.max);
         const pages=Math.ceil(hurt.length/7);
-        const list=hurt.slice(snackPage*7,snackPage*7+7).map(h=>
-          action('snack-'+h.id,h.name,h.hp?h.hp+' HP':'Revive',{snack:h,heal:Math.ceil(h.max*.75)}));
+        const list=hurt.slice(snackPage*7,snackPage*7+7).map(h=>{
+          const heal=Math.ceil(h.max*.75);
+          return action('snack-'+h.id,h.name,deck.snackTip(h,gainHP(h,heal)),{snack:h,heal});
+        });
         if(pages>1)list.push(action('more','More ›',(snackPage+1)+' / '+pages,{pages}));
         return list;
       }
@@ -220,10 +238,10 @@ window.FarmSixFinal=(()=>{
         action('strike','Strike','+1 Bond',{damage:a.power,gain:1,mp:1}),
         action('brace','Brace',threat.heavy?'Counter · +2':'Shield +2',{damage:threat.heavy?counter:0,gain:2,mp:2}),
         action('target','Target',foes().length>1?targets[target]+' ›':'Last foe',{},foes().length===1),
-        action('solo',a.move,power.tip+' · 2 MP',{...power,mp:-2},a.mp<2||(!power.damage&&!heroes.some(h=>h.hp<h.max&&(h.hp||power.revive)))),
+        action('solo',a.move,power.tip+' · 2 MP',{...power,mp:-2},a.mp<2||(!power.damage&&!hurt.some(h=>h.hp||power.revive))),
         complete()?action('double','All Eight','3 Bond',{damage:180,gain:-3,octet:true},bond<3):
-          action('double','Double',cost+' Bond'+(fee&&coins>=fee?' · '+fee+' G':''),{},bond<cost||line.length<2),
-        action('snack','Snack ×'+snacks,'Heal or revive',{},!snacks||heroes.every(h=>h.hp===h.max))
+          action('double','Double',cost+' Bond'+(fee&&coins>=fee?' · '+fee+' G':''),{},bond<cost||!partners.some(h=>hurt.length||!restorative(h.id))),
+        action('snack','Snack ×'+snacks,'Heal or revive',{},!snacks||!hurt.length)
       ];
     }
     function focus(){
@@ -309,7 +327,7 @@ window.FarmSixFinal=(()=>{
         info.textContent=stage==='action'?shot.note:threat.name+' → '+who+
           (threat.key==='samson'?' −75% HP':' −'+threat.damage)+(warning?' · '+warning:'');
         if(stage==='choice'&&mode!=='main'){
-          info.textContent=mode==='pair'?'Choose a partner':'Heal 75% or revive';
+          info.textContent=mode==='pair'?'Choose a partner':'Snack · HP preview';
           const back=button(info,'‹ Back',()=>{mode='main';menu();});back.dataset.cancel='';
           info.prepend(back);
         }
@@ -341,6 +359,7 @@ window.FarmSixFinal=(()=>{
         const row=document.createElement('div');row.className='sb-actions'+(list.length>6?' sb-seven':'');
         panel.append(status,info,row);
         for(const m of list)add(row,m.key,m.title,m.tip,stage!=='choice'||m.locked);
+        if(choosing)cursor=buttons.findIndex(b=>!b.disabled);
       }else{
         const box=document.createElement('div');box.className='sb-testimony';
         const passage=document.createElement('div');passage.className='sb-passage';passage.setAttribute('role','status');
@@ -468,9 +487,12 @@ window.FarmSixFinal=(()=>{
       const threat=forecast(),mirror=!m.octet&&threat.repeat&&previous===action;
       const a=line[0],guard=key==='brace',partner=m.partner;
       const heal=m.heal||0;
-      const note=names[a.id]+(partner?' + '+m.title:' · '+m.title)+
-        (m.damage&&!guard?' → '+targets[target]+' −'+m.damage:heal?' · +'+heal+' HP':'');
-      shot={...m,key:action,hit:m.damage||0,heal,guard,partner,threat,mirror,note,at:time,enemy:false,p:0,target};
+      const {recovery,revived,total}=planRecovery(m);
+      const move=names[a.id]+(partner?' + '+m.title:' · '+m.title);
+      const note=m.snack?(revived?'Revive ':'Snack for ')+m.title+' +'+total+' HP':
+        m.damage&&!guard?move+' → '+targets[target]+' −'+m.damage:
+        heal?(revived?'Revive '+revived.name:move)+' · Party +'+total+' HP':move;
+      shot={...m,key:action,hit:m.damage||0,recovery,guard,partner,threat,mirror,note,at:time,enemy:false,p:0,target};
       if(m.octet){
         Object.assign(shot,band());shot.note='All Eight  ·  −180 HP';played=true;
       }else if(partner&&coins>=fee)coins-=fee;
@@ -533,9 +555,12 @@ window.FarmSixFinal=(()=>{
       if(stage!=='action'||!(shot?.enemy||shot?.octet)||(shot.enemy&&shot.threat.kind)||paused||closed)return;
       fx('invocation',null);shot.skip=true;
     }
-    function mend(h,n){
-      if(!h.hp)h.at=now+Math.round(h.interval*.55);
-      h.hp=min(h.max,h.hp+Math.ceil(n*(h.accessory==='bell'?1.4:1)));
+    function mend(h,gain){
+      if(!h.hp){
+        h.delayed=false;h.lastTurn=now;
+        h.at=now+Math.round(h.interval*.55);
+      }
+      h.hp+=gain;
     }
     function damage(key,n){
       if(key==='boss')enemy=max(0,enemy-n);
@@ -553,11 +578,7 @@ window.FarmSixFinal=(()=>{
       s.resolved=true;
       if(demo)return;
       if(!s.enemy){
-        if(s.snack)mend(s.snack,s.heal);
-        else if(s.heal){
-          const revive=s.revive&&heroes.find(u=>!u.hp);
-          for(const h of heroes)if(h.hp||h===revive)mend(h,s.heal);
-        }
+        for(const h of heroes)if(s.recovery[h.id])mend(h,s.recovery[h.id]);
         if(!s.guard&&s.hit){
           for(const key of s.splash?foes():[s.target]){
             damage(key,s.hit);
@@ -570,6 +591,7 @@ window.FarmSixFinal=(()=>{
           if(!h.hp||q.victims&&!q.victims.includes(h.id))continue;
           const lost=incomingLoss(h,q,s);
           h.hp-=lost;s.hits[h.id]=lost;
+          if(!h.hp)h.delayed=false;
           if(h.hp&&!s.guard&&!s.shield){
             if(q.delay&&h.accessory!=='ribbon'){h.at+=32;h.delayed=true;}
             if(q.drain)h.mp=max(0,h.mp-3);
@@ -666,7 +688,7 @@ window.FarmSixFinal=(()=>{
     }
     function flipTape(){
       phase=2;rounds=0;previous=null;enemy=hpFor(phase);target='boss';seen.clear();
-      for(const u of heroes)mend(u,32);
+      for(const u of heroes)mend(u,gainHP(u,32));
       line=standing().slice(0,7);
       adds.bailiff=adds.typesetter=fee=0;
       breakAt=time;

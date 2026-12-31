@@ -23,7 +23,7 @@ def run(browser):
       const controls=document.createElement('section');
       document.body.append(controls);
       const party=['jason','mei','ramya','jarrod','yhwh','luna','gpt','judy','mandi','susie','brian','mark'];
-      const wear={jason:'pick',mei:'watch',ramya:'ribbon',jarrod:'pin'};
+      const wear={jason:'pick',mei:'watch',ramya:'ribbon',jarrod:'pin',mark:'bell'};
       let game,time;
       window.tick=n=>{while(n--)game.draw(null,time+=.2)};
       window.start=resume=>{
@@ -85,6 +85,41 @@ def run(browser):
     ev("finish()")
     for i in (1,2):
         assert ev("state().heroes[%d].hp" % i) == opening["heroes"][i]["hp"] - 8
+    # A full roster should never waste a Double on a restorative partner.
+    ev("file=>{file.bond=3;start(file);tap('double')}",fresh)
+    assert p.locator('[data-final="pair-mei"]').is_disabled()
+    assert p.locator(".sb-focus").get_attribute("data-final")=="pair-ramya"
+    # A delayed, fallen bench member wearing the Bell can recover to full.
+    # Reload both before and after the reply to catch duplicate item costs.
+    ev("""file=>{
+      const h=file.heroes.find(h=>h.id==='mark');
+      file.hp-=h.hp;h.hp=0;h.delayed=true;start(file)
+    }""",fresh)
+    down=ev("state()")
+    mark=next(h for h in down["heroes"] if h["id"]=="mark")
+    assert "mark" not in down["line"]
+    ev("tap('snack')")
+    assert p.locator('[data-final="snack-mark"] .sb-tip').inner_text()==f"Revive +{mark['max']}"
+    ev("tap('snack-mark');tick(3)")
+    assert p.locator(".sb-threat").inner_text()==f"Revive Mark +{mark['max']} HP"
+    reload(down)
+    ev("play('snack','snack-mark')")
+    revived=ev("state()")
+    active=next(h for h in revived["heroes"] if h["id"]=="mark")
+    assert active["hp"]==mark["max"] and not active["delayed"]
+    assert active["at"]==down["now"]+int(active["interval"]*.55+.5)
+    assert revived["snacks"]==down["snacks"]-1
+    reload(revived)
+    # Healing can top up injured friends and revive exactly one KO.
+    ev("""file=>{
+      file.bond=3;
+      for(const h of file.heroes.slice(-2)){file.hp-=h.hp;h.hp=0;}
+      file.heroes[0].hp-=7;file.hp-=7;start(file);
+      tap('double');tap('pair-mei');tick(4)
+    }""",fresh)
+    assert "Party +50 HP" in p.locator(".sb-threat").inner_text()
+    assert ev("state().heroes.slice(-2).map(h=>h.hp)")==[43,0]
+    assert ev("state().heroes[0].hp===state().heroes[0].max")
     # A KO is the only injury. Ordinary healing cannot spend a turn on it.
     for caster in ("mei","gpt"):
         ev("""([file,id])=>{

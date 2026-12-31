@@ -1,4 +1,4 @@
 {
-  "version": "0.204.0",
-  "summary": "Tap any enemy’s name to aim, even while choosing a Double. See all enemies’ HP together above the final battle."
+  "version": "0.205.0",
+  "summary": "Preview HP before using a snack. Healing numbers now show exactly what each friend recovers, and reviving clears old turn delays."
 }

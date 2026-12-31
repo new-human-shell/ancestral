@@ -217,7 +217,14 @@ def exercise(browser):
         tick(9);
         if(inspect().lead!=='mei'||inspect().now!==11||atb()!==100)throw Error('Wristwatch opening');
         if(inspect().enemy!==855-38)throw Error('Power bonus did not land');
-        tap('snack');tap('snack-mei');tick(7);fight.skipShot();tick();
+        tap('snack');
+        const life=inspect().heroes[1].hp;
+        const tip=modal.querySelector('[data-final=snack-mei] .sb-tip').textContent;
+        if(tip!==life+' → '+b.max)throw Error('Incorrect snack forecast '+tip);
+        tap('snack-mei');tick(3);
+        if(modal.querySelector('.sb-threat').textContent!=='Snack for Mei +29 HP')
+            throw Error('Snack readout should reflect missing HP');
+        tick(4);fight.skipShot();tick();
         if(inspect().snacks!==2||inspect().heroes[1].hp!==b.max-7)
             throw Error('Snack did not heal before the next hit');
     }""")

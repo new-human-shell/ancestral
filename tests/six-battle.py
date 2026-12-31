@@ -133,6 +133,8 @@ def run(browser):
     page.clock.fast_forward(1400)
     page.evaluate("modal.querySelector('[data-act-six=snack]').click()")
     assert page.evaluate("fight.inspect().mode==='snack' && modal.querySelectorAll('[data-ally]').length===7")
+    assert page.evaluate("""()=>fight.inspect().heroes.every(h=>
+      modal.querySelector('[data-ally="'+h.id+'"] .sb-tip').textContent===h.hp+' → '+h.max)""")
     check_size()
     page.evaluate("fight.input('down')")
     assert page.evaluate("modal.querySelector('.sb-focus').dataset.ally==='jarrod'")

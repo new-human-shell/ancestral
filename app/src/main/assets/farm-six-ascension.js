@@ -807,10 +807,13 @@ window.FarmSixAscension=(()=>{
           }
           c.save();if(cast?.id===id&&stage!=='reply')c.globalAlpha=.37;
           drawActor(c,id,x,y-jump,t,scale,pose);c.restore();
-          if(shot?.guard||shot?.shield||shot?.heal&&!spell){
+          const recovery=!spell&&shot?.recovery?.[id];
+          if(shot?.guard||shot?.shield||recovery){
             oval(c,x,y-15*scale,17*scale,20*scale,shot.guard?'#8deaff55':'#90ffbb55');
             oval(c,x,y-15*scale,17*scale,20*scale,shot.guard?ice:'#abffb9',1);
           }
+          if(recovery&&shot.resolved)
+            label(c,'+'+recovery,x,y-35*scale-impact*10,19,'#a8ffd0',unit*.124);
           if(victim){
             volley(c,shot,x,y-15*scale,bx,by,unit,t);
             if(shot.resolved)label(c,'−'+shot.hits[id],x,y-35*scale-impact*10,19,white);
@@ -842,13 +845,13 @@ window.FarmSixAscension=(()=>{
           label(c,(scene.targetHP??hp)+' HP',left+len-32,18,16,white,60);
         }
         if(shot?.resolved&&!quick){
-          const damage=hit?shot.hit:spell?shot.lost:shot.heal;
+          const damage=hit?shot.hit:spell?shot.lost:0;
           if(spell&&!hit&&samson&&losses.length){
             actors.forEach((id,i)=>{
               const x=cx+(i-(actors.length-1)/2)*min(w*.131,unit*.164);
               if(shot.hits[id]!==undefined)label(c,'−'+shot.hits[id],x,h*.74-impact*12,19,ice,unit*.124);
             });
-          }else if(damage)label(c,spell&&!hit?damageReadout:(shot.heal&&!spell&&!hit?'+':'−')+damage,hit?aimX:cx,(hit?aimY:h*.76)-impact*14,30,hit?gold:ice);
+          }else if(damage)label(c,spell&&!hit?damageReadout:'−'+damage,hit?aimX:cx,(hit?aimY:h*.76)-impact*14,30,hit?gold:ice);
         }
         if(fall>0){
           for(let i=0;i<80;i++){

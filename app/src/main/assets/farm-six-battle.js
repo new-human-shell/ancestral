@@ -295,6 +295,12 @@ window.FarmSixBattle=(()=>{
     }
     return {name,targets:target==='all'?heroes:[victim],delay,amount,helper};
   }
+  function restoredHP(u,amount,rounding=Math.round){
+    return Math.min(u.max-u.hp,rounding(amount*(u.accessory==='bell'?1.4:1)));
+  }
+  function snackTip(u,gain){
+    return !u.hp?'Revive +'+gain:gain?u.hp+' → '+(u.hp+gain):'Full HP';
+  }
   function partyDamage(u,amount,guard){
     if(guard)amount=Math.ceil(amount*.36);
     return u.accessory==='pin'?Math.ceil(amount*.75):amount;
@@ -448,7 +454,7 @@ window.FarmSixBattle=(()=>{
     }
     function mend(u,fraction){
       if(!alive(u)){u.at=s.now+Math.round(u.interval*.55);u.lastTurn=s.now;}
-      const n=Math.min(u.max-u.hp,Math.round(u.max*fraction*(u.accessory==='bell'?1.4:1)));
+      const n=restoredHP(u,u.max*fraction);
       u.hp+=n;
       if(n)event.effects.push({u,n});
     }
@@ -1601,7 +1607,7 @@ window.FarmSixBattle=(()=>{
       row(key,title,tip+' · '+cost+' MP',a.mp<cost));
     if(mode==='pair')return mates.map(u=>row('pair',u.name,
       school[s.target.id]&&a.id==='jarrod'&&u.id==='jason'?'Bros + shield':partners[u.id][1],false,u));
-    if(mode==='snack')return s.heroes.map(u=>row('snack',u.name,u.chosen?'Chosen':alive(u)?u.hp+' / '+u.max+' HP':'Revive',u.chosen||u.hp===u.max,u));
+    if(mode==='snack')return s.heroes.map(u=>row('snack',u.name,u.chosen?'Chosen':snackTip(u,restoredHP(u,u.max*.75)),u.chosen||u.hp===u.max,u));
     const sick=s.heroes.some(h=>h.illness),whiteMage=['mei','luna'].includes(a.id);
     const special={...FarmSixGuests.special,brian:'All + shield',susie:'Delay all',kite:'Heavy hit',mark:'Heal all',jing:'Hit + delay',judy:'Hit + delay',jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset',
       yhwh:s.target.sown?'Ripe + heal':'Hit + heal'};
@@ -1677,7 +1683,7 @@ window.FarmSixBattle=(()=>{
     row.append(...heroes.map(u=>status(u,u===actor,now,loss?.(u))));
     return row;
   }
-  const deck={partyMember,cards,gauges,readiness,wait};
+  const deck={partyMember,cards,gauges,readiness,wait,restoredHP,snackTip};
   function start({canvas,controls,party,encounter,background,finish,finalPhase,victory,extraBond=false,extraSnack=false,skirmish=false,sunflower=false,round:pass=0}){
     const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter,skirmish,pass),panel=document.createElement('section');
     if(extraBond)s.bond++;
@@ -1778,7 +1784,7 @@ window.FarmSixBattle=(()=>{
       else if(event?.name==='On Hold')notice=event.blocked?'Line clear.':'On Hold · Half power for one turn.';
       else if(event)notice=event.name==='Next Year'?'“You two can always do this next year.”':event.name;
       else if(mode==='arts')notice='<button type="button" data-cancel>‹ Back</button>Mandi · '+s.actor.mp+' MP';
-      else if(mode!=='main')notice='<button type="button" data-cancel>‹ Back</button>'+(mode==='pair'?'Double · 3 Bond':'Heal 75% or revive');
+      else if(mode!=='main')notice='<button type="button" data-cancel>‹ Back</button>'+(mode==='pair'?'Double · 3 Bond':'Snack · HP preview');
       else notice=preview(s,next);
       // Keep the buttons in place during animation. Ignore late taps from
       // the previous turn until the next friend is ready.

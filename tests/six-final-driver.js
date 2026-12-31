@@ -19,7 +19,7 @@ window.sixFinalPilot=()=>{
     if(low<63&&/Heal all|Heal \+ revive/.test(enabled('solo')?.textContent))return pick('solo');
     if(enabled('double')&&!info.includes('Repeat double')){
       pick('double');
-      const allies=[...panel.querySelectorAll('[data-ally]')];
+      const allies=[...panel.querySelectorAll('[data-ally]:enabled')];
       const best=(low<63&&allies.find(b=>b.textContent.includes('Heal + revive')))||
         allies.find(b=>b.textContent.includes('108 damage'))||
         allies.find(b=>b.textContent.includes('Hit + shield'))||allies[0];
