@@ -97,12 +97,22 @@ def run(browser):
     p.fill('[name=email]', 'abbie@example.org')
     choose('contact-save')
     assert p.locator('.directory-entry').first.inner_text().find('Abbie') >= 0
+    p.fill('.directory-search input','Abb')
     tap('[aria-label="Edit Abbie"]')
     p.fill('[name=name]', 'Abby')
+    choose('contact-remove')
+    choose('contact-keep')
+    assert p.input_value('[name=name]')=='Abby'
     choose('contact-save')
     tap('[aria-label="Edit Abby"]')
     choose('contact-remove')
     choose('contact-delete')
+    assert p.input_value('.directory-search input')=='Abb'
+    assert not rows()
+    tap('.game-return')
+    assert p.locator('[data-choice=saved-contacts]').is_visible()
+    tap('.game-return')
+    assert p.locator('[data-shelf=potential][aria-pressed=true]').is_visible()
     assert not ev('handoffs.length')
     assert 'pat1@example.org' not in ev('JSON.stringify(FarmLife.copy())')
     ev("FarmCards.book('potential')")

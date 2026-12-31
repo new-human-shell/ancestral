@@ -25,6 +25,7 @@ CASES = {
     'farm-hayes': 'avatar.js farm-family-history.js',
     'farm-alumni': 'farm-alumni.js',
     'farm-postmarks': 'farm-friends.js farm-cards.js',
+    'farm-contact-tabs': 'farm-directory.js farm-contact-import.js',
     'farm-contact-import': 'farm-contact-import.js',
     'farm-gpt': 'farm-gpt.*',
     'abc-yard': 'abc-yard.* abc-everly.js abc-dress.* abc-garden.* abc-music.* abc-picnic.*',

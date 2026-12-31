@@ -94,6 +94,22 @@ def run(browser):
     back('[data-st=cities][aria-pressed=true]')
     back('.pocket-main')
 
+    # A direct link to a profile never visits the Faces grid.
+    tap('[data-app=spacetime]')
+    tap('[data-st-tab=people]')
+    p.fill('.st-find input','Mullis')
+    tap('[data-destination=mullis]')
+    tap('[data-destination=face]')
+    back('[data-destination=face]', 'device')
+    tap('[data-destination=face]')
+    tap('[data-faces-back]')
+    assert p.locator('[data-destination=face]').is_visible()
+    back('[data-destination=mullis]')
+    assert p.input_value('.st-find input') == 'Mullis'
+    back('#st[data-panel=people]')
+    back('#st[data-panel=space]')
+    back('.pocket-main')
+
     tap('[data-app=roads]')
     tap('[data-map=world]')
     tap('[data-map=list]')
@@ -146,6 +162,19 @@ def run(browser):
     back('.pocket-main')
     tap('#modal .game-return')
     assert ev('!modal.open && FarmGame.isOpen()')
+    # A visit resumes its drawing without replaying the action that opened it.
+    ev('''()=>{
+        window.testFrames=[];
+        const scene=FarmPage.show('Room',FarmPage.canvas(10,10,'Room'));
+        FarmPage.animate(scene,(_,frame)=>testFrames.push(frame),100);
+        FarmPage.show('Details');
+    }''')
+    step()
+    assert ev('testFrames') == [0]
+    assert ev('handleBack()')
+    step()
+    assert ev('testFrames') == [0,1,2]
+    tap('.game-return')
     # Opening a direct menu after closing the phone cannot resurrect it.
     tap('#farm-settings')
     tap('#kit-tab-family')

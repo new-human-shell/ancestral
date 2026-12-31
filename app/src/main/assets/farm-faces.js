@@ -376,7 +376,9 @@ window.FarmFaces=(()=>{
         go.textContent='Visit campus';go.type='button';go.onclick=campus;
         shell.querySelector('article').append(go);
       }
-      shell.querySelector('[data-faces-back]').onclick=previous;
+      shell.querySelector('[data-faces-back]').onclick=()=>{
+        if(!previous()&&!FarmNavigation.pop())closeModal();
+      };
       shell.querySelector('[data-faces-all]').onclick=()=>{remember();query='';page=0;grid();shell.scrollTop=0;};
     }
     shell.onclick=e=>{
@@ -387,8 +389,15 @@ window.FarmFaces=(()=>{
       detail(id);shell.scrollTop=0;
       shell.querySelector('[data-faces-back]').focus({preventScroll:true});
     };
-    grid();
-    if(valid(first)){remember();detail(first);}
+    shell.closest('form').addEventListener('farm-resume',()=>{
+      // A private card can change the profile while its import sheet is open.
+      if(!shell.querySelector('[data-import-card]')||!FarmCards.privatePages(selected).length)return;
+      const top=shell.scrollTop;
+      detail(selected);shell.scrollTop=top;
+    });
+    // Only record the grid if the player actually saw it. A profile linked
+    // from Space Time or a conversation goes straight back to that source.
+    if(valid(first))detail(first);else grid();
   }
   function back(){
     const b=modal.open&&modal.querySelector('[data-faces-back]');

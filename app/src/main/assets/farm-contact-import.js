@@ -64,7 +64,7 @@ window.FarmContactImport=(()=>{
       ['Cancel',back,'contact-cancel'],
       old&&['Remove from Contacts',()=>show('Remove '+old.name+'?',fine('This only removes the copy in Ancestral.'),[
         ['Remove',()=>{if(key()===owner&&store(imported().filter(c=>c.id!==old.id)))back();},'contact-delete'],
-        ['Keep',()=>edit(old,back),'contact-keep']],'contact-add'),'contact-remove']
+        ['Keep',()=>FarmNavigation.pop()||edit(old,back),'contact-keep']],'contact-add'),'contact-remove']
     ],'contact-add');
     function saveEntry(){
       if(!root.isConnected||!here()||owner!==key())return;

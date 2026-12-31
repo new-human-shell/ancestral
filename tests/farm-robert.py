@@ -35,19 +35,27 @@ def run(browser):
     assert 'past:robert-young' in farm['actors'](p)
     farm['preview'](p, 1020)
     assert 'past:robert-young' not in farm['actors'](p)
-    ev("FarmFaces.open('robert-young')")
+    ev("FarmFaces.open()")
+    p.fill('.faces-search input', 'Bobby')
+    p.tap('[data-person=robert-young]')
     raw = {'key': 'robert-young', 'phone': '+12025550117', 'name': 'Robert Young',
            'pages': [ev("document.createElement('canvas').toDataURL()")]}
     with p.expect_file_chooser() as chooser:
         p.tap('[data-import-card]')
     chooser.value.set_files({'name': 'card.json', 'mimeType': 'application/json',
                              'buffer': json.dumps({'ancestralContacts': 1, 'cards': [raw]}).encode()})
+    p.locator('[data-choice=back]').tap()
+    assert p.locator('[data-profile=robert-young]').is_visible()
+    assert not ev("FarmCards.privatePages('robert-young').length")
+    ev("card=>FarmCards.receive({ancestralContacts:1,cards:[card]})", raw)
     p.locator('[data-choice=accept]').tap()
     p.clock.run_for(150)
     assert raw['phone'] in p.inner_text('#modal')
     p.tap('.faces-intro summary')
     assert ev("document.querySelector('.faces-intro img').decode().then(()=>true)")
     assert ev("FarmCards.privatePages('robert-young').length") == 1
+    p.tap('.game-return')
+    assert p.input_value('.faces-search input') == 'Bobby'
     saved = ev("JSON.stringify([FarmLife.copy(),FarmCards.identities(),state])")
     assert raw['phone'] not in saved and raw['pages'][0] not in saved
     ev("FarmLife.profile.story=true; FarmFaces.open('robert-young')")

@@ -137,7 +137,15 @@ window.FarmDirectory=(()=>{
       });
       tab=next;query=term;render();
     }
-    root.closest('form').addEventListener('farm-resume',()=>{active={root,update:sync};sync();});
+    function finishEdit(){
+      if(!FarmNavigation.returnTo(root))FarmCards.savedContacts();
+    }
+    root.closest('form').addEventListener('farm-resume',()=>{
+      active={root,update:sync};
+      const top=root.querySelector('.directory-list').scrollTop;
+      sync(saved);
+      root.querySelector('.directory-list').scrollTop=top;
+    });
     root.classList.toggle('directory-contacts',contacts);
     function button(parent,label,action,choice){
       const b=document.createElement('button');
@@ -228,7 +236,7 @@ window.FarmDirectory=(()=>{
         search.oninput=()=>{query=search.value;arrange();};
       }
       if(contacts&&!gameOnly){
-        if(saved)button(search.parentNode,'+ Add',()=>FarmContactImport.open(FarmCards.savedContacts),'import');
+        if(saved)button(search.parentNode,'+ Add',()=>FarmContactImport.open(finishEdit),'import');
         batch=document.createElement('div');
         batch.className='directory-batch';
         const notice=document.createElement('small');
@@ -308,7 +316,7 @@ window.FarmDirectory=(()=>{
             }
           }
           if(row.contact.id.startsWith('import:')){
-            const edit=button(li,'Edit',()=>FarmContactImport.edit(row.contact,FarmCards.savedContacts),'edit-'+row.key);
+            const edit=button(li,'Edit',()=>FarmContactImport.edit(row.contact,finishEdit),'edit-'+row.key);
             edit.className='directory-view';
             edit.setAttribute('aria-label','Edit '+row.name);
           }else if(row.action){

@@ -158,12 +158,16 @@ window.FarmPage=(()=>{
   function canvas(w,h,label){return '<canvas class="life-pixel" width="'+w+'" height="'+h+'" aria-label="'+escAttr(label)+'"></canvas>';}
   function animate(root,draw,rate=100){
     const el=root.querySelector('.life-pixel'),d=el.getContext('2d'),brush=FarmArt.brush(d);
-    let frame=0;
+    let frame=0,timer;
     function render(){
+      timer=null;
       if(!el.isConnected||!modal.open)return;
       draw(brush,frame++,d);
-      if(rate)setTimeout(render,rate);
+      if(rate)timer=setTimeout(render,rate);
     }
+    // A child menu can outlive the last scheduled frame. Resume the drawing
+    // only, without replaying the action that opened the parent.
+    if(rate)root.closest('form')?.addEventListener('farm-resume',()=>{if(timer==null)render();});
     render();return el;
   }
   return {get,set,open,event,today,text,fine,jump,button,group,arrange,actions,show,scene,portrait,say,turn,canvas,animate};

@@ -344,10 +344,12 @@ window.FarmCards=(()=>{
   }
   function savedContacts(){
     if(FarmLife.visiting)return;
-    const contacts=FarmContactImport.list();
-    const rows=contacts.map(c=>({name:c.name,key:c.id,contact:c,choice:'potential-'+c.id,
-      detail:c.phone||c.email||'',action:c.id.startsWith('card:')?()=>card({key:c.id.slice(5),name:c.name}):null}));
-    FarmDirectory.open('saved',()=>({potential:rows,game:[],portraits:()=>portraits(FarmContactImport.list())}),[
+    function directory(){
+      const rows=FarmContactImport.list().map(c=>({name:c.name,key:c.id,contact:c,choice:'potential-'+c.id,
+        detail:c.phone||c.email||'',action:c.id.startsWith('card:')?()=>card({key:c.id.slice(5),name:c.name}):null}));
+      return {potential:rows,game:[],portraits:()=>portraits(FarmContactImport.list())};
+    }
+    FarmDirectory.open('saved',directory,[
       ['Back',()=>FarmNavigation.pop()||settings(),'saved-back'],['Phone','phone','phone']
     ],[],[],'potential');
   }
@@ -368,6 +370,12 @@ window.FarmCards=(()=>{
     link(request.c,c);return true;
   }
   function link(c,entry=details(c)){
+    function saved(){
+      // Finish the editor and redraw the same card with its updated actions.
+      // Back from there goes to the results, never the completed transaction.
+      if(FarmNavigation.pop())FarmNavigation.replace();
+      card(c);
+    }
     const root=show(c.name+' · Real number','<div class="calling">'+(allowedPhoto(entry.photo)?face(c,entry):'')+
       fine('Only this device keeps the number. Open Invite to add a sign-in. Game calls and messages stay in the game.')+'</div>'+
       '<div class="number-fields"><label class="field">Name<input maxlength="90" name="fullname" autocomplete="off"></label>'+
@@ -378,10 +386,10 @@ window.FarmCards=(()=>{
         const photo=await miniature(entry.photo).catch(()=>'');
         if(!root.isConnected||!modal.open)return;
         const d=links();d.set(c.key,{name,phone,photo,pages:d.get(c.key)?.pages});
-        if(write(d)){card(c);toast('Saved on this device.');}
+        if(write(d)){saved();toast('Saved on this device.');}
       },'keep'],
       (native?.platform!=='web'||navigator.contacts?.select)&&native?.pickContact&&['Choose from phone contacts',()=>{waiting={root,c};native.pickContact();},'pick'],
-      links().has(c.key)&&['Remove number',()=>{const d=links();d.delete(c.key);if(write(d))card(c);},'unlink'],
+      links().has(c.key)&&['Remove number',()=>{const d=links();d.delete(c.key);if(write(d))saved();},'unlink'],
       ['Back',()=>FarmNavigation.pop()||card(c),'back']
     ],'cards');
     root.querySelector('[name=fullname]').value=entry.later&&FarmDay.time().year>=entry.after?entry.later:entry.name||c.name;
@@ -424,10 +432,11 @@ window.FarmCards=(()=>{
             else if(c.pages)d.set(c.key,{...old,phone:old.phone||FarmPhoneNumbers.normalize(c.phone),pages:old.pages||c.pages});
           }
           if(root.isConnected&&modal.open&&!FarmLife.visiting&&owner===privateKey()&&write(d)){
-            if(target)FarmFaces.open(target);else book('potential');
+            if(target){if(!FarmNavigation.pop())FarmFaces.open(target);}
+            else{FarmNavigation.replace();book('potential');}
           }
         }catch{toast('Couldn’t read a portrait. No links changed.');}
-      },'accept'],['Cancel',target?()=>FarmFaces.open(target):book,'back']
+      },'accept'],['Cancel',()=>FarmNavigation.pop()||(target?FarmFaces.open(target):book()),'back']
     ],'cards');
   }
   const messages=[

@@ -96,6 +96,16 @@ window.FarmNavigation=(()=>{
   function pop(){
     return active()&&!!stack.length&&restore(stack.pop());
   }
+  // End a completed transaction at its own live parent, even if a picker,
+  // editor and confirmation were opened along the way.
+  function returnTo(root){
+    if(!active())return false;
+    const form=root.closest('#editor');
+    for(let i=stack.length-1;i>=0;i--){
+      if(stack[i].page.form===form)return restore(stack.splice(i)[0]);
+    }
+    return false;
+  }
   function suspend(){
     if(!active())return null;
     const frame=capture(),parents=stack;
@@ -109,5 +119,5 @@ window.FarmNavigation=(()=>{
     if(active()){current.launcher=icon;current.phoneRoute=route;}
   }
   const phoneRoute=()=>active()&&stack.find(frame=>frame.page.phoneRoute)?.page.phoneRoute;
-  return {phoneRoute,begin,mount,reset,back,pop,onBack,trail,suspend,launch,push:()=>next(true),replace:()=>next(false)};
+  return {phoneRoute,begin,mount,reset,back,pop,returnTo,onBack,trail,suspend,launch,push:()=>next(true),replace:()=>next(false)};
 })();
