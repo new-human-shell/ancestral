@@ -28,6 +28,8 @@ let
     ]);
     nativeBuildInputs = [ python3 nodejs pkg-config ];
     buildInputs = [ curl glib ];
+    # The console also builds on hosts with only the versioned GLib soname.
+    NIX_LDFLAGS = "-rpath ${lib.getLib glib}/lib";
     enableParallelBuilding = true;
     makeFlags = [ "-C" "desktop" ];
     doCheck = true;

@@ -5,7 +5,9 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { game, page, route, external } = require('./routes.cjs');
 
-const bundle = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.join(__dirname, 'game');
+const local = path.join(__dirname, 'game');
+const bundle = require('node:fs').existsSync(path.join(local, 'ancestral-checkpoint.json'))
+  ? local : path.join(process.resourcesPath, 'game');
 const version = require(path.join(bundle, 'ancestral-checkpoint.json')).version;
 let win;
 

@@ -20,7 +20,7 @@ function route(url, method) {
   if (method !== 'GET' || !u.pathname.startsWith(game.pathname)) return null;
   const name = u.pathname.slice(game.pathname.length) || 'index.html';
   if (name === 'ancestral-checkpoint.json' && u.search === '?latest') return 'network';
-  if (name === 'network' || name === 'sw.js' ||
+  if (name.startsWith('api/') || name === 'network' || name === 'sw.js' ||
       !name.split('/').every(part => /^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/.test(part))) return null;
   return name;
 }
