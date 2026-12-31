@@ -189,7 +189,7 @@ window.FarmSixQuest=(()=>{
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
       ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','YHWH · The Void'],
       ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['encore','One more game']]],
-    ['Bosses',[['netanyahu','Benjamin Netanyahu'],['wing','Play the intro'],
+    ['Bosses',[['netanyahu','Benjamin Netanyahu'],['wing','Play the intro'],['playback','Playback'],
       ['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ...(deans.length?[['Campus bosses',deans.map(([id,label])=>['dean-'+id,label])]]:[]),
@@ -605,8 +605,11 @@ window.FarmSixQuest=(()=>{
       const subtitles={
         calls:'December 2026',school:'Middle school',high:'High school',home:'Back home',
         college:'Routes',board:'The tape deck',nameless:'Side B',
-        netanyahu:'Final battle',officer:'Earlier battles'
+        netanyahu:'Final battle',officer:'Earlier battles',
+        'attack-proxy':'Netanyahu','attack-bailiff':'The Bailiff',
+        'attack-typesetter':'The Typesetter','attack-samson':'Last resort'
       };
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
       const panels=chapters.map(([section,entries],index)=>{
         const grid=document.createElement('div');grid.className='six-chapters';
         grid.setAttribute('role','group');grid.setAttribute('aria-label',section);list.append(grid);
@@ -629,7 +632,7 @@ window.FarmSixQuest=(()=>{
           grid.append(search,empty);
         }
         for(const [id,label] of entries){
-          const subtitle=subtitles[id]||(id===entries[0][0]&&({'Campus bosses':'Choose a campus',Attacks:'Netanyahu · attack previews'}[section]));
+          const subtitle=subtitles[id]||(id===entries[0][0]&&section==='Campus bosses'&&'Choose a campus');
           if(subtitle){
             const h=document.createElement('h4');h.textContent=subtitle;grid.append(h);
           }
@@ -640,6 +643,22 @@ window.FarmSixQuest=(()=>{
               'Switch scene',jump,'Keep playing',hideAdmin);
           });
           b.dataset.chapter=id;
+          if(id==='playback'){
+            const phase=document.createElement('small');
+            phase.textContent='Phase II';b.append(phase);
+            b.setAttribute('aria-label',label);b.setAttribute('aria-description','Start the second phase of the final battle.');
+            if(attacks.length)button(grid,'Preview attacks',()=>{
+              const n=chapters.findIndex(([name])=>name==='Attacks');
+              select(n);panels[n].grid.querySelector('button').focus({preventScroll:true});
+            },'six-attack-link');
+          }
+          if(id.startsWith('attack-')){
+            const seconds=reduced ? .5 : FarmSixInvocations.duration(id.slice(7))/1000;
+            const time=document.createElement('small');
+            time.textContent=seconds.toFixed(1)+' s';b.append(time);
+            b.setAttribute('aria-label',label);
+            b.setAttribute('aria-description',seconds+' seconds'+(reduced?' with reduced motion':''));
+          }
           if(id.startsWith('dean-')&&label.includes(' · ')){
             const [campus,office]=label.split(' · '),job=document.createElement('small');
             job.textContent=office;b.replaceChildren(campus,job);
@@ -997,10 +1016,11 @@ window.FarmSixQuest=(()=>{
           if(replay==='center'){s.college.tracks.push('judy');s.college.guest='judy';}
         }
       }
-      if(preview||['netanyahu','wing','nameless','invitation','encore'].includes(replay)){
-        const chapterStep=preview?4:{netanyahu:4,wing:4,invitation:2,encore:5,nameless:0}[replay];
+      if(preview||['netanyahu','playback','wing','nameless','invitation','encore'].includes(replay)){
+        const chapterStep=preview?4:{netanyahu:4,playback:4,wing:4,invitation:2,encore:5,nameless:0}[replay];
         Object.assign(s,{map:5,seen:5,done:[...stops],atNameless:true,reunion:true,nameless:{step:chapterStep},college:{completed:true,guest:'judy',tracks:['jason','ramya','mei','luna','gpt','yhwh','jarrod','judy']}});
-        if(preview||replay==='netanyahu')Object.assign(s.nameless,{direct:true,preview});
+        if(preview||replay==='netanyahu'||replay==='playback')Object.assign(s.nameless,{direct:true,preview});
+        if(replay==='playback')s.nameless.playback=true;
       }
       if(replay==='post')s.garden={completed:true};
       if(replay==='garden'||replay==='post'){

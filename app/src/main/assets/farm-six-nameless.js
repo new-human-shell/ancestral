@@ -75,7 +75,7 @@ window.FarmSixNameless=(()=>{
           if(clue===3)fx('scratch');
           if(clue===4||clue===5)fx('toll');
         }
-        panel(kind,who==='clock'?'5:59 PM':names[who]||who);
+        panel(kind,who==='clock'?(kind==='home'?'6:00 PM':'5:59 PM'):names[who]||who);
         if(music)score.cue(music,true);
         const box=text('div','');box.className='six-speech';FarmSpeech.portraitSide(box,who);
         if(names[who]){
@@ -308,12 +308,13 @@ window.FarmSixNameless=(()=>{
       // replacing any of the eight recordings in the save.
       const order=playable(s.lead)?[s.lead,...party.filter(id=>id!==s.lead)]:party;
       battle=FarmSixFinal.start({...args,party:order,preview:rehearsal?s.preview:null,
+        playback:rehearsal&&s.playback===true,
         win(){
           battle=null;s.step=5;checkpoint();finish();
         },
         lose(){
           battle=null;score.cue('lost');panel('retry','Side B');
-          text('p','Jarrod   ·   He knows the song. When he starts that big windup, brace and hit him on the downbeat.');
+          text('p','Jarrod   ·   Brace when you see the big one coming. Then wait a beat and play it back at him.');
           act('Count us in',launch);act('Save & leave',leave,false);
         }});
     }

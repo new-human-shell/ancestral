@@ -18,7 +18,7 @@ with sync_playwright() as w:
     p.evaluate("""()=>{FarmNarrative.open();const icon=FarmSpaceIcons.create(),tabs=document.querySelector('.st-tabs');for(const [id,name] of [['space','Space'],['clock','Time'],['people','People'],['skills','Skills'],['book','Narrative']]){const el=document.createElement('button');el.append(icon(id));let s=document.createElement('span');s.innerText=name;el.append(s);tabs.append(el)};const list=document.querySelector('.st-list');let section='';for(const row of view.rows){if(row.section!==section){section=row.section;let h=document.createElement('h3');h.textContent=section;list.append(h)}let b=document.createElement('button'),l=document.createElement('span'),s=document.createElement('small');b.append(icon(row.icon));l.textContent=row.name;s.textContent=row.hint;l.append(s);b.append(l);list.append(b);b.dataset.destination=row.id;}document.querySelector('[type=search]').placeholder=view.placeholder;}""")
     rows=p.evaluate("""()=>view.rows.map(({id,name,hint,section})=>({id,name,hint,section}))""")
     assert len(rows)==len({r['id'] for r in rows})==len({r['name'].split(' · ')[0] for r in rows})
-    actual=p.evaluate("""()=>FarmSixQuest.chapters.filter(([name])=>!['Recordings','Campus bosses','Attacks'].includes(name)).flatMap(([,items])=>items.filter(([key])=>!['encore','netanyahu'].includes(key)).map(([key])=>'story-'+key))""")
+    actual=p.evaluate("""()=>FarmSixQuest.chapters.filter(([name])=>!['Recordings','Campus bosses','Attacks'].includes(name)).flatMap(([,items])=>items.filter(([key])=>!['encore','netanyahu','playback'].includes(key)).map(([key])=>'story-'+key))""")
     assert set(actual).issubset({r['id'] for r in rows})
     # Match the playable path, including bosses interleaved with field scenes.
     chapters=[
@@ -37,7 +37,7 @@ with sync_playwright() as w:
     for key,needle in [('story-waterloo','2019–20 · Waterloo'),('story-elac','2013–14 · Los Angeles'),('story-final','May 2005 → 18 Dec 2026 · Wilmington'),('story-void','2041? · projected'),('story-echo','Outside calendar'),('story-school','Oct 2000')]:
         assert needle in by_id[key]['hint'],(key,by_id[key])
     assert rows[-1]['id']=='story-wing' and 'Benjamin Netanyahu · Modernity' in rows[-1]['name']
-    assert not any(r['id'].startswith(('story-guest-','story-listen-')) or r['id']=='story-encore' for r in rows)
+    assert not any(r['id'].startswith(('story-guest-','story-listen-')) or r['id'] in ('story-encore','story-netanyahu','story-playback') for r in rows)
     assert not errors,errors
     print('scene count',len(rows),'map warnings',warnings)
     assert not warnings,warnings

@@ -15,7 +15,7 @@ def run(browser):
 
 def exercise(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
-    p.context.set_offline(True)
+    # local_assets already blocks outside hosts while allowing bundled art.
     ev=p.evaluate
     ev(Path(__file__).with_name('six-final-driver.js').read_text())
     ev("""()=>{
@@ -98,6 +98,25 @@ def exercise(browser):
     assert ev("events.at(-1)==='won'"),result
     assert len(result['served'])==21 and result['turn']>=30
     assert result['saved']==3 and result['phase']==2 and result['enemy']==0
+    # Play a late note during the first heavy attack. A paused or repeated
+    # tap must not grant a second counter or resolve the following turn.
+    ev("""()=>{
+      begin();
+      for(let i=0;i<2;i++){
+        modal.querySelector('[data-final=strike]').click();tick(6);fight.skipShot();tick();
+      }
+      modal.querySelector('[data-final=brace]').click();tick(5);
+      const answer=()=>modal.querySelector('[data-beat]');
+      if(!answer()?.disabled)throw Error('Premature response');
+      tick(15);checkPanel();
+      if(answer()?.dataset.beat!=='ready')throw Error('Missed downbeat');
+      tick(12,false);answer().click();
+      if(answer().disabled)throw Error('Input during pause');
+      tick();answer().click();answer().click();
+      if(answer().dataset.beat!=='answered')throw Error('No response');
+      tick(14);
+      if(inspect().turn!==3||inspect().enemy!==855-64-42-24)throw Error('Wrong counter damage');
+    }""")
     assert not errors,errors
     p.close()
 

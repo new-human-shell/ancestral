@@ -235,12 +235,22 @@
 #modal .six-chapters :is(h4,input,p){grid-column:1/-1}
 #modal .six-chapters h4{margin:8px 0 2px;color:var(--mint);font:20px/1 var(--farm-pixel)}
 #modal .six-chapters button{padding:6px;font-size:20px;overflow-wrap:anywhere}
-#modal .six-chapters button:is([data-chapter=netanyahu],[data-chapter=wing]){
+#modal .six-chapters button:is([data-chapter=netanyahu],[data-chapter=wing],[data-chapter=playback],.six-attack-link){
   color:#ffe5a6;background:#43365b;border-color:#b59680;box-shadow:inset 0 -3px #291f41;
 }
-#modal .six-chapters [aria-current=true]{border-color:var(--mint);color:var(--mint)}
-#modal .six-chapters [data-chapter^="dean-"] small{display:block;color:#a9dccc;font-size:17px;margin-top:3px}
-#modal .six-chapters button:is([data-chapter^="dean-"],[data-chapter^="attack-"]):last-child:nth-of-type(odd),
+#modal .six-chapters [data-chapter=attack-samson]{
+  color:#ffeabe;background:#633239;border-color:#db9760;box-shadow:inset 0 -3px #381d32;
+}
+#modal .six-chapters button[aria-current=true][data-chapter]{border-color:var(--mint);color:var(--mint)}
+#modal .six-chapters button small{display:block;color:#a9dccc;font-size:17px;margin-top:3px}
+#modal .six-chapters h4:has(+ [data-chapter^="attack-"]){margin:4px 0 0}
+#modal .six-chapters [data-chapter^="attack-"]{
+  display:grid;grid-template-rows:1fr auto;align-items:center;justify-items:center;
+  font-size:19px;line-height:.98;text-wrap:balance;padding:4px;
+}
+#modal .six-chapters [data-chapter^="attack-"] small{color:#efce92;line-height:1;margin-top:1px}
+#modal .six-chapters [data-chapter^="dean-"]:last-child:nth-of-type(odd),
+#modal .six-chapters :is([data-chapter=attack-proxy],[data-chapter=attack-samson]),
 #modal .six-chapters :is([data-chapter=final],[data-chapter=center],[data-chapter=nameless]){grid-column:1/-1}
 #modal .six-chapters input{
   margin-top:6px;padding:8px 12px;min-width:0;width:100%;min-height:44px;font:20px var(--farm-pixel);

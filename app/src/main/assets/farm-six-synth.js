@@ -246,6 +246,7 @@ window.FarmSixSynth=(()=>{
   }
   function stop(){
     stopJam();
+    stopInvocation();
     wanted='';
     if(!band)return;
     const {timer,bus}=band;band=null;
@@ -253,9 +254,113 @@ window.FarmSixSynth=(()=>{
     bus.gain.setTargetAtTime(0,ctx.currentTime,.012);
     setTimeout(()=>bus.disconnect(),85);
   }
-  function effect(key,midi){
+  // The combat clock calls one accent at a time. No soundtrack notes or
+  // menu sounds share this bus, so a skip can cut even a pending echo.
+  let invocationBus;
+  function stopInvocation(){
+    invocationBus?.disconnect();
+    invocationBus=null;
+  }
+  function invocation(key,step,at){
+    stopInvocation();
+    if(!key||ctx.state!=='running'||![0,1,2].includes(step))return;
+    const bus=invocationBus=ctx.createGain();
+    bus.connect(out);
+    const note=(voice,from,to,len,level,delay=0)=>tone(bus,voice,from,at+delay,len,level,to);
+    const noiseAt=(freq,len,level,delay=0)=>dust(bus,at+delay,len,freq,level);
+    const strike=(root,body)=>{
+      note('bass',root,root-21,.21,.39);
+      noiseAt(body,.145,.54);
+    };
+    const paper=(freq,spacing)=>{
+      for(let i=0;i<4;i++)noiseAt(freq*(i%2?1.4:1),.075,.34-i*.035,i*spacing);
+    };
+    const links=(pitch,spacing)=>{
+      for(const [i,off] of [0,7,-5,2].entries()){
+        const delay=i*spacing;
+        note('bell',pitch+off,pitch+off-.6,.062,.17,delay);
+        noiseAt(2900,.039,.33,delay);
+      }
+    };
+    switch(key){
+      case 'proxy': // Two knights answer each other, then meet.
+        if(step===2){strike(63,1350);links(81,.022);}
+        else for(const [i,n] of (step?[63,51]:[51,63]).entries())
+          note('pluck',n,n-8,.085,.35,i*.115);
+        break;
+      case 'mossad': // Open line, scanner, shutter.
+        if(!step){
+          noiseAt(1700,.28,.26);
+          for(const n of [65.42,69])note('sine',n,n,.18,.14);
+        }else if(step===1)note('pulse',69,95,.21,.16);
+        else{noiseAt(3250,.055,.48);strike(69,900);}
+        break;
+      case 'idf':
+        if(step===2){strike(47,350);noiseAt(840,.20,.45,.07);}
+        else{
+          note('horn',step?78:46,step?43:68,.26,.22);
+          noiseAt(step?1900:620,.29,.46);
+        }
+        break;
+      case 'theft':
+        if(step===2){strike(50,570);note('bell',74,73,.1,.18,.04);}
+        else links(step?91:78,step ? .024 : .054);
+        break;
+      case 'goyslop': // Tin lid, pull tab, splash.
+        if(!step)for(const n of [77,83.6])note('bell',n,n-.5,.13,.17);
+        else if(step===1){note('pulse',61,94,.084,.24);noiseAt(3500,.22,.38,.055);}
+        else{
+          noiseAt(580,.29,.56);
+          for(const [i,n] of [49,64,56].entries())note('sine',n,n+12,.079,.24,i*.09);
+        }
+        break;
+      case 'bailiff':
+      case 'typesetter': {
+        const book=key==='typesetter',root=book?45:38;
+        if(!step){
+          note('horn',root-9,root,.25,.25);
+          if(book)paper(2150,.045);else links(69,.051);
+        }else if(step===1){
+          for(const n of [root,root+7,root+13])note('brass',n,n+2,.21,.14);
+        }else{strike(root+14,book?720:410);noiseAt(1970,.14,.32,.053);}
+        break;
+      }
+      case 'chains':
+        if(step===2){links(86,.038);strike(56,1780);}
+        else links(step?76:66,step ? .019 : .041);
+        break;
+      case 'academic': // Pages, the scratching nib, the rejection stamp.
+        if(!step)paper(2390,.064);
+        else if(step===1){paper(3300,.036);note('reed',81,68,.092,.11,.035);}
+        else{strike(61,1090);note('pluck',48,43,.065,.29,.082);}
+        break;
+      case 'elsevier':
+        if(step===2){noiseAt(4100,.18,.48);note('pulse',91,46,.17,.23);}
+        else{
+          paper(step?2570:1830,step ? .032 : .059);
+          note('triangle',step?65:53,step?83:65,.20,.19);
+        }
+        break;
+      case 'paywall':
+        if(!step)paper(1440,.048);
+        else if(step===1)links(73,.031);
+        else{strike(54,620);note('keys',82,70,.052,.24,.057);}
+        break;
+      case 'samson': // Opposing sweeps collapse into a low octave.
+        if(step===2){
+          strike(52,285);note('brass',64,43,.27,.29);noiseAt(1170,.24,.39,.045);
+        }else{
+          const spread=step?31:12;
+          for(const side of [-1,1])note('horn',62+side*spread,62+side*(step?0:24),.28,.21);
+          noiseAt(step?540:210,.28,.35);
+        }
+        break;
+    }
+  }
+  function effect(key,midi,step){
     if(!ctx||ctx.state==='closed')return;
     const at=ctx.currentTime+.008;
+    if(key==='invocation')return invocation(midi,step,at);
     if(key==='jam-guitar'||key==='jam-tom'||key==='jam-kit'||key==='jam-chair'){
       if(!jam){jam=ctx.createGain();jam.connect(out);}
       if(key==='jam-chair'){

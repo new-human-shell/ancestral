@@ -49,3 +49,16 @@
   #modal #farm-game.cartridge .six-controls[data-story-dialogue][data-ending] .six-speech {gap:7px}
   #modal #farm-game.cartridge .six-controls[data-story-dialogue][data-ending] > button {min-height:44px}
 }
+
+#modal .sb-panel .sf-command {display:grid;grid-template-columns:1fr;gap:5px;align-self:end}
+#modal .sf-command:has([data-beat]) {grid-template-columns:2fr 1fr}
+#modal .sb-panel[data-final-stage] [data-beat] {
+  height:44px;position:relative;opacity:1;filter:none;background:#272141;
+  color:#eee8ff;border:1px solid #8477ab;
+}
+#modal .sb-panel [data-beat]::after {
+  content:'';position:absolute;bottom:2px;left:0;height:4px;background:#89cff6;width:var(--sf-fill,0);
+}
+#modal .sb-panel[data-final-stage] [data-beat=ready] {color:#201329;background:#ffdf85;border-color:#fff4da}
+#modal .sb-panel [data-beat=ready]::after {background:#a53c28}
+#modal .sb-panel[data-final-stage] [data-beat=answered] {color:#eafffc;background:#14565b;border-color:#91ffda}

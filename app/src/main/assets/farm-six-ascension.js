@@ -358,13 +358,13 @@ window.FarmSixAscension=(()=>{
         }
         const ids=['yhwh','jarrod','mei','luna','jason','ramya','gpt'];
         const near=mode==='mask'&&!reduced?ease((age-6.4)/2.71):1;
-        ids.forEach((id,i)=>{
+        if(near>0)ids.forEach((id,i)=>{
           const x=cx+(i-3)*u*.136,y=h*.934-abs(i-3)*u*.02;
           if(mode==='hood'&&clue===0&&id==='jason'){
             c.save();c.globalAlpha=.32;
             drawActor(c,id,x-u*.063,y-u*.11,t,u/277,'talk','down');c.restore();
           }
-          drawActor(c,id,x,y+(1-near)*u*.18,t,u/277);
+          drawActor(c,id,x,y+(1-near)*u*.27,t,u/277);
         });
         if(mode==='title')banner(c,w,h*.715,'BENJAMIN NETANYAHU',22);
       });
@@ -374,6 +374,86 @@ window.FarmSixAscension=(()=>{
       rect(c,(w-bw)/2,y-14,bw,28,blend(c.createLinearGradient(0,y-14,0,y+14),'#808fe8','#342b8c','#151751'));
       c.strokeStyle='#fff3cf';c.lineWidth=1.2;c.strokeRect((w-bw)/2,y-14,bw,28);
       label(c,words,w/2,y+1,size,white,bw-14);
+    }
+    // The clock turns into a pair of tape reels. A single moving strand
+    // carries the eight live takes from one reel to the other.
+    function reels(c,w,h,t,q){
+      const u=min(w,h),r=u*.174,cx=w/2,cy=h*.43;
+      const enter=ease(q/.15),out=ease((q-.68)/.32);
+      c.save();c.globalAlpha=enter*(1-out);
+      rect(c,0,0,w,h,'#08051bf9');
+      glow(c,cx,cy,u*.78,'#932136b3');
+      c.translate(cx,cy);c.scale(.88+.18*q,.88+.18*q);
+      const pos=2.32*r;
+      for(const s of [-1,1]){
+        c.save();c.translate(s*r*1.32,0);c.rotate(q*TAU*(3+s*.4));
+        const reel=r*(.5-.27*s*cos(q*PI));
+        oval(c,0,0,r,r,'#170d26',gold,1.6);
+        oval(c,0,0,reel,reel,'#814734','#eac792',1.2);
+        for(let j=0;j<4;j++)oval(c,0,0,reel*(1-j*.12),reel*(1-j*.12),'#2d112699',.9);
+        for(let j=0;j<6;j++){
+          c.rotate(PI/3);line(c,0,0,r,0,'#bd954d',r*.105);
+          line(c,0,0,r,0,white,1.3);
+        }
+        oval(c,0,0,r*.23,r*.23,'#32162b',gold,2.5);
+        oval(c,0,0,r*.09,r*.09,white);c.restore();
+      }
+      rect(c,-pos,-r*.29,pos*2,r*.58,'#08061dea');
+      for(const y of [-1,1])line(c,-pos,y*r*.29,pos,y*r*.29,gold,1.3);
+      for(let i=0;i<8;i++){
+        const x=pos*(1-2*((i/8+q*1.8)%1));
+        drawActor(c,takes[i],x,r*.235,t,r/65,'idle','down');
+      }
+      line(c,0,-r*.35,0,r*.35,'#ff453a',3);star(c,0,-r*.35,6);
+      label(c,'PLAYBACK',0,r*1.46,u*.077,white,u*.73);
+      c.restore();
+    }
+    // Put the phone conversation over the battle, like the two ends of
+    // an oscilloscope. Tape repeats exactly. A live reply breaks the loop.
+    function channel(c,w,h,t,scene){
+      const {cast,stage,portrait}=scene;
+      const live=stage==='reply',u=min(w,h),cx=w/2,y=h*.58,r=u*.127;
+      const gap=u*.298,color=live?'#8bffcb':'#ffb281';
+      rect(c,0,0,w,h,blend(c.createLinearGradient(0,0,0,h),'#100c2400','#0b071bbd','#0b071be9','#100c2411'));
+      for(const side of [-1,1]){
+        const x=cx+side*gap,actor=side<0?cast.friend:cast.id;
+        c.save();c.translate(x,y);
+        const rim=side<0?ice:color;
+        glow(c,0,0,r*1.66,rim+'99');oval(c,0,0,r,r,night,rim,2);
+        c.save();c.clip();c.imageSmoothingEnabled=false;
+        c.scale(r/21,r/21);portrait(c,actor,-24,-23,t,{look:'plain'});
+        if(side>0&&!live){
+          for(let i=0;i<16;i++)rect(c,-24,i*3-24,48,1,'#2011346b');
+          rect(c,-24,-24+(t*28)%48,48,2,'#ffd37b7a');
+        }
+        c.restore();
+        oval(c,0,0,r*1.08,r*1.08,rim,1);c.restore();
+      }
+      const l=gap-1.15*r;
+      for(let i=-21;i<=21;i++){
+        const v=i/22,x=cx+l*v;
+        const wave=live?sin(6*v-t*6)*cos(14*v+t*3):cos(4*PI*v+t*3)*sin(24*PI*v+t*6);
+        const dy=max(1,(1-v*v)*r*(.07+.53*abs(wave)));
+        line(c,x,y-dy,x,y+dy,v<0?ice:color,max(1,l/42));
+      }
+      label(c,live?'LIVE':stage==='loop'?'REPEAT':'TAPE  09',cx,y-r*.69,u*.057,color,l*2);
+    }
+    function answerLight(c,w,h,shot,t){
+      if(!shot.guard||!shot.threat.heavy)return;
+      const u=min(w,h),cx=w/2,cy=h*.865,p=shot.p;
+      const ready=p>=shot.open&&p<.78;
+      if(shot.answered){
+        const k=reduced?1:ease((p-shot.open)*5);
+        for(let j=0;j<3;j++){
+          const r=u*(.58*k+.035*j);
+          oval(c,cx,cy,r,r*.67,'#88fff5bb',j?1.2:3);
+        }
+        glow(c,cx,cy,u*.46,'#75fff6b8');
+        label(c,'+24',cx,cy,26,white);
+      }else if(ready&&!reduced){
+        const r=u*(.06+.105*(.78-p)/(.78-shot.open));
+        oval(c,cx,cy,r,r,gold,2.5);star(c,cx,cy,7+sin(t*9)*2,white);
+      }
     }
     function arena(d,scene){
       frame(d,(c,w,h)=>{
@@ -388,7 +468,9 @@ window.FarmSixAscension=(()=>{
         if(spell&&(reduced||p>=.08&&p<=.90)){
           effect.draw(c,w,h,shot.threat.key,reduced ? .62 : p,ready('heavens')?art.heavens:null);
           banner(c,w,24,shot.threat.name);
-          if(shot.resolved&&shot.lost)label(c,shot.guard?'BRACE   −'+shot.lost:'−'+shot.lost,cx,h*.84,24,white);
+          answerLight(c,w,h,shot,t);
+          if(shot.resolved&&shot.lost&&!shot.answered)
+            label(c,shot.guard?'BRACE   −'+shot.lost:'−'+shot.lost,cx,h*.84,24,white);
           return;
         }
         c.save();c.translate(dx,0);
@@ -459,11 +541,8 @@ window.FarmSixAscension=(()=>{
           }
           if(fall===1)banner(c,w,h*.43,'6 : 0 0',30);
         }
-        if(cast){
-          const who=stage==='reply'?cast.id:cast.friend;
-          c.save();c.imageSmoothingEnabled=false;rect(c,9,34,50,50,stage==='reply'?ice:gold);
-          scene.portrait(c,who,10,35,t,{look:'plain'});c.restore();
-        }
+        if(scene.flip<1)reels(c,w,h,t,scene.flip);
+        if(cast)channel(c,w,h,t,scene);
         const bar=min(w,450);
         rect(c,cx-bar/2,h-21,bar,21,'#0c0b24ed');
         label(c,title,cx-29,h-10,16,white,bar-70);
