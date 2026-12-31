@@ -12,6 +12,7 @@ window.FarmLife=(()=>{
     household=visiting?model.houseKey:role==='nameless'||['jason','mei','ramya','luna'].includes(role);
     const id=keyFor(profile,visiting);
     if(storage===id)return;
+    window.FarmNavigation?.reset();
     storage=id;book={};
     try{const v=JSON.parse(localStorage.getItem(id));if(v&&typeof v==='object'&&!Array.isArray(v))book=v;}catch{}
   }

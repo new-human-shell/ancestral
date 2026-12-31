@@ -482,13 +482,17 @@ window.FarmKit=(()=>{
     const earlier=(Array.isArray(book)?book:[]).filter(q=>q&&typeof q.caption==='string');
     const people=FarmReconnections.entries();
     let page=0,archive=false;
+    function remember(){
+      const state=[page,archive];
+      panel.remember(()=>{[page,archive]=state;render();});
+    }
     function render(){
       panel.replaceChildren();panel.scrollTop=0;
       const entries=archive?earlier:people;
       const count=entries.length,pages=Math.max(1,Math.ceil(count/3));
       const nav=el('div','kit-memories');
       nav.append(el('h3','kit-count',archive?'Places & stories':'People'));
-      if(earlier.length)nav.append(action(archive?'People':'Places & stories',()=>{archive=!archive;page=0;render();},'switch-journal'));
+      if(earlier.length)nav.append(action(archive?'People':'Places & stories',()=>{remember();archive=!archive;page=0;render();},'switch-journal'));
       panel.append(nav);
       if(!count){
         const empty=el('div','kit-blank');
@@ -511,7 +515,7 @@ window.FarmKit=(()=>{
       const foot=el('div','kit-pages');
       function more(delta){
         const btn=button('kit-action',()=>{
-          page+=delta;render();
+          remember();page+=delta;render();
           panel.querySelector('[data-page="'+delta+'"]:enabled')?.focus({preventScroll:true});
         },delta<0?'Newer':'Older');
         btn.dataset.page=delta;
@@ -546,7 +550,10 @@ window.FarmKit=(()=>{
     modal.querySelector('#modal-title').replaceChildren(title);
     const strip=modal.querySelector('.kit-tabs'),panel=modal.querySelector('#kit-panel');
     const pages={settings,family,bag,journal,degrees,audio,system};
-    function select(key,focus=false){
+    const remember=panel.remember=FarmNavigation.trail(panel);
+    function select(key,focus=false,returning=false){
+      const prior=panel.dataset.page,top=panel.scrollTop;
+      if(!returning&&prior&&key!==prior)remember(()=>{select(prior,true,true);panel.scrollTop=top;});
       for(const tab of strip.children){
         const on=tab.dataset.kitTab===key;
         tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;
@@ -603,10 +610,9 @@ window.FarmKit=(()=>{
       e.preventDefault();e.stopPropagation();
     };
     menu.pad=(hit,a,b)=>{
-      if(hit(b)||hit(9)){
-        if(panel.dataset.page==='icons'&&!hit(9))select('settings',true);
-        else closeModal();
-      }else if(hit(4)||hit(6))cycle(-1);
+      if(hit(b))handleBack();
+      else if(hit(9))closeModal();
+      else if(hit(4)||hit(6))cycle(-1);
       else if(hit(5)||hit(7))cycle(1);
       else if(hit(a)){
         if(panel.contains(document.activeElement))document.activeElement.click();

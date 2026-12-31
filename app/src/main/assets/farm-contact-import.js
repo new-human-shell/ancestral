@@ -166,7 +166,7 @@ window.FarmContactImport=(()=>{
         ['From this phone',()=>pick(false),'contact-phone','Use your phone contacts'],
       ['From a file',()=>pick(true),'contact-file','Google CSV or Apple vCard (.vcf)'],
       ['Type a name',()=>edit(null,back),'contact-type'],
-      ['Back to Contacts',back,'contact-back']
+      ['Back',()=>FarmNavigation.pop()||back(),'contact-back']
     ],'contact-add');
     async function pick(file){
       const token=uid();

@@ -139,7 +139,11 @@ def run(browser):
         reject_blank_and_scribble()
         finish([(26, 94), (41, 54), (56, 19)], [(54, 19), (71, 57), (85, 94)], [(34, 68), (77, 65)])
         assert glyph() == 'B'
-        page.tap('#abc-exit')
+        if number == 3:
+            # Leave age four on B for the reload check below.
+            for _ in range(7):
+                page.tap('#abc-exit')
+            assert page.locator('#abc-yard').is_visible()
         print('PASS ABC House Age', number, 'offsets, both scripts, Latin and single award')
 
     earned = tickets()
@@ -150,6 +154,8 @@ def run(browser):
     assert glyph() == 'B'
     page.tap('#abc-meaning-tab')
     assert page.locator('[data-form=traditional]').get_attribute('aria-pressed') == 'true'
+    page.tap('#abc-exit')
+    assert glyph() == 'B'
     page.tap('#abc-exit')
     page.tap('#abc-exit')
     page.evaluate("ABCHouse.open('btsHouse')")
@@ -170,6 +176,9 @@ def run(browser):
                [(76, 14), (79, 55)], [(77, 34), (94, 35)],
                [(28, 65), (78, 64), (77, 79)], [(78, 79), (31, 80), (30, 95), (83, 94)])
         assert tickets() == 9
+        for tab in (1, 0):
+            page.tap('#abc-exit')
+            assert page.locator('#abc-hangul button').nth(tab).get_attribute('aria-pressed') == 'true'
         page.tap('#abc-exit')
         print('PASS BTS House Age', number, 'Hangul vowel, consonant and syllable')
     page.reload()

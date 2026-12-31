@@ -55,7 +55,13 @@ window.FarmRamyaApp=(()=>{
     },still?0:110);
   }
   function desk(back){FarmDesk.open('desktop',back,null,'ramya');}
-  function open(back=closeModal){
+  function open(back=closeModal,insideDesk=false){
+    const steps=[];
+    function up(){
+      if(steps.length){[kind,n,history]=steps.pop();render();return true;}
+      if(insideDesk||!FarmNavigation.pop())back();
+      return true;
+    }
     let kind='walk',n=activities[kind][2],message='',history=false;
     function render(){
       const [name,unit]=activities[kind],walk=total('walk'),cups=total('water');
@@ -75,11 +81,13 @@ window.FarmRamyaApp=(()=>{
       '<div class="wk-row">'+btn('less','−')+'<label>'+name+' <input type="number" aria-label="'+name+' '+unit+'" min="1" max="999" inputmode="numeric" id="wk-value" value="'+n+'"> <span id="wk-unit">'+unitOf(unit,n)+'</span></label>'+btn('more','+')+'</div>'+
       btn('add','Log '+name.toLowerCase(),'wk-add')+
       '<div class="wk-note" role="status">'+esc(message||'“I was going to count steps. Then I remembered I leave my phone on the kitchen counter.”')+'</div>';
+      if(insideDesk)FarmNavigation.replace();
       showModal('Walkies','walkies','<div id="wk"><div class="wk-row"><span>Ramya’s prototype</span><span>'+fmt(day)+'</span></div>'+
         FarmPage.canvas(166,65,'Ramya in her baseball cap and a small rabbit out for a walk')+
         '<div class="wk-totals"><span>'+walk+' min walking</span><span>'+count+' gym '+(count===1?'set':'sets')+'</span><span>'+cups+' '+unitOf('cups',cups)+'</span></div>'+
         details+'<div class="wk-row">'+btn('back','‹ Back')+btn('week',history?'Today':'7 days')+(list.length?btn('undo','Undo last'):'')+btn('cap','Cap')+'</div></div>',()=>{});
       const root=modal.querySelector('#wk');
+      FarmNavigation.onBack(up,root);
       park(root);
       const input=root.querySelector('#wk-value');
       if(input)input.oninput=()=>{
@@ -90,7 +98,10 @@ window.FarmRamyaApp=(()=>{
       root.onclick=ev=>{
         const k=ev.target.closest('[data-walkies]')?.dataset.walkies;
         if(!k)return;
-        if(k==='back')return back();
+        if(k==='back')return up();
+        if(k==='week'||(Object.hasOwn(activities,k)&&k!==kind)){
+          steps.push([kind,n,history]);if(steps.length>64)steps.shift();
+        }
         if(k==='week')history=!history;
         if(k==='cap')FarmLife.set('walkiesCap',(FarmLife.get('walkiesCap',0)+1)%colors.length);
         if(k==='undo'){

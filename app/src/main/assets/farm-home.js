@@ -62,7 +62,6 @@ const Homestead = (() => {
 
   function settings(to = 'home', id = null) {
     farmThread = null;
-    if (modal.open) closeModal();
     navigate(to, id);
   }
 
@@ -129,7 +128,6 @@ const Homestead = (() => {
   }
 
   function chat(person, channel) {
-    closeModal();
     farmThread = person.id;
     navigate('messages', person.id, channel ? {channel} : {});
   }
@@ -332,9 +330,9 @@ const Homestead = (() => {
       case 'farm-clock': if (!FarmGame.isOpen()) open(); FarmDay.showClock(); break;
       case 'back-to-farm': open(); break;
       case 'farm-houses': directory(); break;
-      case 'farm-house': manage(id); break;
-      case 'farm-move-in': moveIn(id); break;
-      case 'farm-residence': residence(id); break;
+      case 'farm-house': FarmAdmin.child(()=>manage(id)); break;
+      case 'farm-move-in': FarmAdmin.child(()=>moveIn(id)); break;
+      case 'farm-residence': FarmAdmin.child(()=>residence(id)); break;
       case 'farm-family': settings('family'); break;
       case 'farm-add': settings('family'); personEditor(); break;
       case 'farm-chat': case 'farm-phone-person': {

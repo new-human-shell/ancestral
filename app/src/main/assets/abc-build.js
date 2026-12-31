@@ -387,7 +387,7 @@ window.ABCBuild=(()=>{
       box('','blue',9,45,47,47),box('','gold',56,45,47,47)]);
   }
 
-  function play(board,n,win,hint,choose){
+  function play(board,n,win,hint,choose,fromShelf){
     const older=ABCHouse.age()===4,{kits,order}=plans(older);
     const name=order[n%order.length],pieces=kits[name];
     const shapeOnly=older||n>=order.length;
@@ -447,7 +447,7 @@ window.ABCBuild=(()=>{
       const focus=open?shelf.querySelector('[aria-current=true]'):card;
       focus.focus({preventScroll:true});
     }
-    card.onclick=()=>browse(true);
+    card.onclick=()=>{fromShelf=false;browse(true);};
     shelf.querySelector('.abc-shelf-title button').onclick=()=>browse(false);
     shelf.onkeydown=e=>{
       if(e.key==='Escape'){e.preventDefault();e.stopPropagation();browse(false);}
@@ -565,7 +565,12 @@ window.ABCBuild=(()=>{
       };
     });
     select(null);
-    return {prompt:()=>{},help,started:()=>count>0||selected!==null,hint:shapeOnly?'Match the shapes!':startHint};
+    function back(){
+      if(!shelf.hidden){browse(false);return true;}
+      if(!fromShelf)return false;
+      fromShelf=false;browse(true);return true;
+    }
+    return {prompt:()=>{},back,help,started:()=>count>0||selected!==null,hint:shapeOnly?'Match the shapes!':startHint};
   }
   return {play,icon};
 })();

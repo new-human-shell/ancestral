@@ -130,7 +130,17 @@ window.FarmImages=(()=>{
         const b=document.createElement('button');
         b.type='button';b.dataset.thumb=String(i);b.title=file.name;
         b.setAttribute('aria-label',file.name);
-        b.onclick=()=>show(i);
+        // A swipe on the image can suppress the next synthesized click
+        // in a WebView. Accept a stationary touch on its own, preserving
+        // native horizontal scrolling and keyboard activation.
+        let down;
+        b.onpointerdown=e=>{down=e.pointerType==='touch'&&e.isPrimary?e:null;};
+        b.onpointercancel=()=>{down=null;};
+        b.onpointerup=e=>{
+          if(down?.pointerId===e.pointerId&&Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)<8&&i!==index)show(i);
+          down=null;
+        };
+        b.onclick=()=>{if(i!==index||!original)show(i);};
         frag.append(b);
       });
       strip.append(frag);
@@ -247,8 +257,8 @@ window.FarmImages=(()=>{
     control('prev').onclick=()=>show(index-1);
     control('next').onclick=()=>show(index+1);
     if(returnTo)control('files').textContent='Back';
-    control('files').onclick=()=>returnTo?returnTo():browse(dir);
-    control('up').onclick=()=>browse(dir.parent);
+    control('files').onclick=()=>returnTo?handleBack():browse(dir);
+    control('up').onclick=()=>handleBack();
     // A swipe turns the page at fit size. At higher magnification leave both
     // axes to native scrolling and don't turn a pan into a tap-to-zoom.
     stage.onpointerdown=e=>{
@@ -281,13 +291,21 @@ window.FarmImages=(()=>{
       if(!root.isConnected||!modal.open)return false;
       if(!view.hidden){
         if(zoom!==1){zoom=1;fit();}
-        else if(returnTo)returnTo();
-        else browse(dir);
-      }else if(dir.parent)browse(dir.parent);
+        else if(returnTo){if(!FarmNavigation.pop())returnTo();}
+        else{
+          browse(dir);
+          list.querySelectorAll('[data-entry=image]')[index]?.focus({preventScroll:true});
+        }
+      }else if(dir.parent){
+        const child=dir;
+        browse(dir.parent);
+        list.children[Array.from(dir.folders.values()).indexOf(child)]?.focus({preventScroll:true});
+      }
       else return false;
       return true;
     };
     stepBack=back;
+    FarmNavigation.onBack(back,root);
     function forget(){
       // The browser may keep an entire page alive in its back/forward cache.
       for(const input of root.querySelectorAll('input[type=file]'))input.value='';

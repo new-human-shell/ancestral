@@ -225,8 +225,11 @@
 }
 #abc-cats .cs-album:before{content:"";position:absolute;inset:-6px;pointer-events:none;border:1.5px dashed #ffd99382;border-radius:18px}
 #abc-cats .cs-cover{position:absolute;inset:0 0 auto;height:0;z-index:1}
+#abc-cats .cs-cover [data-cat=previous]{position:absolute;top:-23px;left:-21px;border-radius:50%;padding:0}
+#abc-cats .cs-title{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+#abc-cats .cs-title button{padding:0}
 #abc-cats .cs-cover>b{
-  position:absolute;bottom:0;left:6%;padding:.33em 1em .32em;border-radius:13px 13px 0 0;
+  position:absolute;bottom:0;left:max(34px,8%);padding:.33em 1em .32em;border-radius:13px 13px 0 0;
   background:linear-gradient(#e58061,#c85242);color:#fffbee;font-size:1.26em;box-shadow:inset 0 2px #ffbc8e,0 -2px #a74c36;
   text-shadow:0 2px 2px #733526;
 }

@@ -3,8 +3,7 @@
 'use strict';
 window.FarmGrep=(()=>{
   function open(){
-    const mount=()=>FarmPage.show('grep','',[],'grep');
-    const root=mount(),app=document.createElement('div');
+    const root=FarmPage.show('grep','',[],'grep'),app=document.createElement('div');
     app.className='grep-app';
     app.innerHTML=
       '<div class="grep-tools"><input type="search" aria-label="Search @world" placeholder="Search @world" '+
@@ -19,14 +18,14 @@ window.FarmGrep=(()=>{
     const [field,scope]=app.querySelectorAll('input'),[match,filter]=app.querySelectorAll('button');
     const count=app.querySelector('output'),list=app.lastElementChild;
     let exact=false;
+    FarmNavigation.onBack(()=>{
+      if(scope.hidden)return false;
+      filter.click();filter.focus({preventScroll:true});return true;
+    },app);
     function inspect(hit,row){
-      const top=list.scrollTop,back=modal.querySelector('.pocket-return');
-      hit.open(()=>{
-        if(back&&!back.samePlayer())return;
-        mount().prepend(app);
-        if(back)modal.querySelector('.dialog-head').prepend(back);
-        list.scrollTop=top;row.focus({preventScroll:true});
-      },hit);
+      row.focus({preventScroll:true});
+      // Keep the original search controls and result scroll on the stack.
+      hit.open(()=>{if(!app.isConnected&&modal.open)handleBack();},hit);
     }
     function render(){
       const query=field.value.trim(),path=scope.hidden?'/':scope.value;

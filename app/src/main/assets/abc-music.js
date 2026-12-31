@@ -286,6 +286,14 @@ window.ABCMusic=(()=>{
     }
     function enter(game){
       fingers.clear();
+      if(game!==mode){
+        const old={mode,prompt,answer,won};
+        api.remember(()=>{
+          stop();fingers.clear();
+          ({mode,prompt,answer,won}=old);
+          paint();
+        });
+      }
       mode=game;answer=0;won=false;
       if(making()){
         paint();api.speak(sentence());

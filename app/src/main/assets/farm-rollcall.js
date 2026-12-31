@@ -84,13 +84,28 @@ window.FarmRollCall=(()=>{
       if(cards.size>4)arrange(list,neighbors([...cards.keys()],k=>cards.get(k)));
       draw();
     }
-    function district(i){q.group=i===q.group?-1:i;update();}
+    const remember=FarmNavigation.trail(root);
+    function change(next){
+      if(Object.keys(next).every(k=>q[k]===next[k]))return;
+      const previous={...q},top=list.scrollTop;
+      // A selected filter replaces its menu. Restore that menu and the
+      // former results together before leaving the board.
+      const menu=one('.roll-nav .way-trail:not([hidden])');
+      if(menu)menu.querySelector('.way-back').click();
+      const opener=menu&&one('.roll-nav [data-way]:focus');
+      remember(()=>{
+        Object.assign(q,previous);update();list.scrollTop=top;
+        if(opener?.isConnected)opener.click();
+      });
+      Object.assign(q,next);update();
+    }
+    function district(i){change({group:i===q.group?-1:i});}
     for(const b of root.querySelectorAll('[data-area]'))b.onclick=()=>district(+b.dataset.area);
     for(const b of root.querySelectorAll('[data-day]'))b.onclick=()=>{
-      const d=+b.dataset.day;q.n=d?q.n+d*1440:T.now();q.live=q.n===T.now();update();
+      const d=+b.dataset.day,n=d?q.n+d*1440:T.now();change({n,live:n===T.now()});
     };
     for(const b of root.querySelectorAll('[data-rolltab]'))b.onclick=()=>{
-      q.tab=+b.dataset.rolltab;if(!q.tab){q.group=-1;q.search='';}update();
+      const tab=+b.dataset.rolltab;change(tab?{tab}:{tab,group:-1,search:''});
     };
     const nav=one('.roll-nav'),filter=(title,key)=>group(title,[...nav.querySelectorAll('[data-'+key+']')]);
     arrange(nav,[filter('Day','day'),filter('Area','area'),filter('Show','rolltab')]);
@@ -102,15 +117,17 @@ window.FarmRollCall=(()=>{
   }
   const back=q=>['Who’s out?',()=>home(q),'board'];
   const caption=p=>T.clock(p.start)+' – '+T.clock(p.end)+' · '+p.label;
-  function plate(k,j,n,items){
+  function plate(k,j,n,items,refresh=false){
     const title=[k,j].filter(Boolean).map(T.name).join(' & ');
+    // Profile, timetable and friends all use the person's name as title.
+    if(!refresh&&modal.open&&modal.querySelector('.roll-board'))FarmNavigation.push();
     const root=show(title,'<div class="roll-board">'+canvas(186,72,title)+
       '<b class="roll-face">'+esc(T.display(n))+'</b><canvas class="roll-track" width="240" height="'+(j?52:32)+'" aria-label="Day at a glance"></canvas>'+
       fine((j?'White bars show the hours together. ':'')+'Colored blocks show time in town. Gold means home.')+'</div>',items,'rollcall');
     A.person(kit(root.querySelector('.life-pixel')),k,j,n);
     A.ribbon(kit(root.querySelector('.roll-track')),n,k,j);
   }
-  function person(k,q=front()){
+  function person(k,q=front(),refresh=false){
     if(!T.own()||!T.valid(k))return;
     if(q.live)q.n=T.now();
     const n=q.n,p=T.state(k,n),others=T.together(k,n),name=T.name(k),next=T.windowFor(k,n);
@@ -131,9 +148,9 @@ window.FarmRollCall=(()=>{
         group('Out after dark',[FarmWires.offer(k),FarmLot.offer(k),FarmSkyTown.offer(k)])
       ],friends.map(T.name).join(' · ')),
       group('At the board',[
-        [(T.starred(k)?'★ Saved · Remove star':'☆ Save '+name),()=>{T.star(k);person(k,q);},'star'],back(q),people,present
+        [(T.starred(k)?'★ Saved · Remove star':'☆ Save '+name),()=>{T.star(k);person(k,q,true);},'star'],back(q),people,present
       ],T.starred(k)?'★ Saved':'☆ Save '+name)
-    ]);
+    ],refresh);
   }
   function schedule(k,q){
     const n=q.n,times=[[],[],[]];

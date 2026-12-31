@@ -20,7 +20,7 @@ window.FarmRecorder=(()=>{
     const supported=!!window.MediaRecorder,game=supported&&!!document.getElementById('farm-canvas')?.captureStream;
     const display=supported&&!!navigator.mediaDevices?.getDisplayMedia;
     if(!game&&!display)return fallback('This browser can’t record video.');
-    const options=[latest&&['Review last clip',preview,'review-clip'],
+    const options=[latest&&['Review last clip',()=>{FarmNavigation.push();preview();},'review-clip'],
       game&&['Record the game',()=>start(false),'record-game','Hide menus and controls'],
       display&&[window.AncestralNative?.linux?'Record this window':'Record my screen',()=>start(true),'record-screen',window.AncestralNative?.linux?'Include game menus and controls':'Choose a tab or screen, including menus and controls']];
     sheet(FarmPage.text('Tap Stop to watch or save your recording.')+
@@ -124,8 +124,12 @@ window.FarmRecorder=(()=>{
           try{await navigator.share({files:[file]});}
           catch(e){if(e.name!=='AbortError')toast('Save a copy to share it from Files.');}
         },'share-clip'],
-        ['Discard this clip',()=>{latest=null;open();},'discard-clip']
+        ['Discard this clip',()=>{latest=null;FarmNavigation.pop();FarmNavigation.replace();open();},'discard-clip']
       ])]);
+    root.closest('form').addEventListener('farm-resume',()=>{
+      FarmNavigation.replace();
+      if(latest===file)preview();else open();
+    });
     const video=root.querySelector('video'),url=URL.createObjectURL(file);
     Object.assign(video.style,{width:'100%',maxHeight:'40vh',backgroundColor:'#203239'});
     video.src=url;

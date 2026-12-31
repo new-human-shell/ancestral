@@ -60,6 +60,13 @@ window.FarmCycles=(()=>{
     const pane=el(root,'section',null,'cy-book');
     let view='calendar',month=date.slice(0,8)+'01',length=30,compare=30,end=date;
     let book,days,dates,periods,logged,cycleLength,periodLength,expected,showEstimate;
+    const tabsSeen=[];
+    let editing=false;
+    FarmNavigation.onBack(()=>{
+      if(editing){refresh();return true;}
+      if(!tabsSeen.length)return false;
+      view=tabsSeen.pop();refresh();return true;
+    },pane);
     function fail(message){
       pane.querySelector('.yh-error')?.remove();
       const msg=line(pane,message,'yh-error');msg.setAttribute('role','alert');
@@ -76,7 +83,7 @@ window.FarmCycles=(()=>{
       const dialog=pane.closest('dialog');if(dialog)dialog.scrollTop=0;
     }
     function refresh(){
-      clear();
+      editing=false;clear();
       try{book=read()||{};}
       catch{return fail('Could not open this journal. Reopen Health to try again.');}
       days=book.days||{};
@@ -105,7 +112,7 @@ window.FarmCycles=(()=>{
       }else if(!last&&!paused)hint(summary,'Tap a date to log flow, symptoms or a note.');
       const tabs=row(pane);
       for(const [key,title] of Object.entries({calendar:'Calendar',trends:'Trends',history:'History'}))
-        button(tabs,key,title,()=>{view=key;refresh();},key===view);
+        button(tabs,key,title,()=>{if(view!==key){tabsSeen.push(view);if(tabsSeen.length>64)tabsSeen.shift();view=key;refresh();}},key===view);
       if(view==='calendar')calendar();
       if(view==='history')history(dates);
       if(view==='trends')trends();
@@ -142,6 +149,7 @@ window.FarmCycles=(()=>{
       if(month.slice(0,7)!==date.slice(0,7))button(pane,'jump','Today',back.onclick);
     }
     function edit(d){
+      editing=true;
       clear();
       const existing=days[d]||{},recorded=hasEntry(existing);
       const header=row(pane);
@@ -205,6 +213,7 @@ window.FarmCycles=(()=>{
       });
     }
     function settings(){
+      editing=true;
       clear();
       line(pane,'Lengths & estimates','yh-title');
       hint(pane,'A period starts on the first of consecutive days marked Light, Medium or Heavy. Spotting stays in your log.');

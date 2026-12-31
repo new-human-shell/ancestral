@@ -220,7 +220,7 @@ window.FarmCards=(()=>{
     const owner=portraitKey(),back=savedContacts;
     const root=show('Link portrait',fine('Choose a character for '+number+'. Only this phone uses the link.')+
       '<div class="directory-portraits"><input type="search" aria-label="Find a character" placeholder="Find a character" autocomplete="off"><div></div></div>',[
-        selected&&['Remove link',()=>saveLink(''),'portrait-remove'],['Back to Contacts',back,'portrait-back']
+        selected&&['Remove link',()=>saveLink(''),'portrait-remove'],['Back',()=>FarmNavigation.pop()||back(),'portrait-back']
       ],'cards');
     function saveLink(id){
       if(!root.isConnected||!modal.open||FarmLife.visiting||portraitKey()!==owner)return;
@@ -348,7 +348,7 @@ window.FarmCards=(()=>{
     const rows=contacts.map(c=>({name:c.name,key:c.id,contact:c,choice:'potential-'+c.id,
       detail:c.phone||c.email||'',action:c.id.startsWith('card:')?()=>card({key:c.id.slice(5),name:c.name}):null}));
     FarmDirectory.open('saved',()=>({potential:rows,game:[],portraits:()=>portraits(FarmContactImport.list())}),[
-      ['Back',settings,'saved-back'],['Phone','phone','phone']
+      ['Back',()=>FarmNavigation.pop()||settings(),'saved-back'],['Phone','phone','phone']
     ],[],[],'potential');
   }
   function settings(){
@@ -382,7 +382,7 @@ window.FarmCards=(()=>{
       },'keep'],
       (native?.platform!=='web'||navigator.contacts?.select)&&native?.pickContact&&['Choose from phone contacts',()=>{waiting={root,c};native.pickContact();},'pick'],
       links().has(c.key)&&['Remove number',()=>{const d=links();d.delete(c.key);if(write(d))card(c);},'unlink'],
-      ['Back',()=>card(c),'back']
+      ['Back',()=>FarmNavigation.pop()||card(c),'back']
     ],'cards');
     root.querySelector('[name=fullname]').value=entry.later&&FarmDay.time().year>=entry.after?entry.later:entry.name||c.name;
     root.querySelector('[name=number]').value=FarmPhoneNumbers.normalize(entry.phone);
@@ -447,7 +447,7 @@ window.FarmCards=(()=>{
     const calls=FarmPocket.missed()?get('ivCalls',[]):[];
     if(calls.length)set('heardIV',calls[0].day);
     show('Voicemail',text(calls.length?'Breezy · Isla Vista':'No messages yet.'),[
-      ...calls.map(c=>[c.day,()=>show('Breezy',fine(c.day)+text(messages[c.n]),[['Back',voicemail,'back'],leave],'cards'),'message']),
+      ...calls.map(c=>[c.day,()=>show('Breezy',fine(c.day)+text(messages[c.n]),[['Back',()=>FarmNavigation.pop()||voicemail(),'back'],leave],'cards'),'message']),
       ['Phone','phone','phone']
     ],'cards');
   }

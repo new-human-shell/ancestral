@@ -86,7 +86,7 @@ const FamilyPets = (() => {
   }
   function view(p){
     const household=Homestead.layout().find(h=>h.residents.some(member=>member.id===p.id));
-    return btn('‹ All family','all-family','','small plain back')
+    return btn('All family','all-family','','small plain back')
       +'<div class="panel"><div class="card-top">'+portrait(p.pet,'avatar big')
       +'<div><h1>'+esc(p.name)+'</h1><p class="muted">'+esc(relationLabel(p))+'</p>'
       +(p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':'')+'</div></div>'

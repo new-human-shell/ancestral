@@ -43,9 +43,9 @@ with sync_playwright() as w:
     assert not errors,errors
     print('scene count',len(rows),'map warnings',warnings)
     assert not warnings,warnings
-    assert p.locator('.st-list>button .st-icon img').count()==len(rows)
+    assert p.locator('.st-list>button .st-icon canvas').count()==len(rows)
     # Ensure every row has a non-empty unique icon per date/location/task where expected.
-    assert p.locator('[data-destination=story-waterloo] img').get_attribute('src')!=p.locator('[data-destination=story-elac] img').get_attribute('src')
+    assert p.locator('[data-destination=story-waterloo] canvas').evaluate('c=>c.toDataURL()')!=p.locator('[data-destination=story-elac] canvas').evaluate('c=>c.toDataURL()')
     assert p.locator('.st-tabs button').last.evaluate('(el)=>el.scrollWidth<=el.clientWidth+2')
     called=p.evaluate("""()=>{const called=[];
       FarmSixQuest.open=id=>called.push(id);

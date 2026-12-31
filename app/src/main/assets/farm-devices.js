@@ -243,24 +243,6 @@ window.FarmDevices=(()=>{
     const hue=high===r?(g-b)/chroma:high===g?2+(b-r)/chroma:4+(r-g)/chroma;
     return (hue*60+390)%360;
   }
-  // Only a screen opened from this player's handset gets a route back.
-  // Carry the same button only within phone screens. A walk, a change
-  // of player or a new story scene must never reopen the old handset.
-  const phoneScreens=new Set([
-    'system','life-updates','life-transfer','farm-kit','farm-controls',
-    'life-cards','life-faces','life-grep','life-news','life-contact-add','life-calls','life-messages','life-porch',
-    'life-postbox','life-family','life-yard','life-calendar','life-recorder','life-device-camera',
-    'life-globe','life-overworld','life-flights','spacetime',
-    'life-score','life-videos','life-images','farm-desk','farm-gpt','life-notes','yahweh'
-  ]);
-  function phoneLink(next){
-    if(!modal.open||!phoneScreens.has(next)||!phoneScreens.has(modal.dataset.kind))return;
-    const current=modal.querySelector('.dialog-head .pocket-return');
-    // Carry the original launcher position through Invite, never the callback
-    // attached to a previous character's editor.
-    const link=current?.dataset.choice==='invite-back'?current.originButton:current;
-    if(link?.samePlayer()&&FarmGame.isOpen())return link;
-  }
   function restorePhone({id,top,player}){
     if(!FarmGame.isOpen()||FarmLife.role!==player||!(window.FarmNameless?.active||FarmFamilyKeys.authorized()))return;
     home();
@@ -274,108 +256,35 @@ window.FarmDevices=(()=>{
     const slot=icon.getBoundingClientRect(),dock=icon.parentElement.getBoundingClientRect();
     if(slot.top<dock.top||slot.bottom>dock.bottom)icon.scrollIntoView({block:'start'});
   }
-  function launch(id,click,grid){
+  function launch(id,click,grid,icon){
     const top=grid.scrollTop,player=FarmLife.role;
     const route={id,top,player};
+    FarmNavigation.launch(icon,route);
     click();
-    if(!FarmGame.isOpen()&&['familyBook','ideas','projects'].includes(id)){
-      FarmAdmin.fromPhone(route);
-      return;
-    }
-    if(!modal.open||grid.isConnected||!FarmGame.isOpen())return;
-    const head=modal.querySelector('.dialog-head');
-    if(!head||head.querySelector('.close')?.hidden||!head.querySelector('h2'))return;
-    const back=document.createElement('button');
-    back.phoneRoute=route;
-    back.samePlayer=()=>FarmLife.role===player&&(window.FarmNameless?.active||FarmFamilyKeys.authorized());
-    back.type='button';back.className='pocket-return';
-    back.title='Back to my phone';back.setAttribute('aria-label',back.title);
-    back.innerHTML='<svg aria-hidden="true" width="25" height="20" viewBox="0 0 25 20" fill="currentColor"><path d="M6 4h3v3H6v2H4v2h2v2h3v3H6v-2H4v-2H1V8h3V6h2z"/><path fill-rule="evenodd" d="M12 0h12v20H12zM14 3v12h8V3zM17 16v2h2v-2z"/></svg>';
-    back.onclick=()=>{
-      if(!back.isConnected||!modal.open||!back.samePlayer())return;
-      restorePhone(route);
-    };
-    head.prepend(back);
+    if(!FarmGame.isOpen()&&['familyBook','ideas','projects'].includes(id))FarmAdmin.fromPhone(route);
   }
-  // The caller owns the previous view. Discard its callback with that sheet
-  // so unrelated porch pages and the sign-in gate keep their normal controls.
   const inviteView=()=>modal.open&&modal.querySelector('#editor > [data-invite-view]');
   function inviteBack(){
-    const page=inviteView();
-    if(!page)return false;
-    if(FarmWays.back(modal))return true;
-    if(page.returnToInvite){page.returnToInvite();return true;}
-    if(FarmInvites.back())return true;
-    const phone=modal.querySelector('.dialog-head .pocket-return:not([data-choice=invite-back])');
-    if(phone?.samePlayer()&&FarmGame.isOpen())phone.click();
-    else closeModal();
-    return true;
+    if(!inviteView())return false;
+    return handleBack();
   }
-  // Keep a single, address-free browser history entry while Invite is open.
-  // Never put contacts, verification links or form contents into history.
-  let watching=false,leaving=false;
-  const inviteChanges=new MutationObserver(()=>{
-    if(inviteView())return;
-    inviteChanges.disconnect();watching=false;
-    if(history.state?.ancestralInvite&&!leaving){leaving=true;history.back();}
-  });
-  function watchInvite(){
-    if(window.PorchNative?.playerRead)return; // Native Back calls handleBack.
-    if(!watching){
-      watching=true;
-      inviteChanges.observe(modal,{attributes:true,attributeFilter:['open']});
-      inviteChanges.observe(modalContent,{childList:true});
-    }
-    if(leaving||history.state?.ancestralInvite)return;
-    try{history.pushState({ancestralInvite:true},'');}catch{/* Restricted WebView. */}
-  }
-  window.addEventListener('popstate',e=>{
-    if(leaving){leaving=false;if(watching&&inviteView())watchInvite();return;}
-    if(!watching||e.state?.ancestralInvite||location.hash||!inviteView())return;
-    inviteBack();
-    if(inviteView())watchInvite();
-  });
   function invitePage(root,inner=false,returnTo=null){
     root.dataset.inviteView='';
-    root.returnToInvite=returnTo;
     if(inner){
-      const head=modal.querySelector('.dialog-head'),b=document.createElement('button');
-      b.originButton=head.querySelector('.pocket-return');
-      b.originButton?.remove();
-      b.type='button';b.className='pocket-return';b.dataset.choice='invite-back';
-      b.title='Back';b.setAttribute('aria-label',b.title);
-      b.innerHTML='<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="currentColor"><path d="M9 2h4v3h-3v3h12v4H10v3h3v3H9v-3H6v-3H3V8h3V5h3z"/></svg>';
-      b.onclick=inviteBack;
-      head.prepend(b);
+      const b=modal.querySelector('.game-return,.admin-back');
+      if(b){b.dataset.choice='invite-back';b.title='Back';b.setAttribute('aria-label','Back');}
+      if(!b?.classList.contains('game-return'))root.returnToInvite=returnTo;
     }
-    watchInvite();
   }
-  document.addEventListener('keydown',e=>{
-    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||!inviteView())return;
-    if(e.key!=='Escape'&&e.key!=='BrowserBack'&&
-      (e.key.toLowerCase()!=='b'||e.target.closest?.('input,textarea,select,[contenteditable]')))return;
-    e.preventDefault();
-    if(!e.repeat)inviteBack();
-  });
   function phoneBack(){
-    if(inviteBack())return true;
-    // Device Back steps out of a detail first. The handset button in
-    // the header remains a direct shortcut to the original app row.
-    const detail=modal.querySelector('[data-grep-back],.sys [data-system=back],'+
-      '[data-choice=note-back],.note-book [data-note-prev]:not([hidden]),'+
-      '.ow-tools [data-map=pins][aria-pressed=true]');
-    if(modal.open&&detail){detail.click();return true;}
-    if(window.FarmNews?.back())return true;
-    if(window.FarmFaces?.back())return true;
-    if(window.FarmImages?.back())return true;
-    if(modal.open&&modal.querySelector('.reel-theater')){
-      modal.querySelector('.reel-theater [data-movie=size]').click();return true;
-    }
-    const b=modal.querySelector('.dialog-head .pocket-return');
+    if(!modal.open)return false;
     const slot=modal.querySelector('.pin-empty[aria-pressed=true]');
-    if(modal.open&&slot){slot.click();return true;}
-    if(!b||!modal.open)return false;
-    b.click();return true;
+    if(slot){slot.click();return true;}
+    if(FarmNavigation.back())return true;
+    const page=inviteView();
+    if(page?.returnToInvite){page.returnToInvite();return true;}
+    if(page)return FarmInvites.back();
+    return false;
   }
   function launcher(root,entries,slot){
     const grid=document.createElement('div'),hint=document.createElement('div');
@@ -387,7 +296,7 @@ window.FarmDevices=(()=>{
     root.querySelector('.pocket-status').after(grid,hint);
     const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);
     if(slot==='drawer.ramya'&&stars.delete('news'))stars.add('reading');
-    const byColor=slot==='phone'&&sortByColor();
+    let byColor=slot==='phone'&&sortByColor();
     const icons=entries.map(({id,click,choice,note,alert})=>{
       const b=document.createElement('button'),icon=document.createElement('canvas');
       b.type='button';b.dataset.instrument='true';b.dataset.app=id;
@@ -395,7 +304,7 @@ window.FarmDevices=(()=>{
       if(choice)b.dataset.choice=choice;
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
-      b.onclick=slot==='phone'?()=>launch(id,click,grid):click;
+      b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
       icon.width=icon.height=['gpt','abcHouse','switch'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
@@ -427,6 +336,14 @@ window.FarmDevices=(()=>{
       set(key,[...stars]);draw();
       hint.textContent=apps[id][0]+(stars.has(id)?' starred':' unstarred');
     }
+    root.closest('form').addEventListener('farm-resume',()=>{
+      if(slot==='phone'&&byColor!==sortByColor()){
+        byColor=sortByColor();
+        for(const icon of icons)icon.order=byColor?colorOrder(icon.id):0;
+        arrange();
+      }
+      for(const icon of icons)icon.draw();
+    });
     arrange();
     if(slot==='phone')phonePins(grid,hint,arrange,toggle);
     else FarmDirectory.press(grid,toggle,arrange);
@@ -672,7 +589,7 @@ window.FarmDevices=(()=>{
     show('Can I see your phone?',say(id,ok),[['Take a look',()=>home(id),'accept'],['Maybe later',closeModal]]);
   }
   function back(id){
-    return FarmLife.household?['‹ Back to the phone',()=>home(id),'back']:['‹ Farm clock','clock','back'];
+    return FarmLife.household?['‹ Back',()=>FarmNavigation.back()||home(id),'back']:['‹ Farm clock','clock','back'];
   }
   // Saved at household time. A late arrival sees the tail of a conversation
   // that started without them. Watching or closing the thread never rerolls it.
@@ -1014,7 +931,7 @@ window.FarmDevices=(()=>{
     });
   }
   FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,restorePhone,phoneLink,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
+  return {home,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };

@@ -49,6 +49,11 @@ def exercise(p):
     p.tap('#abc-meaning-tab')
     p.tap('#abc-erase')
     assert (p.evaluate(ink), p.evaluate(progress)) == (stroke, amount)
+    for screen in ['#abc-sound-tab[aria-pressed=true]', '#abc-meaning-tab[aria-pressed=true]',
+                   '#abc-library', '#abc-ink']:
+        p.tap('#abc-exit')
+        expect(p.locator(screen)).to_be_visible()
+    assert (p.evaluate(ink), p.evaluate(progress)) == (stroke, amount)
     home()
 
     # Slightly miss a sail, skip twice, rotate and go home. Keep the exact block.
@@ -120,9 +125,13 @@ def exercise(p):
     p.tap('[data-plant="1"]')
     p.tap('[data-action=reset]')
     assert saved()['garden']['plot'] == [1, 1]
+    p.tap('#abc-exit')
+    assert saved()['garden']['height'] == puzzle
     home()
     room('garden')
+    p.tap('[data-grow=free]')
     p.tap('[data-action=undo]')
+    p.tap('#abc-exit')
     home()
     room('garden')
     p.tap('[data-grow=puzzle]')
@@ -184,6 +193,7 @@ if __name__ == '__main__':
         page.tap('[data-visit=garden]')
         page.tap('[data-grow=free]')
         page.tap('[data-action=reset]')
+        page.tap('#abc-exit')
         page.tap('#abc-exit')
         page.tap('#abc-exit')
         page.evaluate("FarmKin.start('jason'); ABCHouse.open()")

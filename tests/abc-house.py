@@ -149,10 +149,20 @@ def run(browser):
     assert p.locator('.abc-picks button').count()==253
     p.locator('.abc-picks button').nth(3).tap()
     assert p.inner_text('#abc-character')=='三'
+    for count in (253,214,36):
+        assert p.evaluate('handleBack()')
+        assert p.locator('.abc-picks button').count()==count
+    assert p.evaluate('handleBack()')
+    assert p.inner_text('#abc-character')=='一'
     assert p.evaluate('handleBack()')
     assert p.locator('#abc-yard').is_visible()
     assert p.evaluate('handleBack()')
     assert not p.locator('#abc-house').is_visible()
+    p.tap('#abc-shortcut')
+    p.tap('[data-visit=trace]')
+    p.tap('#abc-cards')
+    p.locator('.abc-tabs button').nth(2).tap()
+    p.locator('.abc-picks button').nth(3).tap()
     p.reload()
     p.tap('#abc-shortcut')
     p.tap('[data-visit=trace]')
@@ -191,6 +201,8 @@ def run(browser):
     p.tap('#abc-cards')
     assert p.evaluate('handleBack()')
     assert p.locator('#abc-ink').is_visible()
+    p.tap('#abc-exit')
+    assert p.inner_text('#abc-character')=='𐤀'
     p.tap('#abc-exit')
     p.tap('#abc-exit')
     p.evaluate("FarmKin.start('jason')")

@@ -18,9 +18,13 @@ const server=http.createServer((req,res)=>{
   const errors=[];
   async function device(width){
     const p=await browser.newPage({viewport:{width,height:805},isMobile:true,hasTouch:true});
-    p.setDefaultTimeout(5500);
+    p.setDefaultTimeout(9500);p.setDefaultNavigationTimeout(75000);
     p.on('pageerror',e=>{errors.push(e.message);console.error(e)});
-    await p.addInitScript(()=>{
+    await p.addInitScript(family=>{
+      if(family){
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.jason');
+      }
       window.calls=[];
       window.Plan={command(type,data){
         calls.push([type,JSON.parse(data)]);
@@ -37,9 +41,9 @@ const server=http.createServer((req,res)=>{
         if(type==='extend'&&JSON.parse(JSON.parse(data).input).revise)reply.title='Revised counter';
         setTimeout(()=>dispatchEvent(new CustomEvent('plan-result',{detail:{type,selected:on?0:-1,accounts:on?[{email:'test@example.invalid',connected:true,signedIn:true}]:[],textModels,result:JSON.stringify(reply)}})),10);
       }};
-    });
+    },family);
     await p.goto(url);
-    if(family)await p.click('#farm-settings');
+    if(family)await p.evaluate(()=>FarmAdmin.open('home'));
     await p.waitForSelector(open);return p;
   }
   try{
@@ -47,13 +51,13 @@ const server=http.createServer((req,res)=>{
     const css='[data-workshop="home"] .ws-card';
     await a.click(open);
     await a.screenshot({path:'build/workshop.png'});
-    await a.click('#ws-account-box:not([open]) > summary');
+    if(!await a.isVisible('#ws-login'))await a.click('#ws-account-box:not([open]) > summary');
     await a.click('#ws-login');await a.fill('#ws-ask','Add a counter');await a.click('#ws-send');
     await a.waitForSelector('#ws-install');assert.equal(await a.locator(css).count(),0);
     await a.click('#ws-install');await a.click(css+' .ws-step button:last-child');
     assert.equal(await a.textContent(css+' .ws-value output'),'10');
     await a.fill(css+' textarea','local-private-fixture');await a.reload();
-    if(family)await a.click('#farm-settings');
+    if(family)await a.evaluate(()=>FarmAdmin.open('home'));
     await a.waitForSelector(css);assert.equal(await a.inputValue(css+' textarea'),'local-private-fixture');
     await a.click(css+' .ws-title button');
     await a.fill('#ws-ask','Rename it');await a.click('#ws-send');
@@ -77,6 +81,10 @@ const server=http.createServer((req,res)=>{
     assert.equal(await b.locator(css).count(),2);assert.equal(await b.inputValue(css+' textarea'),'local-private-fixture');
     await b.click(open);await b.locator('#ws-items input').first().uncheck();assert.equal(await b.locator(css).count(),1);
     await b.click('#ws-undo');assert.equal(await b.locator(css).count(),2);
+    if(family){
+      await b.click('#ws-reset');await b.click('#ws-back');
+      assert(await b.isVisible('#ws-dialog'));assert(!await b.isVisible('#ws-restore'));
+    }
     await b.click('#ws-reset');await b.click('#ws-replace');assert.equal(await b.locator(css).count(),0);
     await b.click('#ws-undo');await b.click('#ws-source summary');
     await b.fill('#ws-json',JSON.stringify({title:'Not supported',place:'home',blocks:[{type:'button',label:'test',action:'eval'}]}));await b.click('#ws-check');

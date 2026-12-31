@@ -32,11 +32,25 @@ body:not(.farm-active) #farm-return button{
   width:auto;gap:4px;padding:0 10px 1px 6px;color:#392729;
   background:#ffcc72;box-shadow:inset 2px 2px #ffedab,inset -2px -2px #b9693d,0 2px #11192b;
 }
-body:not(.farm-active) #back-to-farm span{font:700 23px/1 var(--caption);margin-top:-2px}
+body:not(.farm-active) #farm-return #admin-back{width:40px;padding:0}
+body:not(.farm-active) #modal .admin-back{
+  display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;
+  border:2px solid var(--oak);border-radius:5px;background:#ffcc72;color:#392729;
+  box-shadow:inset 2px 2px #ffedab,inset -2px -2px #b9693d,0 2px #996239;
+}
+/* Long editors scroll under the header while the Back and Close buttons
+   stay in reach. Leave room when focusing controls under the keyboard. */
+body:not(.farm-active) #modal:has(.admin-back){scroll-padding-top:64px}
+body:not(.farm-active) #modal .dialog-head:has(.admin-back){
+  position:sticky;top:0;z-index:2;background:#ffe5a8;padding:5px 0 8px;
+}
+body:not(.farm-active) #modal .dialog-head:has(.admin-back) h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 body:not(.farm-active) #farm-return #admin-phone[hidden]{display:none}
 body:not(.farm-active) #farm-return #admin-phone{background:#35685d;color:#fff6cf;box-shadow:inset 2px 2px #729c7d,inset -2px -2px #1c4b42,0 2px #11192b;padding-inline:9px}
-@media(max-width:430px),(max-width:510px) and (orientation:landscape){
-  body:not(.farm-active):has(#admin-phone:not([hidden])) #brand{display:none}
+@media(max-width:475px),(max-width:560px) and (orientation:landscape){
+  body:not(.farm-active) #brand{display:none}
+  body:not(.farm-active) #farm-return{gap:4px}
+  body:not(.farm-active) #farm-return #admin-phone{padding-inline:6px}
 }
 #header #admin-settings img{width:29px;height:29px}
 #header #admin-settings[aria-pressed=true]{background:#a5603e}

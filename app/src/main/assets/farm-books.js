@@ -139,6 +139,10 @@ window.FarmBooks=(()=>{
         (hint?'<details class="bk-help"><summary>Notes &amp; hints</summary><p>'+esc(hint)+'</p></details>':'')+'</section>';
       showModal(esc(titles[id]),'farm-books',html,()=>{});
       const root=modal.querySelector('.bk');
+      const displayed=id;
+      root.closest('form').addEventListener('farm-resume',()=>{
+        id=displayed;previous=view;leaving=false;
+      });
       browse(root,id);
       root.querySelector('.bk-help')?.addEventListener('toggle',e=>{
         if(e.target.open)e.target.scrollIntoView({block:'nearest'});

@@ -1,19 +1,12 @@
 """Ramya’s prototype shares the player's activity log between toy devices."""
 from pathlib import Path
-from datetime import datetime,timezone
 from playwright.sync_api import sync_playwright
 import os,runpy
 day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
 def run(browser):
-    page=browser.new_page(viewport={'width':360,'height':730},is_mobile=True,has_touch=True,timezone_id='UTC')
-    errors=[]
-    page.on('pageerror',lambda e:errors.append(str(e)))
-    page.clock.install(time=datetime(2026,12,28,11,0,0,tzinfo=timezone.utc))
-    page.clock.pause_at(datetime(2026,12,28,11,0,2,tzinfo=timezone.utc))
+    page,errors=day['household'](browser,11,0,day=28)
     page.set_default_timeout(5000)
-    page.goto(day['URL'],timeout=30000)
-    page.clock.run_for(300)
     page.context.set_offline(True)
     ev=page.evaluate
     def tap(q):
@@ -21,7 +14,8 @@ def run(browser):
         page.clock.run_for(120)
         assert not errors,errors
     def action(key):tap('[data-walkies='+key+']')
-    tap('[data-player=ramya]')
+    ev("FarmKin.start('ramya')")
+    page.clock.run_for(200)
     tap('#farm-telephone')
     tap('button[data-shortcut=walkies]')
     action('more')
@@ -36,6 +30,8 @@ def run(browser):
     assert ev("FarmRamyaApp.total('water')")==1
     if os.getenv("SNAPS"):page.screenshot(path=os.getenv("SNAPS")+'/ramya-app.png')
     action('back')
+    assert page.locator('[data-walkies=walk].selected').is_visible()
+    action('back')
     tap('button[data-shortcut=pocket]')
     assert 'Ramya and Jason' in page.locator('.dx-little').inner_text()
     ev("closeModal();FarmRamyaApp.log('row',7);FarmLife.open('laptop')")
@@ -46,6 +42,8 @@ def run(browser):
     assert '7 strokes · Cowboys Fit' in page.locator('.wk-history').inner_text()
     action('undo')
     assert ev("FarmRamyaApp.total('row')")==0
+    action('back')
+    assert page.locator('.wk-modes').is_visible()
     action('back')
     assert page.locator('[name=notebook]').input_value()=='Collect the bunny'
     tap('[data-laptop-desk=desktop]')

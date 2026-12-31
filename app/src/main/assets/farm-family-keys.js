@@ -50,7 +50,7 @@ window.FarmFamilyKeys=(()=>{
     }
     if(force)localStorage.setItem(blocked,'1');
     // Dismiss the previous player's activity before showing the sign-in screen.
-    while(window.ABCHouse?.back()){}
+    window.ABCHouse?.close();
     FarmGame.close();admitted=false;
     document.body.setAttribute('data-invite-only','');
     signIn();
@@ -65,9 +65,10 @@ window.FarmFamilyKeys=(()=>{
   }
   // Local journals can use the same names as the three adult seats. Only
   // the signed-in player can make that journal eligible for Switch.
+  const seat=()=>FarmJoin.current()?.role||savedPlayer(localStorage.getItem(deviceSlot));
   function switchAdmin(){
     if(!admitted||FarmTogether.tabletActive()||FarmLife.profile?.invited)return false;
-    const player=FarmJoin.current()?.role||savedPlayer(localStorage.getItem(deviceSlot));
+    const player=seat();
     return player?Object.hasOwn(names,player):FarmAccess.status()==='developer'&&FarmAccess.allowed();
   }
   function paired(){
@@ -255,5 +256,5 @@ window.FarmFamilyKeys=(()=>{
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {start,authorized,switchAdmin,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
+  return {start,authorized,seat,switchAdmin,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
 })();

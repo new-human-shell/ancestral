@@ -86,6 +86,7 @@ def run(browser):
         tag.tap()
         assert game.count() == 1
         assert p.evaluate("window.handleBack()")
+        assert game.count() == 0 and tag.is_visible()
     assert not errors, errors
     p.close()
 

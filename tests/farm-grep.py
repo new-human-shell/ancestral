@@ -70,6 +70,8 @@ def run(browser):
     field.fill('<tag>')
     assert p.locator('mark').inner_text()=='<tag>' and not p.locator('.grep-file tag').count()
     tap('.pocket-return')
+    assert p.locator('.grep-scope').is_hidden() and field.input_value()=='<tag>'
+    tap('.pocket-return')
     assert p.locator('[data-app=grep]').is_visible()
     ev('FarmTTY.open(()=>closeModal())')
     assert last+':4:Only Piper will do.' in term('grep -rin @world "only piper"')

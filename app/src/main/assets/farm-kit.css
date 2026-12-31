@@ -297,3 +297,8 @@
  #modal .kit-belt .kit-switch{gap:3px}
  #modal .kit-belt .kit-switch button{font-size:17px}
 }
+/* Keep all tabs at the same height between the two navigation controls. */
+@media(max-width:420px){
+  #modal[data-kind=farm-kit] .dialog-head h2{font-size:clamp(20px,6vw,25px)}
+  #modal[data-kind=farm-kit] .kit-heading small{font-size:16px;white-space:nowrap}
+}

@@ -21,7 +21,7 @@ window.FarmCamera=(()=>{
   }
   function capture(launch=true){
     const root=sheet(FarmPage.text('Take a photo with this device. You can review it before saving.'),
-      [['Open camera',capture,'camera-again'],art(()=>capture(false)),navigator.mediaDevices?.getUserMedia&&['Use camera here',live,'camera-live']]);
+      [['Open camera',capture,'camera-again'],art(()=>capture(false)),navigator.mediaDevices?.getUserMedia&&['Use camera here',()=>{FarmNavigation.push();live();},'camera-live']]);
     const input=document.createElement('input');
     input.type='file';input.accept='image/*';input.setAttribute('capture','environment');
     input.hidden=true;root.append(input);
@@ -76,12 +76,18 @@ window.FarmCamera=(()=>{
        ['Make pixel art',()=>FarmPixelArt.preview(canvas,()=>review(canvas,retake),true),'camera-art'],
        ['Take another photo',retake,'camera-retake']]);
     root.prepend(canvas);
+    // A review replaces the capture sheet and stops the active stream.
+    // Rebuild the camera on Back without firing the device picker again.
+    FarmNavigation.onBack(()=>{retake(false);return true;},root);
   }
   async function live(){
     const root=sheet('<video muted autoplay playsinline aria-label="Camera preview"></video>',
       [['Take photo',()=>preview(video,live),'camera-shutter'],art(live)]);
     const video=root.querySelector('video');
     video.muted=true;frame(video);
+    root.closest('#editor').addEventListener('farm-resume',()=>{
+      if(closed){FarmNavigation.replace();live();}
+    });
     let stream,closed=false;
     function stop(){
       closed=true;watch.disconnect();

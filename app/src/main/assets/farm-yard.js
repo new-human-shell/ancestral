@@ -277,9 +277,9 @@ window.FarmYard=(()=>{
   }
   function help(){
     scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with L and R, face your target and press Y or C. Tap the phone anytime to open it.',[
-      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Hoe the lawn or use a ready bed. Y plants one seed. Tap the soil to pick a crop for this and future plantings. Water once or wait for rain. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well, pond or rain barrel.',[['Back',help],away]),'plant'],
-      ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
-      ['Back to the bag',pack,'pack']],'yard');
+      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Hoe the lawn or use a ready bed. Y plants one seed. Tap the soil to pick a crop for this and future plantings. Water once or wait for rain. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well, pond or rain barrel.',[['Back',()=>FarmNavigation.pop()||help()],away]),'plant'],
+      ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',()=>FarmNavigation.pop()||help()],away]),'gather'],
+      ['Back to the bag',()=>FarmNavigation.pop()||pack(),'pack']],'yard');
   }
   function commit(q,cost,msg,start,action){
     if(q.energy<cost)return scene('In the shade','Your arms could use a moment.',[['Rest',rest,'rest'],away],'yard');

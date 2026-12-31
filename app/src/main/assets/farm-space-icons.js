@@ -102,6 +102,9 @@ window.FarmSpaceIcons=(()=>{
         const c=document.createElement('canvas');c.width=c.height=32;
         if(key==='cloud'){c.width=48;c.height=18;frame.classList.add('st-cloud');}
         paint(c,key);
+        // Scene art loaded from a file: URL can be displayed but not read
+        // back as pixels. Keep that canvas in place instead of blocking the tab.
+        if(typeof key==='function'){frame.append(c);return frame;}
         const img=document.createElement('img');img.alt='';img.src=c.toDataURL();
         frame.append(img);
       }

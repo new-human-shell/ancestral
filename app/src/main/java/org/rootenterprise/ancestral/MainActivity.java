@@ -865,8 +865,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if (gpt != null && gpt.closeRecord()) return;
-        web.evaluateJavascript("Boolean((window.Workshop && typeof window.Workshop.back==='function' && window.Workshop.back())"
-                + " || (typeof window.handleBack==='function' && window.handleBack()))", result -> {
+        web.evaluateJavascript("Boolean(typeof window.handleBack==='function' && window.handleBack())", result -> {
             if (!"true".equals(result)) super.onBackPressed();
         });
     }

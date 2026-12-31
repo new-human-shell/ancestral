@@ -28,7 +28,7 @@ window.FarmPixelArt=(()=>{
       ['Save a PNG copy',()=>save(false),'pixel-save'],
       ['Open in Images',()=>save(true),'pixel-view'],
       !fromCamera&&['Choose another photo',()=>pick(back),'pixel-another'],
-      [fromCamera?'Back to photo':'Back',back,'pixel-back']
+      [fromCamera?'Back to photo':'Back',()=>{if(!FarmNavigation.pop())back();},'pixel-back']
     ],'pixel-art');
     const choices=root.querySelector('.life-line'),button=root.querySelector('[data-choice=pixel-save]');
     function show(next,detail){

@@ -84,7 +84,7 @@ window.FarmWalls=(()=>{
   }
 
   function open({area,roomName,face,time},state={}){
-    const room=resolve(area,roomName),origin={area,roomName,face,time};
+    const room=resolve(area,roomName);
     const root=FarmPage.show(room==='foyer'?'Front hall':room==='landing'?'Upstairs landing':roomName,
       '<canvas class="wall-scene" width="448" height="260" aria-label="Look around the room" tabindex="0"></canvas>'+
       '<div class="wall-pad"><button aria-label="Turn left">‹</button><span aria-live="polite"></span>'+
@@ -161,7 +161,7 @@ window.FarmWalls=(()=>{
     }
     function details(id){
       if(id==='bookcase')return FarmUpstairsBookcase.open();
-      FarmScarborough.open(id,()=>open(origin,{angle,zoom,lift}));
+      FarmScarborough.open(id);
     }
     function showDirection(side){
       last=side;root.dataset.side=side;
@@ -247,6 +247,12 @@ window.FarmWalls=(()=>{
       else if(zoom>1)magnify(1);
       else {angle+=Math.atan((x-W/2)/(W*.427))/tau;magnify(2);lift=clamp(H-2*y,-97,97);}
     };
+    root.closest('#editor').addEventListener('farm-resume',()=>{
+      if(!dead)return;
+      dead=false;dirty=true;
+      window.addEventListener('keydown',key,true);
+      frame=requestAnimationFrame(animate);
+    });
     draw();frame=requestAnimationFrame(animate);
   }
   return {open};

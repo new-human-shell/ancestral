@@ -257,6 +257,20 @@ window.FarmFaces=(()=>{
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0;
+    const remember=()=>stack.push({id:selected,top:shell.scrollTop,page,query});
+    function previous(){
+      const prior=stack.pop();
+      if(!prior)return false;
+      const from=selected;
+      page=prior.page;query=prior.query;
+      if(prior.id)detail(prior.id);else grid();
+      shell.scrollTop=prior.top;
+      shell.querySelector(from?'[data-person="'+from+'"]':'[data-face-page="'+page+'"]')?.focus({preventScroll:true});
+      return true;
+    }
+    // The 2017 profile intercepts its own arrow for articles and songs.
+    // Route device Back there first, then retrace profiles and page tabs.
+    FarmNavigation.onBack(()=>back()||previous(),shell);
     const grid=()=>{
       selected='';
       shell.innerHTML='<div class="faces-search"><input type="search" aria-label="Find a face" autocomplete="off" placeholder="Name, place or school"></div>'+
@@ -284,6 +298,8 @@ window.FarmFaces=(()=>{
       };
       field.oninput=filter;
       shell.querySelectorAll('[data-face-page]').forEach((b,i)=>b.onclick=()=>{
+        if(i===page&&!query)return;
+        remember();
         page=i;query='';field.value='';filter();shell.scrollTop=0;
       });filter();
     };
@@ -360,24 +376,19 @@ window.FarmFaces=(()=>{
         go.textContent='Visit campus';go.type='button';go.onclick=campus;
         shell.querySelector('article').append(go);
       }
-      shell.querySelector('[data-faces-back]').onclick=()=>{
-        const previous=stack.pop();
-        if(previous.id)detail(previous.id);else {page=previous.page??0;query=previous.query??'';grid();}
-        shell.scrollTop=previous.top;
-        shell.querySelector('[data-person="'+id+'"]')?.focus({preventScroll:true});
-      };
-      shell.querySelector('[data-faces-all]').onclick=()=>{stack.length=0;query='';page=0;grid();shell.scrollTop=0;};
+      shell.querySelector('[data-faces-back]').onclick=previous;
+      shell.querySelector('[data-faces-all]').onclick=()=>{remember();query='';page=0;grid();shell.scrollTop=0;};
     }
     shell.onclick=e=>{
       const id=e.target.closest('[data-person]')?.dataset.person;
-      if(!valid(id))return;
+      if(!valid(id)||id===selected)return;
       if(switching)return play(id);
-      stack.push({id:selected,top:shell.scrollTop,page,query});
+      remember();
       detail(id);shell.scrollTop=0;
       shell.querySelector('[data-faces-back]').focus({preventScroll:true});
     };
     grid();
-    if(valid(first)){stack.push({id:null,top:0,page,query});detail(first);}
+    if(valid(first)){remember();detail(first);}
   }
   function back(){
     const b=modal.open&&modal.querySelector('[data-faces-back]');

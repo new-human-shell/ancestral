@@ -103,6 +103,9 @@ def run(browser):
     assert p.locator('.pocket-return').count()==1
     p.tap('.pocket-return')
     step()
+    assert p.locator('#modal-title').inner_text()=='System'
+    p.tap('.pocket-return')
+    step()
     pins(household)
     assert ev("document.activeElement.dataset.app")=='system'
     p.tap('[data-app=spacetime]')

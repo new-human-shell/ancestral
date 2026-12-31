@@ -179,7 +179,11 @@ window.ABCGarden=(()=>{
     control('hear').onclick=()=>api.speak(line);
     control('free').onclick=control('puzzle').onclick=e=>{
       const mode=e.currentTarget===control('free');
-      if(mode!==free){free=mode;begin(true);}
+      if(mode!==free){
+        const previous=free;
+        api.remember(()=>{free=previous;begin(true);});
+        free=mode;begin(true);
+      }
     };
     go.onclick=()=>{
       switch(go.dataset.action){

@@ -69,11 +69,11 @@ window.FarmFoosball=(()=>{
   function players(){
     const roles=FarmTogether.members(),here=k=>nearby(FarmTogether.pose(k));
     if(!roles.length)return page('Invite a player',text('Connect with someone in family play to invite them here.'),[
-      ['Invite to Ancestral',()=>FarmInvites.picker(),'foos-family'],['Back',table,'foos-table']]);
+      ['Invite to Ancestral',()=>FarmInvites.picker(),'foos-family'],['Back',()=>FarmNavigation.pop()||table(),'foos-table']]);
     roles.sort((a,b)=>Number(here(b))-Number(here(a))||title(a).localeCompare(title(b)));
     page('Play with someone',fine('They can join you here from anywhere. Phone alerts need to be on for that player.'),
       [...roles.map(k=>[title(k),()=>invite(k),'foos-player-'+k,here(k)?'At the table':FarmTogether.pose(k)?'Playing now':'Away']),
-        ['Back',table,'foos-table']]);
+        ['Back',()=>FarmNavigation.pop()||table(),'foos-table']]);
   }
   function inbox(){
     if(abc(current))return ABCDuel.invite();
@@ -286,17 +286,25 @@ window.FarmFoosball=(()=>{
       if(reg.getNotifications)for(const n of await reg.getNotifications({tag:'foosball'}))n.close();
     }catch{}
   }
-  async function settings(){
+  async function settings(returnTo=modal.querySelector('.little-life')?.returnToRace){
     if(!FarmTogether.active())return status('Connect to family play first.');
-    const root=page('Game notifications',text('Get invitations to Tilt, foosball and ABC House, including cancellations.'),[quit]);
+    function render(body,actions){
+      const root=page('Game notifications',body,actions);
+      if(returnTo){
+        root.returnToRace=returnTo;
+        FarmNavigation.onBack(returnTo,root);
+      }
+      return root;
+    }
+    const root=render(text('Get invitations to Tilt, foosball and ABC House, including cancellations.'),[quit]);
     const enabled=native()?native().enabled():await hasBell()&&Notification.permission==='granted';
     if(!root.isConnected)return;
     const hint=native()?'Your phone schedules background checks. For immediate alerts when the app is closed, enable notifications in the installed web app too.':
       !web()?'Open the browser edition. On iPhone, add it to your Home Screen and open it there.':
         'Tap a live invitation to join the game in its place and time.';
-    page('Game notifications',text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
+    render(text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
       (native()||web())&&[enabled?'Turn off alerts':'Notify my phone',()=>toggle(!enabled),'foos-bell'],
-      ['Back',inbox,'foos-back']]);
+      ['Back',handleBack,'foos-back']]);
   }
   async function toggle(enable){
     const ticket=serial;

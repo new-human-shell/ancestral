@@ -165,6 +165,12 @@ window.FarmWeBooks=(()=>{
       return button(id,art,'class="we-paper" aria-label="Read '+title+'"');
     }
     let fromReader=false;
+    const pages=[];
+    function previous(){
+      if(fromReader&&shop)return !!FarmNavigation.pop();
+      if(!pages.length)return false;
+      [leaf,shop,n]=pages.pop();active=false;render();return true;
+    }
     function read(){
       shop=false;
       return FarmWeReader.open(key,()=>{fromReader=false;render('preview');},()=>{fromReader=true;shop=true;render('back');});
@@ -198,6 +204,7 @@ window.FarmWeBooks=(()=>{
       }
       showModal(book.title,'we-reader','<section class="we-ink we-'+key+'">'+html+'</section>',()=>{});
       const el=modal.querySelector('.we-ink');
+      FarmNavigation.onBack(previous,el);
       const scroll=el.querySelector('.we-scroll');
       if(scroll){
         // Keep native touch panning. Mouse users can pull the sheet too.
@@ -236,7 +243,11 @@ window.FarmWeBooks=(()=>{
       el.onclick=e=>{
         const btn=e.target.closest('button[data-leaf]');if(!btn)return;
         const id=btn.dataset.leaf;
+        if(id==='back'&&previous())return;
         if(id==='preview'||(id==='back'&&shop&&fromReader))return read();
+        if([a,b,'shop'].includes(id)){
+          pages.push([leaf,shop,n]);if(pages.length>48)pages.shift();
+        }
         if(id==='activity'){
           if(key==='genesis')return FarmAbraham.open(()=>render('activity'));
           return FarmBooks.open(key==='sudocode'?'sudo':key);

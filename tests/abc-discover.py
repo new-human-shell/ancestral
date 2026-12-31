@@ -145,6 +145,9 @@ def run(browser):
     layout()
 
     # Reopening the book gets a three-word trail after the second pass.
+    for previous in ('find', 'count'):
+        p.tap('#abc-exit')
+        assert active.get_attribute('data-game') == previous
     p.tap('#abc-exit')
     p.tap('#abc-exit')
     p.evaluate("() => {const b=FarmLife.get('abcHouse',{});b.rounds.find=24;b.rounds.count=15;FarmLife.set('abcHouse',b)}")

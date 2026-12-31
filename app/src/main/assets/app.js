@@ -142,8 +142,7 @@ const heading=(name,title,action='')=>`<div class="region-head"><h2>${icon(name)
 const empty=(art,title,body,action='')=>`<div class="panel empty">${icon(art)}<h3>${title}</h3><p>${body}</p>${action}</div>`;
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),3200)}
 function navigate(to,next=null,options={}){
- if(FarmGame.isOpen())FarmGame.close();
- else if(view.fromPhone)options={...options,fromPhone:view.fromPhone};
+ options=FarmAdmin.enter(to,next,options);
  tab=to;detail=next;query='';view=options;stageFilter=view.stage||'All';render();main.scrollTop=0;
 }
 function render(){
@@ -188,7 +187,7 @@ function ideas(){
 }
 function projectView(id){
  const p=project(id);if(!p){detail=null;return ideas()}const [done,total]=taskSummary(p);
- return `${btn(view.projects?'‹ Projects':'‹ All ideas',view.projects?'all-projects':'all-ideas','','small plain back')}<div class="panel"><div class="card-top"><img class="card-icon" src="art/seed.png" alt=""><div><h1>${esc(p.title)}</h1></div><span class="badge ${p.stage}">${p.stage}</span></div>${p.description?'<p class="details">'+esc(p.description)+'</p>':''}<div class="actions">${btn(view.projects?'Edit project':'Edit idea','edit-project',id)}${btn('Add task','add-task',id,'green')}</div></div>
+ return `${btn(view.projects?'Projects':'All ideas',view.projects?'all-projects':'all-ideas','','small plain back')}<div class="panel"><div class="card-top"><img class="card-icon" src="art/seed.png" alt=""><div><h1>${esc(p.title)}</h1></div><span class="badge ${p.stage}">${p.stage}</span></div>${p.description?'<p class="details">'+esc(p.description)+'</p>':''}<div class="actions">${btn(view.projects?'Edit project':'Edit idea','edit-project',id)}${btn('Add task','add-task',id,'green')}</div></div>
  <div data-workshop="idea"></div>
  <div class="panel"><h2>Working together</h2>${p.members.length?p.members.map(i=>getPerson(i)).filter(Boolean).map(m=>`<button class="person-link" data-act="open-person" data-id="${escAttr(m.id)}">${avatar(m,'member-pic')}${esc(m.name)}</button>`).join(''): '<p class="muted details">You haven’t picked anyone yet.</p>'}</div>
  <div class="panel"><h2>Tasks</h2>${total?progress(done,total,'Completed'):''}${p.tasks.length?p.tasks.map(t=>taskRow(t,p)).join(''):'<p class="muted details">Add a task when you know the next step.</p>'}</div>
@@ -290,7 +289,7 @@ function bindFamilyOrder(list){
   document.addEventListener('touchstart',multi,{capture:true,passive:true});
  }
  function multi(e){if(e.touches.length>1)cancel()}
- function escape(e){if(e.key==='Escape')cancel()}
+ function escape(e){if(e.key==='Escape'){e.preventDefault();cancel()}}
  function lift(){
   const d=drag, rect=d.card.getBoundingClientRect();
   suppressClick=true;
@@ -372,7 +371,7 @@ function bindFamilyOrder(list){
 }
 function personView(id){
  const p=getPerson(id);if(!p){detail=null;return family()}if(p.pet)return FamilyPets.view(p);const ventures=state.projects.filter(v=>v.members.includes(id));
- return `${btn('‹ All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(relationLabel(p))}</p>${p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':''}${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'||p.pet?'':btn('Invite','invite-person',id,'small')}</div></div>
+ return `${btn('All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(relationLabel(p))}</p>${p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':''}${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'||p.pet?'':btn('Invite','invite-person',id,'small')}</div></div>
  <div data-workshop="person"></div>
  ${id==='self'?'':heartPanel(p)}
  <div class="panel"><h2>Things ${id==='self'?'you':esc(p.name)} like${id==='self'?'':'s'}</h2>${p.likes?'<p class="details">'+esc(p.likes)+'</p>':'<p class="muted details">Hobbies, fascinations, things that bring joy.</p>'}</div>
@@ -406,10 +405,11 @@ function area(name,label,value='',placeholder=''){return `<label class="field"><
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
 const foot=(label='Save')=>`<div class="form-foot">${btn('Cancel','close-modal')}<button class="btn green" type="submit">${label}</button></div>`;
 const showModal=(title,kind,html,handler)=>{
- const phoneLink=window.FarmDevices?.phoneLink(kind);
+ window.FarmNavigation?.begin(kind,title);
  dialogKind=kind;modal.dataset.kind=kind;
  modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path fill="currentColor" d="M0 0h4v2h2v2h2v2h2V4h2V2h2V0h4v4h-2v2h-2v2h-2v2h2v2h2v2h2v4h-4v-2h-2v-2h-2v-2H8v2H6v2H4v2H0v-4h2v-2h2v-2h2V8H4V6H2V4H0Z"/></svg></button></div><form id="editor">${html}</form>`;
- if(phoneLink)modalContent.querySelector('.dialog-head').prepend(phoneLink);
+ window.FarmNavigation?.mount();
+ if(!window.FarmGame?.isOpen())window.FarmAdmin?.modalHeader?.();
  $('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});
  if(!modal.open)modal.showModal();
 };
@@ -419,6 +419,7 @@ function closeModal(){
   if(!modal.open||!modal.querySelector('.invite-entry,[data-choice=identity-check]'))FarmTrust.signIn();
   return;
  }
+ window.FarmNavigation?.reset();
  if(modal.open)modal.close();dialogKind='';delete modal.dataset.kind;modalContent.innerHTML='';
 }
 const avatarSections=[['face','Face'],['features','Features'],['hair','Hair'],['hats','Hats'],['glasses','Glasses'],['shirts','Shirts'],['pants','Pants'],['presets','Presets']];
@@ -510,12 +511,23 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
 
  let manualAge=p.birthday?'':(p.age??'');
  const editorAge=()=>currentAge({birthday:validBirthday(birth.value),age:age.value});
- const appearancePanel=maker.closest('details');
+ const appearancePanel=maker.closest('details'),sections=[];
+ maker.previousSection=()=>{
+  if(!appearancePanel.open)return false;
+  if(sections.length){
+   section=sections.pop();redraw();
+   maker.querySelector('[data-avatar-section="'+section+'"]')?.focus({preventScroll:true});
+  }else{
+   appearancePanel.open=false;
+   appearancePanel.querySelector('summary').focus({preventScroll:true});
+  }
+  return true;
+ };
  function redraw(){
   appearancePanel.querySelector('summary img').src=AvatarMaker.image(draft,'portrait',presetNumber,editorAge());
   if(appearancePanel.open)maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber,editorAge());
  }
- appearancePanel.addEventListener('toggle',()=>{if(appearancePanel.open)redraw()});
+ appearancePanel.addEventListener('toggle',()=>{if(appearancePanel.open)redraw();else sections.length=0});
  function updatePreview(){
   appearancePanel.querySelector('summary img').src=AvatarMaker.image(draft,'portrait',presetNumber,editorAge());
   for(const kind of ['full','portrait'])maker.querySelector('.'+kind+'-preview img').src=AvatarMaker.image(draft,kind,presetNumber,editorAge());
@@ -556,7 +568,10 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
  maker.addEventListener('click',e=>{
   const el=e.target.closest('[data-avatar-section],[data-style-key],[data-color-key],[data-avatar-preset],[data-named-preset],[data-avatar-random],[data-visual-step],[data-visual-reset]');
   if(!el)return;
-  if(el.dataset.avatarSection){section=el.dataset.avatarSection;redraw();return}
+  if(el.dataset.avatarSection){
+   if(section!==el.dataset.avatarSection){sections.push(section);section=el.dataset.avatarSection;redraw()}
+   return;
+  }
   if(el.hasAttribute('data-visual-reset'))draft=AvatarMaker.setVisualAge(draft,'auto');
   else if(el.dataset.visualStep){
    const years=AvatarMaker.visualAge(draft,editorAge())+Number(el.dataset.visualStep);
@@ -732,20 +747,65 @@ document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.ta
  if(e.target.id==='sms-body')Inbox.updateDraft(e.target.value);
 });
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
-modal.addEventListener('cancel',e=>{e.preventDefault();if(!FarmWays.back(modal)&&!window.FarmDevices?.phoneBack())closeModal()});
+modal.addEventListener('cancel',e=>{e.preventDefault();window.handleBack()});
 window.handleBack=()=>{
- if(window.ABCHouse?.back()||window.FarmConnections?.back()||window.Workshop?.back())return true;
+ // An alarm or browser reply sheet can be on top of another dialog.
+ const top=document.querySelector('dialog.yh-alert[open],#ancestral-handoff[open]');
+ if(top){top.dispatchEvent(new Event('cancel',{cancelable:true}));return true}
+ if(window.Workshop?.back()||window.FarmConnections?.back()||window.ABCHouse?.back())return true;
  if(cancelFamilyMove){cancelFamilyMove();return true}
- if(modal.open){if(!FarmWays.back(modal)&&!window.FarmDevices?.phoneBack())closeModal();return true}
- if(!detail&&!view.smsRecipient&&FarmAdmin.phoneBack())return true;
- if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){
-   if(Homestead.back())return true;
-   if(FarmGame.isOpen())return false;
+ if(modal.open){
+  if(!FarmWays.back(modal)&&!FarmAdmin.dialogBack()&&!window.FarmDevices?.phoneBack()&&!FarmAdmin.backToSettings())closeModal();
+  return true;
  }
- if(detail||view.smsRecipient){if(view.projects)FarmAdmin.open('projects');else navigate(tab);return true}
- if(tab!=='home'){navigate('home');return true}
- return false;
+ if(!FarmGame.isOpen()&&FarmAdmin.back())return true;
+ return Homestead.back();
 };
+window.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ if(!['Escape','BrowserBack','b','B'].includes(e.key))return;
+ // The world has its own B (backpack), and individual games have bindings.
+ if(FarmGame.isOpen()&&!document.querySelector('dialog[open]'))return;
+ if((e.key==='b'||e.key==='B')&&(e.target.closest?.('input,textarea,select,[contenteditable]')||modal.dataset.kind==='six'))return;
+ e.preventDefault();
+ if(!e.repeat)window.handleBack();
+});
+
+// Keep a single same-URL entry while a menu is open. Browser Back consumes
+// it once. No routes, player data, credentials or draft text enter history.
+if(!window.PorchNative?.playerRead&&native?.platform!=='ios'){
+ let removing=false,armed=false;
+ const active=()=>FarmFamilyKeys.authorized()||window.FarmNameless?.active?
+  !FarmGame.isOpen()||!!document.querySelector('dialog[open]'):false;
+ function sync(){
+  if(removing||location.hash)return;
+  try{
+   if(active()){
+    if(!history.state?.ancestralMenu)history.pushState({ancestralMenu:true},'');
+    armed=true;
+   }else if(history.state?.ancestralMenu){
+    removing=true;armed=false;history.back();
+   }
+  }catch{removing=false} // Restricted browser context.
+ }
+ window.addEventListener('popstate',e=>{
+  if(removing){removing=false;sync();return}
+  if(location.hash||e.state?.ancestralMenu||!armed)return;
+  armed=false;
+  if(active())window.handleBack();
+  sync();
+ });
+ // Dialogs are mounted on the body, including sheets created on demand.
+ // Watch their open flags, never mutations inside a running game.
+ const watch=new MutationObserver(records=>{
+  for(const record of records)for(const node of record.addedNodes)
+   if(node.nodeName==='DIALOG')watch.observe(node,{attributeFilter:['open']});
+  sync();
+ });
+ watch.observe(document.body,{childList:true,attributeFilter:['class','data-invite-only']});
+ for(const dialog of document.querySelectorAll('dialog'))watch.observe(dialog,{attributeFilter:['open']});
+ window.addEventListener('pageshow',sync);
+}
 setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FarmFamilyKeys.authorized()){FarmDay.sync();Inbox.receiveSmsIntent();window.smsChanged()}});
 window.showBedtimeTexts=()=>{

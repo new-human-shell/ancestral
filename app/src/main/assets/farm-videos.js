@@ -157,7 +157,7 @@ window.FarmVideos=(()=>{
     return ['Save and watch the video',()=>{if(collect(c.id))play(reel(c));},'walk-video','“I filmed this place twice. Watch the light change.”'];
   }
   const films=()=>[...shorts,...FarmTowns.all.map(reel)].filter(v=>library().has(v.id));
-  function open(){
+  function open(trail=[]){
     const rows=films(),more=shorts.filter(v=>!library().has(v.id));
     const row=(v,owned)=>'<button type="button" data-film="'+v.id+'"><canvas width="160" height="90" aria-hidden="true"></canvas><span>'+
       esc(v.title)+'<small>'+stamp(v.length)+' · '+(owned?'Play':'Save and play')+'</small></span><strong aria-hidden="true">▶</strong></button>';
@@ -167,11 +167,16 @@ window.FarmVideos=(()=>{
       '<div class="reel-shorts"><div class="reel-head"><i></i>My videos · '+rows.length+'</div>'+
       rows.map(v=>row(v,true)).join('')+(more.length?'<div class="reel-head">More to watch</div>'+more.map(v=>row(v,false)).join(''):'')+
       '<p>Find more videos at sparkling spots on airport paths.</p></div><div class="reel-device" hidden></div></div>',[],'videos');
-    FarmHomeMovies.attach(box);
+    FarmHomeMovies.attach(box,trail);
     for(const film of [...rows,...more]){
       const button=box.querySelector('[data-film="'+film.id+'"]');
       film.make(FarmPlacesArt.kit(button.querySelector('canvas')))(film===shorts[0]?9.4:8);
-      button.onclick=()=>{if(library().has(film.id)||collect(film.id))play(film);};
+      button.onclick=()=>{
+        if(!library().has(film.id)&&!collect(film.id))return;
+        // The local movie is released as soon as its player leaves the DOM.
+        // Preserve tab visits, never a file handle or a stale playback step.
+        play(film,{trail:trail.filter(k=>k!=='picker'),id:film.id,top:modal.scrollTop});
+      };
     }
   }
   let audio;
@@ -182,10 +187,10 @@ window.FarmVideos=(()=>{
     gain.gain.setValueAtTime(.04,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.18);
     o.start();o.stop(now+.19);window.FarmScore?.duck?.(260);
   }
-  function play(film){
+  function play(film,source,expanded=false){
     const control=(id,label,glyph)=>'<button type="button" aria-label="'+label+'" title="'+label+'" data-v="'+id+'">'+glyph+'</button>';
     const root=FarmPage.show('Videos','<div class="reel reel-playing">'+
-      '<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','Videos')+'</div>'+
+      control('back','Back','‹ Back')+'<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','Videos')+'</div>'+
       '<button type="button" class="reel-image" aria-label="Play or pause video"><canvas width="160" height="90"></canvas></button>'+
       '<div class="reel-bar"><output>0:00</output><input type="range" min="0" max="'+film.length+'" step="0.1" value="0" aria-label="Playback position"><span>'+stamp(film.length)+'</span></div>'+
       '<div class="reel-buttons">'+control('prev','Previous video','❙◀')+control('rewind','Back five seconds','−5')+
@@ -248,9 +253,25 @@ window.FarmVideos=(()=>{
         at('audio').setAttribute('aria-label',at('audio').title);
       }catch{toast('Sound unavailable.');}
     };
-    at('prev').onclick=()=>play(rows[(index+rows.length-1)%rows.length]);
-    at('next').onclick=()=>play(rows[(index+1)%rows.length]);
-    at('list').onclick=open;
+    const wide=()=>root.querySelector('.reel').classList.contains('reel-large');
+    function list(){
+      open(source?.trail);
+      if(source){
+        modal.scrollTop=source.top;
+        modal.querySelector('[data-film="'+source.id+'"]')?.focus({preventScroll:true});
+      }
+    }
+    FarmNavigation.onBack(()=>{
+      if(wide())at('size').click();
+      else if(source)list();
+      else return false; // A movie collected while walking returns to its scene.
+      return true;
+    },root);
+    at('prev').onclick=()=>play(rows[(index+rows.length-1)%rows.length],source,wide());
+    at('next').onclick=()=>play(rows[(index+1)%rows.length],source,wide());
+    at('back').onclick=()=>handleBack();
+    at('list').onclick=list;
+    if(expanded)at('size').click();
     tick();
   }
   return {open,offer};

@@ -315,7 +315,7 @@ const Inbox = (() => {
     const sms = view.channel === 'sms', peer = canonical(p.phone), thread = threadState(peer);
     const temporary = !!view.smsRecipient;
     lastGrants = JSON.stringify(access);
-    const heading = btn('‹ Messages','all-messages','','small plain back') + '<div class="chat-head">' + (temporary ? '' : avatar(p))
+    const heading = btn('Messages','all-messages','','small plain back') + '<div class="chat-head">' + (temporary ? '' : avatar(p))
       + '<div><h2>' + esc(p.name) + '</h2><p class="muted">' + (temporary ? 'Phone text' : esc(p.phone || 'No phone number yet')) + '</p></div>'
       + (temporary ? btn('Add to family','sms-add',p.phone,'small') : btn('Edit','edit-person',p.id,'small')) + '</div>';
     if (!p.phone) return heading + empty('message','Add a phone number','Choose a contact or enter their phone number.',btn('Edit profile','edit-person',p.id,'green'));
@@ -522,12 +522,14 @@ const Inbox = (() => {
   function action(act, id) {
     switch (act) {
       case 'mail-channel':
-        view.channel = id === 'sms' ? 'sms' : 'app';
+        const channel = id === 'sms' ? 'sms' : 'app';
+        if (channel === view.channel) break;
+        navigate('messages',detail,{...view,channel});
         if (detail) {
           (state.settings.chatChannels ||= {})[detail] = view.channel;
           save();
         }
-        render(); break;
+        break;
       case 'sms-role': native?.requestSmsRole?.(); break;
       case 'sms-new': composeCarrier(); break;
       case 'sms-thread': openCarrier(id); break;

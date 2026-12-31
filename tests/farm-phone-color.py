@@ -66,14 +66,14 @@ def run(browser):
     p.locator('[data-app=camera]').press('Alt+2')
     p.locator('[data-app=updates]').press('f')
     check(True)
-    assert pins() == ['calls', 'camera', 'invite', 'globe', 'contacts']
+    assert pins() == ['calls', 'camera', 'spacetime', 'invite', 'globe']
     assert p.locator('.pocket-dock button').first.get_attribute('data-app') == 'updates'
     p.set_viewport_size({'width': 320, 'height': 568})
     change(False)
     p.reload()
     phone('mei')
     check(False)
-    assert pins() == ['calls', 'camera', 'invite', 'globe', 'contacts']
+    assert pins() == ['calls', 'camera', 'spacetime', 'invite', 'globe']
     p.tap('#modal .close')
     phone('jason')
     check(False)
@@ -81,7 +81,7 @@ def run(browser):
     p.reload()
     phone('jason')
     check(True)
-    assert pins() == ['calls', 'messages', 'invite', 'globe', 'contacts']
+    assert pins() == ['calls', 'messages', 'spacetime', 'invite', 'globe']
     p.tap('#modal .close')
     phone('mei')
     check(False)

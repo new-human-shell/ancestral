@@ -64,7 +64,7 @@ def run(browser):
         for app in ('familyBook','ideas','projects'):
             tap('[data-app='+app+']')
             assert not ev('FarmGame.isOpen()')
-            assert ev("""['back-to-farm','admin-phone','agent-connect','profile','admin-settings'].every(id=>{
+            assert ev("""['admin-back','back-to-farm','admin-phone','agent-connect','profile','admin-settings'].every(id=>{
                 const button=document.getElementById(id),r=button.getBoundingClientRect();
                 return r.width>=40&&r.left>=0&&r.right<=innerWidth&&
                     button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
@@ -88,11 +88,15 @@ def run(browser):
         tap('[data-choice='+choice+']')
         assert p.locator('.pocket-return').count()==1,(app,choice)
         tap('.pocket-return')
+        assert p.locator('[data-choice='+choice+']').first.is_visible(),(app,choice)
+        if app=='field':
+            tap('.game-return')
+            assert p.locator('.way-choice:has-text("Help and saves")').is_visible()
+        tap('.game-return')
         returned(app)
     p.set_viewport_size({'width':320,'height':568})
     step()
-    # Back dismisses a detail before it leaves its app. The handset icon
-    # is still the direct route out from any depth.
+    # Back dismisses a detail before it leaves its app.
     for app,child,parent in [('system','[data-system=permissions]','[data-system=family]'),
                              ('notes','[data-note-index]','[data-note-index]'),
                              ('roads','[data-map=pins]','[data-map=pins][aria-pressed=false]')]:
@@ -107,8 +111,9 @@ def run(browser):
         tap('[data-app='+app+']')
         tap(child)
         assert p.locator('#admin-phone').is_visible()
-        assert ev('handleBack()')
-        step()
+        tap('#admin-back')
+        assert p.locator(child).is_visible(),app
+        tap('.game-return')
         returned(app)
     tap('[data-app=familyBook]')
     tap('#back-to-farm')
@@ -118,7 +123,8 @@ def run(browser):
     ev("FarmAdmin.open('family')")
     assert not p.locator('#admin-phone').is_visible()
     assert ev('handleBack()')
-    assert ev("tab==='home'&&!FarmGame.isOpen()")
+    # Direct launch from the world has no phone or family home page underneath.
+    assert ev('FarmGame.isOpen()&&!modal.open')
     assert not errors,errors
 
 if __name__=='__main__':

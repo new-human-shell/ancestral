@@ -30,11 +30,26 @@ window.FarmConnections=(()=>{
     body.replaceChildren(...children);
     dialog.scrollTop=0;
   }
+  // Keep filtered repository lists and their position. The token form is
+  // never recorded, and leaving Connections discards all the pages.
+  let pages=[];
+  function remember(){
+    const title=dialog.querySelector('h2').textContent;
+    const nodes=[...body.childNodes],offset=dialog.scrollTop;
+    pages.push(()=>{screen(title,...nodes);dialog.scrollTop=offset;});
+    if(pages.length>12)pages.splice(1,1);
+  }
+  function back(){
+    if(!dialog?.open)return false;
+    if(!pages.length)return close();
+    pages.pop()();
+    return true;
+  }
   function close(){
     if(!dialog?.open)return false;
     cancelRead?.();
     body.replaceChildren();dialog.close();
-    context={};
+    context={};pages=[];
     return true;
   }
   function start(projectId='',note=''){
@@ -44,9 +59,9 @@ window.FarmConnections=(()=>{
       dialog.setAttribute('aria-labelledby','connections-title');
       const head=element('header'),title=element('h2');
       title.id='connections-title';
-      head.append(title,button('Done',close,'links-done'));
+      head.append(button('‹ Back',back,'links-back'),title,button('Done',close,'links-done'));
       body=element('section');dialog.append(head,body);
-      dialog.oncancel=e=>{e.preventDefault();close();};
+      dialog.oncancel=e=>{e.preventDefault();back();};
       document.body.append(dialog);
     }
     context={projectId,note};
@@ -54,8 +69,15 @@ window.FarmConnections=(()=>{
     hub();
   }
   function workshop(text=''){
+    // Workshop is another layer. Done and Apply can still dismiss the
+    // whole tool, while Back reopens the exact list or detail underneath.
+    const previous=pages,origin=context;
+    remember();
     close();
-    Workshop.open();
+    Workshop.open('',()=>{
+      context=origin;pages=previous;
+      dialog.showModal();back();
+    });
     const field=$('#ws-ask');
     if(text){
       field.value=text.slice(0,field.maxLength);
@@ -66,6 +88,7 @@ window.FarmConnections=(()=>{
     else field.focus();
   }
   function hub(){
+    pages=[];
     const links=[
       iconButton('ChatGPT workshop','agent',()=>workshop(),'links-agent'),
       iconButton(account?'GitHub · @'+account.login:'Connect GitHub','github',github,'links-github')
@@ -115,6 +138,7 @@ window.FarmConnections=(()=>{
     return result;
   }
   function github(){
+    pages=[hub];
     if(account)return repositories(1);
     const title=element('label','Fine-grained GitHub token');
     title.htmlFor='links-secret';
@@ -156,7 +180,8 @@ window.FarmConnections=(()=>{
   function disconnect(){
     account=null;hub();
   }
-  async function repositories(page){
+  async function repositories(page,rememberList=false){
+    if(rememberList)remember();
     const status=element('p','Fetching repositories…');
     status.setAttribute('role','status');
     const list=element('div',null,'links-list');
@@ -174,7 +199,7 @@ window.FarmConnections=(()=>{
         const matches=available.filter(r=>r.full_name.toLowerCase().includes(query));
         rows.replaceChildren();
         for(const r of matches){
-          const b=button(r.full_name,()=>details(r,page));
+          const b=button(r.full_name,()=>details(r));
           b.append(element('small',[r.private?'Private':'Public',r.language,r.pushed_at?.slice(0,10)].filter(Boolean).join(' · ')));
           rows.append(b);
         }
@@ -183,8 +208,8 @@ window.FarmConnections=(()=>{
       search.oninput=filter;
       if(available.length)list.append(search);
       list.append(rows);filter();
-      if(page>1)nav.append(button('‹ Earlier',()=>repositories(page-1)));
-      if(repos.length===PAGE_SIZE&&page<9999)nav.append(button('Next ›',()=>repositories(page+1)));
+      if(page>1)nav.append(button('‹ Earlier',()=>repositories(page-1,true)));
+      if(repos.length===PAGE_SIZE&&page<9999)nav.append(button('Next ›',()=>repositories(page+1,true)));
       nav.append(button('Refresh',()=>repositories(page)));
     }catch(error){
       if(error.name==='AbortError')return;
@@ -192,7 +217,8 @@ window.FarmConnections=(()=>{
       list.append(button(account?'Try again':'Reconnect',github));
     }
   }
-  function details(repo,page){
+  function details(repo){
+    remember();
     const url=githubUrl('https://github.com/'+repo.full_name);
     const subtitle=element('p',[(repo.private?'Private':'Public'),repo.default_branch,repo.language].filter(Boolean).join(' · '));
     const about=element('p',String(repo.description||'').slice(0,350));
@@ -217,7 +243,7 @@ window.FarmConnections=(()=>{
       workshop(lead+' for '+url+'.\n'+context.note);
     },'links-draft');
     screen(repo.full_name,subtitle,about,...(ideas.length?[ideas,pin,status]:[]),draft,
-      button('‹ Repositories',()=>repositories(page)));
+      button('‹ Repositories',back));
   }
 
   // Recognition goes through the system recognizer or browser. A transcript
@@ -276,5 +302,5 @@ window.FarmConnections=(()=>{
     }
   }
   window.addEventListener('pagehide',()=>{cancelSpeech?.();account=null;close();});
-  return {open:start,back:close,addMic};
+  return {open:start,back,addMic};
 })();

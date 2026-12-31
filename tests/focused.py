@@ -5,6 +5,11 @@ import sys
 # Only these test names can be emitted. Keep full traversals and device tests
 # behind their explicit workflow flags, even if shared test helpers change.
 CASES = {
+    'farm-drawer-back': 'farm-bowl.js farm-rollcall.js',
+    'farm-navigation': 'farm-navigation.js farm-devices.js',
+    'farm-admin-back': 'farm-admin.js',
+    'farm-media-back': 'farm-images.js farm-videos.js farm-notes.js',
+    'abc-back': 'abc-house.js',
     'release-sync': '',
     'farm-updates': 'farm-updates.js',
     'six-opening': 'farm-six-quest.js',

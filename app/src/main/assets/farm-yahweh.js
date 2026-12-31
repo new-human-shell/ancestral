@@ -175,7 +175,7 @@ window.FarmYahweh=(()=>{
   }
   function tabs(root,labels,active,go){
     const bar=line(root,'','yh-row');
-    for(const [id,label] of Object.entries(labels))button(bar,label,id,()=>go(id),id===active);
+    for(const [id,label] of Object.entries(labels))button(bar,label,id,()=>{if(id!==active){FarmNavigation.push();go(id);}},id===active);
   }
   function page(key,realm,change){
     const root=panel(apps[key]);
@@ -239,7 +239,7 @@ window.FarmYahweh=(()=>{
       if(!real&&!player.invited){
         const who=line(root,'','yh-row');
         for(const id of ['jason','mei','ramya'])
-          button(who,FarmLife.names[id],'cycle-'+id,()=>health('game',part,null,id),id===actor);
+          button(who,FarmLife.names[id],'cycle-'+id,()=>{if(id!==actor){FarmNavigation.push();health('game',part,null,id);}},id===actor);
       }
       const view=line(root,'','yh-tracker');
       const current=()=>alive(view)&&player===FarmLife.profile;
@@ -315,7 +315,7 @@ window.FarmYahweh=(()=>{
         sleepEstimatedIncomplete:entry.sleepMinutes!=null?!!entry.sleepEstimatedIncomplete:!!old?.sleepEstimatedIncomplete};
       if(keepPrivate('health',[row,...saved.filter(r=>r.day!==d)].slice(0,365)))health(realm,part);
     }
-    button(root,'Preview device data','read',e=>physical(root,e.currentTarget,'health',[],v=>health(realm,part,v)));
+    button(root,'Preview device data','read',e=>physical(root,e.currentTarget,'health',[],v=>{FarmNavigation.push();health(realm,part,v);}));
     button(root,'Enter by hand','manual',()=>{
       const form=panel('Real life · Health');
       line(form,'Only values you save stay on this device. Leave a box blank to keep its previous value.','yh-sub');
@@ -355,7 +355,7 @@ window.FarmYahweh=(()=>{
     }
     if(!real&&edit<0)list.forEach((a,i)=>{
       const row=line(root,'','yh-row');
-      button(row,clock(a.at)+' · '+(a.label||'Alarm'),'edit'+i,()=>alarm('game',i));
+      button(row,clock(a.at)+' · '+(a.label||'Alarm'),'edit'+i,()=>{FarmNavigation.push();alarm('game',i);});
       button(row,a.on?'On':'Off','switch'+i,()=>{
         a.on=!a.on;delete a.snooze;
         set('yhwhAlarms',list);alarm();
@@ -392,7 +392,7 @@ window.FarmYahweh=(()=>{
         list.splice(edit,1);set('yhwhAlarms',list);
         alarm('game',-1,'Deleted '+clock(prior.at)+' alarm.',{index:edit,alarm:prior});
       });
-      button(root,'Cancel','cancel',()=>alarm());
+      button(root,'Cancel','cancel',()=>FarmNavigation.pop()||alarm());
     }
   }
   document.addEventListener('yhwh-ring',e=>modal.querySelector('[data-yh="cancel-'+Number(e.detail)+'"]')?.remove());
@@ -512,7 +512,7 @@ window.FarmYahweh=(()=>{
     if(saved.length){
       line(root,'Saved reports','yh-title');
       for(const s of saved){
-        const b=button(root,s.name+' · '+temp(s.temp),'saved',()=>weather('real',s));
+        const b=button(root,s.name+' · '+temp(s.temp),'saved',()=>{FarmNavigation.push();weather('real',s);});
         node(b,'small',new Date(s.at).toLocaleString());
       }
     }
@@ -526,6 +526,7 @@ window.FarmYahweh=(()=>{
     if(realm==='real'){
       line(root,'Read a file from this device. Nothing is uploaded or copied into the game.','yh-sub');
       const view=line(root);
+      FarmNavigation.onBack(()=>{if(!view.childElementCount)return false;view.replaceChildren();return true;},root);
       button(root,'Choose a file','pick',e=>physical(root,e.currentTarget,'files',[],file=>{
         if(!file)return;
         view.replaceChildren();
@@ -543,9 +544,13 @@ window.FarmYahweh=(()=>{
     line(root,folder,'yh-title');
     const toolbar=line(root,'','yh-row');
     const at=get('yhwhAt','/');
-    button(toolbar,'Go @','go-at',()=>files('game',at));
-    button(toolbar,'Up','up',()=>files('game',up(folder)));
-    button(toolbar,'~','root',()=>files());
+    function browse(path){
+      if(path===folder||!disk.dirs.includes(path))return;
+      FarmNavigation.push();files('game',path);
+    }
+    button(toolbar,'Go @','go-at',()=>browse(at));
+    button(toolbar,'Up','up',()=>browse(up(folder)));
+    button(toolbar,'~','root',()=>browse('/'));
     button(toolbar,'Set @','set-at',()=>{set('yhwhAt',folder);files('game',folder);});
     line(root,'@ '+(disk.dirs.includes(at)?at:'/'),'yh-sub');
     function edit(path,dir){
@@ -568,7 +573,7 @@ window.FarmYahweh=(()=>{
         if(error)return toast(error);
         files('game',folder);
       });
-      button(pane,'‹ Folder','back',()=>files('game',folder));
+      button(pane,'‹ Folder','back',()=>FarmNavigation.pop()||files('game',folder));
     }
     const section=line(root,'','yh-row');
     button(section,'+ File','file',()=>edit(null,false));
@@ -578,7 +583,7 @@ window.FarmYahweh=(()=>{
     const list=line(root,'','yh-list');
     for(const path of names){
       const dir=disk.dirs.includes(path);
-      button(list,(dir?'▸ ':'')+leaf(path)+(dir?'/':''),path,()=>dir?files('game',path):edit(path,false));
+      button(list,(dir?'▸ ':'')+leaf(path)+(dir?'/':''),path,()=>dir?browse(path):edit(path,false));
     }
     line(root,'The same files as the laptop.','yh-sub');
   }

@@ -124,6 +124,10 @@ def play(browser):
     challenge('+', 2)
     tap('[data-more]')
     challenge('×', 2)
+    for mode in ['times', 'plus', 'meet']:
+        assert p.evaluate('ABCHouse.back()')
+        expect(room).to_have_attribute('data-mode', mode)
+        assert tickets() == 6
     p.evaluate('ABCHouse.back()')
     expect(room).to_be_hidden()
     expect(p.locator('.abc-patch button:enabled')).to_have_count(1)

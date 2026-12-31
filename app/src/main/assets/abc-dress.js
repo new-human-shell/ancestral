@@ -301,7 +301,12 @@ window.ABCDressing=(()=>{
       svg(dot(14,14,9,'#eb5f81',ink,1.6)+dot(28,14,9,gold,ink,1.6)+dot(21,27,9,'#41baaa',ink,1.6),'0 0 42 42'),
       svg(head({...person('luna',choices()),style:7,extra:0}),'20 7 128 128')];
     tabs.forEach((k,i)=>pick(bar,labels[i],icons[i]+'<span>'+labels[i]+'</span>',()=>{
-      show(k);api.speak(labels[i]);
+      if(k!==current){
+        const previous=current;
+        api.remember(()=>show(previous));
+        show(k);
+      }
+      api.speak(labels[i]);
     }));
     labelRestore();
     restore.onclick=()=>{

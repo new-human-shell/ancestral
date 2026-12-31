@@ -53,16 +53,24 @@ window.FarmUpstairsBookcase=(()=>{
       root.classList.add('shelf-folder');
     }
     const [prev,zoom,transcript,next]=root.querySelectorAll('button'),page=root.querySelector('output');
-    const back=document.createElement('button');
-    back.type='button';back.className='shelf-back';back.textContent='‹';
-    back.setAttribute('aria-label',returnToResults?'Back to grep':'Back to bookcase');
-    if(returnToResults)back.dataset.grepBack='';
-    back.onclick=returnToResults||(()=>{open();modal.querySelector(folder?'.manila-binding':'.puppy-binding').focus({preventScroll:true});});
-    modal.querySelector('.dialog-head').prepend(back);
+    const back=modal.querySelector('.dialog-head .game-return');
+    FarmNavigation.onBack(()=>{
+      if(leaf.classList.contains('magnified')){enlarge(false);return true;}
+      if(!words.hidden){transcript.click();return true;}
+      return false;
+    },root);
+    if(back){
+      back.classList.add('shelf-back');
+      if(returnToResults)back.dataset.grepBack='';
+    }
+    function labelBack(){
+      const overlay=leaf.classList.contains('magnified')||!words.hidden;
+      back?.setAttribute('aria-label',overlay?'Back':returnToResults?'Back to grep':'Back to bookcase');
+    }
 
     let start=null;
     function enlarge(on){
-      leaf.classList.toggle('magnified',on);
+      leaf.classList.toggle('magnified',on);labelBack();
       zoom.setAttribute('aria-pressed',String(on));
       zoom.setAttribute('aria-label',on?'Fit photograph':'Enlarge photograph');
       zoom.textContent=on?'−':'+';
@@ -101,7 +109,7 @@ window.FarmUpstairsBookcase=(()=>{
     zoom.onclick=()=>enlarge(!leaf.classList.contains('magnified'));
     transcript.onclick=()=>{
       enlarge(false);
-      words.hidden=!words.hidden;
+      words.hidden=!words.hidden;labelBack();
       img.parentElement.hidden=!words.hidden;
       zoom.disabled=!words.hidden;
       transcript.setAttribute('aria-pressed',String(!words.hidden));

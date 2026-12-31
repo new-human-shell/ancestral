@@ -69,6 +69,8 @@ def read(browser):
                     tap("try")
                     assert not p.locator(".we-note [role=status]").inner_text().strip()
             tap("back")
+            assert p.locator('[data-leaf="'+ids[1]+'"]').count()
+            tap("back")
         tap("shop")
         assert p.locator(".we-volume img").evaluate("async img=>{await img.decode();return img.naturalWidth}") > 100
         assert ev("window.links") == expected

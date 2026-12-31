@@ -137,7 +137,6 @@ window.ABCPorch=(()=>{
   ];
   const titles={trace:'Learn the Alphabet',garden:'How things grow',picnic:'Poopsie’s Picnic',find:'Listen',music:'Bird Band'};
   const symbol=(d)=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const homeIcon=symbol('M3 15 16 4l13 11M7 13v14h6v-9h6v9h6V13');
   const outIcon=symbol('M14 7 5 16l9 9M6 16h21');
   const shirt=symbol('M4 8l8-4c0 6 8 6 8 0l8 4-2 7-4-1v13H10V14l-4 1z');
   function icon(key){
@@ -175,6 +174,15 @@ window.ABCPorch=(()=>{
     }
     let book,cleanup,where,host,timer,focus,restoreHost;
     let deck;
+    // History is local to this visit. Store navigation only, never snapshots
+    // of the player's balance, saved progress or actions like taking a turn.
+    const trail=[];
+    let returning=false;
+    function remember(restore){
+      if(returning)return;
+      if(trail.length===64)trail.shift();
+      trail.push(restore);
+    }
     const replay=document.createElement('div');
     replay.className='ah-idea-tools';
     replay.innerHTML=`<button type="button" aria-label="Previous idea">${outIcon}</button>
@@ -231,11 +239,12 @@ window.ABCPorch=(()=>{
       const front=key==='yard',classic=['trace','count','find','twins','build','puppies'].includes(key);
       d.dataset.page=front?'yard':classic?'classic':'studio';
       d.dataset.activity=key;
-      $('exit').innerHTML=front?outIcon:homeIcon;
-      $('exit').setAttribute('aria-label',front?'Return to Ancestral':'Back to '+(ABCHouse.bts()?'BTS House':'ABC House'));
+      $('exit').innerHTML=outIcon;
+      $('exit').setAttribute('aria-label',front?'Return to Ancestral':'Back');
       yard.hidden=!front;
       newGame.hidden=front||classic;
       if(front){
+        trail.length=0;
         cast.insertBefore(together,cast.lastElementChild);
         together.innerHTML='<span>'+sprite('everly')+'</span><b>Together</b>';
         together.setAttribute('aria-label',ABCHouse.bts()?'Play together with the band or family':'Play together with Everly, Mena or family');
@@ -265,7 +274,7 @@ window.ABCPorch=(()=>{
       if(['dress','picnic','music','garden'].includes(key)){
         setPage(key);
         const game={dress:window.ABCDressing,picnic:window.ABCPicnic,music:window.ABCMusic,garden:window.ABCGarden}[key];
-        cleanup=game.mount(newGame,{...tools,home,book,friend:sprite,refresh,pass:ABCFamily.pass,reward(){
+        cleanup=game.mount(newGame,{...tools,home,remember,book,friend:sprite,refresh,pass:ABCFamily.pass,reward(){
           book.tickets+=3;tools.save();cheer();
         }});
       }else{
@@ -295,8 +304,15 @@ window.ABCPorch=(()=>{
           pair===ideas[6]?['Clap the beats in your name!', 'music']:pair));
       }
       book=saved;ABCDressing.use(book);focus=null;home();
-    },classic:setPage,home,cheer,leave,back(){
+    },classic:setPage,home,cheer,remember,leave(){trail.length=0;leave();},back(){
+      if(replay.isConnected){close.onclick();return true;}
       if(where==='yard')return false;
+      if(trail.length){
+        clearTip();tools.stop();
+        returning=true;
+        try{trail.pop()();}finally{returning=false;}
+        return true;
+      }
       home();return true;
     }};
   }

@@ -230,9 +230,10 @@ window.FarmSixQuest=(()=>{
   }
   // Only an intentional load starts a saved chapter. Test runs have no write path.
   function open(replay,returnToList,student){
+    const origin=active?.origin||window.FarmNavigation?.suspend();
     active?.close();
     showModal('Six Feet Apart','six','<section class="six-game" data-screen data-score="mute">'+
-      '<header class="six-head"><span>✦</span><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
+      '<header class="six-head"><button type="button" data-story-back aria-label="Back">←</button><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
       '<output class="six-pct" aria-label="Story progress"><b></b><progress max="100"></progress></output>'+
       '<button type="button" data-music aria-label="Music">♪</button><button type="button" data-exit aria-label="Close story">×</button></header>'+
       '<div class="six-display"><canvas width="352" height="216" aria-label="Six Feet Apart"></canvas></div>'+
@@ -362,7 +363,7 @@ window.FarmSixQuest=(()=>{
       window.removeEventListener('pagehide',close);
       cancelAnimationFrame(frame);field?.close();score.close();
     }
-    function quit(){close();closeModal();returnToList?.();}
+    function quit(){close();closeModal();if(!origin?.())returnToList?.();}
     function leave(afterSave){
       if(picking)return quit();
       if(rehearsal)return confirmChange('Leave this scene?', 'This is a test. Your place here won’t be saved.',
@@ -376,7 +377,7 @@ window.FarmSixQuest=(()=>{
         },'Keep playing',
         undefined,'Leave without saving',quit);
     }
-    active={close,back(){
+    active={close,origin,back(){
       if(!connected())return false;
       if(confirmation)confirmation.cancel();
       else if(inspection)dismissPortrait();
@@ -461,6 +462,7 @@ window.FarmSixQuest=(()=>{
       again.title=rehearsal?'Chapters and testing':'Save or load progress';
       root.querySelector('.six-head').insertBefore(again,root.querySelector('[data-music]'));
     }
+    root.querySelector('[data-story-back]').onclick=()=>active?.back();
     root.querySelector('[data-music]').onclick=music;
     root.querySelector('[data-return]').onclick=music;
     root.querySelector('[data-exit]').onclick=exit;

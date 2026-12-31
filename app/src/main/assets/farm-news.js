@@ -251,7 +251,14 @@ window.FarmNews=(()=>{
   let timer;
   function open(){
     const shell=FarmPage.show('News','<section class="daily-paper"></section>',[],'news').querySelector('.daily-paper');
-    let issue,reading=false,all=false;
+    let issue,reading=false,all=false,collapsedTop=0;
+    FarmNavigation.onBack(()=>{
+      if(reading)return back();
+      if(!all)return false;
+      all=false;front();shell.scrollTop=collapsedTop;
+      shell.querySelector('[data-news=more]').focus({preventScroll:true});
+      return true;
+    },shell);
     function button(parent,label,key,click){
       const el=document.createElement('button');el.type='button';el.dataset.news=key;
       el.textContent=label;el.onclick=click;parent.append(el);return el;
@@ -297,8 +304,8 @@ window.FarmNews=(()=>{
       }
       button(shell,all?'Top of the page':'More headlines',all?'top':'more',()=>{
         if(all){shell.scrollTop=0;return;}
-        const top=shell.scrollTop;
-        all=true;front();shell.scrollTop=top;
+        collapsedTop=shell.scrollTop;
+        all=true;front();shell.scrollTop=collapsedTop;
         shell.querySelectorAll('.daily-feed button')[size].focus();
       });
       shell.scrollTop=0;

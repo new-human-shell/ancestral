@@ -89,7 +89,6 @@ window.ABCFamily=(()=>{
   }
   function hint(){
     if(key==='trace'){
-      if(!house.querySelector('#abc-library').hidden)house.querySelector('#abc-exit').click();
       api.traceHint();
     }else{
       const activity=panel()||studio();
@@ -283,8 +282,8 @@ window.ABCTicketShop=(()=>{
       stop();
       shop.innerHTML=`<div class="ts-bar"><b>Ticket Shop</b>
         <span aria-label="${book.tickets} tickets">${ticket} ${book.tickets}</span>
-        <button aria-label="Close Ticket Shop" class="ts-close">×</button></div><div class="ts-body"></div>`;
-      shop.querySelector('.ts-close').onclick=close;
+        <button aria-label="Back" class="ts-close">‹</button></div><div class="ts-body"></div>`;
+      shop.querySelector('.ts-close').onclick=back;
       shop.scrollTop=0;
       return shop.lastElementChild;
     }
@@ -392,7 +391,7 @@ window.ABCTicketShop=(()=>{
       if(!current()||shop.open||house.dataset.page!=='yard')return;
       shelf();shop.showModal();
     };
-    return {back,leave,load};
+    return {back,load,leave(){if(shop.open)close();leave();}};
   }
   return {attach};
 })();

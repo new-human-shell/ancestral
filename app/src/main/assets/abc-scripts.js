@@ -22,19 +22,29 @@ window.ABCScripts=(()=>{
     if('IilΙιІ丨ㅣ'.includes(ch))['Latin','Greek','Cyrillic','Hangul','Hanzi'].forEach(n=>avoid.add(n));
     return shuffle(names.filter(n=>!avoid.has(n))).slice(0,2);
   }
-  let panel,api,selected,playing;
+  let panel,api,selected,playing,selections;
   const $=id=>panel.querySelector('#as-'+id);
   function finish(){
     api.stop();panel.close();panel.remove();panel=null;api=null;selected=null;
   }
   function back(){
     if(!panel?.open)return false;
-    if(playing)menu();else finish();
+    if(playing)menu();
+    else if(selections.length){selected=selections.pop();menu();}
+    else finish();
     return true;
   }
   function trace(deck,index){
-    const go=api.trace;
-    finish();go(deck,index);
+    // Keep the exact question, shuffled choices and solved state when a
+    // child detours into tracing. Re-running a quiz could award twice.
+    const saved=[panel,api,selected,playing,names,selections],go=api.trace;
+    const target=document.activeElement;
+    finish();
+    go(deck,index,()=>{
+      [panel,api,selected,playing,names,selections]=saved;
+      document.body.append(panel);panel.showModal();
+      target?.focus({preventScroll:true});
+    });
   }
   function shape(deck,ch){return deck[4]?ch:api.hanzi(ch);}
   function draw(node,deck,ch){
@@ -60,7 +70,7 @@ window.ABCScripts=(()=>{
   }
   function open(tools){
     if(panel)return;
-    api=tools;selected=api.selection;
+    api=tools;selected=api.selection;selections=[];
     names=Object.keys(samples).filter(name=>!api.korean||name!=='Hanzi');
     panel=document.createElement('dialog');panel.id='abc-writing';
     panel.setAttribute('aria-labelledby','as-title');
@@ -75,7 +85,6 @@ window.ABCScripts=(()=>{
       '<h2 id="as-title"></h2><button id="as-close" aria-label="Close">×</button></header></section>';
     $('title').textContent=title;
     $('back').onclick=back;$('close').onclick=finish;
-    $('back').hidden=!playing;
     return panel.firstElementChild;
   }
   function menu(){
@@ -87,6 +96,10 @@ window.ABCScripts=(()=>{
       '<footer><button id="as-trace">Trace</button><button id="as-name">Name it</button>'+
       '<button id="as-script">Which script?</button></footer>');
     function select(deck){
+      if(deck!==selected){
+        if(selections.length===64)selections.shift();
+        selections.push(selected);
+      }
       selected=deck;
       for(const b of $('grid').children)b.setAttribute('aria-pressed',String(b.dataset.script===script(deck)));
       const tabs=$('decks'),decks=group(script(deck));
@@ -207,5 +220,5 @@ window.ABCScripts=(()=>{
     $('model').focus({preventScroll:true});
     prompt();
   }
-  return {open,back};
+  return {open,back,close(){if(panel)finish();}};
 })();

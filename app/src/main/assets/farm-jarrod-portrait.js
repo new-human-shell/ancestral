@@ -127,7 +127,7 @@ window.FarmParisPortrait=(()=>{
       const img=lens.querySelector('img'),r=img.getBoundingClientRect();
       const x=e.detail?(e.clientX-r.left)/r.width:.5,y=e.detail?(e.clientY-r.top)/r.height:.5;
       // Take the frame off and centre the close-up on the spot the player touched.
-      const close=FarmPage.show(title,viewer(img.outerHTML),[['Back to the frame',()=>show(index,detail),'frame']],'paris-study');
+      const close=FarmPage.show(title,viewer(img.outerHTML),[['Back to the frame',()=>FarmNavigation.pop()||show(index,detail),'frame']],'paris-study');
       controls(close,x,y,true);
     };
   }

@@ -282,7 +282,15 @@ const FarmVoice = (() => {
       status.textContent = baseStatus();
       controls();
     };
+    function up() {
+      if (selectedNote) selectedNote = null;
+      else if (showTrash) showTrash = false;
+      else return false;
+      renderHistory(member());controls();return true;
+    }
+    window.FarmNavigation?.onBack(up,history);
     $('#farm-voice-back').onclick = () => {
+      if (up() || window.FarmNavigation?.pop()) return;
       const current = getPerson(person.id);
       if (current) talk(current); else closeModal();
     };

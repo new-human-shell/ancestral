@@ -81,6 +81,8 @@ def run(browser):
     assert saved()['tickets'] == 3 and saved()['costume'] == 1
     p.tap('[aria-label="Next outfit"]')
     expect(p.locator('.dress-clue')).to_have_accessible_name('Can you match both pictures? Bumblebee and daisy!')
+    p.tap('#abc-exit')
+    expect(p.locator('.dress-items [aria-label=Astronaut]')).to_have_attribute('aria-pressed', 'true')
     back()
     p.set_viewport_size({'width': 390, 'height': 844})
 
@@ -92,6 +94,9 @@ def run(browser):
     p.tap('[data-music=hint]')
     p.tap('.am-help')
     assert saved()['music']['pattern'] == 1
+    for mode in ['echo', 'make']:
+        p.tap('#abc-exit')
+        expect(p.locator(f'[data-music={mode}]')).to_have_attribute('aria-pressed', 'true')
     back()
 
     room('picnic')
@@ -131,6 +136,10 @@ def run(browser):
     expect(p.locator('[data-grow=hear]')).to_contain_text('grew more')
     p.tap('[data-plant="0"]')
     assert saved()['tickets'] == 15
+    for mode in ['free', 'puzzle']:
+        p.tap('#abc-exit')
+        expect(p.locator(f'[data-grow={mode}]')).to_have_attribute('aria-pressed', 'true')
+        assert saved()['tickets'] == 15
     back()
 
     age(3)

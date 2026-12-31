@@ -32,7 +32,7 @@ def run(browser):
         elif action == 'Arrow':
             tap('[data-choice=invite-back]')
         elif action == 'Browser':
-            assert ev('history.state') == {'ancestralInvite': True}
+            assert ev('history.state') == {'ancestralMenu': True}
             ev('history.back()')
         elif action == 'Cancel':
             ev("modal.dispatchEvent(new Event('cancel',{cancelable:true}))")
@@ -63,11 +63,14 @@ def run(browser):
     ev('history.back()')
     p.locator('[data-app=invite]').wait_for()
     assert ev('document.activeElement.dataset.app') == 'invite'
-    assert not ev('history.state?.ancestralInvite')
+    assert ev('history.state?.ancestralMenu')
     tap('[data-app=invite]')
     tap('#modal .close')
-    p.wait_for_function('!history.state?.ancestralInvite')
+    assert ev('history.state?.ancestralMenu')
     assert ev('document.activeElement.dataset.app') == 'invite'
+    ev('history.back()')
+    p.wait_for_function('!modal.open && !history.state?.ancestralMenu')
+    assert p.url == initial_url
     assert not errors, errors
     print('PASS Invite hardware, keyboard, browser, header, dialog and create returns')
 

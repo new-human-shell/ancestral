@@ -19,16 +19,16 @@ window.FarmSeoul=(()=>{
       ['Open in browser',()=>{
         if(window.AncestralNative?.openBook)AncestralNative.openBook(home);
         else window.open(home,'_blank','noopener,noreferrer');
-      },'bts-browser'],['Back to the booth',booth,'booth']]);
+      },'bts-browser'],['Back to the booth',handleBack,'booth']]);
   }
   function booth(){
     const {show,text,fine}=FarmPage;
     if(installed()){
       show('BTS House',text('It’s on your phone! Look for the purple house next to ABC House.')+
         fine('Hangul, counting, music and games for two · Ages 3 and 4'),[
-        ['Play BTS House',()=>{closeModal();play();},'bts-open'],
+        ['Play BTS House',play,'bts-open'],
         ['Get the real app',outside,'bts-real','For grown-ups · Free'],
-        ['Back to the show',closeModal,'leave']]);
+        ['Back to the show',handleBack,'leave']]);
       return;
     }
     show('BTS House · Gift booth',text('Your concert ticket came with a purple star. Trade it for a little house full of games!')+
@@ -36,9 +36,9 @@ window.FarmSeoul=(()=>{
       ['Buy BTS House · ★ 1',()=>{
         if(!installed()&&!FarmLife.merge({btsHouseInstalled:true}))return;
         FarmLife.event('seoul-bts-house','I traded my purple star for BTS House at the concert in Seoul.');
-        booth();
+        FarmNavigation.replace();booth();
       },'bts-install','Install on this character’s phone'],
-      ['Back to the show',closeModal,'leave']]);
+      ['Back to the show',handleBack,'leave']]);
   }
 
   // A call and response with no beat deadline. A parent can play the

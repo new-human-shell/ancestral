@@ -28,7 +28,18 @@ window.FarmNotes=(()=>{
     function persist(){
       return FarmLife.merge({[cover]:pages[0].text,[shelf]:{last:current.title,pages:pages.slice(1)}});
     }
-    function visit(title){
+    // Keep note objects live so a return never undoes edits. Search is a
+    // screen in its own right, including when it creates a brand new note.
+    function previous(){
+      const prior=trail.pop();
+      if(!prior)return false;
+      current=prior.page;persist();
+      FarmNavigation.replace();
+      if(prior.query!==undefined)index(prior);
+      else edit(false,prior);
+      return true;
+    }
+    function visit(title,from){
       title=clean(title);
       if(!allowed(title))return;
       let next=byName.get(key(title));
@@ -37,35 +48,40 @@ window.FarmNotes=(()=>{
         next={title,text:''};
         byName.set(key(title),next);pages.push(next);
       }
-      if(current!==next)trail.push(current);
-      current=next;persist();edit(created);
+      if(current===next&&from.query===undefined)return;
+      trail.push(from);
+      current=next;persist();
+      FarmNavigation.replace();edit(created);
     }
-    function index(){
+    function index(prior){
       const root=FarmPage.show('Find or add a note',
         '<div class="note-book"><input type="search" aria-label="Find or create a note" placeholder="Search or type a new title" maxlength="120" autocomplete="off">'+
-        '<div class="note-search"></div></div>',[['Back to '+current.title,()=>edit(),'note-back']],'notes');
+        '<div class="note-search"></div></div>',[['Back to '+current.title,previous,'note-back']],'notes');
+      FarmNavigation.onBack(previous,root);
       const input=root.querySelector('input'),results=root.querySelector('.note-search');
+      const choose=title=>visit(title,{page:current,query:input.value,top:results.scrollTop});
       const matches=()=>{
         const title=clean(input.value),q=key(title);
         results.replaceChildren();
         const list=pages.filter(v=>key(v.title).includes(q)||v.text.toLowerCase().includes(q));
         list.sort((a,b)=>Number(key(b.title).startsWith(q))-Number(key(a.title).startsWith(q)));
         if(allowed(title)&&!byName.has(q)){
-          const add=button('+ New note · '+title,()=>visit(title));
+          const add=button('+ New note · '+title,()=>choose(title));
           add.dataset.noteNew='';results.append(add);
         }
-        for(const v of list)results.append(button(v.title,()=>visit(v.title)));
+        for(const v of list)results.append(button(v.title,()=>choose(v.title)));
         if(!results.childElementCount)results.textContent='Use a title without brackets or a vertical bar.';
       };
       input.oninput=matches;
       input.onkeydown=e=>{
         if(e.isComposing)return;
         if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click();}
-        if(e.key==='Escape'){e.preventDefault();edit();}
+        if(e.key==='Escape'){e.preventDefault();previous();}
       };
-      matches();input.focus();
+      input.value=prior?.query??'';
+      matches();results.scrollTop=prior?.top??0;input.focus({preventScroll:true});
     }
-    function edit(focus=false){
+    function edit(focus=false,prior){
       const body='<section class="note-book">'+
         '<div class="note-heading"><button type="button" data-note-prev aria-label="Previous note">‹</button>'+
         '<h3></h3><button type="button" data-note-index>Find or add</button></div>'+
@@ -76,14 +92,22 @@ window.FarmNotes=(()=>{
         '<div class="note-tools"><button type="button" data-note-link>Link a note</button><small role="status"></small></div>'+
         '<div class="note-incoming"></div></section>';
       const root=FarmPage.show('Notes',body,[
-        ['ChatGPT & GitHub',()=>FarmConnections.open('',field.value),'connections'],desk,back
+        ['ChatGPT & GitHub',()=>FarmConnections.open('',field.value),'connections'],desk,trail.length?['‹ Back',()=>handleBack(),'back']:back
       ],'notes');
       const find=s=>root.querySelector(s),field=find('textarea'),ink=find('.note-ink'),status=find('.note-tools small');
       const list=find('#note-options'),help=find('.note-help'),prev=find('[data-note-prev]');
       find('h3').textContent=current.title;
       prev.hidden=!trail.length;
-      prev.onclick=()=>{current=trail.pop();persist();edit();};
-      find('[data-note-index]').onclick=index;
+      const position=()=>({page:current,top:field.scrollTop,start:field.selectionStart,end:field.selectionEnd});
+      if(trail.at(-1)?.query!==undefined)prev.setAttribute('aria-label','Back to note search');
+      prev.onclick=()=>handleBack();
+      FarmNavigation.onBack(()=>{
+        if(list.hidden)return previous();
+        dismiss();return true;
+      },root);
+      find('[data-note-index]').onclick=()=>{
+        trail.push(position());FarmNavigation.replace();index();
+      };
       field.value=current.text;
       field.maxLength=Math.max(2800,field.value.length);
       FarmConnections.addMic(field);
@@ -92,7 +116,7 @@ window.FarmNotes=(()=>{
       if(incoming.length){
         const holder=find('.note-incoming');
         holder.textContent='Linked from';
-        for(const v of incoming)holder.append(button(v.title,()=>visit(v.title)));
+        for(const v of incoming)holder.append(button(v.title,()=>visit(v.title,position())));
       }
       // A transparent copy only paints underlines and receives taps over the
       // linked words. The textarea owns selection, wrapping, IME and dictation.
@@ -108,7 +132,7 @@ window.FarmNotes=(()=>{
           a.dataset.noteTarget=title;
           a.title=(known?'Open ':'Create ')+title;
           if(!known)a.className='note-missing';
-          a.onclick=()=>visit(title);
+          a.onclick=()=>visit(title,position());
           a.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();a.click();}};
           ink.append(s.slice(start,m.index),a);
           start=m.index+m[0].length;
@@ -202,6 +226,10 @@ window.FarmNotes=(()=>{
         }else if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))dismiss();
       };
       paint();
+      if(prior){
+        field.setSelectionRange(prior.start,prior.end);
+        field.scrollTop=prior.top;sync();
+      }
       if(focus)field.focus();
     }
     edit();

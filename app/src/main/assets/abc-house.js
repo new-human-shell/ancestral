@@ -255,12 +255,15 @@ window.ABCHouse=(()=>{
     dot.style.top=(Math.floor(spot/side)+.5)/side*100+'%';
     $('ink').after(dot);
   }
-  function reward(){
+  function reward(restoring=false){
     if(won)return;
-    hideCue();won=true;drafts.delete(pageKey());
-    book.tickets+=3;
-    if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
-    save();
+    hideCue();won=true;
+    if(!restoring){
+      drafts.delete(pageKey());
+      book.tickets+=3;
+      if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
+      save();
+    }
     dialog.classList.add('won');
     $('message').textContent='Hooray! +3 tickets';
     $('again').textContent='Again';
@@ -276,7 +279,7 @@ window.ABCHouse=(()=>{
       });
     };
     $('submit').before(recall);
-    celebrate();
+    if(!restoring)celebrate();
   }
   function submit(){
     if(down!==null||!mask)return;
@@ -370,7 +373,35 @@ window.ABCHouse=(()=>{
     card=Number.isInteger(page)&&decks[deck][1][page]?page:0;
     for(const b of $('sections').children)b.setAttribute('aria-pressed',String(b.dataset.section===book.section));
   }
+  function hideShelf(){
+    $('actions').prepend($('sections'));
+    $('library').hidden=true;$('library').replaceChildren();
+    $('practice').hidden=!$('play').hidden;
+    $('cards').setAttribute('aria-pressed','false');
+  }
+  // A tab, picker, or quiz can all lead to the very same drawing. Record
+  // the actual way in, including the scroll position of the long decks.
+  function rememberTrace({reopen,enter}={}){
+    const section=book.section,which=deck,index=card;
+    const finished=won&&{key:pageKey(),ink:pen.getImageData(0,0,side,side)};
+    const picks=$('library').querySelector('.abc-picks');
+    const shelf=Number($('library').dataset.deck),offset=picks?.scrollTop;
+    porch.remember(()=>{
+      enter?.();
+      if(section!==book.section||which!==deck||index!==card){
+        selectSection(section);deck=which;show(index,false);
+      }else hideShelf();
+      if(finished&&!won&&pageKey()===finished.key){pen.putImageData(finished.ink,0,0);reward(true);}
+      if(offset!=null){
+        library(shelf);
+        $('library').querySelector('.abc-picks').scrollTop=offset;
+      }
+      reopen?.();
+    });
+  }
   function changeSection(id){
+    if(!$('library').hidden&&id===book.section)return;
+    rememberTrace();
     if(!$('library').hidden){
       if(id!==book.section){selectSection(id);show(card,false);}
       library();return;
@@ -381,11 +412,7 @@ window.ABCHouse=(()=>{
   function show(index,speak=true){
     const len=decks[deck][1].length;
     card=(index+len)%len;
-    $('library').hidden=true;$('practice').hidden=!$('play').hidden;
-    $('actions').prepend($('sections'));
-    $('library').replaceChildren();
-    $('exit').setAttribute('aria-label',dialog.dataset.page==='yard'?'Return to Ancestral':'Back to '+title());
-    $('cards').setAttribute('aria-pressed','false');
+    hideShelf();
     const [ch,en,zh]=current();
     $('word').textContent=en;
     $('chinese').hidden=sound()||bts();
@@ -417,7 +444,8 @@ window.ABCHouse=(()=>{
       meaning,hanzi,korean:bts(),traditional:book.traditional,stop,say,speak,readLetter,
       selection:decks[which],page:which===deck?card:null,
       award(){book.tickets+=3;save();},
-      trace(chosen,index){
+      trace(chosen,index,reopen){
+        rememberTrace({reopen});
         const target=meaning.includes(chosen)?'meaning':'sound';
         const changed=target!==book.section;
         if(changed)selectSection(target);
@@ -438,7 +466,7 @@ window.ABCHouse=(()=>{
     $('practice').hidden=true;
     const shelf=$('library');
     shelf.hidden=false;
-    $('exit').setAttribute('aria-label','Back to the alphabet');
+    shelf.dataset.deck=which;
     $('cards').setAttribute('aria-pressed','true');
     const sections=$('sections');
     shelf.innerHTML='<div class="abc-tabs"></div><div class="abc-picks"></div>';
@@ -475,7 +503,7 @@ window.ABCHouse=(()=>{
       const b=document.createElement('button');b.type='button';
       b.textContent=name+' · '+words.length;
       b.setAttribute('aria-pressed',String(i===which));
-      b.onclick=()=>library(i);
+      b.onclick=()=>{if(which!==i){rememberTrace();library(i);}};
       tabs.append(b);
     });
     tabs.style.setProperty('--decks',decks.length===4?4:Math.min(3,tabs.childElementCount));
@@ -485,27 +513,48 @@ window.ABCHouse=(()=>{
       b.children[0].lang=lang(which);b.children[0].style.fontFamily=font(which);
       b.children[0].textContent=glyph(ch);b.children[1].textContent=en;b.children[2].textContent=sound()?'':zh;
       if(book.stamps.includes(ch))b.classList.add('done');
-      b.onclick=()=>{deck=which;show(i);};
+      b.onclick=()=>{rememberTrace();deck=which;show(i);};
       tiles.append(b);
     });
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(shop?.back()||window.ABCPlay?.mathBack()||window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
+    if(suspended)return false;
+    if(dialog?.open&&owner!==player()){close();return true;}
+    if(window.ABCDuel?.back()||shop?.back()||window.ABCScripts?.back()||window.ABCFamily?.back()||
+       window.ABCPlay?.mathBack()||window.ABCCats?.back())return true;
     if(!dialog?.open)return false;
-    if(!$('library').hidden){
-      $('actions').prepend($('sections'));
-      $('library').hidden=true;$('practice').hidden=false;$('library').replaceChildren();
-      $('exit').setAttribute('aria-label',dialog.dataset.page==='yard'?'Return to Ancestral':'Back to '+title());
-      $('cards').setAttribute('aria-pressed','false');
-    }else{
-      down=null;
-      if(porch.back())return true;
-      porch.leave();shop.leave();dialog.close();
-      if(FarmGame.isOpen())FarmGame.pause(false);
-      savedFocus?.focus?.({preventScroll:true});
-    }
-    return true;
+    down=null;
+    if(dialog.dataset.page==='classic'&&!$('play').hidden&&$('play').querySelector('[data-game]:not([hidden])')?.back?.())return true;
+    if(porch.back())return true;
+    close();return true;
+  }
+  // Signing out must never play backwards through a child's activities.
+  let suspended=false;
+  function close(){
+    window.ABCDuel?.close();
+    if(!dialog?.open&&!suspended)return;
+    if(suspended)modal.removeEventListener('close',abandon);
+    suspended=false;
+    window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();
+    porch.leave();shop.leave();dialog.close();
+    if(FarmGame.isOpen())FarmGame.pause(false);
+    savedFocus?.focus?.({preventScroll:true});
+  }
+  function abandon(){if(!modal.open)close();}
+  function alerts(pane){
+    suspended=true;stop();
+    pane.close();dialog.close();
+    modal.addEventListener('close',abandon);
+    FarmFoosball.settings(()=>{
+      if(!suspended||owner!==player())return false;
+      modal.removeEventListener('close',abandon);
+      suspended=false;
+      if(!FarmNavigation.pop())closeModal();
+      dialog.showModal();pane.showModal();
+      pane.querySelector('[data-race=alerts]').focus({preventScroll:true});
+      return true;
+    });
   }
   const speaker='<i class="abc-speaker" aria-hidden="true"></i>';
   function build(){
@@ -566,18 +615,26 @@ window.ABCHouse=(()=>{
       </div>
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
-    ABCFamily.attach(dialog,{say,speak,stop,traceHint});
+    ABCFamily.attach(dialog,{say,speak,stop,traceHint(){
+      if(!$('library').hidden){rememberTrace();hideShelf();}
+      traceHint();
+    }});
     shop=ABCTicketShop.attach(dialog,{save,speak,stop,current:()=>owner===player()});
     porch=ABCPorch.attach(dialog,{save,say,speak,stop});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
       cats(){
-        if(!$('library').hidden)back();
         stop();down=null;last=null;
         ABCCats.open(dialog,book,save);
       },
-      switchTo(id){
-        if(!$('library').hidden)back();
+      switchTo(id,select){
+        const previous=dialog.dataset.activity;
+        if(dialog.dataset.page==='classic'){
+          if(previous==='trace'){
+            if(id!==previous||!$('library').hidden)rememberTrace({enter:id!==previous?()=>select(previous):null});
+          }else if(id!==previous)porch.remember(()=>select(previous));
+        }
+        if(!$('library').hidden)hideShelf();
         stop();down=null;last=null;
         porch.classic(id);
         $('practice').hidden=id!=='trace';
@@ -618,6 +675,7 @@ window.ABCHouse=(()=>{
     };
     Array.from($('hangul').children).forEach((b,i)=>b.onclick=()=>{
       if(!bts()||sound()||down!==null)return;
+      rememberTrace();
       if(deck===i)return library();
       deck=i;show(0);
     });
@@ -628,7 +686,7 @@ window.ABCHouse=(()=>{
       show(card,false);
     };
     $('together').onclick=()=>{stop();ABCDuel.invite();};
-    $('cards').onclick=()=>library();
+    $('cards').onclick=()=>{rememberTrace();library();};
     for(const b of $('sections').children)b.onclick=()=>changeSection(b.dataset.section);
     $('english').onclick=()=>listen('english');
     $('mandarin').onclick=()=>listen('mandarin');
@@ -647,6 +705,7 @@ window.ABCHouse=(()=>{
   let greeted=false;
   async function open(app){
     if(dialog?.open)return;
+    if(suspended)close();
     edition=app==='btsHouse'?'btsHouse':'abcHouse';
     if(!dialog)build();
     savedFocus=document.activeElement;
@@ -726,5 +785,5 @@ window.ABCHouse=(()=>{
     if(button)button.hidden=!luna;
     brand.classList.toggle('abc-player',luna);
   }
-  return {open,back,shortcut,say,stop,speak,age:()=>level,bts,traditional:()=>!!book?.traditional};
+  return {open,back,close,alerts,shortcut,say,stop,speak,age:()=>level,bts,traditional:()=>!!book?.traditional};
 })();

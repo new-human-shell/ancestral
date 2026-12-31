@@ -57,12 +57,35 @@ window.FarmGPT=(()=>{
     const note=s=>{status.textContent=s;};
     let mode=file?'release':'chat',thread=blank(),threads=[],key='',account=null,selected=-1,manual=false,
       busy=false,recording=null,unclean='',storageError=false,screen='chat';
-    const recent=button('Chats',()=>screen==='list'?show():list(),'chats');
-    const fresh=button('+ New',()=>{file=null;choose(blank());},'new');
+    const pages=[];
+    function remember(){
+      const query=log.querySelector('[type=search]')?.value;
+      const request=log.querySelector('#gpt-release-text')?.value;
+      pages.push({mode,screen,thread,query,request,top:log.scrollTop});
+      if(pages.length>48)pages.shift();
+    }
+    function up(){
+      if(!pages.length)return false;
+      const page=pages.pop();
+      mode=page.mode;
+      if(thread!==page.thread)choose(page.thread);
+      if(page.screen==='list'){
+        list();
+        const search=log.querySelector('[type=search]');
+        if(search&&page.query){search.value=page.query;search.oninput();}
+      }else if(page.screen==='handoff')handoff(page.request,true);
+      else if(page.screen==='setup')setup();
+      else show();
+      log.scrollTop=page.top;return true;
+    }
+    FarmNavigation.onBack(up,log);
+    const recent=button('Chats',()=>{if(screen==='list')up();else{remember();list();}},'chats');
+    const fresh=button('+ New',()=>{remember();file=null;choose(blank());},'new');
     const settings=button('Connect',()=>account?.connected?workshop(true):connect(true),'account');
     const halt=button('Stop',null,'cancel');
     top.append(recent,fresh,settings,halt);
     const modes=[['chat','Chat'],['app-edit','Edit records'],['release','Change game']].map(([id,label])=>button(label,()=>{
+      if(mode!==id||screen!=='chat')remember();
       mode=id;
       const latest=thread.messages.at(-1);
       if(id==='release'&&!field.value.trim()&&latest?.role==='assistant')return handoff(latest.text);
@@ -72,7 +95,7 @@ window.FarmGPT=(()=>{
     const clean=button('Polish',()=>ask(true),'polish');
     const undo=button('Undo polish',()=>{field.value=unclean;edit();},'undo');
     const external=button('Open ChatGPT ↗',()=>copy('',true),'external');
-    const post=button('Set up Dot',()=>setup(),'dot');
+    const post=button('Set up Dot',()=>{if(screen!=='setup'){remember();setup();}},'dot');
     foot.append(post,clean,undo,external);
     function controls(){
       const locked=busy||!!recording;
@@ -124,7 +147,7 @@ window.FarmGPT=(()=>{
       const next=accountKey(packet);
       if(next===key){field.value=thread.draft;return;}
       const draft=field.value;
-      key=next;threads=[];
+      key=next;threads=[];pages.length=0;
       try{
         const data=JSON.parse(localStorage.getItem(key)||'[]');
         if(Array.isArray(data))threads=data.filter(c=>c&&typeof c.id==='string'&&typeof c.draft==='string'&&
@@ -153,7 +176,7 @@ window.FarmGPT=(()=>{
         if(value.length>max)return note('Too long to append. Copy the message instead.');
         field.value=value;edit();field.focus();
       }));
-      if(reply||row.role==='release')actions.prepend(button(reply?'Request change':'Reopen draft',()=>handoff(row.text,!reply),'release-'+log.childElementCount));
+      if(reply||row.role==='release')actions.prepend(button(reply?'Request change':'Reopen draft',()=>{remember();handoff(row.text,!reply);},'release-'+log.childElementCount));
       item.append(actions);log.append(item);
     }
     function show(){
@@ -193,10 +216,11 @@ window.FarmGPT=(()=>{
           const row=node('row',''),remove=button('Delete',()=>{
             if(remove.textContent==='Delete'){remove.textContent='Confirm';return;}
             threads=threads.filter(c=>c.id!==item.id);
+            for(const page of pages)if(page.thread.id===item.id)page.thread=blank();
             if(item.id===thread.id){thread=blank();field.value='';unclean='';}
             save();controls();list();
           });
-          row.append(button(title(item),()=>choose(item)),remove);rows.append(row);
+          row.append(button(title(item),()=>{remember();choose(item);}),remove);rows.append(row);
         }
       }
       search.oninput=filter;
@@ -296,7 +320,7 @@ window.FarmGPT=(()=>{
       }catch{note('Couldn’t open that app. Your draft is still here.');}
     }
     function workLink(text){return 'https://chatgpt.com/?prompt='+encodeURIComponent(text)+'&surface=work';}
-    function setup(back=show){
+    function setup(back=()=>up()||show()){
       if(busy||recording)return;
       screen='setup';controls();
       const panel=node('post',''),label=document.createElement('label'),value=document.createElement('input');
@@ -349,7 +373,7 @@ window.FarmGPT=(()=>{
       const work=button('Open in ChatGPT ↗',()=>take('work'),'publish');
       const mail=button('Email Dot ↗',()=>take('email'),'email-dot');
       const share=button(file&&navigator.canShare?.({files:[file]})?'Share with clip':'Share…',()=>take('share'),'share');
-      const editDot=button(address?'Change Dot':'Set up Dot',()=>setup(()=>handoff(request.value,true)),'edit-dot');
+      const editDot=button(address?'Change Dot':'Set up Dot',()=>{remember();setup();},'edit-dot');
       const copyOnly=button('Copy',()=>copy(request.value),'copy-request');
       actions.append(work);
       if(address)actions.append(mail);
@@ -369,7 +393,11 @@ window.FarmGPT=(()=>{
       if(source.length>64000&&!resume)note('Long reply. Review the full text before sharing.');
       log.scrollTop=0;
     }
-    send.onclick=()=>mode==='chat'?ask():mode==='app-edit'?workshop(false):handoff();
+    send.onclick=()=>{
+      if(mode==='chat')return ask();
+      if(mode==='app-edit')return workshop(false);
+      if(screen!=='handoff'){remember();handoff();}
+    };
     // Keep the same editable element during recognition. Android keyboards
     // can lose their input connection when a partial arrives in a read-only field.
     field.onbeforeinput=e=>{if(busy||recording)e.preventDefault();};

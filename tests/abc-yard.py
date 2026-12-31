@@ -133,6 +133,8 @@ def run(browser):
         p.tap('[data-action=next]')
     p.tap('[data-grow=free]')
     p.tap('[data-plant="1"]')
+    p.tap('#abc-exit')
+    expect(p.locator('[data-grow=puzzle]')).to_have_attribute('aria-pressed', 'true')
     back()
     p.tap('#abc-exit')
     expect(p.locator('#abc-house')).not_to_be_visible()

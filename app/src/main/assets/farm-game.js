@@ -549,6 +549,7 @@ window.FarmGame=(()=>{
     if(playing)paint();
   }
   function close(){
+    window.FarmNavigation?.reset();
     FarmFollow.end();
     if(!playing)return;
     window.FarmAlongRoad?.flush();window.FarmAlongRoad?.clear();
@@ -557,6 +558,7 @@ window.FarmGame=(()=>{
     window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);
     window.removeEventListener('blur',onBlur);document.removeEventListener('visibilitychange',onVis);
     ui.root.hidden=true;document.body.classList.remove('farm-active');
+    pollAdminPad();
   }
   function pause(flag=true){paused=flag;clearInput();last=0;if(!paused&&playing){ui.canvas.focus({preventScroll:true});schedule();}}
   function invoke(name,arg){
@@ -1969,10 +1971,19 @@ window.FarmGame=(()=>{
   }
   // Edge-trigger actions. A held button must never accept the reply that
   // appeared a frame after the player pressed A to finish a sentence.
-  let padHeld=new Set(),padReady=false;
-  window.addEventListener('gamepadconnected',()=>{padReady=true;});
+  let padHeld=new Set(),padReady=false,adminFrame=0;
+  // The world loop stops inside Family apps. Keep sampling the same button
+  // edges so a held B cannot also close the screen we just returned to.
+  function pollAdminPad(){
+    if(playing||adminFrame||!padReady||!FarmFamilyKeys.authorized())return;
+    adminFrame=requestAnimationFrame(()=>{
+      adminFrame=0;
+      if(!playing){gamepad();pollAdminPad();}
+    });
+  }
+  window.addEventListener('gamepadconnected',()=>{padReady=true;pollAdminPad();});
   function gamepad(){
-    if(!padReady||!navigator.getGamepads||paused)return;
+    if(!padReady||!navigator.getGamepads)return;
     const pad=Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==='standard');
     const down=new Set(),before=padHeld;
     if(pad){
@@ -1981,13 +1992,17 @@ window.FarmGame=(()=>{
       if(pad.axes[0]<-.5)down.add(14);if(pad.axes[0]>.5)down.add(15);
     }
     padHeld=down;
-    if(!pad&&!before.size)return;
+    if(!pad&&!before.size){padReady=false;return;}
     const hit=i=>down.has(i)&&!before.has(i);
     for(let i=12;i<16;i++)if(before.has(i)&&!down.has(i))end('gamepad'+i);
     // The standard mapping reports positions. On Switch pads the
     // printed A is east and Y is west, like the touch controls.
     const switchPad=/Nintendo|057e|Joy-Con|Switch Pro/i.test(pad?.id||'');
     const a=switchPad?1:0,b=switchPad?0:1,x=switchPad?3:2,y=switchPad?2:3;
+    if(!playing||paused||document.querySelector('dialog[open]:not(#modal)')){
+      if(hit(b))handleBack();
+      return;
+    }
     if(modal.open&&cartridge){
       if(cartridge.ready()){
         ['up','down','left','right'].forEach((dir,i)=>{
@@ -2044,6 +2059,7 @@ window.FarmGame=(()=>{
       shownPeer=peer;updateNear();updateHud();paint();
     }
     gamepad();
+    if(!playing)return;
     // A visitor can have a dialog open as the door closes.
     if(!paused&&modal.open&&model.visiting&&now>=nextTime){
       nextTime=now+1000;

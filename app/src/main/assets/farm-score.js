@@ -1507,8 +1507,27 @@ window.FarmScore=(()=>{
       if(show){tracks();list.scrollTop=0;}
       else list.replaceChildren();
     }
-    set('list',()=>libraryMode(true));set('back',()=>libraryMode(false));set('now',()=>libraryMode(false));
+    const screens=[];
+    function remember(){
+      screens.push({library,favorites,elOnly,q:search.value,y:list.scrollTop});
+      if(screens.length>48)screens.shift();
+    }
+    function up(){
+      if(endRecord){endRecord();return true;}
+      const cover=find('.mix-photo');
+      if(!cover.hidden){cover.hidden=true;return true;}
+      const prior=screens.pop();
+      if(!prior&&!library)return false;
+      if(!prior){libraryMode(false);return true;}
+      ({favorites,elOnly}=prior);search.value=prior.q;
+      libraryMode(prior.library,true);list.scrollTop=prior.y;return true;
+    }
+    FarmNavigation.onBack(up,root);
+    set('list',()=>{remember();libraryMode(true);});
+    label('back','Back');set('back',up);
+    set('now',()=>{remember();libraryMode(false);});
     for(const filter of ['all','liked','el'])set(filter,()=>{
+      if(favorites!==(filter==='liked')||elOnly!==(filter==='el'))remember();
       favorites=filter==='liked';elOnly=filter==='el';tracks();list.scrollTop=0;
     });
     // Keep album art while browsing and searching. The whole cache leaves
@@ -1546,7 +1565,7 @@ window.FarmScore=(()=>{
       row.firstChild.onclick=()=>{
         if(source){record(id);return;}
         queue=favorites?ids.filter(key=>hearts.has(key)):ids;
-        libraryMode(false);select(id);
+        remember();libraryMode(false);select(id);
       };
       row.lastChild.onclick=()=>favorite(id);
       const cover=row.querySelector('canvas');
@@ -1589,7 +1608,7 @@ window.FarmScore=(()=>{
       }
       list.scrollTop=at;
     }
-    search.onfocus=()=>{if(!library)libraryMode(true,true);};
+    search.onfocus=()=>{if(!library){remember();libraryMode(true,true);}};
     search.oninput=()=>{if(!library)libraryMode(true,true);else tracks();list.scrollTop=0;};
     search.onkeydown=e=>{
       if(e.isComposing||!['Enter','ArrowDown'].includes(e.key))return;

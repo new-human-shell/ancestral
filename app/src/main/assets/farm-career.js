@@ -113,7 +113,13 @@ window.FarmCareer=(()=>{
           '<div class="career-scroll">'+(tab==='messages'?messages():tab==='jobs'?jobs():feed())+'</div></section>';
         const updateCount=()=>{root.querySelector('.career-count').textContent=spam.length-read.size||'';};
         updateCount();
-        for(const b of root.querySelectorAll('[data-career-tab]'))b.onclick=()=>{tab=b.dataset.careerTab;render();};
+        const tabs=root.visitedTabs??=[];
+        root.previousTab=()=>{if(!tabs.length)return false;tab=tabs.pop();render();return true;};
+        for(const b of root.querySelectorAll('[data-career-tab]'))b.onclick=()=>{
+          if(tab===b.dataset.careerTab)return;
+          tabs.push(tab);if(tabs.length>48)tabs.shift();
+          tab=b.dataset.careerTab;render();
+        };
         if(tab==='jobs'){
           for(const b of root.querySelectorAll('[data-hiring]'))b.onclick=()=>FarmDesk.open(b.dataset.hiring,resume||(()=>FarmLife.open('laptop')));
           return;

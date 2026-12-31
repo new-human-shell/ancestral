@@ -60,7 +60,12 @@ def run(browser):
         assert load()==['art/eric-paris.png']
         assert 'Paris postmark' in p.locator('#modal').inner_text()
         click('next')
+    # Back retraces the last painting and the gallery. Close exits the visit.
     p.evaluate('handleBack()')
+    assert load()==['art/eric-paris.png']
+    day['click'](p,'.game-return')
+    assert load()==['art/eric-trip-%d.png'%i for i in range(4)]
+    day['click'](p,'#modal .close')
     assert p.evaluate('!modal.open && FarmGame.isOpen()')
     p.evaluate("FarmLife.set('sixMusic','silent');FarmSixQuest.open('opening')")
     line=p.locator('.six-controls').inner_text()

@@ -150,6 +150,10 @@ def run(browser, width, height):
     p.tap('[data-room=twins]')
     assert p.locator('.abc-doors button').count() == 12
     p.tap('#abc-exit')
+    assert p.locator('[data-game=find]').is_visible()
+    p.tap('#abc-exit')
+    assert p.locator('#abc-ink').is_visible()
+    p.tap('#abc-exit')
     p.tap('#abc-exit')
     p.evaluate("FarmKin.start('jason'); ABCHouse.open()")
     p.tap('[data-visit=trace]')

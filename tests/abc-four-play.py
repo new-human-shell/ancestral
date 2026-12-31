@@ -154,6 +154,9 @@ def run(browser):
     assert page.locator('#abc-cats').get_attribute('lang') == 'ko'
     page.tap('[data-cat=close]')
     page.tap('[data-cat=back]')
+    assert page.locator('[data-game=find]').is_visible()
+    page.tap('#abc-exit')
+    assert page.locator('[data-game=count]').is_visible()
     page.tap('#abc-exit')
     page.tap('#abc-exit')
     page.tap('#abc-shortcut')

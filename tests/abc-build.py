@@ -138,6 +138,10 @@ def run(browser):
         snapshot(name + '-complete')
         if n == 2:
             p.tap('#abc-exit')
+            assert p.locator('[data-game=count]').is_visible()
+            p.tap('#abc-exit')
+            assert p.locator('[data-game=build].abc-happy').is_visible()
+            p.tap('#abc-exit')
             p.tap('#abc-exit')
             p.tap('#abc-shortcut')
             p.tap('[data-visit=build]')

@@ -127,6 +127,17 @@ window.FarmDirectory=(()=>{
     let query=restore.query||'',refreshFaces;
     showModal(title,'life-'+mode,'<section class="directory"></section>',()=>{});
     const root=modal.querySelector('.directory');
+    const remember=FarmNavigation.trail(root);
+    function switchTab(next,term=''){
+      if(tab===next)return;
+      const prev=tab,search=query,top=root.querySelector('.directory-list').scrollTop;
+      remember(()=>{
+        tab=prev;query=search;render();
+        root.querySelector('.directory-list').scrollTop=top;
+      });
+      tab=next;query=term;render();
+    }
+    root.closest('form').addEventListener('farm-resume',()=>{active={root,update:sync};sync();});
     root.classList.toggle('directory-contacts',contacts);
     function button(parent,label,action,choice){
       const b=document.createElement('button');
@@ -180,7 +191,7 @@ window.FarmDirectory=(()=>{
       if(saved)tabs.hidden=true;
       for(const [k,label] of saved?[]:shelves){
         const b=button(tabs,label,()=>{
-          if(k!==tab){tab=k;query='';render();}
+          switchTab(k);
           if(k==='potential'&&canRead&&status==='permission')readContacts(true);
         });
         b.dataset.shelf=k;b.setAttribute('aria-pressed',String(k===tab));
@@ -357,7 +368,7 @@ window.FarmDirectory=(()=>{
           const other=!saved&&shelves.find(([k])=>k!==tab&&(k==='joined'?
             roster.some(key=>matchesQuery({name:FarmLife.names[key]})):groups[k].some(matchesQuery)));
           hint.textContent='No matches in this tab.';
-          if(other)button(hint,'Show matches in '+other[1],()=>{tab=other[0];render();},'matches');
+          if(other)button(hint,'Show matches in '+other[1],()=>switchTab(other[0],query),'matches');
           return;
         }
         if(!matches.length){

@@ -78,7 +78,7 @@ window.FarmBowl=(()=>{
   function button(label,id,press,desc=''){
     return [label,guarded(typeof press==='string'?()=>open(press):press),id,desc];
   }
-  const back=(mode,page)=>button('Back to the bowl','back',()=>home(mode,page));
+  const back=(mode,page)=>button('Back to the bowl','back',()=>FarmNavigation.pop()||home(mode,page));
   const close=()=>button('Leave it here','done',()=>closeModal());
   const top=(title,body,list)=>show(title,'<div class="db">'+body+'</div>',list,'bowl');
   const picture=(alt,h=56)=>canvas(184,h,alt);
@@ -102,6 +102,12 @@ window.FarmBowl=(()=>{
     if(!own())return scene('Back at home','Your own bowl is by the door at home.');
     const {sets,all}=collect(),count=sets[mode].length,pages=Math.max(1,Math.ceil(count/limit));
     const at=Math.max(0,Math.min(pages-1,page)),part=sets[mode].slice(at*limit,at*limit+limit);
+    // The three drawers and their pages share a title. Count each real
+    // change once while keeping a second tap on the current tab a no-op.
+    function browse(next,index=0){
+      if(mode===next&&at===index)return;
+      FarmNavigation.push();home(next,index);
+    }
     const messages=[
       count?'Pick something up to see how you left it.':'A good place to leave something you’ll want again.',
       count?'These two places in the bowl stay at the front.':'Pick up an object. Keep it in your pocket to find it first next time.',
@@ -113,14 +119,18 @@ window.FarmBowl=(()=>{
       tabs+fine(messages[mode])+'<div class="db-objects"></div>'+
       (pages>1?fine('Page '+(at+1)+' of '+pages):'')+
       (!all.length?text('You just got here. On your way back from town, check again.'):''),
-      [at+1<pages&&button('More objects ›','next',()=>home(mode,at+1)),
-        at>0&&button('‹ Earlier page','prev',()=>home(mode,at-1)),
-        !count&&mode!==2&&sets[2].length&&button('Look on the shelf','shelf',()=>home(2)),
+      [at+1<pages&&button('More objects ›','next',()=>browse(mode,at+1)),
+        at>0&&button('‹ Earlier page','prev',()=>browse(mode,at-1)),
+        !count&&mode!==2&&sets[2].length&&button('Look on the shelf','shelf',()=>browse(2)),
         button('Start something new','start',first),button('Things worth keeping','journal','journal'),
         button('Open the map','map','overworld'),close()]);
     art().draw(root.querySelector('canvas'),part.map(p=>p.icon));
-    for(const b of root.querySelectorAll('[data-drawer]'))b.onclick=guarded(()=>home(+b.dataset.drawer));
+    for(const b of root.querySelectorAll('[data-drawer]'))b.onclick=guarded(()=>browse(+b.dataset.drawer));
     const box=root.querySelector('.db-objects'),s=data();
+    const before=JSON.stringify(s);
+    root.closest('#editor').addEventListener('farm-resume',()=>{
+      if(JSON.stringify(data())!==before){FarmNavigation.replace();home(mode,at);}
+    });
     for(const p of part){
       const b=document.createElement('button'),icon=document.createElement('canvas'),words=document.createElement('span');
       b.type='button';b.dataset.pick=p.id;

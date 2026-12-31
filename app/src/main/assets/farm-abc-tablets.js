@@ -67,7 +67,7 @@ window.FarmABCTablets=(()=>{
     };
   }
   function entry(){
-    return ['ABC House',()=>{closeModal();window.ABCHouse.open();},'abc-house','Trace, count and match'];
+    return ['ABC House',()=>window.ABCHouse.open(),'abc-house','Trace, count and match'];
   }
   function markEntry(root){
     const icon=makeStamp();

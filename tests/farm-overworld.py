@@ -47,7 +47,11 @@ def run(browser):
             check()
         raise AssertionError((k,farm.data(p)['area'],farm.data(p)['near']))
     def sheet(k):tap(k,'data-sheet')
-    def district(k):tap(k,'data-district')
+    def district(k):
+        for leaf in p.locator('.ow-pages [data-leaf]').evaluate_all('items=>items.map(b=>b.dataset.leaf)'):
+            if count('[data-district="'+k+'"]'):break
+            if p.locator('[data-leaf="'+leaf+'"]').is_enabled():tap(leaf,'data-leaf')
+        tap(k,'data-district')
     def place(k):
         tap(k,'data-place')
         if count('[data-choice=local-visit]'):tap('local-visit')

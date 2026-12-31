@@ -219,7 +219,11 @@ def run(browser):
             return errors;
         }""")
         assert not bad, (width,bad[:2],errors)
+    # The page loop above left us on Page 3. Retrace the last tab change.
     tap('.pocket-return')
+    assert p.locator('[data-face-page="1"]').get_attribute('aria-pressed')=='true'
+    tap('#modal .close')
+    tap('#farm-telephone')
     assert ev("modal.dataset.kind==='life-phone'")
     assert old == ev('JSON.stringify(FarmCards.privateContacts())')
     tap('[data-app=contacts]')

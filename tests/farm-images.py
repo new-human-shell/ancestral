@@ -97,6 +97,9 @@ def mobile(browser):
     p.locator('[data-entry=image]').first.tap()
     photo.wait_for()
     p.tap('.pocket-return')
+    assert p.locator('[data-entry=image]').count()==3 and ev('!photoUrls.size')
+    assert ev("document.activeElement.dataset.entry==='image'")
+    p.tap('.pocket-return')
     assert ev("modal.dataset.kind==='life-phone'&&!photoUrls.size")
     p.tap('[data-app=images]')
     assert not p.locator('[data-entry=image]').count()
@@ -132,6 +135,15 @@ def mobile(browser):
     ev('handleBack()')
     assert p.locator('[data-detail="144"]').get_attribute('aria-pressed')=='true'
     assert ev('photoUrls.size===0')
+    p.tap('.pocket-return')
+    assert preview.evaluate('c=>c.toDataURL()') == before
+    assert p.locator('[data-choice=camera-art]').is_visible()
+    ev('handleBack()')  # Exit More choices before leaving photo review.
+    assert preview.is_visible() and p.locator('[data-choice=camera-view]').is_visible()
+    ev('handleBack()')
+    assert p.locator('[data-choice=camera-again]').is_visible() and not preview.count()
+    p.tap('.pocket-return')
+    assert ev("modal.dataset.kind==='life-phone'&&document.activeElement.dataset.app==='camera'")
     assert not errors,errors
     p.close()
 

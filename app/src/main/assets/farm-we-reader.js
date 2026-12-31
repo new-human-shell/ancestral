@@ -68,7 +68,18 @@ window.FarmWeReader=(()=>{
       const box=node.getBoundingClientRect();
       body.scrollTop+=box.top-body.getBoundingClientRect().top+at.offset*box.height;
     }
-    function go(i,at){
+    const pages=[];
+    FarmNavigation.onBack(()=>{
+      const enlarged=body.querySelector('.wr-zoom');
+      if(enlarged){enlarged.click();return true;}
+      if(!pages.length)return false;
+      const {page,position}=pages.pop();go(page,position,true);return true;
+    },root);
+    function go(i,at,returning=false){
+      if(i!==index&&!returning){
+        pages.push({page:index,position:mark()});
+        if(pages.length>64)pages.shift();
+      }
       index=i;
       menu.value=String(index);
       const page=stops[i],end=i===stops.length-1;
@@ -124,7 +135,7 @@ window.FarmWeReader=(()=>{
         keep(key,mark());
         const again=()=>open(key,desk,editions);
         return FarmPage.show(title,'',[
-          ['Keep reading',again,'resume-ebook'],
+          ['Keep reading',()=>FarmNavigation.pop()||again(),'resume-ebook'],
           ['Pictures',desk,'book-pictures'],
           [key==='genesis'?'Walk to Egypt':'Who killed Goliath?',()=>key==='genesis'?FarmAbraham.open(again):FarmBooks.open('samuel'),'play-book']
         ],'book-more');

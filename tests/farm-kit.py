@@ -44,7 +44,8 @@ def run(browser):
     tap(p,'[data-kit-action=invite]')
     assert p.locator('.invite-picker').is_visible()
     tap(p,close)
-    tap(p,gear)
+    assert p.locator("#kit-panel").get_attribute("data-page") == "family"
+    tap(p,".game-return")
     assert p.evaluate("[FarmKit.option('text'),FarmKit.option('belt')]") == ['quick', 'full']
     for k, v in [('text', 'slow'), ('text', 'instant'), ('belt', 'full'), ('belt', 'small')]:
         choice = f'[data-option={k}][data-value={v}]'

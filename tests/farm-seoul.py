@@ -79,7 +79,13 @@ def run(browser):
     shot('bts-family')
     p.tap('.af-close')
     p.tap('#abc-exit')
+    assert p.inner_text('#abc-character')=='ㅏ'
     p.tap('#abc-exit')
+    assert p.locator('#abc-yard').is_visible()
+    p.tap('#abc-exit')
+    assert p.locator('[data-choice=bts-open]').is_visible()
+    tap('leave')
+    assert not p.locator('#modal[open]').count()
     step()
     walk('portal','seoul-river','seoul-river')
     shot('river')

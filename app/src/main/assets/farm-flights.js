@@ -98,7 +98,7 @@ window.FarmFlights=(()=>{
     if(buy){
       action=['Get free ticket',()=>{
         if(!ready(t))return open(source);
-        if(FarmLife.merge({boardingPass:t}))view(t,source);
+        if(FarmLife.merge({boardingPass:t})){FarmNavigation.replace();view(t,source);}
       },'buy-ticket',current()?'Replaces the ticket in your phone':''];
     }else if(!ready(t)){
       action=['Keep ticket',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];

@@ -260,7 +260,7 @@ window.FarmTTY=(()=>{
     }
     function leave(){
       sessions.delete(panel);
-      back();
+      if(!FarmNavigation.pop())back();
     }
     function here(){
       const t=FarmDay.time();

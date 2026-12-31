@@ -51,6 +51,9 @@ def run(browser):
     for i, (_, _, _, expected) in enumerate(decks[:6]):
         tabs.nth(i).tap()
         assert p.locator('.abc-picks button span').all_text_contents() == list(expected)
+    for i in reversed(range(5)):
+        p.tap('#abc-exit')
+        assert tabs.nth(i).get_attribute('aria-pressed') == 'true'
     p.tap('#abc-exit')
     for script, lesson, face, expected in decks:
         p.tap('#abc-cards')

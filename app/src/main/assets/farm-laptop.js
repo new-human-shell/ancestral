@@ -93,6 +93,19 @@ window.FarmLaptop=(()=>{
     const hasMail=personal(profile);
     if(hasMail)loadMailbox(profile);
     session={tab:hasMail?'site':'notes',book:0,message:null,query:'',archived:null};
+    const pages=[];
+    function remember(){
+      pages.push({tab:session.tab,message:session.message,book:session.book,query:session.query});
+      if(pages.length>64)pages.shift();
+    }
+    function up(){
+      const nested=modal.querySelector('.laptop-app');
+      if(nested?.previousTab?.())return true;
+      const previous=nested?.querySelector('.fb-back');
+      if(previous){previous.click();return true;}
+      if(!pages.length)return false;
+      keepNote();Object.assign(session,pages.pop());render();return true;
+    }
     // Keep edits only for this visit until the player chooses Save notes.
     let draft;
     function keepNote(){
@@ -120,6 +133,7 @@ window.FarmLaptop=(()=>{
         if(session.tab!=='notes')return;
         FarmDay.saveNotebook(values.get('notebook'));
       });
+      FarmNavigation.onBack(up,modal.querySelector('.pixel-laptop'));
       if(apps[active])apps[active](modal.querySelector('.laptop-app'));
       for(const c of modal.querySelectorAll('[data-binding]'))binding(c);
       for(const b of modal.querySelectorAll('[data-open-book]'))b.onclick=()=>FarmLife.open(b.dataset.openBook);
@@ -137,14 +151,16 @@ window.FarmLaptop=(()=>{
           FarmTTY.open(render);
           return;
         }
+        if(session.tab==='shop'&&b.dataset.laptopTab==='site')return up();
+        if(b.dataset.laptopTab!==session.tab||session.message!==null)remember();
         session.tab=b.dataset.laptopTab;session.message=null;render();
       };
-      for(const b of modal.querySelectorAll('[data-book]'))b.onclick=()=>{session.book=Number(b.dataset.book);session.tab='shop';render();};
-      for(const b of modal.querySelectorAll('[data-mail]'))b.onclick=()=>{session.message=Number(b.dataset.mail);read.add(session.message);storeMailbox();render();};
-      for(const b of modal.querySelectorAll('[data-mail-back]'))b.onclick=()=>{session.message=null;render();};
+      for(const b of modal.querySelectorAll('[data-book]'))b.onclick=()=>{remember();session.book=Number(b.dataset.book);session.tab='shop';render();};
+      for(const b of modal.querySelectorAll('[data-mail]'))b.onclick=()=>{remember();session.message=Number(b.dataset.mail);read.add(session.message);storeMailbox();render();};
+      for(const b of modal.querySelectorAll('[data-mail-back]'))b.onclick=up;
       for(const b of modal.querySelectorAll('[data-trash]'))b.onclick=()=>{
         session.archived=Number(b.dataset.trash);
-        deleted.add(session.archived);storeMailbox();session.message=null;render();
+        deleted.add(session.archived);storeMailbox();up();
       };
       const undo=modal.querySelector('[data-mail-undo]');
       if(undo)undo.onclick=()=>{

@@ -54,12 +54,13 @@ window.FarmCloseLook=(()=>{
       if(!place.items[i])return;
       caption.textContent=place.items[i];caption.hidden=false;
     }
-    const up=button('‹',()=>{
-      if(!trail.length){if(back)back();else closeModal();return;}
-      const state=trail.pop();visit(state.place,state.chosen,state);
-    },'Back');
-    up.className='detail-back';
-    modal.querySelector('.dialog-head').prepend(up);
+    const up=modal.querySelector('.dialog-head .game-return');
+    if(back&&up)up.dataset.grepBack='';
+    FarmNavigation.onBack(()=>{
+      if(photo){game.click();return true;}
+      if(!trail.length)return false;
+      const state=trail.pop();visit(state.place,state.chosen,state);return true;
+    },root);
     const resize=new ResizeObserver(()=>render());resize.observe(stage);
     const cleanup=new MutationObserver(()=>{
       if(root.isConnected)return;
@@ -155,15 +156,12 @@ window.FarmCloseLook=(()=>{
       }
     }
     function go(key){
-      trail.push({place,chosen,scale,x,y});visit(places.get(key));
+      trail.push({place,chosen,scale,x,y,reading:!caption.hidden});visit(places.get(key));
     }
     function visit(next,index=-1,state){
       const token=++version;clearInterval(playback);
       place=next;picture=layer=rect=null;x=y=0;scale=1;chosen=-1;touches.clear();
       title.textContent=place.name;caption.hidden=true;caption.textContent='';
-      up.hidden=!trail.length&&!back;
-      up.setAttribute('aria-label',trail.length?'Back to '+trail.at(-1).place.name:'Back');
-      up.toggleAttribute('data-grep-back',!up.hidden);
       mode(false);
       stage.setAttribute('aria-busy','true');canvas.setAttribute('aria-label',place.name);
       stage.dataset.object=place.id;

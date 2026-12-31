@@ -165,6 +165,9 @@ def run(browser):
     assert p.evaluate("FarmSpeech.press('a')")
     assert p.evaluate('window.answer===2')
     press('Escape')
+    assert p.locator('.way-choice').is_visible()
+    press('Escape')
+    assert p.locator('[data-choice=cep-first]').is_visible()
     press('Escape')
     assert not p.evaluate('modal.open')
 

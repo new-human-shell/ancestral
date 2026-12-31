@@ -1861,7 +1861,7 @@ function exportAll(){
 function makeDialog(){
   dialog=E('dialog');dialog.id='ws-dialog';dialog.setAttribute('aria-labelledby','ws-name');
   // Static, packaged UI only. No user or model text is parsed as markup.
-  dialog.innerHTML='<div class="ws-head"><div><div id="ws-name" class="ws-kicker"></div><strong>Agent workshop</strong></div><button id="ws-done" autofocus>Done</button></div>'+
+  dialog.innerHTML='<div class="ws-head"><button id="ws-back">‹ Back</button><div><div id="ws-name" class="ws-kicker"></div><strong>Agent workshop</strong></div><button id="ws-done" autofocus>Done</button></div>'+
     '<div class="ws-body"><details id="ws-account-box"><summary id="ws-account-name"></summary>'+
       '<div id="ws-net"><p>Sign in through your browser. Requests use your eligible plan limits and may use credits.</p>'+
       '<select data-net id="ws-account" aria-label="ChatGPT account"></select>'+
@@ -1896,7 +1896,8 @@ function makeDialog(){
     $('source').before(updates);
   }
   $('name').textContent=cfg.name;
-  $('done').onclick=back;dialog.oncancel=e=>{e.preventDefault();back()};
+  $('back').onclick=back;$('done').onclick=()=>dismiss();dialog.oncancel=e=>{e.preventDefault();back()};
+  dialog.addEventListener('close',()=>{if(!dialog.open)dialog.returnPage=null});
   $('ask').oninput=controls;
 
   $('undo-edit').onclick=safe(()=>{cfg.edits.undo();clearProposal();dialog.close()});
@@ -1980,8 +1981,9 @@ function makeDialog(){
 
   window.addEventListener('plan-result',receive);
 }
-function open(which=''){
+function open(which='',returnPage=null){
   if(!dialog)makeDialog();
+  dialog.returnPage=returnPage;
   if(!dialog.open){
     $('account-box').open=false;
     $('credits').open=false;
@@ -1993,9 +1995,15 @@ function open(which=''){
 }
 function back(){
   if(!dialog?.open)return false;
+  if(!$('restore').hidden){$('keep').click();return true}
+  if(!$('proposal').hidden){clearProposal();return true}
+  if(editing){edit();return true}
+  return dismiss(dialog.returnPage);
+}
+function dismiss(returnPage){
   if(pending){window.Plan?.command('cancel','{}');pending=''}
   clearReceipt();
-  dialog.close();return true;
+  dialog.close();returnPage?.();return true;
 }
 function setup(config){
   if(cfg)return;

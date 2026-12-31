@@ -95,7 +95,7 @@
 #st .st-tabs button {display:flex;align-items:center;flex-direction:column;justify-content:flex-start;padding:3px 0 6px;background:#252949;border:1px solid #48537b;gap:2px;font-size:18px;color:#e5ebff}
 #st .st-tabs [aria-pressed=true] {background:#505388;color:#ffe098;border-color:#ffc472;box-shadow:inset 0 -3px #dc984f}
 #st .st-icon {display:grid;align-items:center;justify-items:center;flex:none;width:42px;height:42px}
-#st .st-icon img {display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#st .st-icon :is(img,canvas) {display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 #st .st-tabs .st-icon {width:34px;height:34px}
 #st .st-list [data-st=yahweh] {min-height:82px;background:#555e94;border:2px solid #a7baf2;box-shadow:inset 0 2px #8096c6,inset 0 -4px #403a78;color:#fff3ce}
 #st .st-list [data-st=yahweh] .st-cloud {width:80px;height:44px}

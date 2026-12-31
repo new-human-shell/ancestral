@@ -38,6 +38,9 @@ window.ABCDuel=(()=>{
   }
   function back(){
     if(!pane?.open)return false;
+    if(!leaving&&find('keep')){find('keep').click();return true;}
+    if(!leaving&&match?.fromPlayers&&find('cancel')){leaveRace();players();return true;}
+    if(!leaving&&(find('retry')||waitingFor)){waitingFor='';players();return true;}
     if(!leaving&&(find('ready')||pane.querySelector('[data-race^="invite-"]'))){
       match=null;ABCHouse.stop();invite();return true;
     }
@@ -53,10 +56,13 @@ window.ABCDuel=(()=>{
       }
       header.replaceChildren();
       button(header,'keep','Keep playing',resume).focus({preventScroll:true});
-      button(header,'quit','Leave race',back);
+      button(header,'quit','Leave race',leaveRace);
       board.addEventListener('click',resume,true);
       return true;
     }
+    return leaveRace();
+  }
+  function leaveRace(){
     const id=match?.id;
     waitingFor='';match=null;clearTimeout(timer);ABCHouse.stop();pane.close();
     if(id&&!leaving)FarmFoosball.raceExit(id);
@@ -78,9 +84,7 @@ window.ABCDuel=(()=>{
     const linked=FarmTogether.active()&&FarmTogether.members().length;
     if(!offer&&linked)button(root,'players','Invite a player',players);
     else if(!window.ABCStandalone)message(root,offer?'Finish your other game first.':'Connect to family play to invite someone.');
-    if(linked)button(root,'alerts','Phone notifications',()=>{
-      back();while(ABCHouse.back()){}FarmFoosball.settings();
-    });
+    if(linked)button(root,'alerts','Phone notifications',()=>ABCHouse.alerts(pane));
   }
   function players(){
     const root=shell('Invite a player');
@@ -98,11 +102,11 @@ window.ABCDuel=(()=>{
     message(root,line);button(root,'retry','Back to players',players);
   }
   function pending(m){
-    waitingFor='';match={id:m.id};
+    match={id:m.id,fromPlayers:!!waitingFor&&waitingFor===m.guest};waitingFor='';
     const root=shell('Picture race');
     if(m.host===FarmLife.role){
       message(root,'Waiting for '+name(m.guest)+'…');
-      button(root,'cancel','Cancel invitation',back);
+      button(root,'cancel','Cancel invitation',leaveRace);
     }else{
       message(root,(m.name||name(m.host))+' invited you to play.');
       button(root,'join','Play together',()=>FarmFoosball.openInvite(m.id));
@@ -211,5 +215,5 @@ window.ABCDuel=(()=>{
     }
     receive(m.id,m.quiz);
   }
-  return {invite,pending,live,receive,back,end,error,waiting:k=>waitingFor===k&&pane?.open};
+  return {invite,pending,live,receive,back,end,error,close(){if(pane?.open)leaveRace();},waiting:k=>waitingFor===k&&pane?.open};
 })();

@@ -193,18 +193,28 @@ window.FarmDayWorth=(()=>{
       }
       turn(page+n);
     }
+    const remember=FarmNavigation.trail(root);
+    function visit(action){
+      const mode=root.dataset.mode,old=index,place=at,scroll=list.scrollTop;
+      remember(()=>{
+        if(mode==='read')chapter(old,place);
+        else {front(mode==='contents');list.scrollTop=scroll;}
+      });
+      action();
+    }
     root.onclick=e=>{
       const b=e.target.closest('[data-worth]');
       if(!b||!alive())return;
       const id=b.dataset.worth;
-      if(id==='shelf')return back();
-      if(id==='menu')return front(true);
+      if(id==='shelf')return FarmNavigation.pop()||back();
+      if(id==='menu')return visit(()=>front(true));
+      if(id==='read')return visit(()=>step(1));
       if(id==='prev'||id==='next'||id==='read')return step(id==='prev'?-1:1);
       if(id==='smaller'||id==='larger'){
         size=sizes[sizes.indexOf(size)+(id==='smaller'?-1:1)];
         type();layout();save();return;
       }
-      if(/^\d+$/.test(id))chapter(Number(id));
+      if(/^\d+$/.test(id))visit(()=>chapter(Number(id)));
     };
     root.onkeydown=e=>{
       if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;

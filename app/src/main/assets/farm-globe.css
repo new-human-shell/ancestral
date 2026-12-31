@@ -67,7 +67,7 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
   #farm-game.at-crossroads .farm-context{left:50%;right:auto;transform:translateX(-50%);max-width:42%}
 }
 /* Keep the close button, handset rim and status bar in place on small phones. */
-#modal .pocket-main{display:flex;flex-direction:column;max-height:max(224px,calc(100dvh - 155px))}
+#modal .pocket-main{display:flex;flex-direction:column;max-height:max(224px,calc(100dvh - 159px))}
 #modal .pocket-main .pocket-dock{grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#e8d39591 transparent;touch-action:pan-y}
 #modal .pocket-main .pocket-dock button{touch-action:pan-y}
 #modal .pocket-main .pocket-status,#modal .pocket-main .pocket-bar{flex-shrink:0}
@@ -96,15 +96,15 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
   font-size:clamp(11px,3.3vw,15px);letter-spacing:-.4px
 }
 
-/* The handset shortcut returns to the same row. The cross still closes the phone. */
-#modal .dialog-head:has(.pocket-return){gap:7px}
-#modal .dialog-head .pocket-return{
+/* Shared Back button and a separate Close control. */
+#modal .dialog-head:has(.game-return){gap:7px}
+#modal .dialog-head .game-return{
   display:grid;place-items:center;flex:none;min-width:40px;height:36px;padding:0 4px;
   color:#ffefc2;background:#2f675e;border:2px solid #173e40;
   box-shadow:inset 0 2px #75a483,inset 0 -3px #19494a;border-radius:3px
 }
-#modal .dialog-head .pocket-return:active{box-shadow:inset 0 3px #19494a}
-#modal .dialog-head .pocket-return+h2{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+#modal .dialog-head .game-return:active{box-shadow:inset 0 3px #19494a}
+#modal .dialog-head .game-return+h2{margin-right:auto;min-width:0;overflow-wrap:anywhere}
 #modal .pocket-main .pin-empty[aria-pressed=true]{color:#2e323c;background:#ffe198;border-color:#fff4c9}
 #modal .choosing-pin .pocket-hint{color:white}
 #modal .pocket-main .pocket-pins .pin-empty{font-size:25px;line-height:1}
@@ -120,3 +120,5 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
   #modal .pocket-main .pocket-apps canvas{width:clamp(30px,10dvh,42px)}
   #modal .pocket-main .pocket-apps button{padding-block:2px}
 }
+
+#modal .dialog-head:has(.close[hidden]) .game-return{display:none}

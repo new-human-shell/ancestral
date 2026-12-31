@@ -66,3 +66,11 @@
  .reel-theater .movie-tools .reel-bar{width:100%;margin-block:0}
  .reel-theater .movie-tools button{min-height:40px}
 }
+
+/* Expanded players cover the shared header, even on short landscape screens. */
+.reel :is([data-v=back],[data-movie=back]){display:none}
+.reel-large [data-v=back],.reel-theater [data-movie=back]{
+  display:block;position:absolute;z-index:2;top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
+  min-height:44px;padding:5px 10px;background:#221f2bde;color:#fff;font:600 15px/1 system-ui,sans-serif
+}
+.reel-theater .movie-title,.reel-large .reel-head{padding-left:calc(86px + env(safe-area-inset-left))}

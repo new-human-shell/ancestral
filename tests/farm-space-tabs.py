@@ -49,7 +49,7 @@ def run(browser):
     for width,height in [(320,568),(390,844),(740,340)]:
         p.set_viewport_size(dict(width=width,height=height))
         show()
-        assert p.locator('.st-tabs button').all_text_contents()==['Space','Time','People','The Narrative','Skills']
+        assert p.locator('.st-tabs button').all_text_contents()==['Space','Time','People','Skills','Narrative']
         for key in ['space','time','people','narrative','skills']:
             tab(key)
             fit()

@@ -86,7 +86,7 @@ window.FarmSystem=(()=>{
         if(FarmSpaceTime.allowed())return FarmSpaceTime.open();
         line.textContent=status==='offline'?'No signal. Try again online.':status==='locked'?'No matching key or upgrades.':'Return to your own character first.';
       },'access-check'],['Manage players',()=>FarmFamilyKeys.open(),'access-keys'],
-      ['Flight wallet',()=>FarmAirPass.open(null,space),'access-wallet'],['Back',home,'access-back']]);
+      ['Flight wallet',()=>FarmAirPass.open(null,space),'access-wallet'],['Back',()=>FarmNavigation.pop()||home(),'access-back']]);
   }
   function open(tab='home'){
     if(tab!=='permissions')return home();
@@ -100,7 +100,7 @@ window.FarmSystem=(()=>{
     root.onclick=ev=>{
       const key=ev.target.closest('[data-system]')?.dataset.system;
       if(!key)return;
-      if(key==='back')return home();
+      if(key==='back')return FarmNavigation.pop()||home();
       if(key==='refresh')return refresh();
       if(key==='settings'){
         if(platform()==='iOS')device().appSettings();

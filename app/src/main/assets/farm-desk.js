@@ -95,7 +95,7 @@ window.FarmDesk=(()=>{
     function home(){stack.length=0;swap('desktop');}
     function back(){
       if(stack.length){route=stack.pop();render();}
-      else if(resume)resume();else if(route.id==='desktop')closeModal();else home();
+      else if(!FarmNavigation.pop()){if(resume)resume();else if(route.id==='desktop')closeModal();else home();}
     }
     function link(html,fn,style=''){
       const n=actions.push(fn)-1;
@@ -115,17 +115,24 @@ window.FarmDesk=(()=>{
         btn(FarmCorrespondence.badge(s),()=>go('old-mail'),'identity')+'<span>'+esc(FarmDay.time().label)+'</span></div>',
         ready:root=>{scene(root.querySelector('canvas'),'landscape');root.querySelectorAll('.dx-icon canvas').forEach((c,i)=>drawIcon(c,icons[i][0]));}};
     }
+    let mounted=false;
     function render(){
       actions=[];
       const {id,arg}=route;
-      if(id==='walkies'&&owner==='ramya')return FarmRamyaApp.open(back);
+      if(id==='walkies'&&owner==='ramya'){
+        // The desk has already remembered the desktop in its own stack.
+        return FarmRamyaApp.open(back,stack.length>0);
+      }
       const screen=id==='desktop'?desktop():oldPage(D,id,arg)||FarmCorrespondence.page(D,id,arg)||FarmDeskMail.page(D,id,arg)||FarmDeskWork.page(D,id,arg)||machine(D,id,arg)||desktop();
       if(id==='forge')screen.body=FarmCorrespondence.tracker(D)+screen.body;
       if(id==='project'&&arg==='ancestral')screen.body=FarmCorrespondence.tracker(D)+screen.body;
       const bar=btn('‹',back,'back')+'<b>'+esc(screen.title)+'</b>'+(id!=='desktop'?btn('Desktop',home):'');
+      if(mounted)FarmNavigation.replace();
+      mounted=true;
       showModal(id==='little'?'Ancestral':'Laptop','farm-desk','<div class="dx"><div class="dx-title">'+bar+'</div>'+
         '<div class="dx-view '+(id==='desktop'?'dx-home':'')+'">'+screen.body+'</div><div class="dx-foot">'+(id==='desktop'?btn('Connections · ChatGPT & GitHub',()=>FarmConnections.open(),'accounts'):'')+'</div></div>',()=>screen.submit?.());
       const root=modal.querySelector('.dx');
+      FarmNavigation.onBack(()=>{back();return true;},root);
       for(const b of root.querySelectorAll('[data-dx]'))b.onclick=actions[Number(b.dataset.dx)];
       root.querySelector('.dx-back').setAttribute('aria-label','Back');
       modal.scrollTop=0;

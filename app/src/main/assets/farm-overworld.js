@@ -602,11 +602,26 @@ window.FarmOverworld=(()=>{
     function scroll(){
       modal.scrollTop=0;modalContent.scrollTop=0;body.scrollTop=0;
     }
+    const steps=[];
+    function saveView(){
+      steps.push([level,district,sheet,offset,list,city,filter.value,body.scrollTop]);
+      if(steps.length>64)steps.shift();
+    }
+    function previous(){
+      if(filter.value){filter.value='';draw();return true;}
+      if(!steps.length)return false;
+      let top;
+      [level,district,sheet,offset,list,city,filter.value,top]=steps.pop();
+      draw();body.scrollTop=top;return true;
+    }
+    FarmNavigation.onBack(previous,root);
     function switchTo(area,key,page=0,mode=false){
+      if(level!=='archive'||area!==district||key!==sheet||page!==offset||mode!==list||filter.value)saveView();
       level='archive';district=area;sheet=key;offset=page;list=mode;
       filter.value='';filter.blur();draw();scroll();
     }
     function browse(scale,id=city.id,mode=false){
+      if(scale!==level||id!==city.id||mode!==list||filter.value)saveView();
       level=scale;list=mode;
       city=level==='here'?origin:FarmTowns.all.find(c=>c.id===id)||origin;
       filter.value='';filter.blur();draw();scroll();
@@ -690,10 +705,10 @@ window.FarmOverworld=(()=>{
       const names={here:w.game.place,world:'World',country:zone.name,city:city.place};
       if(level!=='world'){
         const up={here:'city',city:'country',country:'world'}[level];
-        tool(head,'up','‹',()=>browse(up)).setAttribute('aria-label','Back to '+names[up]);
+        tool(head,'up','‹',()=>browse(up)).setAttribute('aria-label','Zoom out to '+names[up]);
       }
       showTitle(list&&level==='here'?city.name:names[level]);
-      tool(head,'list',list?'Map':'Places',()=>{list=!list;draw();scroll();});
+      tool(head,'list',list?'Map':'Places',()=>{saveView();list=!list;draw();scroll();});
       if(list){
         const places=[...w.byId.values()].filter(p=>{
           const id=atlas.cityFor(p);
@@ -769,7 +784,7 @@ window.FarmOverworld=(()=>{
       }
       if(district)back();
       showTitle(district?.title||({town:'Around town',roads:'Farther out',drawn:'The sketchbook',years:'Books & keepsakes'})[sheet]);
-      const toggle=button(list?'Map':'List',()=>{list=!list;draw();scroll();},'ow-prev');toggle.dataset.map='list';head.append(toggle);
+      const toggle=button(list?'Map':'List',()=>{saveView();list=!list;draw();scroll();},'ow-prev');toggle.dataset.map='list';head.append(toggle);
       if(list){
         const places=[...w.byId.values()].filter(p=>!district||p.district===district||district.places.some(q=>q.id===p.id));
         for(const p of places)item(p);
@@ -816,7 +831,7 @@ window.FarmOverworld=(()=>{
       if(e.key==='Enter'){e.preventDefault();body.querySelector('button')?.focus();}
     };
     current.onclick=()=>browse('here');
-    pins.onclick=()=>{list=list==='pins'?false:'pins';filter.value='';draw();scroll();};
+    pins.onclick=()=>{if(list==='pins')return previous();saveView();list='pins';filter.value='';draw();scroll();};
     draw();
   }
   FarmLife.register({overworld:open});

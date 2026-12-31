@@ -206,7 +206,7 @@ window.FarmSpaceTime=(()=>{
     for(const [id,name,art] of tabs){
       const b=document.createElement('button');b.type='button';b.dataset.stTab=id;
       const span=document.createElement('span');span.textContent=name;b.append(icon(art),span);
-      b.onclick=()=>select(id);get('.st-tabs').append(b);
+      b.onclick=()=>{if(id!==root.dataset.panel||view?.back||find.value||id==='space'&&(!overview||view||!orbit.hidden)){rememberTab();select(id);}};get('.st-tabs').append(b);
     }
     const summon=()=>{
       if(!allowed()||!FarmGame.isOpen())return;
@@ -270,9 +270,28 @@ window.FarmSpaceTime=(()=>{
       overview=cities;row=earth;find.value='';history=[];
       display();
     }
-    citiesButton.onclick=()=>browse(true);
-    foldersButton.onclick=()=>browse(false);
-    get('[data-st=key]').onclick=()=>select('key');
+    // A tab owns its own folder trail, current search, and scroll position.
+    // Suspend that whole view when changing tabs, including from a deep link.
+    const sections=[];
+    function rememberTab(){
+      const state={tab:root.dataset.panel,view,row,history,beforeOrbit,overview,cityScroll,
+        orbit:!orbit.hidden,query:find.value,top:list.scrollTop};
+      sections.push(state);
+      if(sections.length>64)sections.shift();
+      history=[];
+    }
+    function restoreTab(){
+      const s=sections.pop();
+      if(!s)return false;
+      activate(s.tab,s.view);
+      ({row,history,beforeOrbit,overview,cityScroll}=s);
+      find.value=s.query;
+      if(s.orbit){orbit.hidden=false;list.hidden=true;pickCity(row.id);}
+      display(s.top);list.scrollTop=s.top;return true;
+    }
+    citiesButton.onclick=()=>{if(citiesButton.ariaPressed!=='true'){rememberTab();browse(true);}};
+    foldersButton.onclick=()=>{if(foldersButton.ariaPressed!=='true'||row!==earth){rememberTab();browse(false);}};
+    get('[data-st=key]').onclick=()=>{if(!view||get('[data-st=key]').ariaPressed!=='true'){rememberTab();select('key');}};
     function folders(restore){
       if(orbit.hidden)return;
       orbit.hidden=true;list.hidden=false;
@@ -281,7 +300,7 @@ window.FarmSpaceTime=(()=>{
       display(restore?beforeOrbit[2]:0);
     }
     globeButton.onclick=()=>{
-      if(view)browse(true);
+      if(view){rememberTab();browse(true);}
       if(!orbit.hidden){folders(true);return;}
       beforeOrbit=[row,find.value,list.scrollTop,overview];find.value='';
       orbit.hidden=false;list.hidden=true;
@@ -421,17 +440,19 @@ window.FarmSpaceTime=(()=>{
     find.oninput=()=>{if(!orbit.hidden)folders(false);else display();};
     follow.onclick=()=>{
       if(FarmFollow.target)return execute('');
-      if(view)browse(true);
+      if(view){rememberTab();browse(true);}
       find.value='follow';find.oninput();
     };
-    back.onclick=()=>{
-      if(!orbit.hidden){folders(true);return;}
-      if(find.value){find.value='';display();return;}
-      if(view)return view.back?.();
-      if(!history.length)return browse(true);
+    function up(){
+      if(!orbit.hidden){folders(true);return true;}
+      if(find.value){find.value='';display();return true;}
+      if(view?.back){view.back();return true;}
+      if(view||!history.length)return restoreTab();
       const [prev,q,scroll,wasOverview]=history.pop();
-      overview=wasOverview;row=prev;find.value=q;display(scroll);
-    };
+      overview=wasOverview;row=prev;find.value=q;display(scroll);return true;
+    }
+    back.onclick=()=>handleBack();
+    FarmNavigation.onBack(up,root);
     date.oninput=time.oninput=()=>{stamp=date.value+' '+time.value;display(list.scrollTop);};
     run.onclick=()=>{
       run.ariaPressed=run.ariaPressed!=='true'?'true':'false';

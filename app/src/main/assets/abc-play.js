@@ -285,16 +285,25 @@ window.ABCPlay=(()=>{
     room.setAttribute('aria-modal','true');
     house.append(room);
     let mode=initial,friend=goal,first=10,second=7,pick=null,result=false,busy=false,task,misses=0;
+    const tabs=[];
     const hear=n=>say(...numberSounds(n,book.mathVoice));
     const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-    closeMath=()=>{
-      if(pick!==null){pick=null;render();return;}
+    closeMath=force=>{
+      if(!force&&pick!==null){pick=null;render();return;}
+      if(!force&&tabs.length){
+        ({mode,friend,first,second,pick,result,task,misses}=tabs.pop());
+        render();return;
+      }
       ABCHouse.stop();closeMath=null;room.remove();
       for(const c of siblings)c.inert=false;
       focus?.focus({preventScroll:true});
     };
     function switchMode(next){
       if(mode==='quiz'&&next===mode&&task&&!result)return;
+      if(next!==mode){
+        if(tabs.length===64)tabs.shift();
+        tabs.push({mode,friend,first,second,pick,result,task,misses});
+      }
       mode=next;result=false;pick=null;misses=0;
       if(mode==='quiz')task=question(book.rounds.numbers||0);
       render();
@@ -902,7 +911,7 @@ window.ABCPlay=(()=>{
     let active='trace',book;
     // Keep at most one unfinished board per activity, including its shuffled tiles.
     const skipped=new Map();
-    function round(id,practice=null,teamStart=null){
+    function round(id,practice=null,teamStart=null,fromShelf=false){
       const panel=document.createElement('section');
       panel.dataset.game=id;
       const n=practice?practice.n:book.rounds[id]||0;
@@ -931,7 +940,7 @@ window.ABCPlay=(()=>{
         award(ch?words(ch,language):[],game.cheer);
       }
       const hint=line=>{message.textContent=line;};
-      const game=id==='build'?ABCBuild.play(board,n,win,hint,advance):
+      const game=id==='build'?ABCBuild.play(board,n,win,hint,advance,fromShelf):
         activities[id](board,n,say,win,hint,book,save,team?.change,practice?.plan,award);
       if(team){
         installPractice(panel,foot,team,game,()=>{
@@ -965,17 +974,18 @@ window.ABCPlay=(()=>{
           if(id!=='twins'&&model==null){book.rounds[id]=n+1;save();}
         }
         if(model!=null){book.rounds[id]=model;save();}
-        const replacement=round(id,null,team?.next());
+        const replacement=round(id,null,team?.next(),model!=null);
         panel.replaceWith(replacement);
         if(keyboard)replacement.querySelector('.abc-bin button')?.focus();
       }
       next.onclick=()=>advance();
+      panel.back=game.back;
       panel.replay=game.prompt;game.prompt();
       return panel;
     }
     function select(id){
       // A return from the yard can resume the same board.
-      active=id;switchTo(id);
+      active=id;switchTo(id,select);
       stage.hidden=id==='trace';
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room===id));
       for(const panel of stage.children)panel.hidden=panel.dataset.game!==id;
@@ -1000,5 +1010,5 @@ window.ABCPlay=(()=>{
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach,art,words,card,pictures,shuffle,replayIcon,numberFriend,mathBack};
+  return {attach,art,words,card,pictures,shuffle,replayIcon,numberFriend,mathBack,closeMath:()=>closeMath?.(true)};
 })();

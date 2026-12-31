@@ -10,43 +10,113 @@ window.FarmAdmin=(()=>{
   gear.innerHTML='<img src="art/gear.png" alt="">';
   gear.onclick=()=>open('settings');
   header.append(gear);
-  const back=document.getElementById('back-to-farm');
-  back.innerHTML='<span aria-hidden="true">‹</span> World';
-  back.title='Return to the game';
+  const world=document.getElementById('back-to-farm');
+  world.textContent='World';world.title='Return to the game';world.setAttribute('aria-label',world.title);
+  function backButton(){
+    const b=document.createElement('button');
+    b.type='button';b.className='admin-back';
+    b.title='Back';b.setAttribute('aria-label','Back');
+    b.innerHTML='<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="currentColor"><path d="M9 2h4v3h-3v3h12v4H10v3h3v3H9v-3H6v-3H3V8h3V5h3z"/></svg>';
+    b.onclick=()=>window.handleBack();
+    return b;
+  }
+  const previous=backButton();
+  previous.id='admin-back';
+  world.before(previous);
   document.getElementById('farm-return').lastElementChild.hidden=true;
   nav.setAttribute('aria-label','Family apps');
   const phone=document.createElement('button');
   phone.id='admin-phone';phone.type='button';phone.textContent='Phone';
-  phone.setAttribute('aria-label','Back to my phone');
+  phone.setAttribute('aria-label','Open my phone');
   phone.hidden=true;phone.onclick=phoneBack;
-  back.after(phone);
+  world.before(phone);
   function fromPhone(route){
-    view.fromPhone=route;
+    view.navigation.phone=route;
     phone.hidden=false;
   }
   function phoneBack(){
-    const route=view.fromPhone;
+    const route=view.navigation?.phone;
     if(!route||FarmGame.isOpen()||!FarmFamilyKeys.authorized())return false;
     Homestead.open();
     FarmDevices.restorePhone(route);
     return true;
   }
 
+  // History belongs to this visit. Store routes only, so changes made on
+  // another page (a new idea, a renamed person) are reflected on return.
+  function snapshot(){
+    const {navigation,...options}=view;
+    return {tab,detail,query,stageFilter,options,scroll:main.scrollTop,
+      search:main.querySelector('#family-find')?.value};
+  }
+  function enter(to,id,options){
+    let navigation=view.navigation;
+    if(FarmGame.isOpen()){
+      navigation={pages:[],resume:window.FarmNavigation?.suspend(),phone:window.FarmNavigation?.phoneRoute?.()};
+      if(modal.open)closeModal();
+      FarmGame.close();
+    }else{
+      navigation??={pages:[]};
+      if(tab!==to||detail!==id||!!view.projects!==!!options.projects||
+          view.channel!==options.channel||view.smsRecipient?.phone!==options.smsRecipient?.phone){
+        navigation.pages.push(snapshot());
+        if(navigation.pages.length>64)navigation.pages.shift();
+      }
+    }
+    return {...options,navigation};
+  }
+  function restore(page,navigation){
+    tab=page.tab;detail=page.detail;query=page.query;stageFilter=page.stageFilter;
+    view={...page.options,navigation};
+    render();
+    const field=main.querySelector('#family-find');
+    if(field&&page.search){field.value=page.search;field.oninput();}
+    main.scrollTop=page.scroll;
+  }
+  function back(){
+    const navigation=view.navigation;
+    if(!navigation||!FarmFamilyKeys.authorized())return false;
+    if(main.querySelector('#family-order.show-moves')){
+      main.querySelector('#family-reorder').click();return true;
+    }
+    while(navigation.pages.length){
+      const page=navigation.pages.pop();
+      if(page.detail&&!(page.tab==='ideas'?project(page.detail):getPerson(page.detail)))continue;
+      restore(page,navigation);return true;
+    }
+    Homestead.open();
+    if(!navigation.resume?.()&&navigation.phone)FarmDevices.restorePhone(navigation.phone);
+    return true;
+  }
+  function modalHeader(){
+    if(FarmFamilyKeys.authorized())modalContent.querySelector('.dialog-head')?.prepend(backButton());
+  }
+  // House forms replace each other in the same dialog. Keep the live form
+  // so a detour into a resident's settings doesn't erase an unsaved name.
+  function child(openForm){
+    if(FarmGame.isOpen()||!modal.open)return openForm();
+    const prior=[...modalContent.childNodes],kind=dialogKind,scroll=modal.scrollTop;
+    openForm();
+    if(!prior[0].isConnected)modalContent.querySelector('#editor').parentForm=()=>{
+      dialogKind=modal.dataset.kind=kind;
+      modalContent.replaceChildren(...prior);modal.scrollTop=scroll;
+      return true;
+    };
+  }
+  function dialogBack(){
+    return modalContent.querySelector('#avatar-maker')?.previousSection?.()||
+      modalContent.querySelector('#editor')?.parentForm?.();
+  }
   function open(section='home'){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
-    // A full-screen editor may be reached through System or Messages.
-    // Keep only the launching icon and scroll position for this player.
-    const route=window.FarmDevices?.phoneLink(modal.dataset.kind)?.phoneRoute;
-    if(modal.open)closeModal();
     switch(section){
       case 'profile':case 'interests':case 'skills':navigate('family','self');break;
       case 'projects':navigate('ideas',null,{projects:true});break;
       case 'ideas':navigate('ideas');break;
       case 'messages':case 'family':case 'about':case 'settings':navigate(section);break;
-      case 'gpt':navigate('settings');Workshop.open();break;
+      case 'gpt':Workshop.open();break;
       default:navigate('home');
     }
-    if(route)fromPhone(route);
   }
   // Same ideas and task records, grouped here by work in progress.
   function projects(){
@@ -70,12 +140,24 @@ window.FarmAdmin=(()=>{
       (window.FarmSystem?row('gear','System','Game settings and permissions','system'):'')+
       '</div>'+settingsPanels();
   }
+  const settingsPages=new WeakMap();
+  function backToSettings(){
+    const origin=settingsPages.get(modalContent.querySelector('#editor'));
+    if(!origin||!FarmFamilyKeys.authorized())return false;
+    const {page,navigation}=origin;
+    closeModal();FarmGame.close();
+    restore(page,navigation);
+    return true;
+  }
   function activate(action){
     if(action==='connections')return FarmConnections.open();
     if(action==='sms')return Inbox.action('sms-footer');
     if(action==='system'){
+      const origin={page:snapshot(),navigation:view.navigation};
       Homestead.open();
-      return FarmSystem.open();
+      FarmSystem.open();
+      settingsPages.set(modalContent.querySelector('#editor'),origin);
+      return;
     }
     open(action);
   }
@@ -106,7 +188,7 @@ window.FarmAdmin=(()=>{
     };
   }
   function decorate(){
-    phone.hidden=!view.fromPhone;
+    phone.hidden=!view.navigation?.phone;
     main.dataset.app=tab;
     gear.setAttribute('aria-pressed',String(tab==='settings'));
     if(tab==='family'&&!detail)search();
@@ -114,5 +196,5 @@ window.FarmAdmin=(()=>{
     const heading=main.querySelector('h1');
     main.setAttribute('aria-label',heading?.textContent||'Family apps');
   }
-  return {open,settings,projects,decorate,fromPhone,phoneBack};
+  return {open,settings,projects,decorate,fromPhone,phoneBack,enter,back,modalHeader,child,dialogBack,backToSettings};
 })();
