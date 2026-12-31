@@ -127,7 +127,7 @@ def run():
         expect(field).to_be_visible()
         expect(page.locator('#farm-settings')).not_to_be_visible()
         field.fill('new-player@example.invalid')
-        field.press('Enter')
+        page.locator('[data-choice=identity-pair]').tap()
         expect(page.locator('.sign-in-number')).to_have_text('1234 5678')
         assert server.requested['op']=='identity-pair'
         page.locator('[data-choice=identity-link]').tap()

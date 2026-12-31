@@ -226,9 +226,8 @@ def run(browser, server, direct):
         phone = device(IOS)
         phone.fill('.invite-entry', contact)
         if not direct and channel == 'email':
-            # Keyboard submission pairs first. Changing to link delivery
-            # supersedes that request even when the provider is offline.
-            phone.press('.invite-entry', 'Enter')
+            # Explicit pairing can switch to link delivery while offline.
+            choice(phone, 'identity-pair').tap()
             choice(phone, 'identity-link').tap()
             expect(choice(phone, 'identity-link')).to_have_count(0)
         else:

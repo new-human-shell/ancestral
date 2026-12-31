@@ -62,8 +62,13 @@ def run(browser,server):
 
     def login(page,contact,dest,role,native=None):
         page.fill('.invite-entry',contact)
-        tap(page,'keys-read')
+        before = len(trace)
+        if native=='android':
+            tap(page,'keys-read')
+        else:
+            page.press('.invite-entry','Enter')
         expect(page.locator('.sign-in-delivery')).to_contain_text('link from Ancestral')
+        assert [r[0] for r in trace[before:] if r[0] in ('identity-pair','identity-request')] == ['identity-request']
         assert not page.evaluate('FarmFamilyKeys.authorized()||FarmGame.isOpen()')
         if native:
             assert not page.evaluate('k=>localStorage.getItem(k)',PENDING)

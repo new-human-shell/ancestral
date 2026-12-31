@@ -301,17 +301,17 @@ window.FarmJoin=(()=>{
     if(FarmFamilyKeys.authorized()&&FarmTogether.active())return FarmFamilyKeys.open();
     if(waiting())return wait();
     const first=!FarmFamilyKeys.authorized();
-    const root=sheet('Sign in to Ancestral',text('Enter the email or phone number you were invited with.')+
+    const root=sheet('Sign in to Ancestral',text('Enter your email or phone number.')+
       '<input class="porch-box invite-entry" aria-label="Email or phone" placeholder="Email or phone" name="contact" autocomplete="username" autocapitalize="off" autocorrect="off" enterkeyhint="go" spellcheck="false" maxlength="254">'+
-      fine('US numbers work with or without +1.'),[
-        ['Show a code',()=>submit(true),'identity-pair','For a player who can approve you'],
-        ['Send me a link',()=>submit(false),'keys-read','By text or email'],
-        first&&['Join with Come',()=>FarmCome.join(),'come-enter','Use a friend’s number or link'],
+      fine('This device will remember you.'),[
+        ['Send me a link',()=>submit(false),'keys-read'],
+        ['Show a code',()=>submit(true),'identity-pair','For approval on another device'],
+        first&&['Join with Come',()=>FarmCome.join(),'come-enter'],
         first&&FarmFamilyKeys.testBack?.(),
         !first&&['Back',()=>FarmInvites.picker(),'keys-back']]);
     if(first)modal.querySelector('.close').hidden=true;
     const field=root.querySelector('input');
-    function submit(pairOnly=true){
+    function submit(pairOnly=false){
       return act(root,async()=>{
         const contact=FarmTrust.contact(field.value);
         if(!contact)throw Error('Enter an email or phone number. Outside the US, add the country code.');
@@ -348,7 +348,7 @@ window.FarmJoin=(()=>{
         poll=setTimeout(()=>check(root),2500);
         throw e;
       }
-      const message=e.code===404?'That '+(c.email?'email':'number')+' hasn’t been invited yet. Ask the person inviting you to open Invite, enter your name and this '+(c.email?'email':'number')+', then tap Save invite.':
+      const message=e.code===404?'That '+(c.email?'email':'number')+' hasn’t been invited yet. Check it and try again.':
         pairOnly?'Couldn’t start pairing. '+e.message:e.code===503?unavailable(c.email):e.message;
       if(again)return failed(c,message,contact);
       write(pending,null);
@@ -438,11 +438,11 @@ window.FarmJoin=(()=>{
   // The inviter can use their system composer if the provider is offline.
   // This request is already on their list. No code needs to change hands.
   function manualLink(c,contact){
-    const root=panel=sheet(c.forwarded?(c.email?'Check your email':'Check your messages'):'Ask for approval',
+    const root=panel=sheet(c.forwarded?(c.email?'Check your email':'Check your messages'):(c.email?'Email unavailable':'Text unavailable'),
       '<div class="sign-in-help">'+(c.forwarded?
         text('Tap the link when it arrives, then return here.'):
-        text('Your request is in Invite → Help sign in on the other device.')+
-        fine('You can also send the request to the person helping you. Tap Send in the app that opens.'))+'</div>'+
+        text('Your request is waiting in Invite → Help sign in on a signed-in device.')+
+        fine('You can also share your request below.'))+'</div>'+
       '<div class="sign-in-options request-share"></div>'+fine('Valid for 15 minutes.'),[
         contact&&['Show a code instead',()=>act(root,()=>send(root,c.key,contact,true,true)),'identity-alternative'],
         ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);

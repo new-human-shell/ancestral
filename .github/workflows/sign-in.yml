@@ -1,0 +1,50 @@
+name: Ancestral sign-in flows
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/sign-in.yml
+      - app/src/main/assets/farm-join.js
+      - app/src/main/assets/farm-family-keys.js
+      - app/src/main/assets/farm-invites.js
+      - tests/farm-sign-in*.py
+      - tests/farm-invite-handoff.py
+      - tests/farm-shared-login.py
+permissions:
+  contents: read
+jobs:
+  sign-in:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: thedynamiclinker/thedynamiclinker.com
+          ref: 3ba0ed1a637b460463df095f6d297ccae3db97c3
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /ancestral/
+          path: test-service
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test separate link and code flows against a local family service
+        env:
+          ANCESTRAL_PORCH: ${{ github.workspace }}/test-service/ancestral/porch.mjs
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/player-tests"
+          source "$RUNNER_TEMP/player-tests/bin/activate"
+          pip install --quiet playwright
+          export CHROMIUM="$(command -v google-chrome)"
+          failed=0
+          for suite in farm-sign-in farm-shared-login farm-sign-in-texts farm-invite-handoff farm-invite-expiry ios-web; do
+            echo "::group::$suite"
+            python3 "tests/$suite.py" || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
