@@ -17,7 +17,7 @@ def refresh():
     args = cli.parse_args()
     git('fetch', '--no-tags', 'origin', 'refs/heads/master:refs/remotes/origin/master')
     rev = git('rev-list', '--first-parent', '-1', 'origin/master', '--',
-              'app/src/main/assets/ancestral-checkpoint.json')
+              'app/src/main/assets/ancestral-checkpoint.json', 'desktop', 'ios-web', 'flake.nix')
     if len(rev) != 40 or not git('ls-tree', rev, 'desktop/linux/package.nix'):
         raise SystemExit('No Linux release on origin/master')
     version = json.loads(git('show', rev + ':app/src/main/assets/ancestral-checkpoint.json'))['version']

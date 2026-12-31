@@ -91,7 +91,9 @@ try {
   assert.equal(await evaluate('AncestralNative.linux'), true);
   assert.equal(await evaluate('window.isSecureContext'), true);
   // A private disposable profile and the same offline fixture as the web tests.
+  await call('Page.enable');
   await call('Page.addScriptToEvaluateOnNewDocument', {source: `
+    (() => {
     const read = window.fetch.bind(window);
     window.fetch = (url, options) => {
       const u = new URL(url, location.href);
@@ -102,6 +104,7 @@ try {
       if (u.origin !== location.origin) return Promise.reject(new TypeError('offline'));
       return read(url, options);
     };
+    })();
   `});
   await evaluate(`(() => {
     localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
@@ -120,8 +123,16 @@ try {
   assert.ok(await evaluate("document.querySelector('#farm-canvas').getBoundingClientRect().height > 650"));
   await key('p','KeyP');
   await until(() => evaluate("!!document.querySelector('dialog[open] .pocket-main')"), 'phone');
-  await evaluate("document.querySelector('[data-app=updates]').click()");
-  await until(() => evaluate("!!document.querySelector('[data-choice=linux-downloads]')"), 'Linux update notice');
+  await evaluate(`(() => {
+    const original = window.fetch;
+    window.fetch = (url, options) => String(url).endsWith('ancestral-checkpoint.json?latest')
+      ? Promise.resolve(Response.json({version:'999.0.0'})) : original(url, options);
+    document.querySelector('dialog[open] .pocket-main [data-app=updates]').click();
+  })()`);
+  await sleep(450);
+  const updates = await evaluate("document.querySelector('dialog[open]')?.innerText");
+  console.log('Linux updates screen', updates);
+  assert.ok(await evaluate("!!document.querySelector('[data-choice=linux-downloads]')"), updates);
   assert.equal(await evaluate('typeof window.process'), 'undefined');
   console.log('Packaged Linux game passed offline startup, sign-in, keyboard, phone and updates.');
   await call('Browser.close').catch(() => {});
