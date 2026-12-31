@@ -24,26 +24,42 @@ def bump(current,level):
     return '.'.join(map(str,parts))
 
 
-def plan(base,level):
-    files=[base/'app/src/main/AndroidManifest.xml',base/'ios/Build.xcconfig']
-    inputs=[path.read_text() for path in files]
+platforms=('app/src/main/AndroidManifest.xml','ios/Build.xcconfig')
+checkpoint='app/src/main/assets/ancestral-checkpoint.json'
+
+
+def versions(inputs):
     def match(text,prefix,fmt,suffix):
         found=list(re.finditer(prefix+'('+fmt+')'+suffix,text,re.M))
         if len(found)!=1:
             raise ValueError(f'Expected one value for {prefix}')
         return found[0]
-    def update(text,prop,count,suffix):
-        current=match(text,prop,version,suffix)
-        next_name=bump(current[1],level)
-        text=text[:current.start(1)]+next_name+text[current.end(1):]
-        old=match(text,count,number,suffix)
-        new_count=str(int(old[1])+1)
-        return (current[1],next_name,new_count,text[:old.start(1)]+new_count+text[old.end(1):])
-    android=update(inputs[0],'android:versionName="','android:versionCode="','"')
-    apple=update(inputs[1],'^MARKETING_VERSION = ','^CURRENT_PROJECT_VERSION = ','$')
-    if android[0]!=apple[0]:
+    def pair(text,prop,count,suffix):
+        return match(text,prop,version,suffix),match(text,count,number,suffix)
+    android=pair(inputs[0],'android:versionName="','android:versionCode="','"')
+    apple=pair(inputs[1],'^MARKETING_VERSION = ','^CURRENT_PROJECT_VERSION = ','$')
+    if android[0][1]!=apple[0][1]:
         raise ValueError('Android and iOS versions disagree. No files changed.')
-    return files,android,apple
+    return android,apple
+
+
+def counters(inputs):
+    android,apple=versions(inputs)
+    return parse(android[0][1]),int(android[1][1]),int(apple[1][1])
+
+
+def plan(base,level):
+    files=[base/p for p in platforms]
+    inputs=[path.read_text() for path in files]
+    def update(text,current,old):
+        name=bump(current[1],level)
+        count=str(int(old[1])+1)
+        # Replace from right to left so field widths may change independently.
+        for match,value in sorted([(current,name),(old,count)],key=lambda p:p[0].start(),reverse=True):
+            text=text[:match.start(1)]+value+text[match.end(1):]
+        return current[1],name,count,text
+    android,apple=versions(inputs)
+    return files,update(inputs[0],*android),update(inputs[1],*apple)
 
 
 def main():
@@ -52,16 +68,19 @@ def main():
     cli.add_argument('--note',help='One short player-facing summary of this release')
     cli.add_argument('--dry-run',action='store_true')
     args=cli.parse_args()
-    files,android,apple=plan(root,args.level)
-    print(f'{android[0]} → {android[1]} · Android {android[2]} · iOS {apple[2]}')
     if args.note is not None and not 1<=len(args.note.strip())<=280:
         cli.error('Use 1–280 characters for the checkpoint note.')
+    if not args.dry_run:
+        from sync import before_bump
+        before_bump()
+    files,android,apple=plan(root,args.level)
+    print(f'{android[0]} → {android[1]} · Android {android[2]} · iOS {apple[2]}')
     if not args.dry_run:
         for path,build in zip(files,[android,apple]):
             path.write_text(build[-1])
         if args.note:
             info={'version':android[1],'summary':args.note.strip()}
-            (root/'app/src/main/assets/ancestral-checkpoint.json').write_text(
+            (root/checkpoint).write_text(
                 json.dumps(info,ensure_ascii=False,indent=2)+'\n')
         else:
             print('Add a summary to app/src/main/assets/ancestral-checkpoint.json before publishing this release.')

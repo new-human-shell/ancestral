@@ -13,11 +13,23 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 12
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
             !/app/src/main/assets/six-music/
+      - name: Check the release against the previous master
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # Only multi-commit pushes outside the normal window need more history.
+          if [[ -n "$BEFORE" ]] && ! git merge-base --is-ancestor "$BEFORE" HEAD 2>/dev/null; then
+            git fetch --unshallow --filter=blob:none --no-tags origin "$GITHUB_SHA"
+          fi
+          python3 release/sync.py check --base "$BEFORE"
       - uses: ./.github/actions/source-score
       - name: Select installed Xcode
         run: |
