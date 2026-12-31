@@ -6,13 +6,18 @@ import runpy
 from playwright.sync_api import sync_playwright
 
 day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+local_assets=runpy.run_path(str(Path(__file__).with_name('local-assets.py')))['local_assets']
 beep=runpy.run_path(str(Path(__file__).with_name('farm-jarrod-audio.py')))['beep']
 
 
 def run(browser):
+    with local_assets(browser,day) as local:
+        exercise(local)
+
+
+def exercise(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
     p.set_default_timeout(6000)
-    p.context.set_offline(True)
     p.clock.resume()
     ev=p.evaluate
 
@@ -25,30 +30,32 @@ def run(browser):
 
     for script in ['six-path-driver.js','six-college-driver.js']:
         ev(Path(__file__).with_name(script).read_text())
+
+    def exit_test():
+        ev("""()=>{
+          modal.querySelector('.six-playlist:not([hidden]) [data-return]')?.click();
+          modal.querySelector('.six-game [data-exit]').click();
+          modal.querySelector('.six-confirm [data-accept]').click();
+        }""")
+        assert not ev("modal.open")
+
+    # Let the browser present each frame and service the audio decoder
+    # during the walk. Leave the previous scene before starting another.
+    def ask():
+        if ev("modal.open"):
+            exit_test()
+        ev("FarmSixQuest.open('boone')")
+        p.wait_for_function("""()=>{
+          if(modal.querySelector('[data-band=quiet]'))return true;
+          collegePilot();
+          return false;
+        }""",timeout=30000)
+
     ev("""()=>{
-      const calls=new Map();
-      let id=1,t=performance.now();
-      window.requestAnimationFrame=f=>{calls.set(++id,f);return id;};
-      window.cancelAnimationFrame=i=>calls.delete(i);
-      window.tick=()=>{
-        t+=50;
-        for(const [i,f] of [...calls])if(calls.delete(i))f(t);
-      };
-      window.ask=()=>{
-        FarmSixQuest.open('boone');tick();
-        for(let i=0;i<240;i++){
-          if(modal.querySelector('[data-band="quiet"]'))return;
-          collegePilot();tick();
-        }
-        throw Error('Never got to the song: '+modal.innerText);
-      };
       window.sound=()=>modal.querySelector('[data-band="quiet"] button').click();
       window.song=()=>modal.querySelector('audio[src^="blob:"]');
-      ask();
     }""")
-    # Each accelerated trip to the sleeve renders hundreds of frames in
-    # one task. Release transient canvases before opening the audio picker.
-    p.request_gc()
+    ask()
     with p.expect_file_chooser() as chooser:
         ev('sound()')
     assert chooser.value.element.get_attribute('accept')=='audio/*'
@@ -73,22 +80,21 @@ def run(browser):
       FarmJarrodAudio.play=(root,id,...args)=>{window.played=id;return play(root,id,...args);};
       window.preview=id=>{selectSong(id);window.played='';modal.querySelector('[data-preview]').click();return played;};
     }""")
+
+    def preview(cue,slot):
+        assert ev('id=>preview(id)',cue)==slot, cue
+        wait("song()?.currentTime>0")
+
     for cue,slot in [('band','lost-sound'),('wing','nameless-wing'),
                      ('gpt','aLis3WHJzMk'),('ramya','_4RVVLK12MA'),('home','pUFELL5hHbg'),('school','pUFELL5hHbg')]:
-        assert ev('id=>preview(id)',cue)==slot, cue
-        # Let the decoder start each preview before the next one replaces it.
-        # Checking the selected key alone misses silent or broken recordings.
-        wait("song()?.currentTime>0")
-    ev("modal.querySelector('[data-return]').click()")
-    ev('ask()')
-    p.request_gc()
+        preview(cue,slot)
+    ask()
     with p.expect_file_chooser() as chooser:
         ev('sound()')
     chooser.value.set_files(beep())
     wait("modal.querySelector('[data-band=tape]')&&FarmJarrodAudio.has('jake-elwood-peter-gunn')&&song()?.currentTime>0")
     assert not ev("FarmLife.get('sixFeetApart')")
-    ev("ask()")
-    p.request_gc()
+    ask()
     with p.expect_file_chooser() as chooser:
         ev('sound()')
     chooser.value.set_files(dict(name='not-a-track.mp3',mimeType='audio/mpeg',buffer=b'Invalid'))
@@ -105,20 +111,25 @@ def run(browser):
 
     # Current files win when both are present. New School and Home
     # selections are independent, including after removing one of them.
-    assert ev("preview('band')==='jake-elwood-peter-gunn'&&preview('wing')==='modernity-one-winged-angel'")
+    preview('band','jake-elwood-peter-gunn')
+    preview('wing','modernity-one-winged-angel')
     ev("selectSong('school')")
     with p.expect_file_chooser() as chooser:
         ev("modal.querySelector('[data-file]').click()")
     chooser.value.set_files(beep())
     wait("FarmJarrodAudio.has('school-wind')&&song()?.currentTime>0")
-    assert ev("preview('school')==='school-wind'&&preview('home')==='pUFELL5hHbg'")
+    preview('school','school-wind')
+    preview('home','pUFELL5hHbg')
     for cue in ['home','ramya','wing']:
         ev("""cue=>{
           selectSong(cue);modal.querySelector('[data-delete]').click();
           modal.querySelector('.six-confirm [data-accept]').click();
         }""",cue)
         assert ev("modal.querySelector('[data-delete]').hidden"),cue
-    assert ev("FarmJarrodAudio.has('_4RVVLK12MA')&&preview('school')==='school-wind'")
+    assert ev("FarmJarrodAudio.has('_4RVVLK12MA')")
+    preview('school','school-wind')
+
+    exit_test()
 
     # Resume at the sleeve itself, then defer it again and complete the recording.
     ev("""()=>{
@@ -127,13 +138,13 @@ def run(browser):
         college:{lead:'jarrod',route:'jarrod',books:{jarrod:{term:1,at:4,xy:[197,295],intro:true,ready:true}}},
         done:[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,46,39,40,41,42,44,45,50,51,52],
         wins:[0,1,2,3,4,5,6,7,8,11,9,10],items:[],wear:{},falls:0},'manual');
-      FarmSixQuest.open({intent:'load',id:file.id});tick();
+      FarmSixQuest.open({intent:'load',id:file.id});
     }""")
     assert ev("modal.querySelector('[data-write]').disabled")
     ev("""[...modal.querySelectorAll('[data-outside] button')].find(b=>b.textContent==='Save for later').click()""")
     ev("modal.querySelector('.six-confirm [data-accept]').click()")
     assert not ev('modal.open')
-    ev("FarmSixQuest.open({intent:'load',id:FarmSixProgress.entries()[0].id});tick()")
+    ev("FarmSixQuest.open({intent:'load',id:FarmSixProgress.entries()[0].id})")
     assert ev("modal.querySelector('[data-write]').disabled")
     ev("""()=>{
       const n=modal.querySelector('[data-outside] input');
@@ -143,9 +154,9 @@ def run(browser):
     ev("""()=>{
       const n=modal.querySelector('[data-outside] input');
       n.value='A white mixing bowl';n.dispatchEvent(new Event('input'));
-      modal.querySelector('[data-write]').click();tick();
+      modal.querySelector('[data-write]').click();
     }""")
-    assert ev("FarmLife.get('sixFeetApart').college.tracks.join()==='jarrod'")
+    wait("FarmLife.get('sixFeetApart').college.tracks.join()==='jarrod'")
     assert not ev("JSON.stringify(FarmLife.get('sixFeetApart')).includes('mixing bowl')")
     assert not errors,errors
     p.reload(timeout=125000)
@@ -172,7 +183,6 @@ def run(browser):
 
 
 if __name__=='__main__':
-    with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
-            args=['--disable-accelerated-2d-canvas','--js-flags=--max-old-space-size=3072']) as b:
+    with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
         run(b)
     print('PASS college sleeves, music slots, cancellation and offline reload')
