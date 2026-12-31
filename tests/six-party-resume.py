@@ -37,6 +37,11 @@ def run(browser):
       };
       window.state=()=>({...game.inspect(),gauges:[...controls.querySelectorAll('[data-atb]')]
         .map(b=>[b.dataset.atb,b.getAttribute('aria-valuenow')])});
+      window.losses=()=>Object.fromEntries([...controls.querySelectorAll('[data-incoming]')].map(c=>{
+        const hero=game.inspect().heroes[c.querySelector('[data-atb]').dataset.atb];
+        if(!c.getAttribute('aria-label').includes('Incoming'))throw Error('Missing damage label');
+        return [hero.id,Number(c.dataset.incoming)];
+      }));
       window.save=()=>JSON.parse(JSON.stringify(game.snapshot()));
       window.tap=key=>{
         const b=controls.querySelector('[data-final="'+key+'"]:enabled');
@@ -59,6 +64,37 @@ def run(browser):
         assert ev("state()") == expected
 
     opening = ev("state()")
+    assert ev("losses()") == {"mei": 29}
+    # Without a new decision, moving to a different target or reloading
+    # must never change who is about to be hit.
+    fresh = ev("save()")
+    ev("file=>{file.hp-=file.heroes[1].hp-5;file.heroes[1].hp=5;start(file)}", fresh)
+    assert ev("losses()") == {"mei": 5}
+    assert p.locator(".sb-lethal").count() == 1
+    ev("play('strike')")
+    assert not ev("state().heroes[1].hp")
+    # Killing Epstein during the windup removes the +5 from Curfew.
+    ev("""file=>{
+      file.turn=file.rounds=6;file.adds.bailiff=1;file.target='bailiff';start(file)
+    }""", fresh)
+    assert ev("losses()") == {"mei": 13, "ramya": 13}
+    ev("tap('target')")
+    assert ev("losses()") == {"mei": 13, "ramya": 13}
+    ev("tap('target');tap('strike');tick(6)")
+    assert ev("losses()") == {"mei": 8, "ramya": 8}
+    ev("finish()")
+    for i in (1,2):
+        assert ev("state().heroes[%d].hp" % i) == opening["heroes"][i]["hp"] - 8
+    # A KO is the only injury. Ordinary healing cannot spend a turn on it.
+    for caster in ("mei","gpt"):
+        ev("""([file,id])=>{
+          for(const h of file.heroes)h.at=h.id===id?0:30;
+          file.hp-=file.heroes[0].hp;file.heroes[0].hp=0;start(file)
+        }""", [fresh,caster])
+        assert p.locator('[data-final="solo"]').is_enabled() == (caster=="gpt")
+    ev("play('solo')")
+    assert ev("state().heroes[0].hp") > 0
+    ev("start()")
     ev("tap('solo'); tick(3)")
     assert ev("state().heroes[0].mp") < opening["heroes"][0]["mp"]
     reload(opening)
@@ -126,9 +162,15 @@ def run(browser):
         initial = ev("state()")
         assert initial["threat"]["key"] == "samson" and initial["target"] == "typesetter"
         assert "ramya" not in initial["line"]
+        preview = ev("losses()")
+        assert not preview.get("jason")
         ev("key=>play(key)", command)
         result = ev("state()")
         life = {h["id"]: h["hp"] for h in result["heroes"]}
+        if command == "strike":
+            for h in initial["heroes"]:
+                if h["id"] in initial["line"]:
+                    assert preview.get(h["id"],0) == h["hp"]-life[h["id"]]
         assert life["jason"] == life["mark"] == 1 and life["ramya"] == 0, life
         assert life["mei"] == (4 if command == "strike" else 14), life
         assert life["jarrod"] == (7 if command == "strike" else 14), life

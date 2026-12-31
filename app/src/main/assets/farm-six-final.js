@@ -172,7 +172,8 @@ window.FarmSixFinal=(()=>{
       const entry=acts[phase-1].find(e=>e[0]===key);
       const [name,base,kind]=quick[key]||entry.slice(1,3);
       const heavy=base>50,repeat=(key==='mossad'||phase===2)&&previous&&previous!=='brace'&&!(complete()&&previous==='double')&&!heavy;
-      const damage=(kind?base:Math.round(base*.39))+(adds.bailiff&&key!=='chains'?5:0);
+      const bonus=adds.bailiff&&key!=='chains'?5:0;
+      const damage=(kind?base:Math.round(base*.39))+bonus;
       const tax=key==='academic'||key==='goyslop',steal=key==='theft'?min(40,coins):0;
       const delay=key==='curfew',drain=key==='drain';
       const victims=kind?[...new Set([lead(1),...(kind==='magic'||kind==='status'?[lead(2)]:[])])]:null;
@@ -181,12 +182,12 @@ window.FarmSixFinal=(()=>{
         key==='elsevier'&&!complete()&&'Double +1 Bond',key==='bailiff'&&'+5 damage',key==='typesetter'&&'Fees'
       ].filter(Boolean).join(' · ');
       const [,,,who,text,reply,answer]=entry||[];
-      return {key,name,kind,damage,heavy,repeat,tax,steal,warning,who,line:text,reply,answer,victims,delay,drain};
+      return {key,name,kind,damage,bonus,heavy,repeat,tax,steal,warning,who,line:text,reply,answer,victims,delay,drain};
     }
     function skill(u){
       const type=role(u.id);
       const power=u.power;
-      if(['mei','mark','gpt'].includes(type))return {heal:32,tip:'Heal all',revive:type==='gpt'};
+      if(['mei','mark','gpt'].includes(type))return {heal:32,tip:type==='gpt'?'Heal + revive':'Heal all',revive:type==='gpt'};
       if(['ramya','kite'].includes(type))return {damage:power*2,tip:'Heavy hit'};
       if(['jarrod','brian','mandi'].includes(type))return {damage:power,shield:true,splash:type!=='mandi',tip:'Hit + shield'};
       if(['susie','luna'].includes(type))return {damage:power+6,splash:true,tip:'Hit all'};
@@ -219,7 +220,7 @@ window.FarmSixFinal=(()=>{
         action('strike','Strike','+1 Bond',{damage:a.power,gain:1,mp:1}),
         action('brace','Brace',threat.heavy?'Counter · +2':'Shield +2',{damage:threat.heavy?counter:0,gain:2,mp:2}),
         action('target','Target',foes().length>1?targets[target]+' ›':'Last foe',{},foes().length===1),
-        action('solo',a.move,power.tip+' · 2 MP',{...power,mp:-2},a.mp<2||(!power.damage&&heroes.every(h=>h.hp===h.max))),
+        action('solo',a.move,power.tip+' · 2 MP',{...power,mp:-2},a.mp<2||(!power.damage&&!heroes.some(h=>h.hp<h.max&&(h.hp||power.revive)))),
         complete()?action('double','All Eight','3 Bond',{damage:180,gain:-3,octet:true},bond<3):
           action('double','Double',cost+' Bond'+(fee&&coins>=fee?' · '+fee+' G':''),{},bond<cost||line.length<2),
         action('snack','Snack ×'+snacks,'Heal or revive',{},!snacks||heroes.every(h=>h.hp===h.max))
@@ -246,6 +247,16 @@ window.FarmSixFinal=(()=>{
       });
       buttons.push(b);
     }
+    // The decision preview assumes no new protection or repeat penalty.
+    // During the windup it reflects the actual move, including any healing.
+    function incomingLoss(h,q,move){
+      if(!h.hp||q.victims&&!q.victims.includes(h.id))return 0;
+      const samson=q.key==='samson';
+      const amount=samson&&!move?.guard?
+        Math.floor(h.hp*.75)*(move?.shield ? .36 : move?.weaken ? .65 : 1):
+        move?.lost??q.damage;
+      return min(h.hp-Number(samson),Math.ceil(amount*(h.accessory==='pin' ? .75 : 1)));
+    }
     function hearAttack(q){
       if(q.who&&q.line)rememberLine?.(q.who,q.line);
       if(q.answer)rememberLine?.(q.reply,q.answer);
@@ -258,7 +269,10 @@ window.FarmSixFinal=(()=>{
       panel.dataset.finalStage=stage;panel.dataset.phase=phase;
       if(stage==='choice'||stage==='action'){
         const threat=stage==='action'?shot.threat:forecast();
-        const status=deck.cards(line,stage==='choice'?line[0]:null,now);
+        const choosing=stage==='choice';
+        const pending=choosing||!demo&&shot.enemy&&!shot.resolved;
+        const status=deck.cards(line,choosing?line[0]:null,now,
+          pending?h=>incomingLoss(h,threat,choosing?null:shot):null);
         const pool=document.createElement('div');pool.className='sf-bond';
         pool.innerHTML='<span>Bond</span><b></b><i><em></em></i>';
         pool.querySelector('b').textContent=bond;
@@ -429,13 +443,10 @@ window.FarmSixFinal=(()=>{
       const action=m.partner?'double':m.snack?'snack':key;
       const threat=forecast(),mirror=!m.octet&&threat.repeat&&previous===action;
       const a=line[0],guard=key==='brace',partner=m.partner;
-      let lost=guard?2:threat.damage+(mirror?10:0);
-      if(m.shield)lost=Math.ceil(lost*.36);
-      if(m.weaken)lost=Math.ceil(lost*.65);
       const heal=m.heal||0;
       const note=names[a.id]+(partner?' + '+m.title:' · '+m.title)+
         (m.damage&&!guard?' → '+targets[target]+' −'+m.damage:heal?' · +'+heal+' HP':'');
-      shot={...m,key:action,hit:m.damage||0,heal,guard,partner,lost,threat,mirror,note,at:time,enemy:false,p:0,target};
+      shot={...m,key:action,hit:m.damage||0,heal,guard,partner,threat,mirror,note,at:time,enemy:false,p:0,target};
       if(m.octet){
         Object.assign(shot,band());shot.note='All Eight  ·  −180 HP';played=true;
       }else if(partner&&coins>=fee)coins-=fee;
@@ -528,8 +539,7 @@ window.FarmSixFinal=(()=>{
         s.hits={};
         for(const h of heroes){
           if(!h.hp||q.victims&&!q.victims.includes(h.id))continue;
-          const amount=q.key==='samson'&&!s.guard?Math.floor(h.hp*.75)*(s.shield ? .36 : s.weaken ? .65 : 1):s.lost;
-          const lost=min(h.hp-Number(q.key==='samson'),Math.ceil(amount*(h.accessory==='pin' ? .75 : 1)));
+          const lost=incomingLoss(h,q,s);
           h.hp-=lost;s.hits[h.id]=lost;
           if(h.hp&&!s.guard&&!s.shield){
             if(q.delay&&h.accessory!=='ribbon'){h.at+=32;h.delayed=true;}
@@ -595,6 +605,10 @@ window.FarmSixFinal=(()=>{
       if(s.p<1)return;
       if(demo){shot=null;show('preview');return;}
       if(!s.enemy&&enemy){
+        // A strike or splash can take Epstein out before the reply.
+        s.lost=s.guard?2:q.damage-(adds.bailiff?0:q.bonus)+(s.mirror?10:0);
+        if(s.shield)s.lost=Math.ceil(s.lost*.36);
+        if(s.weaken)s.lost=Math.ceil(s.lost*.65);
         hearAttack(q);delete s.octet;s.skip=false;
         if(q.kind)fx(q.kind==='physical'?'hit':q.kind==='magic'?'cast':'warp');
         s.p=0;s.open=1;s.at=time;s.resolved=false;s.enemy=true;

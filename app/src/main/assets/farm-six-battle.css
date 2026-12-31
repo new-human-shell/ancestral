@@ -18,6 +18,13 @@
 .sb-team i{background:#081527;display:block;height:3px;min-width:0}
 .sb-team em{display:block;height:100%;background:var(--sb-sky)}
 .sb-team .sb-life{margin-right:3px}
+.sb-team [data-incoming] .sb-life em{position:relative}
+.sb-team [data-incoming] .sb-life em::after{
+  content:"";position:absolute;inset:0 0 0 auto;width:var(--sb-loss);
+  background:repeating-linear-gradient(115deg,#ff715f 0 3px,#ffcf94 3px 5px);
+}
+.sb-team .sb-lethal b{background:#a42139;color:white;border-radius:2px;padding-inline:2px}
+.sb-team .sb-lethal b::before{content:"!"}
 .sb-team .sb-magic{width:25px;justify-self:end;mask:repeating-linear-gradient(90deg,#000 0 13%,transparent 13% 16.667%)}
 .sb-team .sb-magic em{background:#9faaff}
 .sb-team [data-atb]{grid-column:1/-1;height:4px;background:#2b2330}

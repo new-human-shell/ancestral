@@ -16,7 +16,7 @@ window.sixFinalPilot=()=>{
     const enabled=k=>panel.querySelector('[data-final="'+k+'"]:enabled');
     if(info.includes('counter'))return pick('brace');
     if(panel.querySelector('[data-octet]:enabled'))return pick('double');
-    if(low<63&&enabled('solo')?.textContent.includes('Heal all'))return pick('solo');
+    if(low<63&&/Heal all|Heal \+ revive/.test(enabled('solo')?.textContent))return pick('solo');
     if(enabled('double')&&!info.includes('Repeat double')){
       pick('double');
       const allies=[...panel.querySelectorAll('[data-ally]')];

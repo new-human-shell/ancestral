@@ -59,6 +59,9 @@ def run(browser):
             if(bar.firstChild.style.width!==at+'%')throw Error('Bar does not match its value');
             return at;
         })""")
+    def preview():
+        return page.evaluate("Array.from(modal.querySelectorAll('.sb-team>div'),c=>+c.dataset.incoming)")
+    assert preview() == [15]*7  # Rain Check
     initial = gauges()
     assert len(initial)==7 and initial[0]==100>initial[1]>initial[2]
     page.evaluate("fight.input('right');fight.input('ok')")
@@ -68,12 +71,14 @@ def run(browser):
     assert 0 < charging[0] < 100 and initial[1] < charging[1] < 100
     page.clock.fast_forward(930)
     assert gauges()[1] == 100
+    assert preview() == [6]*7  # Brace
     page.evaluate("fight.input('down');fight.input('right');fight.input('ok')")
     assert page.evaluate("fight.inspect().mode==='pair'")
     check_size()
     assert page.evaluate("fight.input('back') && fight.inspect().mode==='main'")
     page.evaluate('launchFight(10,true)')
     equipped = page.evaluate('fight.inspect()')
+    assert preview() == [15,15,15,12,15,15,15]  # Pin
     assert equipped['heroes'][0]['power'] > before['heroes'][0]['power']
     assert equipped['heroes'][1]['interval'] < before['heroes'][1]['interval']
     assert equipped['heroes'][4]['x'] < min(u['x'] for u in equipped['heroes'] if u['id'] != 'jarrod') - 40

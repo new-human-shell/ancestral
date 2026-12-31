@@ -1,4 +1,4 @@
 {
-  "version": "0.202.1",
-  "summary": "If you choose Keep playing, reopening Updates won’t switch versions until you ask."
+  "version": "0.203.0",
+  "summary": "Striped HP bars show who the next hit will hurt. A red exclamation warns of a knockout. Defeating Epstein now removes his damage bonus immediately."
 }

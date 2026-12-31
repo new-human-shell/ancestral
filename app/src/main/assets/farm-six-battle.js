@@ -295,6 +295,10 @@ window.FarmSixBattle=(()=>{
     }
     return {name,targets:target==='all'?heroes:[victim],delay,amount,helper};
   }
+  function partyDamage(u,amount,guard){
+    if(guard)amount=Math.ceil(amount*.36);
+    return u.accessory==='pin'?Math.ceil(amount*.75):amount;
+  }
   function incoming(s){
     const threat=s.enemies.filter(ready).sort((a,b)=>a.at-b.at)[0];
     return {threat,...forecast(s,threat)};
@@ -422,9 +426,8 @@ window.FarmSixBattle=(()=>{
       if(u.enemy&&a.illness)n=Math.ceil(n*.75);
       if(u.enemy&&a.flustered&&action!=='pair')n=Math.ceil(n*.5);
       if(!u.enemy){
-        if(s.guard){n=Math.ceil(n*.36);lag=0;}
-        if(u.accessory==='pin')n=Math.ceil(n*.75);
-        if(u.accessory==='ribbon')lag=0;
+        n=partyDamage(u,n,s.guard);
+        if(s.guard||u.accessory==='ribbon')lag=0;
       }
       // Even a fully equipped Double between whispers cannot end class.
       if(u.id==='trainer')n=Math.min(n,u.hp-1);
@@ -1614,8 +1617,8 @@ window.FarmSixBattle=(()=>{
       row('snack','Snack ×'+s.snacks,'Heal or revive',!s.snacks||s.heroes.every(u=>u.chosen||u.hp===u.max))
     ];
   }
-  function preview(s){
-    const {threat,targets,name,amount,delay,helper}=incoming(s);
+  function preview(s,next=incoming(s)){
+    const {threat,targets,name,amount,delay,helper}=next;
     if(name==='Stolen Call')return 'Incoming call  ·  Jarrod';
     const due=s.heroes.filter(u=>ready(u)&&u!==s.actor&&u.at<=threat.at).length;
     if(name==='J-Date'||name==='Arranged Marriage'||name==='Birthright')
@@ -1640,7 +1643,7 @@ window.FarmSixBattle=(()=>{
       bar.setAttribute('aria-valuenow',pct);bar.firstChild.style.width=pct+'%';
     }
   }
-  function status(u,active,now){
+  function status(u,active,now,loss){
     const hp=round(u.hp*100/u.max),atb=readiness(u,now);
     const state=active?'sb-now':!alive(u)?'sb-down':hp<30?'sb-low':'';
     const condition=u.chosen?'Chosen':u.held?'Held':u.illness||'';
@@ -1651,7 +1654,13 @@ window.FarmSixBattle=(()=>{
     const suffix=u.bowed?' ↓'+u.bowed:u.held?' ×':u.delayed?' ↓':'';
     const card=document.createElement('div');
     card.className=state+(u.sown?' sb-sown':'')+(condition||u.bowed?' sb-bowed':'');
-    card.setAttribute('aria-label',label);
+    if(loss){
+      card.dataset.incoming=loss;
+      card.classList.toggle('sb-lethal',loss>=u.hp);
+      card.title='Incoming −'+loss+' HP'+(loss>=u.hp?' (KO)':'');
+      card.style.setProperty('--sb-loss',100*Math.min(1,loss/u.hp)+'%');
+    }
+    card.setAttribute('aria-label',label+(loss?', '+card.title:''));
     card.innerHTML='<span></span><b></b><i class="sb-life"><em></em></i><i class="sb-magic"><em></em></i>'+
       '<i role="progressbar"><em></em></i>';
     const [who,value,health,magic,gauge]=card.children;
@@ -1662,10 +1671,10 @@ window.FarmSixBattle=(()=>{
     gauge.setAttribute('aria-valuenow',atb);gauge.firstChild.style.width=atb+'%';
     return card;
   }
-  function cards(heroes,actor,now){
+  function cards(heroes,actor,now,loss){
     const row=document.createElement('div');
     row.className='sb-team'+(heroes.length>6?' sb-seven':'');
-    row.append(...heroes.map(u=>status(u,u===actor,now)));
+    row.append(...heroes.map(u=>status(u,u===actor,now,loss?.(u))));
     return row;
   }
   const deck={partyMember,cards,gauges,readiness,wait};
@@ -1719,7 +1728,9 @@ window.FarmSixBattle=(()=>{
         focus();return;
       }
       const acting=!event&&!done;
-      const team=cards(s.heroes,acting?s.actor:null,s.now);
+      const next=acting?incoming(s):null;
+      const team=cards(s.heroes,acting?s.actor:null,s.now,u=>
+        next?.targets.includes(u)?Math.min(u.hp,partyDamage(u,next.amount,s.guard)):0);
       let notice;
       if(done&&FarmSixDeans.isDean(s.target.id))notice=s.outcome==='win'?'The line is open.':'Brace to send Rubber Stamp back.';
       else if(done)notice=s.outcome==='win'?'Everyone catches their breath.':'Brace before a big hit. Try a Double.';
@@ -1768,7 +1779,7 @@ window.FarmSixBattle=(()=>{
       else if(event)notice=event.name==='Next Year'?'“You two can always do this next year.”':event.name;
       else if(mode==='arts')notice='<button type="button" data-cancel>‹ Back</button>Mandi · '+s.actor.mp+' MP';
       else if(mode!=='main')notice='<button type="button" data-cancel>‹ Back</button>'+(mode==='pair'?'Double · 3 Bond':'Heal 75% or revive');
-      else notice=preview(s);
+      else notice=preview(s,next);
       // Keep the buttons in place during animation. Ignore late taps from
       // the previous turn until the next friend is ready.
       if(acting)buttons=options(s,mode);
