@@ -318,6 +318,10 @@ window.FarmOverworld=(()=>{
       make('yunnan-stone','Shilin','terrace','Shilin · Stone Forest','石林 rock'),
       make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 林静 Hani village')
     ]);
+    area('roads','seoul','Seoul','dome','Seoul · 서울','town',[
+      make('seoul-concert','BTS concert','dome','BTS concert · BTS House','Korea Seoul ICN music Hangul ARMY'),
+      make('seoul-river','Han River','port','Han River · Seoul','Korea Hangang bridge')
+    ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
       make('hyderabad-street','Charminar','dome','Charminar · Laad Bazaar','HYD chai Nimrah'),
       make('hyderabad-fish','Fish','port','The fish building','National Fisheries Development Board NFDB Rajendranagar'),

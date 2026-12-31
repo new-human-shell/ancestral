@@ -2,8 +2,8 @@
    This module only sees the activity inside ABC House, never the contact list. */
 'use strict';
 window.ABCFamily=(()=>{
-  const people={jason:'Daddy',mei:'Mommy',ramya:'Ramya',susie:'Grandma',mark:'Grandpa'};
-  const starters={trace:'jason',count:'mei',find:'ramya',twins:'mark',puppies:'mei',
+  const family={jason:'Daddy',mei:'Mommy',ramya:'Ramya',susie:'Grandma',mark:'Grandpa'};
+  const original={trace:'jason',count:'mei',find:'ramya',twins:'mark',puppies:'mei',
     build:'jason',picnic:'susie',music:'ramya',garden:'jason',dress:'mei'};
   const ideas={
     "trace": "Take turns drawing one line at a time. Can you meet in the middle?",
@@ -19,12 +19,16 @@ window.ABCFamily=(()=>{
     "match": "You drew it! Can you find it again?",
     "added": "How many carrots did you add?"
 };
-  const portrait=(id,pose='wave')=>ABCFamilyArt.portrait(id,pose);
-  const adults=Object.keys(people);
-  let house,api,key,adult,button,overlay,tip,team=false,grown=false,fade,cycle=0;
+  const portrait=(id,pose='wave')=>ABCHouse.bts()?BTSHouse.avatar(id,pose):ABCFamilyArt.portrait(id,pose);
+  const line=id=>ABCHouse.bts()&&id==='picnic'?'Take turns packing the picnic. Can you tell the story together?':ideas[id];
+  const bands={trace:'rm',count:'jin',find:'suga',twins:'hope',puppies:'jimin',
+    build:'v',picnic:'jk',music:'ramya',garden:'jimin',dress:'v'};
+  let people=family,adults=Object.keys(people);
+  let house,api,key,adult,button,overlay,tip,team=false,grown=false,fade;
+  const cycles={abcHouse:0,btsHouse:0};
   const panel=()=>house.querySelector('#abc-play [data-game="'+key+'"]');
   const studio=()=>house.querySelector('#abc-studio');
-  const prompt=id=>api.say(['family-voice',id]);
+  const prompt=id=>line(id)!==ideas[id]?api.speak(line(id)):api.say(['family-voice',id]);
   const speaker='<i aria-hidden="true" class="abc-speaker"></i>';
   function attach(root,tools){
     house=root;api=tools;
@@ -50,8 +54,10 @@ window.ABCFamily=(()=>{
     button.classList.toggle('af-child',child);
   }
   function enter(id){
-    key=id;adult=starters[id];button.hidden=false;
-    if(key==='trace')adult=adults[cycle%adults.length];
+    people=ABCHouse.bts()?Object.fromEntries(BTSHouse.ids.map(id=>[id,BTSHouse.name(id)])):family;
+    adults=Object.keys(people);
+    key=id;adult=(ABCHouse.bts()?bands:original)[id];button.hidden=false;
+    if(key==='trace')adult=adults[cycles[house.dataset.edition]%adults.length];
     showTurn();
   }
   function pass(){
@@ -78,7 +84,7 @@ window.ABCFamily=(()=>{
     if(!key||overlay.open)return;
     tip.innerHTML=portrait(adult,'cheer')+'<b>'+people[adult]+'</b>';
     tip.hidden=false;
-    if(key==='trace'&&!team)cycle++;
+    if(key==='trace'&&!team)cycles[house.dataset.edition]++;
     fade=setTimeout(quiet,2150);
   }
   function hint(){
@@ -97,10 +103,10 @@ window.ABCFamily=(()=>{
     overlay.querySelector('.af-close').onclick=back;
     return overlay.firstElementChild;
   }
-  function hello(page,line,pose){
+  function hello(page,message,pose){
     page.querySelector('.af-hello').innerHTML='<div class="af-big">'+portrait(adult,pose)+'<b>'+people[adult]+'</b></div>'+
-      '<button class="af-words">'+speaker+' '+ideas[line]+'</button>';
-    page.querySelector('.af-words').onclick=()=>prompt(line);
+      '<button class="af-words">'+speaker+' '+line(message)+'</button>';
+    page.querySelector('.af-words').onclick=()=>prompt(message);
   }
   function help(){
     if(!key||overlay.open)return;
@@ -170,7 +176,7 @@ window.ABCFamily=(()=>{
   }
   function newCard(){
     if(key==='trace'&&!team){
-      adult=adults[cycle%adults.length];
+      adult=adults[cycles[house.dataset.edition]%adults.length];
       showTurn();
     }
   }

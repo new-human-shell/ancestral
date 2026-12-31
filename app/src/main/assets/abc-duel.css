@@ -11,8 +11,10 @@
 #abc-duel :is([data-race=ready],[data-race=players],[data-race=join],.race-right){background:#92ebbd}
 #abc-duel :is([data-race=listen],[data-race=alerts]){background:#ffd981}
 #abc-duel [lang=zh]{font:700 .9em/1.1 'Ancestral Practice','Ancestral Traditional'}
+#abc-duel [lang=ko]{font:700 .9em/1.1 'Ancestral Hangul',sans-serif}
 .race-pictures,.race-friends,.race-score{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .race-pictures{grid-template-columns:repeat(3,minmax(0,1fr))}
+.race-pictures.race-four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .race-score span{display:flex;align-items:center;justify-content:center;gap:6px;overflow-wrap:anywhere;background:#b7e5ff;border-radius:6px;min-height:44px;padding:4px}
 .race-score span:last-child{background:#ffb6a1}
 .race-score b{font-size:1.2em}

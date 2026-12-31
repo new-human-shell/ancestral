@@ -37,14 +37,14 @@ def run(browser):
     }""")
     if os.environ.get('CITY_SHEET'):page.screenshot(path=os.environ['CITY_SHEET'],full_page=True)
     assert not errors,errors
-    assert len(results)==26
+    assert len(results)==27
     assert len({tuple(item['scene']) for item in results})==len(results)
     flags={}
     for item in results:
         assert item['crisp'] and item['stable'] and item['size']==[80,48],item['id']
         assert len(set(item['scene']))>=16,item['id']
         flags[item['id']]=tuple(item['flag'])
-    assert len(set(flags.values()))==9
+    assert len(set(flags.values()))==10
     for group in ['edmonton waterloo','beijing changchun yunnan fujian shanghai','newyork seattle saltlake woodstock rockyriver',
                   'boone charlotte wilmington chapel greenville','santabarbara escondido sandiego losangeles pasadena']:
         assert len({flags[k] for k in group.split()})==1
@@ -54,4 +54,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS 26 distinct, repeatable Space Time postcards with regional flags')
+    print('PASS 27 distinct, repeatable Space Time postcards with regional flags')

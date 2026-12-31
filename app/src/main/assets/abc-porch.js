@@ -12,6 +12,7 @@ window.ABCPorch=(()=>{
   };
   let serial=0;
   function sprite(name){
+    if(window.ABCHouse?.bts()&&BTSHouse.index(name)>=0)return BTSHouse.avatar(name);
     if(poses[name]){
       const [view,w,h,path]=poses[name],id='abc-cut-'+(++serial);
       return `<svg aria-hidden="true" class="ah-guest" viewBox="${view}"><defs><clipPath id="${id}"><path d="${path}"/></clipPath></defs><image width="${w}" height="${h}" clip-path="url(#${id})" href="art/abc-${name}.webp"/></svg>`;
@@ -54,6 +55,81 @@ window.ABCPorch=(()=>{
     ['Pick a sound. Can someone else make it too?', 'find'],
     ['Find two things that roll. Try a sock!', 'build']
   ];
+  // The first ten lines have recordings in abc-directions. Mix in fresh
+  // hunts right away, without asking a child to work through ten old ones.
+  const hunts=[
+    ['Point to something round. Can you trace its edge in the air?', 'trace'],
+    ['Find a sock that has lost its friend.', 'twins'],
+    ['Show me something softer than your shoe.', 'dress'],
+    ['Make a tiny bed for a toy with a washcloth.', 'build'],
+    ['Can you find a picture of an animal in a book?', 'find'],
+    ['Pretend your hand is a puppy. Where will it nap?', 'puppies'],
+    ['Count the legs on a chair. Point to each one!', 'count'],
+    ['Tap a tune on your knees for a toy to dance to.', 'music'],
+    ['Find something with stripes. What colors do you see?', 'cats'],
+    ['Where would a tiny ant hide at your picnic?', 'picnic'],
+    ['Can you curl up like a seed and grow into a flower?', 'garden'],
+    ['Find a book with a big letter on the front.', 'trace'],
+    ['Point to a door. Where is its handle?', 'build'],
+    ['Make your hands into a roof over a toy.', 'build'],
+    ['What is the quietest sound in this room?', 'find'],
+    ['Make a funny face. Can someone copy you?', 'twins'],
+    ['Find a toy smaller than your hand.', 'count'],
+    ['Give a stuffed animal a little blanket.', 'puppies'],
+    ['Can you hum like a sleepy bee?', 'music'],
+    ['Find two shoes that belong to the same person.', 'twins'],
+    ['What color is your favorite shirt?', 'dress'],
+    ['Can you spot a square? Point to its corners.', 'trace'],
+    ['Pick a toy to sit beside you for a story.', 'picnic'],
+    ['Point to something as green as a leaf.', 'garden']
+  ];
+  const missions=[
+    ['Find two socks that match. Now find one that is different. How can you tell?', 'twins'],
+    ['Put a toy beside a pillow. Now hide it behind the pillow.', 'build'],
+    ['Clap twice, then pat your knees once. Can you do the whole thing again?', 'music'],
+    ['Find something soft and something round. Can you find one thing that is both?', 'find'],
+    ['Show three fingers. Fold one down. How many are still up?', 'count'],
+    ['Choose a toy. Give two clues and let someone guess which toy you picked.', 'puppies'],
+    ['Point to a rectangle. Which sides are longer? Trace them in the air.', 'trace'],
+    ['Make a picnic for two toys. Give each one a napkin. How many did you use?', 'picnic'],
+    ['Find three books. Put the smallest one on top and the biggest on the bottom.', 'build'],
+    ['Pretend to plant a seed. Show how it grows after one drop, then three drops!', 'garden'],
+    ['Make a silly outfit for a toy. Change one thing. Can someone spot the change?', 'dress'],
+    ['Make a quiet sound, then a loud one. Can you do them in reverse?', 'music'],
+    ['Find two things the same color but different shapes. Name both shapes.', 'cats'],
+    ['Pick a book. Find the same letter on two different pages.', 'trace'],
+    ['Find a toy with legs. Does it have more legs than you? Count to check.', 'puppies'],
+    ['Line up three toys. Which one is in the middle? Switch it with the first one.', 'count'],
+    ['Make two pairs of socks. Mix them up and match them again.', 'twins'],
+    ['Ask a grown-up to tap a rhythm. Copy it. Now you lead!', 'music'],
+    ['Make a square with four crayons. How many would you need for a triangle?', 'build'],
+    ['Find something blue. Give a clue without saying blue. Can someone guess?', 'find'],
+    ['Put two toys on a towel. Invite one more. How many came to the picnic?', 'picnic'],
+    ['Stretch up like a tree. Now bend like a tree in a breeze. Which was taller?', 'garden'],
+    ['Find two shirts. Which has longer sleeves? Put the sleeves side by side.', 'dress'],
+    ['Put a toy between two shoes. Can you move the shoes so the toy is outside?', 'build'],
+    ['Pick two toys. Say their names slowly. Do they start with the same sound?', 'trace'],
+    ['Count the pillows on the couch. Show that number on your fingers.', 'count'],
+    ['Make a puppy sound. Now make it softer each time until the puppy is asleep.', 'puppies'],
+    ['Find something with a pattern. What part repeats? What would come next?', 'cats'],
+    ['Listen for two sounds. Which one seems farther away?', 'find'],
+    ['Find a sock and a towel. Which would make a better blanket for a big toy? Why?', 'picnic'],
+    ['Tap your head, then your toes. Can someone copy you backwards?', 'twins'],
+    ['Point to something taller than you. Now find something shorter than your knee.', 'garden']
+  ];
+  const starters=ideas.flatMap((pair,i)=>[pair,hunts[i]]).concat(hunts.slice(ideas.length));
+  const concertStarters=[
+    ['Can you make a round Hangul letter with your arms?', 'trace'],
+    ['Make a toy microphone out of a sock. Sing your name!', 'music'],
+    ['Find a purple thing in your room for the show.', 'cats'],
+    ['Give your favorite toy a seat for the concert.', 'picnic']
+  ];
+  const concertMissions=[
+    ['Make a round Hangul letter with your arms. Can you make a square one, too?', 'trace'],
+    ['Sing your name to a toy. Can someone sing it back a little higher?', 'music'],
+    ['Pick three toys for your band. Who will sing? Who will keep the beat?', 'count'],
+    ['Make up two dance moves. Can someone do them in the same order?', 'twins']
+  ];
   const titles={trace:'Learn the Alphabet',garden:'How things grow',picnic:'Poopsie’s Picnic',find:'Listen',music:'Bird Band'};
   const symbol=(d)=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const homeIcon=symbol('M3 15 16 4l13 11M7 13v14h6v-9h6v9h6V13');
@@ -61,6 +137,7 @@ window.ABCPorch=(()=>{
   const shirt=symbol('M4 8l8-4c0 6 8 6 8 0l8 4-2 7-4-1v13H10V14l-4 1z');
   function icon(key){
     const index=rooms[key][1];
+    if(key==='trace'&&window.ABCHouse?.bts())return BTSHouse.tile();
     if(key==='puppies')return sprite('wave');
     return index===null?sprite(key==='cats'?'poopsie':key):sheet('icons',index,3);
   }
@@ -91,14 +168,24 @@ window.ABCPorch=(()=>{
       board.append(b);
     }
     let book,cleanup,where,host,timer,focus,restoreHost;
-    let idea=0;
-    function refresh(){doll.innerHTML=sprite('luna');}
+    let deck;
+    const replay=document.createElement('div');
+    replay.className='ah-idea-tools';
+    replay.innerHTML=`<button type="button" aria-label="Previous idea">${outIcon}</button>
+      <button type="button" aria-label="Hear this idea again"><i class="abc-speaker"></i> Again</button>
+      <button type="button" aria-label="Next idea">${symbol('M11 7 20 16l-9 9M3 16h17')}</button>
+      <button type="button" aria-label="Close idea">×</button>`;
+    function refresh(){doll.innerHTML=ABCDressing.portrait('luna');}
     function clearTip(){
-      clearTimeout(timer);caption.hidden=true;
+      clearTimeout(timer);caption.hidden=true;replay.remove();
       board.querySelector('.ah-idea')?.classList.remove('ah-idea');
     }
     function tip(line,target){
-      clearTip();tools.say(['directions',line]);
+      clearTip();
+      if(ABCHouse.bts()&&line===rooms.picnic[3]){
+        line='Help '+BTSHouse.name('everly')+' and Poopsie pack a picnic.';
+        tools.speak(line);
+      }else tools.say(['directions',line]);
       caption.textContent=line;caption.hidden=false;
       if(target)board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
       timer=setTimeout(clearTip,7600);
@@ -108,7 +195,23 @@ window.ABCPorch=(()=>{
         b.animate([{transform:'translateY(0)'},{transform:'translateY(-10%) rotate(-5deg)',offset:.38},{transform:'translateY(0)'}],{duration:380,easing:'ease-out'});
     }
     const pig=cast.querySelector('[data-host=pig]');
-    pig.onclick=()=>{bounce(pig);tip(...ideas[idea++%ideas.length]);};
+    function playIdea(offset){
+      clearTip();
+      const next=Number.isSafeInteger(book.idea)&&book.idea>=0?book.idea:0;
+      const index=(next+deck.length+offset)%deck.length;
+      const pair=deck[index],[line,target]=pair;
+      if(ideas.includes(pair))tools.say(['directions',line]);
+      else tools.speak(line);
+      caption.replaceChildren(line,replay);
+      caption.hidden=false;
+      board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
+      if(offset!==-1){book.idea=(index+1)%deck.length;tools.save();}
+    }
+    const [previous,again,next,close]=replay.children;
+    previous.onclick=()=>playIdea(-2);
+    again.onclick=()=>playIdea(-1);
+    pig.onclick=next.onclick=()=>{bounce(pig);playIdea(0);};
+    close.onclick=()=>{clearTip();tools.stop();pig.focus({preventScroll:true});};
     function leave(){
       ABCFamily.leave();clearTip();clearTimeout(restoreHost);tools.stop();
       cleanup?.();cleanup=null;
@@ -120,13 +223,13 @@ window.ABCPorch=(()=>{
       d.dataset.page=front?'yard':classic?'classic':'studio';
       d.dataset.activity=key;
       $('exit').innerHTML=front?outIcon:homeIcon;
-      $('exit').setAttribute('aria-label',front?'Return to Ancestral':'Back to ABC House');
+      $('exit').setAttribute('aria-label',front?'Return to Ancestral':'Back to '+(ABCHouse.bts()?'BTS House':'ABC House'));
       yard.hidden=!front;
       newGame.hidden=front||classic;
       if(front){
         cast.insertBefore(together,cast.lastElementChild);
         together.innerHTML='<span>'+sprite('everly')+'</span><b>Together</b>';
-        together.setAttribute('aria-label','Play together with Everly, Mena or family');
+        together.setAttribute('aria-label',ABCHouse.bts()?'Play together with the band or family':'Play together with Everly, Mena or family');
         refresh();
         if(focus?.isConnected)focus.focus({preventScroll:true});
         return;
@@ -134,8 +237,9 @@ window.ABCPorch=(()=>{
       toolbar.insertBefore(together,toolbar.lastElementChild);
       together.innerHTML='<span>'+sprite('everly')+'</span><b>Play together</b>';
       host=rooms[key][2];
-      guide.innerHTML='<span>'+sprite(host)+'</span><b>'+rooms[key][0]+'</b><i class="abc-speaker"></i>';
-      guide.setAttribute('aria-label','Hear how to play '+rooms[key][0]);
+      const label=key==='trace'&&ABCHouse.bts()?'Hangul':rooms[key][0];
+      guide.innerHTML='<span>'+sprite(host)+'</span><b>'+label+'</b><i class="abc-speaker"></i>';
+      guide.setAttribute('aria-label','Hear how to play '+label);
       guide.onclick=()=>{bounce(guide.firstChild);tip(rooms[key][3]);};
       ABCFamily.enter(key);
     }
@@ -162,6 +266,25 @@ window.ABCPorch=(()=>{
     }
     for(const b of yard.querySelectorAll('[data-visit]'))b.onclick=()=>visit(b.dataset.visit);
     return {greet(){bounce(together.firstChild);},start(saved){
+      const four=window.ABCHouse.age()===4;
+      const band=ABCHouse.bts(),sign=porch.querySelector('.ah-sign');
+      sign.setAttribute('aria-label',band?'BTS House':'ABC House');
+      sign.querySelectorAll('span').forEach((b,i)=>b.textContent=(band?'BTS':'ABC')[i]);
+      pig.setAttribute('aria-label',band?'Concert play ideas':'Piggy’s play ideas');
+      pig.firstChild.innerHTML=sprite('pig');
+      cast.querySelector('[data-visit=puppies] span').innerHTML=sprite('wave');
+      for(const b of [board.querySelector('[data-visit=trace]'),d.querySelector('[data-room=trace]')]){
+        b.setAttribute('aria-label',band?'Learn Hangul and the alphabet':titles.trace);
+        b.querySelector('span').innerHTML=icon('trace');
+        b.querySelector('b').textContent=band?'Hangul':'ABC';
+      }
+      d.querySelector('[data-room=puppies] span').innerHTML=icon('puppies');
+      deck=four?missions:starters;
+      if(window.ABCHouse.bts()){
+        // Use a name the child can choose for the clapping game.
+        deck=(four?concertMissions:concertStarters).concat(deck.map(pair=>
+          pair===ideas[6]?['Clap the beats in your name!', 'music']:pair));
+      }
       book=saved;ABCDressing.use(book);focus=null;home();
     },classic:setPage,home,cheer,leave,back(){
       if(where==='yard')return false;

@@ -17,6 +17,7 @@ window.FarmWeDoors=(()=>{
     ['newyork','newyork-street',284,163,'sewer','Wall Street · steam grate','under Wall Street'],
     ['london','london-city',1513,572,'cellar','Cock and Gobbler · coal chute','beneath the Cock and Gobbler'],
     ['paris','paris-street',206,142,'attic','Café · roof ladder','above a café by the Eiffel Tower'],
+    ['seoul','seoul-river',39,144,'cellar','Han River · ferry hatch','below the ferry hatch on the Han River'],
     ['hyderabad','hyderabad-street',374,191,'sewer','Bangle shop · iron cover','under the bangle market by Charminar'],
     ['changchun','changchun-city',23,194,'shed','Tram depot · signal box','in the old signal box by Tram 54'],
     ['shanghai','shanghai-bund',127,221,'cellar','Customs House · service hatch','in a storeroom beneath the Bund'],
@@ -51,7 +52,7 @@ window.FarmWeDoors=(()=>{
         r(u,y-v-4,2+Math.floor(v/7),2,v<13?'#fff5daaa':'#f9ffff66');
       }
     }else{
-      const snow=id==='edmonton',stone=id==='beijing',iron=['shanghai','london'].includes(id);
+      const snow=id==='edmonton',stone=id==='beijing',iron=['shanghai','london','seoul'].includes(id);
       const trim=iron?'#758996':stone?'#d5bf9c':'#c88855';
       r(x-15,y-7,30,15,dark);r(x-14,y-6,28,13,cream);r(x-14,y-5,28,12,trim);
       r(x-12,y-4,24,10,'#282639');r(x-9,y+3,20,2,'#e68640');
@@ -264,14 +265,14 @@ window.FarmWeDoors=(()=>{
   // of the approach from the airport, well away from the working doors.
   const lots={austin:216,edmonton:207,santabarbara:217,escondido:60,sandiego:234,boone:49,
     charlotte:101,wilmington:76,losangeles:47,seattle:54,waterloo:215,newyork:38,
-    london:240,paris:241,hyderabad:39,changchun:68,shanghai:49,fujian:244,
+    london:240,paris:241,seoul:207,hyderabad:39,changchun:68,shanghai:49,fujian:244,
     yunnan:198,beijing:68,saltlake:49,pasadena:42,woodstock:50,rockyriver:45,chapel:49,greenville:50};
   function condemned(q){
     const {id}=q;
     const c=document.createElement('canvas');c.width=66;c.height=72;
     const a=FarmPlacesArt.kit(c),p=FarmArt.brush(a.d),{r,e,f,box,line,text}=a;
     const snow=['edmonton','boone','changchun'].includes(id);
-    const tiles=['beijing','changchun','shanghai','fujian','yunnan'].includes(id);
+    const tiles=['seoul','beijing','changchun','shanghai','fujian','yunnan'].includes(id);
     const brick=['newyork','charlotte','london','paris','hyderabad'].includes(id);
     const coast=['wilmington','seattle','waterloo','santabarbara','sandiego'].includes(id);
     const iron=['austin','edmonton','losangeles','charlotte','seattle'].includes(id);

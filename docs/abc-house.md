@@ -4,11 +4,27 @@ Open **Phone → ABC House** or tap the yellow ABC tablet. Luna also has one in 
 
 The [standalone ABC House](https://ld0.org/abc-house/) opens straight to the yard. Add it to your home screen to give it an icon. Let it finish loading online once before playing offline. It keeps a separate local save. In-person turn taking and practice with Everly or Mena work in both versions. Use Ancestral for invitations between phones.
 
+## Picking a level
+
+**Age 3** opens the original games with the same tickets, drawings and saved rounds. Tap **Age 4** in the yard for a separate set of challenges. Each character can switch back at any time. Each house remembers the last age that player chose.
+
+Try finding a matching pair in the room with **Ideas**. At Age 3 there are 34 ideas, including the original ten. At Age 4 there are 32. A child might choose a pattern, show the part that repeats and predict what comes next. Use **Again** to hear the idea or the arrows to browse. The prompt waits while you look around.
+
+Age 4 also asks children to work out how many carrots are missing, remember longer sound sequences, solve puppy riddles, build from silhouettes, echo a longer tune, compare changes in the garden and dress for two clues at once. The picture race offers a fourth choice in local play. The original multiplayer rules still apply to invitations.
+
+## BTS House
+
+On your Ancestral phone open **Flights → Book a flight → Asia → Seoul**. Board at Gate 1 at your departure airport. In Seoul, tap the purple **BTS concert** shuttle sign or go through town via the Han River. Play the encore together by copying the lights. There is no deadline. The **BTS House** booth on the right trades the star included with your concert ticket for a permanent icon on that character’s phone. There is no cash charge and the icon stays hidden until the trade.
+
+The booth’s **Get the real app** option opens [BTS House](https://ld0.org/bts-house/) for a grown-up. Add it to your device’s home screen. After the initial download, the games work offline. Each standalone house has its own save.
+
+Tap one of seven musical mascots or Ramya for help. Try switching roles after each stroke. In **Hangul**, pick **Vowels**, **Consonants** or **Syllables**. Trace ㅏ and tap **ㅇ + ㅏ = 아** to hear the syllable. Initial ㅇ is silent. Syllables begins with the members’ stage names, then adds Korean names and words like 아미 and 보라해. Tap the yellow name to hear it whole. The card picker also has **Blocks** (아, 가, 간) and **Words**. Age 4 adds more vowels, consonants, blocks and vocabulary. For spoken Korean, use a Korean voice installed on the device. New spoken English directions use a local English voice.
+
 ## One more hand
 
 Tap the family face inside a game. Daddy, Mommy, Ramya, Grandma or Grandpa can show a clue or suggest a game to try on the same screen. Tap **Hint** for a nudge or **Take turns** to play with someone beside you. Tap the face again to switch back to **Play solo**. The original host still repeats the basic directions. Finishing a round never requires a grown-up.
 
-In ABC, a gold dot shows a bit of the line that's still gray. Trace it yourself or trade strokes. After a finished letter, **Find it** lets you pick it out of a group of three. The first miss puts a model back on screen. If you turn the page by mistake, go back to pick up your drawing. Tap **Undo** after **Erase** to put the lines back before you start drawing again.
+In ABC, a gold dot shows a bit of the line that's still gray. Trace it yourself or trade strokes. After a finished letter, **Find it** lets you pick it out of three choices at Age 3 or four at Age 4. The first miss puts a model back on screen. If you turn the page by mistake, go back to pick up your drawing. Tap **Undo** after **Erase** to put the lines back before you start drawing again.
 
 ## From the front yard
 
@@ -23,7 +39,7 @@ Tap the waving dog for **Puppies**, the player for **Dress up** or the pig for *
 
 Tap a picture to play. You can switch games using the smaller pictures and return to a round in progress. If you tap **Next** too soon in Puppies, Count, Listen, Twins or Build, tap the curved **Undo** button to return to your unfinished round.
 
-- **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Tap **First words** to choose a deck or switch between Simplified and Traditional. Choose **Sound** for letter names and shapes. Each section remembers your place.
+- **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Choose **Simplified** or **Traditional** above the tracing paper. Tap **First words** to browse decks. Age 4 opens with **Word families**. Choose **Sound** for letter names and shapes. Each section remembers your place.
 - **Puppies** asks a question out loud. Touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. Then try twelve comparisons with new combinations. Count sheep or paw prints before you choose.
 - **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. After five, fill two rows of five. Count how many you added, double a number or find out how many make ten. Tap the bunny or its speech bubble to hear the animal's name or the number in English and Mandarin.
 - **Listen** asks the child to find a picture out of three. The speaker repeats the word. Tap another picture to hear its name and then the original word again. The twelve words come back in sequences of two and then three. Pick **English**, **Both** or **中文** for the prompts.
@@ -49,7 +65,7 @@ The active character's save keeps the tickets, tracing stars, place in each game
 
 ## Cards and voices
 
-Trace the pale shape with a finger, taking as long as you like between strokes. Cover the whole guide to earn three tickets and a star automatically. Tap **Submit** for a more forgiving check at any point. You can keep drawing if there’s more to do. Tap **Again** to practice.
+Trace the pale shape with a finger, taking as long as you like between strokes. Cover nearly all of the guide to earn three tickets and a star automatically. Tap **Submit** for a more forgiving check at any point. The same green button becomes **Continue** after success. Age 3 gives small hands a wider margin for wobbles and short strokes than Age 4. You can keep drawing if there’s more to do. Tap **Again** to practice.
 
 Tap the yellow card stack in **ABC**, then **Scripts & quizzes**. Pick a writing system and a set. You can also start from the letter you just drew.
 
@@ -85,6 +101,11 @@ Run from the repository root with Playwright and Chromium. Set `CHROMIUM` for a 
 
 ```sh
 python3 tests/abc-yard.py
+python3 tests/abc-trace-ages.py
+python3 tests/abc-four-yard.py
+python3 tests/abc-four-play.py
+python3 tests/abc-korean.py
+python3 tests/farm-seoul.py
 python3 tests/abc-recovery.py
 python3 tests/abc-house.py
 python3 tests/abc-alphabet-fonts.py

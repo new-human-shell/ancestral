@@ -8,7 +8,7 @@ window.ABCPicnic=(()=>{
   const button=(cls,key,label,art,box='')=>`<button type="button" class="pp-${cls}" data-pick="${key}" aria-label="${label}" data-box="${box}">${art}</button>`;
   const nums=['zero','one','two','three','four','five','six'];
   const cap=s=>s[0].toUpperCase()+s.slice(1);
-  const names={everly:'Everly',luna:'Luna',susie:'Grandma',mark:'Grandpa',mena:'Mena',poopsie:'Poopsie'};
+  const family={everly:'Everly',luna:'Luna',susie:'Grandma',mark:'Grandpa',mena:'Mena',poopsie:'Poopsie'};
   const speak=svg('<g fill="#fff9da"><path d="M16 36h14l21-17v62L30 64H16z"/></g><path stroke="#fff9da" stroke-width="8" d="M65 37q11 13 0 26M76 25q21 25 0 50"/>');
   const arrow=svg('<path stroke="#fff9da" stroke-width="13" d="M21 50h54M51 24l26 26-26 26"/>');
   const again=svg('<path stroke="#fff9da" stroke-width="10" d="M25 37a28 28 0 1 1 2 31M22 17v23h22"/>');
@@ -69,13 +69,17 @@ window.ABCPicnic=(()=>{
       <path fill="#98d654" d="M0 0H900V24Q772 98 697 49Q533 119 462 51Q336 101 247 53Q77 86 0 65Z"/>
       ${repeat(27,i=>`<g transform="translate(${i*131%877} ${i*29%220}) rotate(${i%2?32:-14})" fill="${i%2?'#a9dc54':'#6ac656'}"><path d="M0 0Q0 24 32 13Q21-2 0 0ZM42 8Q62 24 69-2Q47-8 42 8Z"/></g>`)}`,'0 0 900 480',true));
   }
+  const four=()=>window.ABCHouse.age()===4;
   // A fresh picnic varies both the number of guests and the number each gets.
   function lesson(round){
-    const [servings,each]=[[2,1],[2,2],[3,1],[2,3],[3,2]][Math.min(round,4)];
+    const [servings,each]=four()?[[2,2],[3,2],[2,3]][round%3]:
+      [[2,1],[2,2],[3,1],[2,3],[3,2]][Math.min(round,4)];
     const words=round%2?'pear':'apple';
-    const motif=[[0,1,0,1,0],[1,0,1,0,1,0],[2,2,0,2,2,0],[3,1,1,3,1,1],[2,3,0,2,3,0]][Math.min(round,4)];
+    const motif=four()?[[0,0,1,0,0,1],[2,0,3,2,0,3],[2,1,1,2,1,1],[3,1,2,3,1,2,3]][round%4]:
+      [[0,1,0,1,0],[1,0,1,0,1,0],[2,2,0,2,2,0],[3,1,1,3,1,1],[2,3,0,2,3,0]][Math.min(round,4)];
     const pattern=motif.map(n=>(n+round)%marks.length);
     const choices=[...new Set(pattern)].sort((a,b)=>a-b);
+    if(four()&&choices.length===2)choices.splice(1,0,marks.findIndex((_,i)=>!choices.includes(i)));
     if(round%2===0)choices.reverse();
     return {guests:['luna','mena','everly'].slice(0,servings),each,total:each*servings,
       words,fruit:round%2?pear:apple,hide:[1,0,2][round%3],pattern,choices};
@@ -94,6 +98,8 @@ window.ABCPicnic=(()=>{
   }
 
   function mount(host,api){
+    const bts=window.ABCHouse.bts();
+    const names=bts?Object.fromEntries(Object.keys(family).map(id=>[id,id==='poopsie'?'Poopsie':BTSHouse.name(id)])):family;
     const root=document.createElement('div');
     root.className='pp-book';
     root.innerHTML=`<div class="pp-scene"></div><div class="pp-story">
@@ -123,20 +129,20 @@ window.ABCPicnic=(()=>{
       switch(page){
         case 0:
           if(ready())return `${cap(nums[total])} ${words}s! Let's find Poopsie.`;
-          if(!picked.length)return `Hi, I'm Everly! Let's pick ${nums[total]} ${words}s for our picnic.`;
+          if(!picked.length)return `Hi, I'm ${names.everly}! Let's pick ${nums[total]} ${words}s for our picnic.`;
           return `${cap(nums[picked.length])} in the basket. Pick ${nums[total-picked.length]} more!`;
         case 1:
           if(ready())return `There you are, Poopsie! Behind the ${['basket','bush','stump'][hide]}!`;
-          if(!state.round)return "Where's Poopsie? Look for a striped tail!";
-          return ["Find Poopsie next to Grandma, far from Grandpa.","Find Poopsie between Grandma and Grandpa.","Find Poopsie next to Grandpa, far from Grandma."][hide];
+          if(!four()&&!state.round)return "Where's Poopsie? Look for a striped tail!";
+          return [`Find Poopsie next to ${names.susie}, far from ${names.mark}.`,`Find Poopsie between ${names.susie} and ${names.mark}.`,`Find Poopsie next to ${names.mark}, far from ${names.susie}.`][hide];
         case 2:
-          if(ready())return `A ${marks[plan.pattern.at(-1)][0]}! Mena's blanket is ready.`;
-          return "Mena's blanket is missing a patch. What comes next?";
+          if(ready())return `A ${marks[plan.pattern.at(-1)][0]}! ${names.mena}'s blanket is ready.`;
+          return `${names.mena}'s blanket is missing a patch. What comes next?`;
         case 3:
           if(ready())return `${cap(nums[each])} ${words}${each===1?'':'s'} each! Everybody has the same.`;
           if(!stock())return 'Who has the fewest? Tap their plate to share.';
           return `Tap the plates. Give everyone the same number of ${words}s.`;
-        case 4:return wearing==='poopsie'?"Poopsie's wearing Grandpa's hat! Tap a friend.":'Tap a friend to pass the hat.';
+        case 4:return wearing==='poopsie'?`Poopsie's wearing ${names.mark}'s hat! Tap a friend.`:'Tap a friend to pass the hat.';
       }
     }
     function cluster(n,slots=n){
@@ -144,22 +150,29 @@ window.ABCPicnic=(()=>{
     }
     function pick(){
       const {total,fruit,words}=plan;
+      // Four servings leave two extra fruits of the other kind. Rotate
+      // positions instead of IDs to keep a half-picked tree on reload.
+      const mixed=four()&&total===4;
       const positions=total===2?[[32,12],[68,18]]:
         total===3?[[20,15],[50,8],[80,15]]:
-        total===4?[[15,16],[38,3],[62,17],[85,6]]:
+        total===4&&!mixed?[[15,16],[38,3],[62,17],[85,6]]:
         [[11,17],[27,1],[42,19],[58,2],[73,18],[89,1]];
-      const w=total===6?16:24,h=total===6?32:34;
+      const w=positions.length===6?16:24,h=positions.length===6?32:34;
       return orchard()+player('everly',at(3,50,29,47))+player('luna',at(68,50,29,47))+
         wrap('hamper',basket,at(30,47,40,47))+
         wrap('meter',cluster(state.picked.length,total))+
-        positions.map(([x,y],i)=>state.picked.includes(i)?'':
-          button('fruit',i,'Pick '+(words==='apple'?'an apple':'a pear'),fruit,at(x-w/2,y,w,h))).join('');
+        positions.map((_,i)=>{
+          if(state.picked.includes(i))return '';
+          const [x,y]=positions[mixed?(i*5+state.round+2)%6:i];
+          const image=i<total?fruit:(words==='apple'?pear:apple);
+          return button('fruit',i,'Pick '+(image===apple?'an apple':'a pear'),image,at(x-w/2,y,w,h));
+        }).join('');
     }
     function peek(){
       const {hide}=plan;
       return player('susie',at(10,9,28,48))+player('mark',at(62,9,28,48),true)+
         [basket,shrub,stump].map((prop,i)=>{
-          const clue=i===hide?wrap('tail',tail):'';
+          const clue=i===hide&&(!four()||mistakes)?wrap('tail',tail):'';
           const pos=at(2+i*33,43,30,54);
           if(i===hide&&state.found)return wrap('found',player('poopsie'),pos);
           return button('hider',i,'Look behind the '+['basket','bush','stump'][i]+(clue?', striped tail':''),wrap('hide-box',clue+wrap('place',prop)),pos);
@@ -251,11 +264,21 @@ window.ABCPicnic=(()=>{
       let line='',from=b.getBoundingClientRect(),to='';
       switch(state.page){
         case 0:
+          if(i>=plan.total){
+            bounce(b);
+            const left=plan.total-state.picked.length;
+            tell((plan.words==='apple'?'A pear!':'An apple!')+' We need '+nums[left]+' more '+plan.words+(left===1?'':'s')+'.');
+            return;
+          }
           state.picked.push(i);
           to='.pp-meter .pp-piece:nth-child('+state.picked.length+')';
           break;
         case 1:
-          if(i!==plan.hide){bounce(b);tell('Look for a tail behind the '+['basket','bush','stump'][plan.hide]+'.');return;}
+          if(i!==plan.hide){
+            if(four()&&mistakes===0){mistakes++;paint();bounce($('.pp-tail'));}
+            else bounce(b);
+            tell('Look for a tail behind the '+['basket','bush','stump'][plan.hide]+'.');return;
+          }
           state.found=true;break;
         case 2:
           if(i!==plan.pattern.at(-1)){
@@ -290,12 +313,12 @@ window.ABCPicnic=(()=>{
           from=$('.pp-hat').getBoundingClientRect();
           wearing=key;to='.pp-hat';
           line={
-            luna:"Luna! Can you balance a sock on your head?",
-            mark:"Grandpa! Where did you get that hat?",
-            susie:"Grandma! What else could be a hat?",
-            everly:"I'm Everly! Let's trade hats.",
+            luna:`${names.luna}! Can you balance a sock on your head?`,
+            mark:`${names.mark}! Where did you get that hat?`,
+            susie:`${names.susie}! What else could be a hat?`,
+            everly:`I'm ${names.everly}! Let's trade hats.`,
             poopsie:"Poopsie! Can you purr like a cat?",
-            mena:"Mena! How would you put on a hat with a trunk?"
+            mena:bts?`${names.mena}! Can you sing a song about a hat?`:"Mena! How would you put on a hat with a trunk?"
           }[key];
           break;
       }

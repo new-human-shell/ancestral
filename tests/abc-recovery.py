@@ -37,7 +37,8 @@ def exercise(p):
     progress = "document.querySelector('#abc-progress').value"
     stroke, amount = p.evaluate(ink), p.evaluate(progress)
     assert amount > 0
-    tap_edge('#abc-next')
+    tap_edge('#abc-cards')
+    p.locator('.abc-picks button').nth(1).tap()
     assert p.evaluate(progress) == 0
     tap_edge('#abc-prev')
     assert (p.evaluate(ink), p.evaluate(progress)) == (stroke, amount)

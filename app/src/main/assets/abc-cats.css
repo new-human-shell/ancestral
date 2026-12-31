@@ -193,6 +193,8 @@
   #abc-cats .cs-level{top:calc(clamp(57px,6%,76px) + clamp(44px,7%,74px) + 11px)}
 }
 #abc-cats .cs-title{font-size:1.28em;color:var(--brown);text-shadow:0 2px #ffd370}
+#abc-house[data-edition=btsHouse] #abc-cats{font-family:"House Round","Ancestral Hangul",system-ui,sans-serif}
+#abc-cats[lang=ko] .cs-actions button{font-size:clamp(13px,3.7vmin,19px);white-space:nowrap}
 #abc-cats .cs-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #abc-cats .cs-confetti i{position:absolute;bottom:-3%;width:9px;height:17px;background:#ffe064;animation:cs-toss 1.65s both}
 #abc-cats .cs-confetti i:nth-child(3n){background:#72e6d8;height:12px}

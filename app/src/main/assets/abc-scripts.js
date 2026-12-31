@@ -8,7 +8,8 @@ window.ABCScripts=(()=>{
     Latin:'B',Greek:'Ω',Cyrillic:'Ж',Hebrew:'ב','Paleo-Hebrew':'𐤁','Proto-Sinaitic':'\ue001',
     Hanzi:'木',Hangul:'한',Hiragana:'あ',Katakana:'ア'
   };
-  const names=Object.keys(samples);
+  let names;
+  const lesson=deck=>api.korean&&api.meaning.includes(deck);
   const shuffle=items=>ABCPlay.shuffle([...items]);
   // Never ask a child to tell identical letters apart by their font. For
   // example Α, A and А can all be the same outline, as can へ and ヘ.
@@ -43,20 +44,24 @@ window.ABCScripts=(()=>{
     node.textContent=shape(deck,ch);
   }
   function speakCard(deck,row){
-    if(deck[4])api.readLetter(alphabets.indexOf(deck),row,true);
+    if(lesson(deck))api.say(['korean',row[3]]);
+    else if(deck[4])api.readLetter(alphabets.indexOf(deck),row,true);
     else api.say(['mandarin',row[2]]);
   }
   function label(deck,row){
+    if(lesson(deck)&&['Syllables','Blocks'].includes(deck[0]))return row[2];
     if(!deck[4])return row[1]+' · '+row[2];
     if(row[1]==='Bet')return 'Bet (B)';
     return row[1];
   }
   function group(name){
+    if(api.korean&&name==='Hangul')return api.meaning;
     return name==='Hanzi'?api.meaning:alphabets.filter(d=>script(d)===name);
   }
   function open(tools){
     if(panel)return;
     api=tools;selected=api.selection;
+    names=Object.keys(samples).filter(name=>!api.korean||name!=='Hanzi');
     panel=document.createElement('dialog');panel.id='abc-writing';
     panel.setAttribute('aria-labelledby','as-title');
     panel.oncancel=e=>{e.preventDefault();back();};
@@ -142,7 +147,7 @@ window.ABCScripts=(()=>{
   }
   function question(deck,index,mixed,next){
     const name=script(deck),row=deck[1][index],ch=shape(deck,row[0]);
-    const what=!deck[4]?'What does it mean?':deck[2]==='ja-JP'||deck[2]==='ko-KR'?'What sound?':'Which letter?';
+    const what=!deck[4]||lesson(deck)&&deck[0]==='Words'?'What does it mean?':deck[2]==='ja-JP'||deck[2]==='ko-KR'?'What sound?':'Which letter?';
     const page=frame(mixed?'Which script?':what);
     page.className='as-quiz';
     page.insertAdjacentHTML('beforeend','<div class="as-round">'+
@@ -154,7 +159,7 @@ window.ABCScripts=(()=>{
     $('clue').textContent=mixed?caption:name;
     const prompt=()=>{
       if(mixed){
-        if(deck[4])api.speak('This is '+ABCAlphabet.fallback(alphabets.indexOf(deck),row)+'. Which writing system?');
+        if(deck[4]&&!lesson(deck))api.speak('This is '+ABCAlphabet.fallback(alphabets.indexOf(deck),row)+'. Which writing system?');
         else speakCard(deck,row);
       }else api.speak(what);
     };
@@ -163,8 +168,12 @@ window.ABCScripts=(()=>{
     $('next').onclick=next;
     let solved=false;
     const answer=mixed?name:row;
-    const others=mixed?distractors(name,ch):shuffle(deck[1]).filter(r=>
-      shape(deck,r[0])!==ch&&label(deck,r)!==caption).slice(0,2);
+    const labels=new Set([caption]);
+    const others=mixed?distractors(name,ch):shuffle(deck[1]).filter(r=>{
+      const text=label(deck,r);
+      if(shape(deck,r[0])===ch||labels.has(text))return false;
+      labels.add(text);return true;
+    }).slice(0,2);
     for(const option of shuffle([answer,...others])){
       const line=document.createElement('div');
       line.innerHTML='<button class="as-hear"><i class="abc-speaker"></i></button><button class="as-answer"></button>';

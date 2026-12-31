@@ -76,6 +76,8 @@ def run(browser):
         # Exercise the canvas path too. Every card in a deck should draw
         # a non-empty, distinct outline instead of the same missing-glyph box.
         p.locator('.abc-picks button').first.tap()
+        # From the first card, Previous wraps to the last card.
+        backwards = [expected[0], *reversed(expected[1:])]
         assert p.evaluate("""letters=>{
           const guide=document.getElementById('abc-guide'),ctx=guide.getContext('2d');
           const drawings=new Set();
@@ -84,10 +86,10 @@ def run(browser):
             const data=ctx.getImageData(0,0,guide.width,guide.height).data;
             if(!data.some((v,n)=>n%4===3&&v>96))return false;
             drawings.add(guide.toDataURL());
-            document.getElementById('abc-next').click();
+            document.getElementById('abc-prev').click();
           }
           return drawings.size===letters.length;
-        }""", list(expected)), lesson
+        }""", backwards), lesson
     assert not errors, errors
     p.close()
 

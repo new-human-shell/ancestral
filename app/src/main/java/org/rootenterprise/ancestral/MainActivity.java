@@ -228,7 +228,29 @@ public final class MainActivity extends Activity {
         private String pending;
         private boolean ready;
         private String part = "zoo";
+        private Locale selected;
         private int request;
+
+        // Korean lessons alternate their native reading and a gloss.
+        // Always reselect English before a non-Korean request.
+        private boolean selectVoice() {
+            Locale desired = part.startsWith("abc-ko-") ? Locale.KOREA : Locale.US;
+            if (desired.equals(selected)) return true;
+            for (Voice voice : engine.getVoices()) {
+                if (!desired.equals(voice.getLocale()) || voice.isNetworkConnectionRequired()
+                        || voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                if (engine.setVoice(voice) != TextToSpeech.SUCCESS) continue;
+                selected = desired;
+                return true;
+            }
+            return false;
+        }
+
+        private void finishLesson(boolean success) {
+            if (!part.startsWith("abc-") || !resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+            // The bridge accepts only a positive decimal request ID here.
+            web.evaluateJavascript("window.ABCKorean?.finish(" + part.substring(7) + "," + success + ")", null);
+        }
 
         void say(String line) {
             pending = line;
@@ -237,8 +259,9 @@ public final class MainActivity extends Activity {
                     // Even a synchronous initialization failure must run after assignment.
                     engine = new TextToSpeech(getApplicationContext(), status -> handler.post(() -> init(status)));
                 } else if (ready) {
-                    engine.setPitch("court".equals(part) ? .88f : "abc".equals(part) ? 1.08f : 1f);
-                    engine.setSpeechRate("court".equals(part) ? 3.1f : "abc".equals(part) ? .88f : 1f);
+                    if (!selectVoice()) { unavailable(); return; }
+                    engine.setPitch("court".equals(part) ? .88f : part.startsWith("abc") ? 1.08f : 1f);
+                    engine.setSpeechRate("court".equals(part) ? 3.1f : part.startsWith("abc") ? .88f : 1f);
                     if (engine.speak(line, TextToSpeech.QUEUE_FLUSH, null,
                             Integer.toString(++request)) != TextToSpeech.SUCCESS) unavailable();
                 }
@@ -249,27 +272,27 @@ public final class MainActivity extends Activity {
             if (zooVoice != this || !resumed) return;
             try {
                 if (status == TextToSpeech.SUCCESS) {
-                    for (Voice voice : engine.getVoices()) {
-                        if (!Locale.US.equals(voice.getLocale()) || voice.isNetworkConnectionRequired()
-                                || voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
-                        if (engine.setVoice(voice) != TextToSpeech.SUCCESS) continue;
-                        engine.setOnUtteranceProgressListener(this);
-                        ready = true;
-                        if (pending != null) say(pending);
-                        return;
-                    }
+                    engine.setOnUtteranceProgressListener(this);
+                    ready = true;
+                    if (pending != null) say(pending);
+                    return;
                 }
             } catch (RuntimeException error) { /* Missing or disconnected engine. */ }
             unavailable();
         }
 
         @Override public void onStart(String id) {}
-        @Override public void onDone(String id) {}
+        @Override public void onDone(String id) {
+            handler.post(() -> {
+                if (zooVoice == this && Integer.toString(request).equals(id)) finishLesson(true);
+            });
+        }
         @Override public void onError(String id) {
             handler.post(() -> { if (Integer.toString(request).equals(id)) unavailable(); });
         }
         private void unavailable() {
             if (zooVoice != this) return;
+            finishLesson(false);
             closeZooVoice();
             if (resumed && "zoo".equals(part)) toast("Check your offline US English voice to hear the animals.");
         }
@@ -286,8 +309,9 @@ public final class MainActivity extends Activity {
 
     private final class LocalStore {
         @JavascriptInterface public void speakQuest(String part, String text) {
-            if (!"court".equals(part) && !"abc".equals(part)) return;
-            if ("abc".equals(part) && (text == null || text.length() > 500)) return;
+            if (part == null || (!"court".equals(part) && !"abc".equals(part)
+                    && !part.matches("abc-(?:ko|en)-[1-9][0-9]{0,9}"))) return;
+            if (part.startsWith("abc") && (text == null || text.length() > 500)) return;
             if (text == null || text.length() > 3000
                     || !text.matches("[^\\p{Cc}\\p{Zl}\\p{Zp}<>]+")) return;
             runOnUiThread(() -> {
@@ -399,7 +423,7 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void openBook(String url) {
             if (url == null || (!url.matches("https://www\\.amazon\\.com/dp/(?:B0HNQ23QKT|B0HNTRXTLP|B0HNR3B4MB|B0HVR5ZZS4|B0HVQT2XPZ|0465053734)")
-                    && !url.equals("https://ld0.org/order?book=samuel"))) return;
+                    && !url.equals("https://ld0.org/bts-house/") && !url.equals("https://ld0.org/order?book=samuel"))) return;
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
                 catch (RuntimeException e) { toast("Could not open the book in a browser."); }

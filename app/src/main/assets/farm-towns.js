@@ -16,6 +16,7 @@ window.FarmTowns=(()=>{
     ['newyork','New York','JFK',40.713,-74.006,'New York, NY','newyork-street','MANHATTAN','newyork-home','APARTMENT'],
     ['london','London','LHR',51.507,-.128,'London, England','london-street','LONDON','london-river','THAMES'],
     ['paris','Paris','CDG',48.857,2.352,'Paris, France','paris-street','PARIS','paris-river','SEINE'],
+    ['seoul','Seoul','ICN',37.566,126.978,'Seoul, South Korea','seoul-river','HAN RIVER','seoul-concert','BTS CONCERT'],
     ['hyderabad','Hyderabad','HYD',17.385,78.487,'Hyderabad, India','hyderabad-street','CHARMINAR','hyderabad-home','APARTMENT'],
     ['changchun','Changchun','CGQ',43.817,125.324,'Changchun, Jilin','changchun-city','TRAM 54','changchun-park','JINGYUE'],
     ['shanghai','Shanghai','PVG',31.230,121.474,'Shanghai, China','shanghai-bund','THE BUND','shanghai-garden','YU GARDEN'],
@@ -47,7 +48,7 @@ window.FarmTowns=(()=>{
     ['woodstock','chapel'],['charlotte','chapel'],['chapel','greenville'],['greenville','wilmington'],
     ['edmonton','seattle'],['wilmington','newyork'],['newyork','waterloo'],
     ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing'],
-    ['hyderabad','yunnan'],['yunnan','fujian'],['fujian','shanghai'],['shanghai','beijing'],['beijing','changchun']
+    ['hyderabad','yunnan'],['yunnan','fujian'],['fujian','shanghai'],['shanghai','beijing'],['beijing','changchun'],['changchun','seoul'],['seoul','shanghai']
   ];
   const compassPoints=[
     ['north','N',0,-1],['northeast','NE',1,-1],['east','E',1,0],['southeast','SE',1,1],
@@ -88,7 +89,7 @@ window.FarmTowns=(()=>{
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
     losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry)$)/,
-    fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
+    seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^san-diego-/,
     saltlake:/^saltlake-/,pasadena:/^pasadena-/,woodstock:/^woodstock-/,rockyriver:/^rockyriver-/,

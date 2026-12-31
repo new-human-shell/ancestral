@@ -354,6 +354,19 @@ window.FarmWeHall=(()=>{
       ['One','He asked me to count wheels. I counted wheels.'],
       ['Grace','We could tell the machine to cut the number in half. What about tricycles?'],
       ['David','I’m building a rocket with three wheels. Just for the ride home.']
+    ],
+    seoul:[
+      ['Hana','I bent the left wing. Now my bird circles the tower and comes back.'],
+      ['Minho','Will a paper dove float? My boat needs a captain.'],
+      ['Yuna','I stamped ㅎ, ㅏ and ㄴ together. Look, it says 한.'],
+      ['Jisoo','Read the river’s name out loud. Can you hear the two beats in 한강?'],
+      ['Eunji','I’m tiling a path to the stage. Want to put in the last corner?'],
+      ['Jun','I turned my blue square sideways. Now it’s a kite over the river.'],
+      ['Mira','When the sun sets in Seoul, where on this globe is it rising?'],
+      ['Doyun','There are three ducks on the river. Why did the computer count six?'],
+      ['Sora','Look below each duck. There’s another one swimming upside down.'],
+      ['Bora','I gave the computer a drum. Now every time I press a key it claps back.'],
+      ['Jiho','My rocket’s got a seat by the window. You can see all seven lights from here!']
     ]
   };
   function work(){
@@ -417,7 +430,7 @@ window.FarmWeHall=(()=>{
     const ages=[17,5,11,68,16,7,74,62,9,15,6];
     const people=room.map(([name],i)=>{
       const sex=[1,3,5,7,10].includes(i)?'Male':'Female';
-      const asian=['changchun','shanghai','beijing','yunnan','fujian'].includes(city);
+      const asian=['seoul','changchun','shanghai','beijing','yunnan','fujian'].includes(city);
       const extra={shirtColor:[teal,'#f09639','#c34c51','#599a93','#85518a','#458b49','#ab4270','#3b6585','#ffb445','#cf5147','#3878a7'][i],
         glasses:[3,6,8].includes(i)?2:0,hat:0};
       if(asian||city==='hyderabad'){

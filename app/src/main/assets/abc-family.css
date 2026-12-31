@@ -68,3 +68,90 @@
 #abc-cats .cs-paper .cs-box{transform:translateX(-48px)}
 #abc-cats .cs-box .af-sort{position:absolute;left:91%;bottom:2%;width:108px;pointer-events:none}
 #abc-cats .cs-box .af-sort svg{display:block;width:100%;height:auto}
+
+/* Yard difficulty and a direct script choice on every Chinese tracing page. */
+#abc-house :is(#abc-ages,#abc-chinese){display:none;align-items:center;gap:3px;border-radius:40px;padding:3px;background:#fffdf1;box-shadow:0 3px #90543959;pointer-events:auto}
+#abc-house[data-page=yard] #abc-ages{display:flex;position:absolute;top:0;left:50%;transform:translateX(-50%)}
+#abc-house[data-activity=trace]:has(#abc-practice:not([hidden])) #abc-chinese:not([hidden]){display:flex}
+#abc-house .abc-top :is(#abc-ages,#abc-chinese) button{min-width:0;background:transparent;box-shadow:none;padding-inline:clamp(9px,2.8vmin,20px);color:#355875;white-space:nowrap}
+#abc-house .abc-top :is(#abc-ages,#abc-chinese) [aria-pressed=true]{color:white;background:#13796f;box-shadow:inset 0 -3px #074a4454}
+#abc-house .abc-top #abc-ages [data-age="4"][aria-pressed=true]{background:#8045af}
+@media(max-aspect-ratio:11/10){
+  #abc-house .ah-sign{top:max(56px,13%);font-size:min(13.4cqw,15.5cqh)}
+}
+@media(max-width:780px){
+  #abc-house:has(#abc-chinese:not([hidden]))[data-activity=trace] :is(#abc-host,#abc-helper) b,
+  #abc-house[data-activity=trace] #abc-host .abc-speaker{display:none}
+  #abc-house .abc-top #abc-chinese button{padding-inline:5px;font-size:clamp(11px,3.3vw,15px)}
+  #abc-house[data-activity=trace] #abc-host{padding:0;flex-shrink:1}
+}
+@media(max-width:370px){
+  #abc-house[data-activity=trace]:has(#abc-chinese:not([hidden])) .abc-top #abc-together{display:none}
+  #abc-house .abc-top #abc-ages button{padding-inline:10px}
+}
+#abc-family .af-match:has(> :nth-child(4)) button{width:23%;font-size:clamp(30px,min(14vw,13vh),96px)}
+
+#abc-house[data-edition=btsHouse][data-page=yard]::before{background-color:#9d83cd;background-blend-mode:soft-light}
+#abc-house[data-edition=btsHouse] .ah-sign{color:#572f8d}
+#abc-house[data-edition=btsHouse] .ah-sign span:nth-child(1){color:#8f45cc}
+#abc-house[data-edition=btsHouse] .ah-sign span:nth-child(2){color:#ea418c}
+#abc-house[data-edition=btsHouse] .ah-sign span:nth-child(3){color:#357bcc}
+#abc-house[data-edition=btsHouse] :is(#abc-word,#abc-sound,.abc-picks small,.abc-picks em,[lang=ko]){font-family:"House Round","Ancestral Hangul",system-ui,sans-serif}
+#abc-house[data-edition=btsHouse] #abc-actions .abc-words button{font-size:clamp(16px,3.7vmin,34px)}
+#abc-family .af-faces:has(> :nth-child(8)){display:grid;grid-template-columns:repeat(4,1fr)}
+#abc-family .af-faces:has(> :nth-child(8)) svg{height:min(12vw,8vh,72px)}
+@media(max-height:430px){
+  #abc-family .af-faces:has(> :nth-child(8)) svg{height:9vh}
+}
+@media(prefers-reduced-motion:no-preference){
+  .band-friend .band-hop{animation:band-hop 1.36s ease-in-out infinite;transform-origin:60px 105px}
+  .band-friend .band-wave{animation:band-wave .68s ease-in-out infinite alternate;transform-origin:98px 73px}
+  .band-jin .band-hop,.band-jimin .band-hop,.band-jk .band-hop{animation-delay:-.68s}
+  @keyframes band-hop{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+  @keyframes band-wave{to{transform:rotate(-17deg)}}
+}
+#abc-house .abc-tabs.abc-wide-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#abc-house .abc-tabs.abc-wide-tabs button{font-size:clamp(12px,3.2vw,20px)}
+#abc-house :is(#abc-hangul,#abc-example)[hidden]{display:none}
+#abc-house #abc-hangul{display:none}
+#abc-house[data-activity=trace]:has(#abc-practice:not([hidden])) #abc-hangul:not([hidden]){display:flex;gap:4px}
+#abc-house .abc-top #abc-hangul button{font-size:clamp(12px,3.2vw,19px);padding-inline:clamp(5px,1.7vw,15px);min-width:0}
+#abc-house #abc-hangul [aria-pressed=true]{color:white;background:#7846a9;box-shadow:0 3px #53377c}
+#abc-house #abc-example{margin:0 auto;min-height:42px;width:100%;border:2px solid white;border-radius:28px;background:#fff5c7;color:#543775;font:900 clamp(13px,3.3vmin,24px)/1.1 "House Round","Ancestral Hangul",sans-serif;padding:3px;box-shadow:0 3px #be95d0}
+#abc-house .abc-feedback:has(#abc-example:not([hidden])) #abc-message{margin-top:6px;font-size:clamp(12px,2.1vmin,18px)}
+#abc-house[data-edition=btsHouse] .abc-tabs button{font-size:clamp(12px,3.6vw,20px);min-height:42px}
+#abc-house[data-edition=btsHouse] .abc-picks :is(small,em){font-size:clamp(14px,3vmin,21px)}
+@media(max-width:960px){
+  #abc-house[data-activity=trace]:has(#abc-hangul:not([hidden])) .abc-top :is(#abc-host b,#abc-host i,#abc-helper b,#abc-together b,.abc-bank){display:none}
+}
+@media(max-width:500px){
+  #abc-house[data-activity=trace]:has(#abc-hangul:not([hidden])) .abc-top #abc-together{display:none}
+  #abc-house .abc-top #abc-hangul button{font-size:clamp(11px,3.12vw,15px);padding-inline:4px}
+}
+@media(max-width:347px){
+  #abc-house[data-activity=trace]:has(#abc-hangul:not([hidden])) .abc-top #abc-host{display:none}
+}
+@media(max-height:515px){
+  #abc-house .abc-feedback:has(#abc-example:not([hidden])) #abc-message{height:auto;min-height:0;padding:2px 4px;font-size:11px}
+  #abc-house #abc-example{min-height:36px}
+}
+@media(max-height:440px) and (min-aspect-ratio:11/10) and (max-width:620px){
+  #abc-house .ah-sign{top:17%;font-size:min(14cqw,11cqh)}
+}
+.seoul-keys{display:flex;justify-content:center;gap:6px;margin:10px 0}
+.seoul-keys .life-option{background:#84ffe1;color:#261944;flex:1;min-height:48px;text-align:center}
+.seoul-keys .life-option:nth-child(2){background:#ffaad1}
+.seoul-keys .life-option:nth-child(3){background:#a3d7ff}
+.seoul-keys .life-option.seoul-lit{outline:4px solid #ffcc49;background:#fff}
+#abc-house[data-edition=btsHouse] #abc-play .abc-bubble{grid-template-columns:auto minmax(0,1fr)}
+#abc-house[data-edition=btsHouse] .abc-bubble [lang=ko]{font-size:.6em;white-space:nowrap}
+#abc-house[data-edition=btsHouse] [data-voice=korean]{font-family:"Ancestral Hangul",sans-serif}
+@media(max-width:620px){
+  #abc-house[data-activity=trace]:has(#abc-hangul:not([hidden])) .abc-top #abc-together{display:none}
+  #abc-house[data-edition=btsHouse] #abc-library .abc-tabs button{font-size:clamp(12px,3.25vw,16px)}
+}
+@media(max-height:350px) and (min-width:551px){
+  #abc-house[data-edition=btsHouse] #abc-actions{gap:3px}
+  #abc-house[data-edition=btsHouse] #abc-actions .abc-words button{min-height:40px;padding-block:2px}
+  #abc-house[data-edition=btsHouse] #abc-example{min-height:34px}
+}

@@ -165,15 +165,29 @@ window.ABCCats=(()=>{
     'Room':'房间','Garden':'花园','Blossom':'春花','Lagoon':'湖畔','Harvest':'丰收','Snow':'初雪',
     'Unlock at level':'解锁关卡','How to play':'玩法','Tap a perch, then a matching color or an empty perch. Six of one color go home.':'先点猫架，再点同色或空猫架。六只同色小猫排满一行就能回家。'
   };
+  const korean={
+    'Cutie Sort':'고양이 모으기','Back to BTS House':'BTS 하우스로 돌아가기','Settings':'설정','Pixel':'픽셀','Soft':'부드럽게',
+    'Show style switch':'그림 전환 버튼 보기','Sound':'소리','Color labels':'색깔 표시','English':'한국어','Close':'닫기',
+    'moves':'번 이동','Move':'옮기기','Undo':'되돌리기','Hint':'힌트','Perch':'선반 추가','Restart':'다시 시작',
+    'Tap a cat perch':'선반을 눌러요','Now tap the other red cats':'다른 빨간 고양이를 눌러요','Make a row of six':'여섯 마리를 모아요',
+    'Tap the marked perch':'표시된 선반을 눌러요','Choose a matching color or an empty perch':'같은 색이나 빈 선반을 골라요',
+    'Tap a group of cats':'고양이를 눌러요','Try another perch':'다른 선반을 골라요','Undo or add a perch':'되돌리거나 선반을 추가해요',
+    'Undo to find another path':'되돌려서 다른 길을 찾아요','Hidden cats wake up as you move':'옮기면 숨은 고양이가 깨어나요',
+    'All home!':'모두 집에 왔어요!','Next level':'다음 단계','tickets':'장','Start again?':'다시 할까요?','Keep playing':'계속하기',
+    'Room':'방','Garden':'정원','Blossom':'꽃','Lagoon':'호수','Harvest':'가을','Snow':'눈','How to play':'놀이 방법',
+    'Tap a perch, then a matching color or an empty perch. Six of one color go home.':'선반을 누르고 같은 색이나 빈 선반을 눌러요. 같은 색 여섯 마리가 모이면 집에 가요.'
+  };
   const rooms=['Garden','Blossom','Lagoon','Harvest','Snow'],unlock=[1,4,10,20,35];
   function open(dialog,book,save){
     if(active)return;
-    const old=book.kittens||{};
-    let s=E.restore(old.board),selected=null,guide=null,feedback='',screen='',focus=null;
+    const old=book.kittens||{},bts=ABCHouse.bts();
+    const start=old.board?E.restore(old.board):E.create(ABCHouse.age()===4?2:1);
+    let s=start,selected=null,guide=null,feedback='',screen='',focus=null;
     const prefs={pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
       marks:old.marks===true,zh:old.zh===true,room:rooms[old.room]?Number(old.room):0};
-    const t=str=>prefs.zh&&languages[str]||str;
-    const level=n=>prefs.zh?'第 '+n+' 关':'Level '+n;
+    // Keep the original preference key in ABC saves. BTS has a separate book.
+    const t=str=>prefs.zh&&(bts?korean:languages)[str]||str;
+    const level=n=>prefs.zh?(bts?n+'단계':'第 '+n+' 关'):'Level '+n;
     const persist=()=>{book.kittens={...prefs,board:E.save(s)};save();};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const root=document.createElement('div');root.id='abc-cats';root.dataset.game='cats';
@@ -201,9 +215,9 @@ window.ABCCats=(()=>{
     }
     function scenery(){paint.resize();A.scene($('.cs-wall'),prefs.pixel,prefs.room);}
     function tools(){
-      root.dataset.style=prefs.pixel?'pixel':'soft';root.lang=prefs.zh?'zh-Hans':'en';
+      root.dataset.style=prefs.pixel?'pixel':'soft';root.lang=prefs.zh?(bts?'ko':'zh-Hans'):'en';
       root.setAttribute('aria-label',t('Cutie Sort'));
-      $('.cs-tools').innerHTML=button('back','Back to ABC House',svg('back'))+
+      $('.cs-tools').innerHTML=button('back',bts?'Back to BTS House':'Back to ABC House',svg('back'))+
         (prefs.switch?button('style','Pixel','<span class="cs-check"></span>'+t('Pixel'),prefs.pixel):'')+
         button('settings','Settings',svg('settings'));
       $('.cs-actions').innerHTML=[['undo','Undo'],['hint','Hint'],['extra','Perch'],['restart','Restart']]
@@ -278,7 +292,7 @@ window.ABCCats=(()=>{
       return '<header>'+t('Settings')+button('close','Close',svg('close'))+'</header>'+
         '<div class="cs-choice">'+['Pixel','Soft'].map((name,i)=>button(i?'soft':'pixel',name,t(name),!!i!==prefs.pixel)).join('')+'</div>'+
         toggle('switch','Show style switch')+toggle('sound','Sound')+toggle('marks','Color labels')+
-        button('language','English','English / 中文')+
+        button('language','English',bts?'English / 한국어':'English / 中文')+
         '<details><summary>'+t('Room')+' · '+t(rooms[prefs.room])+'</summary><div class="cs-rooms">'+roomsList+'</div></details>'+
         '<details><summary>'+t('How to play')+'</summary><p>'+t('Tap a perch, then a matching color or an empty perch. Six of one color go home.')+'</p></details>';
     }
@@ -303,7 +317,7 @@ window.ABCCats=(()=>{
         const family=['jason','mei','ramya','susie','mark'];
         const helper=document.createElement('span');
         helper.className='af-sort';
-        helper.innerHTML=ABCFamilyArt.portrait(family[(s.level-1)%family.length],'cheer');
+        helper.innerHTML=bts?BTSHouse.avatar((s.level-1)%8):ABCFamilyArt.portrait(family[(s.level-1)%family.length],'cheer');
         paper.querySelector('.cs-box').prepend(kitten(s.level%10),helper);
         if(!reduced.matches){
           const confetti=document.createElement('div');confetti.className='cs-confetti';

@@ -77,9 +77,10 @@ window.FarmSpaceTime=(()=>{
     ['Europe','United Kingdom','london','UK England Britain'],
     ['Europe','France','paris'],
     ['Asia','China','beijing fujian shanghai changchun yunnan','中国'],
+    ['Asia','South Korea','seoul','한국'],
     ['Asia','India','hyderabad','भारत']
   ];
-  const localNames={beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
+  const localNames={seoul:'서울 BTS',beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
   function arrive(id){
     // Resolve after any date change, using the same schedule as the cast.
     if(id==='losangeles'){

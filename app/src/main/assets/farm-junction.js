@@ -29,6 +29,7 @@ window.FarmJunction=(()=>{
     fujian:['market','court','#ab5436','palm','pool'],
     yunnan:['court','gate','#397956','willow','field'],
     beijing:['gate','court','#b43129','willow','stone'],
+    seoul:['market','deco','#984bb4','willow','pool'],
     hyderabad:['minaret','market','#257770','palm','dust']
   };
   const ink='#402637',dark='#663440',oak='#9c5238',sun='#ffca6d',milk='#fff1ba',navy='#26495e';

@@ -27,7 +27,7 @@ window.FarmWeNotices=(()=>{
     edmonton:'MST',santabarbara:'PST',escondido:'PST',sandiego:'PST',losangeles:'PST',seattle:'PST',austin:'CST',
     saltlake:'MST',pasadena:'PST',woodstock:'EST',rockyriver:'EST',chapel:'EST',greenville:'EST',
     boone:'EST',charlotte:'EST',wilmington:'EST',waterloo:'EST',newyork:'EST',london:'GMT',
-    paris:'CET',hyderabad:'IST',changchun:'CST',shanghai:'CST',fujian:'CST',yunnan:'CST',beijing:'CST'
+    paris:'CET',seoul:'KST',hyderabad:'IST',changchun:'CST',shanghai:'CST',fujian:'CST',yunnan:'CST',beijing:'CST'
   };
 
   function show(title,place,body){
@@ -65,7 +65,8 @@ window.FarmWeNotices=(()=>{
     const here=FarmGame.inspect().area==='we-'+id;
     const n=(FarmTowns.all.findIndex(c=>c.id===id)+(here?3:0)+offset)%leaves.length;
     const door=FarmWeDoors.door(id);
-    const page=id==='sandiego'&&!here?'You can share a story with a hundred people and still have the whole story to take home.':leaves[n];
+    const page=id==='seoul'?'One person can sing the tune. It takes two to sing it in a round.':
+      id==='sandiego'&&!here?'You can share a story with a hundred people and still have the whole story to take home.':leaves[n];
     const root=show('A loose page',city(id),'<h3>FUNDAMENTAL TRUTHS</h3>'+
       '<p class="we-fragment">'+esc(page)+'</p><footer>Radicalize</footer>'+
       '<button type="button" class="btn">Turn over</button>');
@@ -77,14 +78,15 @@ window.FarmWeNotices=(()=>{
       line.classList.toggle('we-pencil',rev);
       line.textContent=rev?'Someone has pencilled in a change of venue. “Meet '+door.detail+'. Bring a chair.”':page;
     };
-    if(here){
+    if(here&&id!=='seoul'){
       const next=document.createElement('button');
       next.type='button';next.className='btn';next.textContent='Next sheet';
       next.onclick=()=>leaf(id,offset+1);root.append(' ',next);
     }
   }
   function poster(id){
-    const notes=id==='sandiego'?['The old classroom has closed. Look for the brass mark on the boathouse hatch. Our new classroom is just below the pier.']:history;
+    const notes=id==='seoul'?['Class has moved to the Han River. Look for the brass mark on the ferry hatch.']:
+      id==='sandiego'?['The old classroom has closed. Look for the brass mark on the boathouse hatch. Our new classroom is just below the pier.']:history;
     const root=show('Condemned · LD',city(id),'<h3>Learn Different™</h3>'+
       '<footer>Radicalize · III · History</footer>'+
       notes.map(s=>'<p>'+esc(s)+'</p>').join('')+

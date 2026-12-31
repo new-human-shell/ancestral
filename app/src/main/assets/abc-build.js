@@ -49,6 +49,28 @@ window.ABCBuild=(()=>{
       block('Arched window','amber','box',42,35,32,58,'arch')
     ]]
   ];
+  // In the older room there are two more models, both with similar pieces
+  // on opposite sides. The postcard is still in color as a reference.
+  const workshop=[
+    ['Castle',[
+      block('Red roof','red','peak',37,1,38,31),
+      block('Blue roof','blue','peak',1,16,35,32),
+      block('Gold window','gold','box',76,48,35,45,'pane'),
+      block('Brown door','oak','box',37,32,38,61,'door'),
+      block('Blue roof','blue','peak',76,16,35,32),
+      block('Gold window','gold','box',1,48,35,45,'pane')
+    ]],
+    models[2],models[3],
+    ['Train',[
+      block('Red roof','red','peak',1,1,44,24),
+      block('Blue window','blue','box',4,25,38,38,'pane'),
+      block('Gold wheel','gold','disc',68,63,31,31,'wheel'),
+      block('Brown stack','oak','box',73,7,29,25),
+      block('Green engine','green','box',42,32,67,31,'cargo'),
+      block('Gold wheel','gold','disc',9,63,31,31,'wheel')
+    ]],
+    models[4],models[0],models[1]
+  ];
   function canvas(w,h){
     const c=document.createElement('canvas');
     c.width=w;c.height=h;c.setAttribute('aria-hidden','true');
@@ -189,8 +211,9 @@ window.ABCBuild=(()=>{
     return c;
   }
   function play(board,n,say,win,hint,book,save){
-    const [name,pieces]=models[n%models.length];
-    const shapeOnly=n>=models.length;
+    const plans=ABCHouse.age()===4?workshop:models;
+    const [name,pieces]=plans[n%plans.length];
+    const shapeOnly=plans===workshop||n>=models.length;
     board.innerHTML=`
       <div class="abc-build">
         <div class="abc-kit">

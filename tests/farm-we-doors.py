@@ -29,7 +29,7 @@ def run(browser):
                 break
 
     doors = ev('FarmTowns.all.map(c => FarmWeDoors.door(c.id))')
-    assert all(doors) and len(doors) == 26
+    assert len(doors) >= 27 and all(doors) and any(q['id'] == 'seoul' for q in doors)
     assert [q['id'] for q in doors if q['style'] == 'church'] == ['austin']
     for q in doors:
         city, street = q['id'], q['area']
@@ -41,6 +41,8 @@ def run(browser):
         assert len(approach) == 1, city
         walk(page, 'look', 'we-poster', 'modal')
         assert ev("!!modal.querySelector('.we-stamp')"), city
+        if city == 'seoul':
+            assert 'KST' in page.locator('.we-stamp').inner_text()
         ev('closeModal()')
         # Start just within sight in the two maps many screens across.
         targets = ev("""q => {

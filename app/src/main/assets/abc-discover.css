@@ -55,6 +55,8 @@
   font:900 .5em/1.1 var(--round);background:#ffd55c;color:#6f431d
 }
 #abc-play .ad-ten .abc-bubble b{line-height:1}
+#abc-house[data-edition=btsHouse] #abc-play .abc-bubble{grid-template-columns:1fr 1.6fr}
+#abc-house[data-edition=btsHouse] #abc-play .abc-bubble [lang=ko]{font-size:.74em;white-space:nowrap}
 #abc-play .ad-ten .abc-patch{
   --space:clamp(5px,1.45cqh,15px);
   justify-self:center;align-self:start;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));

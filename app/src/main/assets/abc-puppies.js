@@ -55,9 +55,45 @@ window.ABCPuppies=(()=>{
     ['ears','Kelpie','Blue heeler'],
     ['sleep','Two puppies','One puppy']
   ];
+  // Keep the drawings familiar, but change the question. Each riddle has
+  // just one answer even after the pictures change places.
+  const riddles=[
+    ['Which dog has just two sheep?','A pair of sheep! One, two.',
+      'Two sheep','Three sheep','One sheep'],
+    ['Who says moo and baa?','A cow and a sheep! What do you say?',
+      'Cow and sheep','Duck and sheep','Cow and pig'],
+    ['Find the poodle between the other two in size.','The medium one! One is taller and one is shorter.',
+      'Medium poodle','Small poodle','Tall poodle'],
+    ['Which dog left the fewest prints?','Just two! Two is less than three or four.',
+      'Two paw prints','Three paw prints','Four paw prints'],
+    ['A pair of pups and one more?','Two plus one makes three puppies!',
+      'Three puppies','Two puppies','One puppy'],
+    ['Which pair says quack and oink?','A duck has a beak and a pig has a snout!',
+      'Duck and pig','Duck and sheep','Cow and sheep'],
+    ['Find one less than three paw prints.','Three minus one is two. Can you clap twice?',
+      'Two paw prints','Four paw prints','Three paw prints'],
+    ['Which dog is jumping over three sheep?','The kelpie jumped right over them!',
+      'Jumping kelpie','Standing heeler','Three sheep'],
+    ['Which pair says quack and baa?','A duck and a sheep. Your turn to quack!',
+      'Duck and sheep','Duck and pig','Pig and sheep'],
+    ['Which puppy needs a friend to make a pair?','One pup plus a friend makes two!',
+      'One puppy','Three puppies','Two puppies'],
+    ['Which dog has more than two sheep?','Three is one more than two.',
+      'Three sheep','One sheep','Two sheep'],
+    ['Which poodle is shorter than both friends?','The little one! Can you crouch down low?',
+      'Small poodle','Tall poodle','Medium poodle'],
+    ['Find a pig without a duck or cow.','There is the pig with a sheep!',
+      'Pig and sheep','Cow and pig','Duck and pig'],
+    ['Which dog left one more than two prints?','Three! Tap your knees three times.',
+      'Three paw prints','Two paw prints','Four paw prints'],
+    ['Three sheep went out. Two came home. How many are still out?','One sheep is still out!',
+      'One sheep','Two sheep','Three sheep'],
+    ['Find two pairs of paw prints.','Two and two make four!',
+      'Four paw prints','Three paw prints','Two paw prints']
+  ];
   const counts={'One sheep':1,'Two sheep':2,'Three sheep':3,'One puppy':1,'Two puppies':2,
     'Three puppies':3,'Two paw prints':2,'Three paw prints':3,'Four paw prints':4};
-  const companions={'Pig and sheep':['pig','lamb'],'Cow and sheep':['cow','lamb'],
+  const companions={'Pig and sheep':['pig','lamb'],'Cow and sheep':['cow','lamb'],'Cow and pig':['cow','pig'],
     'Duck and sheep':['lamb','duck'],'Duck and pig':['duck','pig']};
   const portraits={
     Cow:'cow',Duck:'duck',Sheep:'lamb',Pig:'pig','Red heeler':'red','Blue heeler':'blue',
@@ -109,15 +145,19 @@ window.ABCPuppies=(()=>{
     }
   }
   function play(board,n,say,win,hint){
-    const step=n%(rounds.length+trail.length);
-    const advanced=step>=rounds.length;
-    const index=advanced?step-rounds.length:step;
-    const challenge=advanced?trail[index]:null;
-    const [key,question,fact,correct,...others]=challenge?rounds.find(r=>r[0]===challenge[0]):rounds[index];
+    const four=ABCHouse.age()===4;
+    const step=n%(four?riddles.length:rounds.length+trail.length);
+    const advanced=four||step>=rounds.length;
+    const index=four||!advanced?step:step-rounds.length;
+    const challenge=advanced&&!four?trail[index]:null;
+    const [key,question,fact,correct,...others]=four?[null,...riddles[index]]:
+      challenge?rounds.find(r=>r[0]===challenge[0]):rounds[index];
     const match=advanced&&(key==='moo'||key==='quack')?correct+' and sheep':correct;
     const answers=[match,...(challenge?challenge.slice(1):others)];
-    const ask=['pup-voice',key],cheer=['pup-voice',key+'-answer'];
-    const count=advanced?'Trail '+(index+1)+' of '+trail.length:(index+1)+' of '+rounds.length;
+    const ask=four?['speech',question]:['pup-voice',key];
+    const cheer=four?['speech',fact]:['pup-voice',key+'-answer'];
+    const count=four?'Riddle '+(index+1)+' of '+riddles.length:
+      advanced?'Trail '+(index+1)+' of '+trail.length:(index+1)+' of '+rounds.length;
     let found=false,target,requests=0,misses=0;
     board.innerHTML='<button type="button" class="pup-question"><i class="abc-speaker" aria-hidden="true"></i><span></span></button><div class="pup-choices"></div>';
     const [speaker,choices]=board.children;
@@ -150,7 +190,7 @@ window.ABCPuppies=(()=>{
           tile.classList.add('pup-tried');
           if(++misses>=2)return help();
           hint("Let's look again!");
-          return say(['pup-voice','again'],ask);
+          return four?prompt():say(['pup-voice','again'],ask);
         }
         found=true;
         tile.classList.remove('pup-guide');

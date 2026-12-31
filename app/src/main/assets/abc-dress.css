@@ -136,3 +136,30 @@
   .abc-dressing .dress-stage {height:min(95cqh,calc(110cqw - 308px))}
   .abc-dressing .dress-box {height:min(100%,262px)}
 }
+
+.abc-dressing.dress-missions .dress-room{grid-template-rows:auto minmax(0,1fr)}
+.dress-missions .dress-box{grid-column:2;grid-row:1/-1}
+.dress-missions .dress-stage{grid-row:2;height:min(100%,47cqw,642px)}
+#abc-house .abc-dressing .dress-clue{
+  grid-column:1;grid-row:1;min-height:44px;justify-self:center;align-self:center;
+  font:800 clamp(14px,3.6cqmin,24px)/1 var(--round);gap:.6em;
+  padding:3px 9px;border:2px solid #276959;border-radius:24px;
+  color:#22534f;background:#e6fcdd;box-shadow:0 3px #2f8874
+}
+.dress-clue span{display:block;position:relative;height:clamp(36px,10cqmin,67px);aspect-ratio:1}
+.dress-clue .dress-check:after{
+  content:'✓';position:absolute;right:-5px;bottom:0;border-radius:50%;padding:2px;
+  background:#127964;color:white;border:1px solid white
+}
+@container dress (max-aspect-ratio: 11/10) or (width < 460px) {
+  .abc-dressing.dress-missions .dress-room{grid-template-rows:auto minmax(0,1fr) clamp(211px,52cqh,83cqw)}
+  .dress-missions .dress-stage{height:min(100%,96cqw)}
+  .dress-missions .dress-box{grid-column:1;grid-row:3}
+}
+@container dress (360px <= width < 460px) and (height < 354px) {
+  .abc-dressing.dress-missions .dress-room{grid-template-rows:auto minmax(0,1fr)}
+  .dress-missions .dress-box{grid-column:2;grid-row:1/-1}
+  .dress-missions .dress-stage{height:min(100%,calc(110cqw - 308px))}
+  #abc-house .abc-dressing .dress-clue{padding:0 4px;gap:3px;font-size:12px}
+  .dress-clue span{height:22px}
+}

@@ -2,7 +2,7 @@
    at the town end. The landmark can be visited without leaving the trail. */
 'use strict';
 window.FarmWalks=(()=>{
-  const artist=id=>FarmWalksEast[id]||FarmWalksWest[id]||FarmWalksFar[id];
+  const artist=id=>id==='seoul'?FarmSeoul.river:FarmWalksEast[id]||FarmWalksWest[id]||FarmWalksFar[id];
   const still=matchMedia('(prefers-reduced-motion: reduce)');
   function scene(c,t){
     const canvas=Object.assign(document.createElement('canvas'),{width:280,height:247});

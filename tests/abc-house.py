@@ -109,7 +109,7 @@ def run(browser):
         assert slate['width']>=128 and slate['height']>=128, (width,height,slate)
         assert p.locator('#abc-practice button,#abc-rooms button,#abc-ink').evaluate_all("""nodes=>nodes.every(node=>{
           const r=node.getBoundingClientRect();
-          return r.width>=44 && r.height>=40 && r.bottom<=innerHeight && r.right<=innerWidth &&
+          return (!r.width && node.hidden) || r.width>=44 && r.height>=40 && r.bottom<=innerHeight && r.right<=innerWidth &&
             node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
         })"""), (width,height)
         assert p.evaluate(ink)==branch
@@ -128,11 +128,11 @@ def run(browser):
     finger((98,85),(73,63),(56,39))
     assert total()==3, p.inner_text('#abc-message')
     assert 'Hooray' in p.inner_text('#abc-message')
-    assert p.locator('#abc-submit').is_disabled()
+    assert p.inner_text('#abc-submit')=='Continue' and not p.locator('#abc-next').count()
     finger((57,12),(59,100))
     assert total()==3
     n=p.evaluate('spoken.length')
-    p.tap('#abc-next')
+    p.tap('#abc-submit')
     assert p.inner_text('#abc-character')=='一'
     until(f'spoken.length>={n+2}')
     assert p.evaluate(f'spoken[{n+1}].start-spoken[{n}].end')>=999
@@ -198,7 +198,8 @@ def run(browser):
     p.evaluate('ABCHouse.open()')
     p.tap('[data-visit=trace]')
     assert total()==0
-    p.tap('#abc-next')
+    p.tap('#abc-cards')
+    p.locator('.abc-picks button').nth(1).tap()
     # Nearly there, but short at one end. A child can ask to have this
     # checked explicitly, and repeated taps cannot issue extra tickets.
     finger((13,56),(78,56))

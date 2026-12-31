@@ -64,7 +64,9 @@ def run(browser):
         event('touchMove', x, y)
         assert p.locator('.abc-floating').is_visible()
         if snap:
-            assert p.locator('.abc-snap').is_visible()
+            # Chromium can dispatch the final move on the next frame.
+            # Check for the preview before lifting the finger.
+            p.locator('.abc-snap').wait_for(state='visible', timeout=2000)
         event('touchCancel' if cancel else 'touchEnd', x, y)
         assert not p.locator('.abc-floating').count()
 

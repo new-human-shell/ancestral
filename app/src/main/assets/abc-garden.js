@@ -23,6 +23,13 @@ window.ABCGarden=(()=>{
     // grew more in the same shower, yet is still the shorter one.
     const flip=Math.floor(round/3)%2,mode=round%6,extra=(Math.floor(round/6)%2);
     const swap=a=>flip?a.reverse():a;
+    if(window.ABCHouse.age()===4){
+      // Let the smaller flower catch up and then pass the bigger one.
+      // Alternate showers where the biggest change does or doesn't win.
+      if(mode===0||mode===3)return {match:true,start:swap([2,4+extra]),lead:1+extra};
+      return {compare:true,growth:mode===2||mode===4,start:swap([1+extra,5]),
+        rain:swap(mode===2||mode===5?[1,2]:[3,1])};
+    }
     if(mode===0||mode===3)return {match:true,start:swap([1,mode===0?3+extra:5+extra])};
     const growth=mode===2||mode===4||mode===5;
     return {growth,start:swap(mode===2?[1,1]:[1,4+extra]),
@@ -51,7 +58,10 @@ window.ABCGarden=(()=>{
     const control=id=>garden.querySelector('[data-grow="'+id+'"]');
     const go=control('go'),message=control('hear').querySelector('span');
     function save(){
-      if(!free)puzzle={won,rained,height:height.slice()};
+      if(!free){
+        puzzle={won,rained,height:height.slice()};
+        if(task.compared)puzzle.compared=true;
+      }
       api.book.garden={round,plot:plot.slice(),free,...(free?{puzzle}:puzzle)};
       if(beforeReset)undoPlots.set(api.book.garden,beforeReset);
       api.save();
@@ -82,6 +92,7 @@ window.ABCGarden=(()=>{
     }
     function ask(){
       if(free)return 'Tap a flower to help it grow!';
+      if(task.lead)return 'Can you make '+names[task.small]+' '+steps(task.lead)+' taller than '+names[1-task.small]+'?';
       if(task.match)return 'Can you make them the same height?';
       if(!rained)return 'Tap the cloud. Watch both flowers grow!';
       return task.growth?'Which flower grew more in the rain?':'Which flower is taller now?';
@@ -89,13 +100,20 @@ window.ABCGarden=(()=>{
     function begin(restore=false){
       task=challenge(round);won=false;rained=false;again=[];fresh=[0,0];answer=-1;
       height=free?plot:task.start.slice();
+      if(task.match){
+        task.small=task.start[0]<task.start[1]?0:1;
+        task.goal=task.start[1-task.small]+(task.lead||0);
+      }
       if(restore&&!free&&puzzle&&!puzzle.won){
         if(task.match&&Array.isArray(puzzle.height)&&puzzle.height.length===2){
-          const shorter=height[0]<height[1]?0:1,n=puzzle.height[shorter];
-          if(Number.isInteger(n)&&n>=height[shorter]&&n<height[1-shorter]){
+          const shorter=task.small,n=puzzle.height[shorter];
+          if(Number.isInteger(n)&&n>=height[shorter]&&n<task.goal){
             again=Array(n-height[shorter]).fill(shorter);height[shorter]=n;
           }
-        }else if(!task.match&&puzzle.rained)return shower(true);
+        }else if(!task.match&&puzzle.rained){
+          if(task.compare&&puzzle.compared)changeQuestion();
+          return shower(true);
+        }
       }
       paint();save();say(ask());
     }
@@ -110,11 +128,17 @@ window.ABCGarden=(()=>{
         flight.onfinish=()=>drop.remove();
       }
     }
+    function changeQuestion(){
+      task.compared=true;task.growth=!task.growth;
+    }
+    function compare(){
+      const values=task.growth?fresh:height;
+      answer=values[0]>values[1]?0:1;
+    }
     function shower(restoring=false){
       rained=true;fresh=task.rain;
       height=task.start.map((n,i)=>n+fresh[i]);
-      const values=task.growth?fresh:height;
-      answer=values[0]>values[1]?0:1;
+      compare();
       paint();sprinkle(0);sprinkle(1);save();say(ask());
       if(!restoring)api.pass();
     }
@@ -131,14 +155,22 @@ window.ABCGarden=(()=>{
         return say(height[i]===1?'A new little sprout!':names[i]+' is '+steps(height[i])+' tall.');
       }
       if(task.match){
-        if(height[i]>=height[1-i])return say('That one is taller. Give the little one some rain.');
+        if(i!==task.small)return say(task.lead?'Give '+names[task.small]+' a little rain.':'That one is taller. Give the little one some rain.');
         again.push(i);height[i]++;fresh=[0,0];fresh[i]=1;
-        if(height[0]===height[1])finish('They match! Both are '+steps(height[i])+' tall.');
-        else{api.pass();paint();say(steps(height[1-i]-height[i])+' to go!');save();}
+        if(height[i]===task.goal)finish(task.lead?names[i]+' is '+steps(task.lead)+' taller!':
+          'They match! Both are '+steps(height[i])+' tall.');
+        else{
+          const same=height[0]===height[1];
+          api.pass();paint();say((same?'They match! ':'')+steps(task.goal-height[i])+' to go!');save();
+        }
         sprinkle(i);return;
       }
       if(!rained)return shower();
       if(i!==answer)return say(task.growth?'Count just the new light leaves. Which grew more?':'Look at the tops. Which is higher?');
+      if(task.compare&&!task.compared){
+        const first=names[i]+(task.growth?' grew more! ':' is taller! ');
+        changeQuestion();compare();paint();save();api.pass();say(first+ask());return;
+      }
       const other=1-i;
       finish(task.growth?names[i]+' grew '+steps(fresh[i])+'! '+names[other]+' grew '+steps(fresh[other])+'.':
         names[i]+' is taller! '+steps(height[i])+' beats '+steps(height[other])+'.');
@@ -165,6 +197,10 @@ window.ABCGarden=(()=>{
     };
     el.hint=()=>{
       if(won)return ABCFamily.point(go);
+      if(!free&&task.lead){
+        ABCFamily.point(plants[task.small].querySelector('.ag-head'));
+        return say('Give '+names[task.small]+' '+steps(task.goal-height[task.small])+' of rain.');
+      }
       if(free||task.match){
         const smaller=height[0]<=height[1]?0:1;
         ABCFamily.point(plants[smaller].querySelector('.ag-head'));

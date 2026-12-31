@@ -201,6 +201,8 @@ window.ABCDressing=(()=>{
   const done=svg(path('M5 16L13 24 27 8','none',ink,4.5),'0 0 32 32');
   function mount(host,api){
     use(api.book);
+    const four=window.ABCHouse.age()===4,bts=window.ABCHouse.bts();
+    const resetName=bts?'Reset my outfit':'Reset to Luna';
     const root=document.createElement('div');
     root.className='abc-dressing';
     root.innerHTML=`<div class="dress-room">
@@ -212,7 +214,7 @@ window.ABCDressing=(()=>{
         <div class="dress-tabs" role="group" aria-label="Choose what to change"></div>
         <div class="dress-items" role="group"></div>
         <div class="dress-actions">
-          <button type="button" aria-label="Reset to Luna">${reset}<span>Reset</span></button>
+          <button type="button" aria-label="${resetName}">${reset}<span>Reset</span></button>
           <button type="button" aria-label="Surprise outfit">${dice}<span>Mix</span></button>
           <button type="button" aria-label="Done">${done}<span>Done</span></button>
         </div>
@@ -222,6 +224,33 @@ window.ABCDressing=(()=>{
     const find=name=>root.querySelector('.dress-'+name);
     const doll=find('doll'),items=find('items'),bar=find('tabs');
     let current='clothes';
+    // The invitation is optional. Every swatch still works at any time.
+    const costumes=[[3,7],[4,4],[6,5],[7,3],[1,6],[5,2],[2,1],[0,4]];
+    let clue,target,solved=false;
+    function missing(){
+      const look=choices();
+      return ['clothes','extra'].find(k=>look[k]!==target[k]);
+    }
+    function describe(){
+      return 'Can you match both pictures? '+options.clothes[target.clothes]+' and '+options.extra[target.extra].toLowerCase()+'!';
+    }
+    function paintClue(){
+      clue.setAttribute('aria-label',solved?'Next outfit':describe());
+      const look=choices();
+      clue.innerHTML=(solved?'Next →':'<i class="abc-speaker"></i>')+
+        ['clothes','extra'].map(k=>`<span class="${look[k]===target[k]?'dress-check':''}">${item(k,target[k])}</span>`).join('');
+    }
+    function nextClue(){
+      solved=false;
+      let index=Number.isSafeInteger(book.costume)&&book.costume>=0?book.costume%costumes.length:0;
+      do{
+        const [clothes,extra]=costumes[index];
+        target={clothes,extra};
+        index=(index+1)%costumes.length;
+      }while(!missing());
+      target.next=index;
+      paintClue();api.speak(describe());
+    }
     function wave(){
       doll.classList.remove('waving');
       void doll.offsetWidth;
@@ -249,7 +278,7 @@ window.ABCDressing=(()=>{
     const [restore,mix,finish]=find('actions').children;
     function labelRestore(){
       const undo=undoLooks.has(book.look);
-      restore.setAttribute('aria-label',undo?'Undo':'Reset to Luna');
+      restore.setAttribute('aria-label',undo?'Undo':resetName);
       restore.querySelector('span').textContent=undo?'Undo':'Reset';
     }
     function change(next,line,undo=null){
@@ -258,6 +287,13 @@ window.ABCDressing=(()=>{
       labelRestore();
       doll.innerHTML=portrait();
       wave();markSelection();
+      if(four&&!solved){
+        if(!missing()){
+          solved=true;book.costume=target.next;api.reward();
+          line='Both pictures match! Tap Next for another outfit.';
+        }
+        paintClue();
+      }
       api.save();api.refresh();api.pass();
       if(line)api.speak(line);
     }
@@ -271,7 +307,7 @@ window.ABCDressing=(()=>{
     restore.onclick=()=>{
       const previous=undoLooks.get(book.look);
       if(previous)return change(previous);
-      change({},'Back to Luna!',choices());
+      change({},bts?'Back to your first outfit!':'Back to Luna!',choices());
     };
     mix.onclick=()=>{
       const now=choices();
@@ -281,11 +317,24 @@ window.ABCDressing=(()=>{
     finish.onclick=()=>api.home();
     doll.onclick=()=>{wave();api.speak('Hello!');};
     host.hint=()=>{
+      if(four){
+        if(solved)return ABCFamily.point(clue);
+        const k=missing();
+        show(k);ABCFamily.point(items.children[target[k]]);
+        return api.speak('Try '+options[k][target[k]]+'!');
+      }
       const next=(choices()[current]+1)%options[current].length;
       ABCFamily.point(items.children[next]);
       api.speak('Can you try '+options[current][next]+'?');
     };
     doll.innerHTML=portrait();show(current);
+    if(four){
+      root.classList.add('dress-missions');
+      clue=document.createElement('button');clue.type='button';clue.className='dress-clue';
+      root.firstElementChild.prepend(clue);
+      clue.onclick=()=>solved?nextClue():api.speak(describe());
+      nextClue();
+    }
     return ()=>root.remove();
   }
   return {use,portrait,mount};

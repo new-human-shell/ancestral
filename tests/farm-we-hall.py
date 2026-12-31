@@ -72,8 +72,9 @@ def run(browser):
       }
       return rows;
     }""")
-    assert len(rows)==len({r['line'] for r in rows})==26*11
-    assert sum('teacher' in r['tag'] and r['age']>18 for r in rows)==26*3
+    cities=ev("FarmTowns.all.length")
+    assert len(rows)==len({r['line'] for r in rows})==cities*11
+    assert sum('teacher' in r['tag'] and r['age']>18 for r in rows)==cities*3
     assert {r['project'] for r in rows}=={'dove','two-names','bridge','open-math','computer'}
     assert any('రా' in r['line'] for r in rows) and any('一样' in r['line'] for r in rows)
     page.clock.run_for(2000)
@@ -153,7 +154,7 @@ def run(browser):
     shot('tiles')
     choose('done')
     assert ev("FarmLife.get('discoveries').includes('we-flock')")
-    for c in ['paris', 'newyork', 'charlotte', 'wilmington', 'hyderabad', 'beijing']:
+    for c in ['paris', 'newyork', 'charlotte', 'wilmington', 'hyderabad', 'seoul', 'beijing']:
         enter(c)
         shot(c)
     assert ev("FarmLife.get('weWorkshop').square === 5")

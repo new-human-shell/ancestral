@@ -4,7 +4,7 @@
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
-    abcHouse:['ABC House','#ffd054'],
+    abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
@@ -133,6 +133,10 @@ window.FarmDevices=(()=>{
         if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
       }));
       d.restore();
+    }else if(id==='btsHouse'){
+      for(let i=0;i<7;i++)r(2+i,8-i,14-2*i,2,'#ffe0ff');
+      r(4,9,10,6,'#fffbdb');r(8,11,3,4,'#653883');
+      r(6,6,2,2,'#ff84b0');r(9,6,2,2,'#ff84b0');r(7,7,3,2,'#ff84b0');r(8,9,1,1,'#ff84b0');
     }else if(id==='abcHouse'){
       // The same roof and block letters as the tablets in the playrooms.
       d.drawImage(FarmABCTablets.makeStamp(),6,3,28,22,2,3,14,11);
@@ -564,7 +568,10 @@ window.FarmDevices=(()=>{
     },true);
   }
   function quick(root,ids){
-    const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    if(ids.includes('abcHouse')&&FarmSeoul.installed()){
+      ids=ids.slice();ids.splice(ids.indexOf('abcHouse')+1,0,'btsHouse');
+    }
+    const actions={btsHouse:()=>FarmSeoul.play(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,

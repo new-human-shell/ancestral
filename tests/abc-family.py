@@ -40,7 +40,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.tap('.af-match button:has-text("木")')
     p.tap('.af-found')
     expect(p.locator('#abc-total')).to_have_text('3')
-    p.tap('#abc-next')
+    p.tap('#abc-submit')
     p.tap('#abc-exit')
     for room in ['garden','picnic','dress','music','count','find','twins','build','puppies']:
         p.tap(f'[data-visit={room}]')

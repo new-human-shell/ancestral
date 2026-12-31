@@ -19,7 +19,7 @@ window.FarmCityIcons=(()=>{
     edmonton:'ca',waterloo:'ca',austin:'tx',boone:'nc',charlotte:'nc',wilmington:'nc',
     santabarbara:'cal',escondido:'cal',sandiego:'cal',losangeles:'cal',newyork:'us',seattle:'us',
     saltlake:'us',pasadena:'cal',woodstock:'us',rockyriver:'us',chapel:'nc',greenville:'nc',
-    london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
+    seoul:'kr',london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
   };
   function draw(canvas,id){
     canvas.width=80;canvas.height=48;
@@ -113,6 +113,13 @@ window.FarmCityIcons=(()=>{
           b(7,0,4,11,snow);b(0,3,18,5,snow);
           b(8,0,2,11,scarlet);b(0,4,18,3,scarlet);break;
         case 'fr':b(0,0,6,11,blue);b(12,0,6,11,scarlet);break;
+        case 'kr':
+          e(x+10,y+6,4,4,blue);b(6,2,7,3,scarlet);b(7,1,5,1,scarlet);
+          b(6,5,4,2,scarlet);b(10,4,3,2,blue);
+          for(const i of [1,14])for(const j of [1,7]){
+            b(i,j,2,1,ink);b(i+1,j+2,2,1,ink);
+          }
+          break;
         case 'cn':
           b(0,0,18,11,scarlet);
           star(1,1,lemon);
@@ -258,6 +265,13 @@ window.FarmCityIcons=(()=>{
         }
         for(let x=24;x<=42;x++)dot(x,32+Math.round((x-33)**2/14),gold);
         for(const x of [20,42])r(x,42,4,1,gold);
+        break;
+      case 'seoul':
+        sky('plum',15,10,6);city(37,13,slate,ink,gold);
+        e(33,35,19,10,ink);r(32,5,2,26,ivory);r(31,9,4,5,coral);
+        r(28,14,10,6,ink);r(29,15,8,3,lemon);r(31,20,4,8,ice);spark(33,4,coral);
+        r(0,36,80,12,sea);r(0,38,80,2,berry);
+        for(let x=3;x<80;x+=12){r(x,40,2,4,slate);r(x,45,4,1,ice);dot(x,37,lemon);}
         break;
       case 'hyderabad':{
         sky('dawn',9,16,7);city(41,11,'#b15d5d','#854559',gold);

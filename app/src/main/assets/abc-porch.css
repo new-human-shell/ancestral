@@ -228,3 +228,23 @@
     80%{transform:translate(60%,-20%) rotate(-8deg)}
   }
 }
+
+/* Ideas stay up while children look around the room. Leave the game
+   tiles tappable and keep the little speaker within reach on short phones. */
+#abc-house[data-page=yard] #abc-caption{
+  top:calc(env(safe-area-inset-top) + var(--edge) + clamp(52px,8vmin,72px));
+  padding:8px 10px;font-size:clamp(15px,2.7vmin,22px)
+}
+.ah-idea-tools{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:6px;pointer-events:auto}
+#abc-house .ah-idea-tools button{
+  padding:4px;border:0;border-radius:22px;min-width:40px;min-height:40px;
+  background:#ffdce9;color:#773453;box-shadow:0 2px #c9708f;font-size:1em
+}
+#abc-house .ah-idea-tools button:nth-child(2){background:#c0eddd;color:#175443;box-shadow:0 2px #4b9881;padding-inline:9px}
+#abc-house .ah-idea-tools button:last-child{font-size:24px;line-height:1;background:#ffecbc;color:#7e4824;box-shadow:0 2px #d79a43}
+.ah-idea-tools svg{width:22px;height:22px}
+@media(min-aspect-ratio:11/10) and (max-width:620px){
+  #abc-house[data-page=yard] #abc-caption{max-width:45%;font-size:14px;padding:6px}
+  #abc-house .ah-idea-tools button:nth-child(2){font-size:0;padding-inline:4px}
+  .ah-idea-tools .abc-speaker{font-size:18px}
+}

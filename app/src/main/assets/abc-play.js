@@ -4,10 +4,11 @@
 window.ABCPlay=(()=>{
   const lessons=[['trace','Learn the Alphabet'],['puppies','Puppies'],['count','Count'],['find','Listen'],['twins','Twins'],['build','Build']];
   const animals='猫兔鸟狗鱼牛',pictures=Array.from('木月兔日鱼狗花猫山鸟牛雨');
-  const card=ch=>ABCCards.find(row=>row[0]===ch);
+  const four=()=>ABCHouse.age()===4;
+  const card=ch=>ABCHouse.bts()?ABCKorean.word(ch):ABCCards.find(row=>row[0]===ch);
   const words=(ch,language='both')=>{
-    const [,en,zh]=card(ch),a=['english',en],b=['mandarin',zh];
-    return language==='english'?[a]:language==='mandarin'?[b]:[a,b];
+    const [,en,sound,ko]=card(ch),a=['english',en],b=ABCHouse.bts()?['korean',ko]:['mandarin',sound];
+    return language==='english'?[a]:language==='both'?[a,b]:[b];
   };
   function shuffle(list){
     for(let i=list.length-1;i>0;i--){
@@ -66,7 +67,12 @@ window.ABCPlay=(()=>{
     }
   }
   const digits='一二三四五六七八九十';
+  // Keep the two groups visible together. The child can always count the
+  // pink flowers again to find the missing addend, even after a first guess.
+  const sums=[[1,3],[2,5],[3,4],[2,4],[1,5],[3,6],[5,7],[4,8],[6,9],[5,10],
+    [7,8],[6,10],[3,8],[4,7],[9,10],[5,9],[8,10],[4,9],[6,8],[7,10]];
   function countingTask(n){
+    if(four())return sums[n%sums.length];
     // Count the whole collection first. Then count on from five, make
     // equal groups, and fill the missing part of a ten-frame.
     if(n<10)return [0,n+1];
@@ -114,7 +120,8 @@ window.ABCPlay=(()=>{
       prompt();
     });
     bubble.className='abc-bubble';
-    bubble.innerHTML='<b>'+goal+'</b><span lang="zh-CN">'+ch+'</span><small>'+card(ch)[2]+'</small>';
+    const [number,,reading]=card(ch);
+    bubble.innerHTML='<b>'+goal+'</b><span lang="'+(ABCHouse.bts()?'ko':'zh-CN')+'">'+number+'</span><small>'+reading+'</small>';
     function equation(){
       const a=start||5;
       bubble.dataset.sum=a+' + '+(asking?'?':goal-a)+' = '+goal;
@@ -132,8 +139,9 @@ window.ABCPlay=(()=>{
       const choices=document.createElement('div');
       choices.className='ad-answers';
       bunny.replaceWith(choices);
-      const numbers=[1,2,3,4,5].filter(k=>k!==extra);
-      for(const k of shuffle([extra,...shuffle(numbers).slice(0,2)])){
+      const numbers=shuffle([1,2,3,4,5].filter(k=>k!==extra));
+      if(four())numbers.sort((a,b)=>Math.abs(a-extra)-Math.abs(b-extra));
+      for(const k of shuffle([extra,...numbers.slice(0,2)])){
         const pick=button(choices,k+' more',()=>{
           if(k===extra){
             choices.replaceWith(bunny);finish();
@@ -189,15 +197,17 @@ window.ABCPlay=(()=>{
   function listen(board,n,say,win,hint,book,save,turn,previous){
     // After one trip through the picture book, listen for a little sequence.
     // Read it once per language so both versions have the same rhythm.
-    const first=pictures[n%pictures.length],length=n<12?1:n<24?2:3;
-    const menu=previous||[first,...shuffle(pictures.filter(i=>i!==first)).slice(0,length===3?3:2)];
+    const first=pictures[n%pictures.length];
+    const length=four()?(n<6?2:n<18?3:4):(n<12?1:n<24?2:3);
+    const menu=previous||[first,...shuffle(pictures.filter(i=>i!==first)).slice(0,four()||length===3?3:2)];
     const trail=menu.slice(0,length),options=shuffle(menu.slice());
+    const partner=ABCHouse.bts()?'korean':'mandarin';
     let language=book.language,step=0,misses=0,requests=0;
     const finished=()=>step===length;
     const target=()=>trail[finished()?0:step];
     function prompt(){
       const list=trail.slice(finished()?0:step);
-      const langs=language==='both'?['english','mandarin']:[language];
+      const langs=language==='both'?['english',partner]:[language];
       say(...langs.flatMap(lang=>list.flatMap(ch=>words(ch,lang))));
     }
     board.innerHTML='<div class="abc-languages"></div><div class="abc-question"></div><div class="abc-pictures"></div>';
@@ -215,16 +225,17 @@ window.ABCPlay=(()=>{
     });
     function update(){
       for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.voice===language));
-      const [ch,en,pinyin]=card(target());
-      const han=book.traditional?window.ABCTraditional?.[ch]||ch:ch;
-      const lang=book.traditional?'zh-Hant':'zh-CN';
+      const [ch,en,reading]=card(target());
+      const script=book.traditional?window.ABCTraditional?.[ch]||ch:ch;
+      const lang=ABCHouse.bts()?'ko':book.traditional?'zh-Hant':'zh-CN';
       const progress=length===1?'':'<i class="ad-series" aria-hidden="true">'+trail.map((_,i)=>
         '<b'+(i<step?' class="ad-check"':i===step?' class="ad-current"':'')+'>'+(i<step?'✓':i+1)+'</b>').join('')+'</i>';
-      hear.innerHTML='<i class="abc-speaker"></i>'+(language==='mandarin'?'':en)+
-        (language==='english'?'':'<span lang="'+lang+'">'+han+'</span><small>'+pinyin+'</small>')+progress;
+      hear.innerHTML='<i class="abc-speaker"></i>'+(language===partner?'':en)+
+        (language==='english'?'':'<span lang="'+lang+'">'+script+'</span><small>'+reading+'</small>')+progress;
     }
-    for(const [id,name] of [['english','English'],['both','Both'],['mandarin','中文']]){
+    for(const [id,name] of [['english','English'],['both','Both'],[partner,ABCHouse.bts()?'한국어':'中文']]){
       const b=button(tabs,name,()=>{book.language=language=id;save();update();prompt();});
+      if(id==='korean')b.lang='ko';
       b.dataset.voice=id;b.textContent=name;
     }
     update();
@@ -252,7 +263,7 @@ window.ABCPlay=(()=>{
     return {prompt:()=>{language=book.language;update();prompt();},help,plan:menu,hint:length===1?'Tap the picture!':'Find '+length+' in order!'};
   }
   function twins(board,n,say,win,hint,book,save,turn,previous){
-    const pairs=Math.min(animals.length,2+Math.floor(n/3));
+    const pairs=Math.min(animals.length,four()?3+Math.floor(n/2):2+Math.floor(n/3));
     const friends=shuffle(pairs<4?Array.from(animals):pictures.slice()).slice(0,pairs);
     const deck=previous||shuffle([...friends,...friends]);
     let open=[],matched=0,misses=0,guided=false;
@@ -324,16 +335,17 @@ window.ABCPlay=(()=>{
     let partner,adult=false;
     function update(){
       if(!partner){badge.hidden=true;return;}
-      const name=adult?names[partner]:'Luna';
-      const avatar=adult?ABCFamilyArt.portrait(partner,'wave'):ABCPorch.sprite('luna');
+      const name=ABCHouse.bts()?(adult?BTSHouse.name(partner):'You'):(adult?names[partner]:'Luna');
+      const avatar=ABCHouse.bts()&&adult?BTSHouse.avatar(partner):
+        adult?ABCFamilyArt.portrait(partner,'wave'):ABCPorch.sprite('luna');
       badge.innerHTML=avatar+'<b>'+name+'</b>';
-      badge.setAttribute('aria-label',name+'’s turn');
+      badge.setAttribute('aria-label',name==='You'?'Your turn':name+'’s turn');
       badge.classList.toggle('ad-adult',adult);
       badge.hidden=false;hop(badge);
     }
     return {
       set(on,who,firstAdult=false){
-        const newPartner=on&&Object.hasOwn(names,who)?who:null;
+        const newPartner=on&&(ABCHouse.bts()?BTSHouse.index(who)>=0:Object.hasOwn(names,who))?who:null;
         if(partner===newPartner)return;
         partner=newPartner;adult=firstAdult;update();
       },
@@ -445,5 +457,5 @@ window.ABCPlay=(()=>{
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach,art,words,pictures,shuffle,replayIcon};
+  return {attach,art,words,card,pictures,shuffle,replayIcon};
 })();

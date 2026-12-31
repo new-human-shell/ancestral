@@ -118,6 +118,7 @@ window.ABCMusic=(()=>{
   }
   function mount(host,api){
     const data=api.book.music=restore(api.book.music);
+    const four=window.ABCHouse.age()===4;
     const scene=document.createElement('div');
     scene.className='abc-music';
     const control=(action,icon,label,extra='')=>`<button type="button" data-music="${action}" aria-label="${label}">${mark(icon)}${extra}</button>`;
@@ -209,7 +210,7 @@ window.ABCMusic=(()=>{
       for(let i=0;i<count;i++){
         const item=score.children[i],n=making()?(playing&&empty()&&i<=beat?demo[i]:data.song[i]):prompt[i];
         const current=making()?i===cursor:!won&&i===cue();
-        const hide=!making()&&!won&&(echo()?i>=answer&&data.echo>=3&&i!==beat:i===cue());
+        const hide=!making()&&!won&&(echo()?i>=answer&&data.echo>=(four?1:3)&&i!==beat:i===cue());
         const muted=echo()&&!won&&i>=answer&&!hide&&i!==beat;
         const glyph=hide?'?':n===undefined?'<i></i>':n===null?mark('rest'):`<svg aria-hidden="true" viewBox="0 0 24 24">${sign(n)}</svg>`;
         const label=hide?'unknown':n===undefined?'empty':n===null?'rest':birds[n][0];
@@ -289,7 +290,9 @@ window.ABCMusic=(()=>{
       if(making()){
         paint();api.speak(sentence());
       }else{
-        prompt=riddle(mode,data[mode]);
+        // Age four starts with a three-note echo and a three-beat pattern.
+        // Keep the first echo visible. Hear and Hint stay available forever.
+        prompt=riddle(mode,data[mode]+(four?(echo()?3:2):0));
         api.speak(echo()?'Sing it back!':'Who sings next?');
         listen(1450);
       }

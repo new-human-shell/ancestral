@@ -8,20 +8,22 @@ window.ABCDuel=(()=>{
   const name=k=>FarmLife.names[k]||'Player';
   const prompt=i=>words(pictures[i]);
   const listen=i=>ABCHouse.say(...prompt(i));
+  const friend=who=>ABCHouse.bts()?BTSHouse.name(who.toLowerCase()):who;
   function portrait(who){
     const c=document.createElement('span');
     c.className='race-person';
-    c.setAttribute('aria-label',who==='Mena'?'Mena, a little elephant girl':'Everly, a little girl');
+    c.setAttribute('aria-label',ABCHouse.bts()?friend(who):who==='Mena'?'Mena, a little elephant girl':'Everly, a little girl');
     c.setAttribute('role','img');
     c.innerHTML=ABCPorch.sprite(who.toLowerCase());
     return c;
   }
   function shell(title){
     if(!pane){
-      pane=document.createElement('dialog');pane.id='abc-duel';pane.setAttribute('aria-label','ABC House · Picture race');
+      pane=document.createElement('dialog');pane.id='abc-duel';
       pane.oncancel=e=>{e.preventDefault();back();};
       document.body.append(pane);
     }
+    pane.setAttribute('aria-label',(ABCHouse.bts()?'BTS':'ABC')+' House · Picture race');
     if(!pane.open)pane.showModal();
     pane.innerHTML='<header><button data-race="back" aria-label="Back">‹</button><b>'+esc(title)+'</b></header><section></section>';
     find('back').onclick=back;
@@ -71,7 +73,7 @@ window.ABCDuel=(()=>{
     message(root,'Listen and tap the matching picture. First to five wins!');
     const list=document.createElement('div');list.className='race-friends';root.append(list);
     for(const who of ['Everly','Mena']){
-      const b=button(list,who,who,()=>solo(who));b.prepend(portrait(who));
+      const b=button(list,who,friend(who),()=>solo(who));b.prepend(portrait(who));
     }
     const linked=FarmTogether.active()&&FarmTogether.members().length;
     if(!offer&&linked)button(root,'players','Invite a player',players);
@@ -110,7 +112,8 @@ window.ABCDuel=(()=>{
   function solo(who){
     const root=shell('Picture race');
     const face=portrait(who);face.classList.add('race-face');root.append(face);
-    const hello=(FarmLife.role==='luna'?'Hi Luna! ':'Hi! ')+'I’m '+who+'. Let’s play!';
+    const hello=ABCHouse.bts()?'Let’s play with '+friend(who)+'!':
+      (FarmLife.role==='luna'?'Hi Luna! ':'Hi! ')+'I’m '+who+'. Let’s play!';
     message(root,hello);
     ABCHouse.speak(hello);
     button(root,'ready','Ready!',()=>{
@@ -121,6 +124,9 @@ window.ABCDuel=(()=>{
     const targetList=pictures.map((_,i)=>i);
     const take=()=>targetList.splice(Math.floor(Math.random()*targetList.length),1)[0];
     const choices=[take(),take(),take()];
+    // Local play can add one more picture. Linked rounds use exactly the
+    // choices dealt by the family service on both phones.
+    if(ABCHouse.age()===4)choices.push(take());
     const target=choices.find(i=>i!==match.target);
     choices.sort((a,b)=>a-b);
     show({score,side,target,choices,r:match.round+1,done:score.includes(5)});
@@ -133,7 +139,7 @@ window.ABCDuel=(()=>{
     match.locked=true;clearTimeout(timer);
     const score=match.score.slice();score[side]++;
     const line=pane.querySelector('[role=status]');
-    line.textContent=(side?match.who:'You')+' +1';
+    line.textContent=(side?friend(match.who):'You')+' +1';
     find('pick-'+match.target).classList.add('race-right');
     timer=setTimeout(()=>deal(score,side),800);
   }
@@ -161,29 +167,31 @@ window.ABCDuel=(()=>{
   function show(q){
     clearTimeout(timer);
     const {side,who,id}=match;
+    const opponent=id?who:friend(who);
     Object.assign(match,{score:q.score,round:q.r,target:q.target,locked:q.done});
     const root=shell('Picture race');
     const score=document.createElement('div');score.className='race-score';root.append(score);
     const you=q.score[side],them=q.score[1-side];
-    score.innerHTML='<span>You <b>'+you+'</b></span><span>'+esc(who)+' <b>'+them+'</b></span>';
+    score.innerHTML='<span>You <b>'+you+'</b></span><span>'+esc(opponent)+' <b>'+them+'</b></span>';
     if(!id)score.lastChild.prepend(portrait(who));
     if(q.done){
       ABCHouse.stop();
-      message(root,you===5?'You win!':who+' wins! Great game!');
+      message(root,you===5?'You win!':opponent+' wins! Great game!');
       if(!id)button(root,'again','Play again',()=>solo(who));
       button(root,'done','Done',back);return;
     }
-    const [[,word],[,pinyin]]=prompt(q.target),ch=pictures[q.target];
-    const han=FarmLife.get('abcHouse',{}).traditional?ABCTraditional[ch]||ch:ch;
+    const [ch,word,reading]=ABCPlay.card(pictures[q.target]);
+    const script=ABCHouse.traditional()?ABCTraditional[ch]||ch:ch;
     const ask=button(root,'listen','▶ '+word+'  ',()=>listen(q.target));
-    const glyph=document.createElement('span');glyph.lang='zh';glyph.textContent=han;
-    ask.append(glyph,' '+pinyin);
+    const glyph=document.createElement('span');glyph.lang=ABCHouse.bts()?'ko':'zh';glyph.textContent=script;
+    ask.append(glyph,' '+reading);
     const row=document.createElement('div');row.className='race-pictures';root.append(row);
+    if(q.choices.length===4)row.classList.add('race-four');
     for(const i of q.choices){
       const b=button(row,'pick-'+i,'',()=>answer(q,i,b));
       b.setAttribute('aria-label',prompt(i)[0][1]);b.append(art(pictures[i]));
     }
-    message(root,q.side<0?'Tap the picture!':q.side===side?'You got a star!':who+' got a star!');
+    message(root,q.side<0?'Tap the picture!':q.side===side?'You got a star!':opponent+' got a star!');
     listen(q.target);
     if(!id)startClock();
     else{
