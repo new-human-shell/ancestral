@@ -50,7 +50,8 @@ def exercise(browser):
             window.fight=FarmSixFinal.start({d,controls,party,drawHero:room.draw,portrait:room.portrait,
                 button(host,label,fn){const b=document.createElement('button');
                     b.textContent=label;b.onclick=fn;host.append(b);return b;},
-                heading:(...args)=>events.push(args),fx(){},win:()=>events.push('won'),lose:()=>events.push('lost')
+                heading:(...args)=>events.push(args),score:{cue:q=>events.push(q)},
+                fx(q){if(['tape-stop','jam-chair','six-o-clock'].includes(q))events.push(q);},win:()=>events.push('won'),lose:()=>events.push('lost')
             });
             tick();
         };
@@ -95,7 +96,7 @@ def exercise(browser):
     }""")
     assert ev('met')==['jarrod','mei','jason'],(ev('met'),ev('inspect()'))
     result=ev('inspect()')
-    assert ev("events.at(-1)==='won'"),result
+    assert ev("events.filter(e=>typeof e==='string').slice(-5)")==['silence','tape-stop','jam-chair','six-o-clock','won'],result
     assert len(result['served'])==21 and result['turn']>=30
     assert result['saved']==3 and result['phase']==2 and result['enemy']==0
     # Play a late note during the first heavy attack. A paused or repeated

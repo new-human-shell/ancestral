@@ -297,9 +297,9 @@ window.FarmSixNameless=(()=>{
       if(mode!=='mask')return;
       panel('title','The ninth track');fx('impact');
       text('h3','BENJAMIN NETANYAHU');
-      text('p','“I can give you every afternoon you ever spent together.”');
+      text('blockquote','“I can give you every afternoon you ever spent together.”');
       next=launch;
-      act('We’re using this one.',launch);
+      act('We’re already using this one.',launch);
     }
     function launch(){
       cinema?.stop();cinema=null;
@@ -327,15 +327,15 @@ window.FarmSixNameless=(()=>{
         ['jarrod','You’re still here.'],
         ['mei','Bunny. He’s sitting right next to you.'],
         ['luna','Daddy. You can hang up now.'],
-        ['ramya','The two tapes finally match. We’re all in the same room.'],
-        ['mei','Look at the picture.'],
+        ['ramya','Jarrod. Turn off the third mic. I can hear that damn chair twice.'],
+        ['mei','Wait. Look at the picture.'],
         ['jarrod','There she is. Right between us.','home',.55],
         ['jason','I used to ride my bike over here and leave it in the yard.'],
         ['jarrod','Right in the middle of the driveway.'],
         ['jason','Yeah. I’d stay till your mom said I had to go home.'],
         ['jarrod','She was trying to get the car out.'],
         ['jason','You know what I miss?'],
-        ['jason','Going home in the middle of a game.'],
+        ['jason','Having to go home in the middle of a game.'],
         ['jarrod','How come?'],
         ['jason','Because I knew I’d be back tomorrow. I didn’t even have to ask.'],
         ['jason','I’d like to have that again.','',.45],

@@ -61,10 +61,11 @@ window.FarmSixFinal=(()=>{
   ];
   const previews=acts[0].map(([key,name])=>[key,name]);
   const hpFor=phase=>phase===1?855:1012;
-  function start({d,controls,button,heading,fx,portrait,drawHero,party,win,lose,preview,playback=false}){
+  function start({d,controls,button,heading,fx,score,portrait,drawHero,party,win,lose,preview,playback=false}){
     const team=[...new Set(party)].filter(id=>Object.hasOwn(names,id));
     const calls=copies.filter(c=>team.includes(c.id)&&team.includes(c.friend));
     const stageArt=FarmSixAscension.stage(d,drawHero,party),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const outro=reduced ? .7 : 3.6;
     const panel=document.createElement('section'),full=342;
     panel.className='sb-panel';controls.replaceChildren(panel);
     const served=new Set();
@@ -167,7 +168,7 @@ window.FarmSixFinal=(()=>{
         }else if(stage==='loop')single(names[cast.id]+' · “'+cast.loop+'”   The tape clicks. Same words. Same breath.','retry','Try something new');
         else if(stage==='reply'){
           single(names[cast.id]+' · “'+cast.reply+'”','back',names[cast.friend]+' · “'+cast.after+'”');
-        }else if(stage==='won')single('The tape stops. Somewhere in the dark, a chair squeaks.','finish','Pick up');
+        }else if(stage==='won')single('The tape stops. A chair squeaks on the other end of the line.','finish','Pick up');
         else if(stage==='lost')single('The only voices left are on the tape.','regroup','Regroup');
       }
       focus();
@@ -318,7 +319,9 @@ window.FarmSixFinal=(()=>{
         }else{
           adds.bailiff=adds.typesetter=0;
           shot={at:time};stage='fade';panel.replaceChildren();panel.dataset.finalStage=stage;buttons=[];
-          fx('warp');
+          score?.cue('silence');
+          heading('Wilmington','December 30, 2026');
+          fx('tape-stop');
         }
       }else combat();
     }
@@ -351,7 +354,7 @@ window.FarmSixFinal=(()=>{
     function render(){
       const s=stage==='action'?shot:
         stage==='preview'&&reduced?{enemy:true,threat:forecast(),p:.6}:null;
-      const fall=stage==='fade'?clamp((time-shot.at)/(reduced ? .7 : 2.3)):stage==='won'?1:0;
+      const fall=stage==='fade'?clamp((time-shot.at)/outro):stage==='won'?1:0;
       const actors=cast?[cast.friend,cast.id,...team.filter(id=>id!==cast.friend&&id!==cast.id).slice(0,5)]:
         team.map((_,i)=>lead(i)).slice(0,7);
       // The active pair stands in the middle of the row. The next friends
@@ -373,7 +376,12 @@ window.FarmSixFinal=(()=>{
       paused=halt;
       if(!halt){
         time+=dt;step();
-        if(stage==='fade'&&time-shot.at>=(reduced ? .7:2.3)){fx('win');show('won');}
+        if(stage==='fade'){
+          const q=(time-shot.at)/outro;
+          if(q>=.44&&!shot.chair){shot.chair=true;fx('jam-chair');}
+          if(q>=.69&&!shot.tick){shot.tick=true;fx('six-o-clock');}
+          if(q>=1)show('won');
+        }
       }
       render();
     }

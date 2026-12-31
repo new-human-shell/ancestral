@@ -455,10 +455,73 @@ window.FarmSixAscension=(()=>{
         oval(c,cx,cy,r,r,gold,2.5);star(c,cx,cy,7+sin(t*9)*2,white);
       }
     }
+    // The minute that the answering machine held open finally goes by.
+    // The signal drops to black before we see where the third mic was.
+    function sixOClock(c,w,h,t,fall){
+      const u=min(w,h),cx=w/2,cy=h*.335,r=u*.215;
+      const light=ease((fall-.38)/.42),tick=ease((fall-.6)/.09);
+      rect(c,0,0,w,h,blend(c.createLinearGradient(0,0,0,h),'#100e30','#392952','#d47663','#ffc577'));
+      glow(c,cx,h*.71,u*.69,'#ffc37e94');
+      for(let i=0;i<68;i++){
+        const x=i*123.3%w,y=i*41.7%(h*.58);
+        if(i%12)rect(c,x,y,1,1,'#ffe9daab');
+        else star(c,x,y,1.45+.25*sin(t*1.4+i),white);
+      }
+      street(c,w,h,t*light,0);
+      // The station clock quotes the dial before the call, down to the
+      // missing mark at eleven. Now the hour can complete its circle.
+      glow(c,cx,cy,r*1.6,'#ffba6970');
+      oval(c,cx,cy,r+6,r+6,'#190f2c');
+      oval(c,cx,cy,r+4,r+4,'#f5ae64',2);
+      oval(c,cx,cy,r,r,'#fcdea0');
+      oval(c,cx,cy,r-3,r-3,'#a45d46',1);
+      for(let i=0;i<60;i++){
+        const a=TAU*i/60-PI*.5;
+        const len=i%5?r*.825:r*.735;
+        line(c,cx+cos(a)*len,cy+sin(a)*len,cx+cos(a)*r*.89,cy+sin(a)*r*.89,'#663440',i%5?1:2);
+      }
+      line(c,cx,cy,cx,cy+r*.54,night,4);
+      const hand=-PI*.5-(1-tick)*TAU/60;
+      line(c,cx,cy,cx+cos(hand)*r*.70,cy+sin(hand)*r*.70,night,2);
+      oval(c,cx,cy,3,3,'#a73d34');
+      const mark=cy+r+u*.069;
+      rect(c,cx-u*.165,mark-u*.044,u*.33,u*.092,night);
+      label(c,tick>.7?'6:00 PM':'5:59 PM',cx,mark,u*.066,gold,u*.29);
+      // Two warm platform lamps and an old wooden chair between the friends.
+      for(const s of [-1,1]){
+        const x=cx+s*u*.416,y=h*.55;
+        rect(c,x-2,y,4,h*.35,night);rect(c,x-6,h*.875,12,6,night);
+        rect(c,x-6,y-13,12,16,night);rect(c,x-4,y-11,8,11,'#ffdd98');
+        rect(c,x-8,y-15,16,3,night);
+        glow(c,x,y-5,u*.18,'#ffc055be');oval(c,x,h*.896,u*.09,u*.014,'#ffbf6628');
+      }
+      const floor=h*.934,S=u/210;
+      for(const side of [-1,1]){
+        const x=cx+side*u*.201;
+        oval(c,x,floor,14*S,3*S,'#070519b0');
+        drawActor(c,side<0?'jason':'jarrod',x,floor,t,S,'idle',side<0?'right':'left');
+      }
+      c.save();c.translate(cx,floor);c.scale(S,S);
+      oval(c,0,0,15,3,'#070519b0');
+      for(const x of [-9,7]){
+        rect(c,x,-23,3,24,'#8f4839');rect(c,x,-23,1,23,'#efaa65');
+      }
+      for(const y of [-23,-19,-10]){
+        rect(c,-10,y,21,3,'#c67144');rect(c,-10,y,21,1,'#ffc376');
+      }
+      c.restore();
+      if(fall>.45){
+        // She climbs into the empty space in the picture.
+        const up=ease((fall-.55)/.24);
+        drawActor(c,'luna',cx-u*.097*(1-up),floor-S*(10*up+6*sin(up*PI)),t,S*.83,'idle','down');
+      }
+      if(light<1)rect(c,0,0,w,h,'rgba(7,5,23,'+(1-light)+')');
+    }
     function arena(d,scene){
       frame(d,(c,w,h)=>{
         const {late,power,fall,shot,actors,attacker,ally,cast,hp,total,title,stage,adds,coins}=scene;
         const t=reduced?0:scene.time,unit=min(w,h),cx=w/2;
+        if(fall>=.38)return sixOClock(c,w,h,t,reduced?1:fall);
         const p=shot?.p||0,spell=shot?.enemy,hit=shot?.hit&&shot.guard===spell;
         const impact=shot?.resolved&&!reduced?sin(PI*sat((p-(spell ? .78 : .54))/(spell ? .22 : .46))):0;
         const dx=impact*(spell?3:1.5)*cos(t*51);
@@ -475,7 +538,7 @@ window.FarmSixAscension=(()=>{
         }
         c.save();c.translate(dx,0);
         sky(c,w,h,t,late);
-        const [bx,by]=stageBoss(c,w,h,t,late,power,fall);
+        const [bx,by]=stageBoss(c,w,h,t,late,power,sat(fall*3));
         platform(c,w,h,t,late);
         for(const [key,dir] of [['bailiff',-1],['typesetter',1]]){
           if(!adds[key])continue;
@@ -523,7 +586,7 @@ window.FarmSixAscension=(()=>{
         if(spell&&!reduced&&effect)effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null);
         if(spell){
           banner(c,w,24,shot.threat.name);
-        }else{
+        }else if(hp){
           const len=min(w-18,365),left=cx-len/2;
           rect(c,left,6,len,23,'#0c0a25eb');label(c,'Netanyahu',left+49,18,17,white,90);
           rect(c,left+98,14,len-164,7,'#38214d');
@@ -536,10 +599,11 @@ window.FarmSixAscension=(()=>{
         }
         if(fall>0){
           for(let i=0;i<80;i++){
-            const r=fall*(i*3.8),a=i*2.4+fall;
+            const r=fall*(i*9),a=i*2.4+fall;
             star(c,bx+cos(a)*r,by+sin(a)*r,3*(1-fall),white);
           }
-          if(fall===1)banner(c,w,h*.43,'6 : 0 0',30);
+          rect(c,0,0,w,h,'rgba(7,5,23,'+ease((fall-.1)/.28)+')');
+          return;
         }
         if(scene.flip<1)reels(c,w,h,t,scene.flip);
         if(cast)channel(c,w,h,t,scene);
