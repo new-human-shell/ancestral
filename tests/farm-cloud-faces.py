@@ -19,7 +19,7 @@ with sync_playwright() as w:
       window.FarmLife={register:()=>{}};
     }""")
     for stem in ['farm-art','avatar','farm-sprites','farm-people','farm-places-art',
-                 'farm-weather','farm-six-guests','farm-six-room-cast','farm-six-art',
+                 'farm-weather','farm-six-deans','farm-six-guests','farm-six-room-cast','farm-six-art',
                  'farm-album-portraits','farm-old-portraits','farm-palimpsest',
                  'farm-totality','farm-sunrise','farm-faces']:
         p.add_script_tag(path=str(src/(stem+'.js')))
@@ -71,6 +71,9 @@ with sync_playwright() as w:
       for(const phase of [.1,.25,.36,.48,.55,.72,.85])ok(bolt(phase)===0,'long-lasting lightning '+phase);
       ok(bolt(.42,true)===0&&bolt(.64,true)===0,'reduced-motion lightning persists');
 
+      const kite=FarmPeople.profile('kite');
+      ok(kite.first==='Yuzheng'&&kite.family==='Sun'&&kite.native==='孙语筝'&&kite.aliases.includes('Kite'),'Yuzheng Sun');
+      ok(AvatarMaker.namedPresets.find(p=>p.id==='kite').label===kite.first,'Yuzheng portrait label');
       const tiers=FarmFaces.pages();
       ok(tiers[0].join(',')==='jason,jason-2017,ramya,mei,luna,susie,mark,scott,sheila,helen,cynthia-clegg,beth,gage,campbell,nash,brian,janelle-keller,jeff-keller,jarrod,gpt,yhwh','main page order');
       ok(tiers.flat().length===new Set(tiers.flat()).size,'duplicate profiles');

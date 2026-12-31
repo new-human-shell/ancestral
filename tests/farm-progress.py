@@ -17,12 +17,12 @@ with sync_playwright() as w:
     p.evaluate("""()=>{
       window.book={sixFeetApart:{phase:'phone',map:0,done:[],wins:[],items:[],wear:{},falls:0},sixFeetApartManual:{phase:'team',map:0,done:[],wins:[],items:[],wear:{},falls:0}};
       window.FarmLife={get:(k,d)=>Object.hasOwn(book,k)?book[k]:d,merge:v=>{Object.assign(book,JSON.parse(JSON.stringify(v)));return true},set:(k,v)=>{book[k]=v;return true}};
-      window.FarmSixGuests={names:{}};window.FarmSixCollege={sleeves:[]};
+      window.FarmSixGuests={names:{}};window.FarmSixCollege={sleeves:[]};window.FarmSixFinal={previews:[]};
       window.FarmSixStory={scenes:{0:['clock The story begins.'],visit:['clock At the door.']},places:[['Room']]};
       window.FarmSixPlaces={get:()=>({w:416,h:272,spawn:[192,236],draw:d=>{d.fillStyle='#953';d.fillRect(0,0,416,272)}})};
-      window.FarmSixMusic={html:'<section class="six-playlist" hidden><button data-return></button></section>',attach:()=>({toggle(){},unlock(){},close(){},cue(){}})};
+      window.FarmSixMusic={html:'<section class="six-playlist" hidden><button data-delete></button><button data-return></button></section>',attach:()=>({toggle(){},unlock(){},close(){},cue(){}})};
       window.FarmSixRoomCast={create:()=>({portrait(){}})};window.FarmSixArt={useCast(){}};
-      window.FarmSpeech={story:()=>()=>{},press:()=>false,finish:()=>false};
+      window.FarmSpeech={portraitSide(){},story:()=>()=>{},press:()=>false,finish:()=>false};
       window.FarmGame={dock:()=>()=>{},releaseControls(){}};
       window.showModal=(name,kind,html)=>{document.querySelector('#farm-game').innerHTML=html;modal.dataset.kind=kind;if(!modal.open)modal.showModal()};
       window.closeModal=()=>modal.close();

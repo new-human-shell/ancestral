@@ -12,8 +12,14 @@ with sync_playwright() as pw:
     for name in ['farm-dialogue.css','farm-six.css','farm-speech.css']:
         p.add_style_tag(path=str(src/name))
     p.evaluate("""()=>{window.FarmKit={option:()=> 'slow'};window.FarmAge={};document.getElementById('modal').showModal();}""")
-    for name in ['farm-art.js','farm-people.js','farm-six-guests.js','farm-six-college-grid.js','farm-six-college.js','farm-speech.js']:
+    for name in ['farm-art.js','farm-people.js','farm-six-guests.js','farm-six-deans.js','farm-six-college-grid.js','farm-six-college.js','farm-speech.js']:
         p.add_script_tag(path=str(src/name))
+    # Her speaker label and her full contact name must resolve to the same portrait.
+    assert p.evaluate("""()=>['Yuzheng','Yuzheng Sun','Yuzheng (Kite)'].every(name=>{
+      let face;
+      const pane=FarmSpeech.line(document.createElement('div'),[name,'Hello'],(_,id)=>{face=id});
+      return face==='kite'&&pane.querySelector('h3').textContent===name;
+    })""")
     p.evaluate("""()=>{const controls=document.querySelector('.six-controls'),game=document.querySelector('.six-game');
       window.events=[];window.mem={route:'ramya',direct:true,books:{ramya:{term:0,at:0,called:true}}};
       window.FarmSixCollegeArt={build:()=>({spawn:[4,4],points:[[10,10]],walk:()=>true,w:200,h:200,draw(){}})};
