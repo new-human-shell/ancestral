@@ -66,7 +66,7 @@
 .directory-contacts .directory-list{min-height:0;flex:1;max-height:none;margin:0}
 .directory-contacts .directory-hint{padding:2px 0}
 .directory-contacts .directory-list:empty+.directory-hint{margin:auto;padding:10px;font-size:21px}
-.directory-contacts .directory-tabs{display:grid;grid-template-columns:1fr 1.5fr .8fr}
+.directory-contacts .directory-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .directory-contacts .directory-tabs button{padding:4px 2px}
 .directory-search{display:flex;gap:5px}
 #modal .directory-search input{flex:1;min-width:0;padding:4px 8px;font:20px/1 var(--farm-pixel)}
@@ -110,3 +110,11 @@
  .directory:not(.directory-contacts) .directory-list{max-height:31dvh}
  .directory:not(.directory-contacts) .directory-hint{padding:4px}
 }
+
+.directory-contacts .directory-tabs button{font-size:clamp(16px,5vw,21px);line-height:1;min-height:51px}
+.directory-contacts .directory-row{min-height:56px}
+.directory-contacts .directory-entry>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.directory-contacts .directory-row:has([data-choice^=invite-known-]) .directory-view{width:clamp(54px,17vw,76px);flex:none}
+#modal:has(.directory-contacts) .directory-tools:has(.pocket-return),#modal:has(.pocket-return) .directory-contacts .directory-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.directory-entry b.life-portrait{display:grid;place-items:center}

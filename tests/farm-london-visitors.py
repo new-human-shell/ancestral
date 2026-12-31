@@ -66,7 +66,7 @@ def run(browser):
     tick()
     check_card()
     choose('contacts')
-    assert modal.locator('.directory-entry').count() == 2
+    assert modal.locator('.directory-entry:is([data-choice=card-jeff],[data-choice=card-square-mile-vacation])').count() == 2
     choose('card-jeff')
     assert 'Jeff Hirst' in modal.inner_text() and address not in modal.inner_text()
     choose('contacts')

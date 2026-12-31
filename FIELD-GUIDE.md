@@ -10,17 +10,17 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ### Joining Ancestral
 
-Open **Phone → Invite** on a signed-in device. Search for a character, choose a familiar face or tap **Create character**. Add an email, a mobile number or both. US numbers work with or without +1. Tap **Allow sign-in**. You can leave this screen open while the other person signs in.
+Open **Invite** on a signed-in device. Search for a character or tap **Create character**. Tap **Edit** and enter an email, a mobile number or both. You can also choose **Contacts** beside either field. US numbers work with or without +1. Tap **Save**. You can leave this screen open while the other person signs in.
 
 1. Open Ancestral on the device you want to use. Enter the invited email or phone number and tap **Send sign-in link**.
 2. If the game asks for help from the inviter, the inviter taps **Email link** or **Text link** on the Invite screen and sends the addressed message. For Jason on a new device, use an existing organizer device to send the link.
 3. Open the message within 15 minutes. Tap **Confirm sign-in** only if you just requested the link. Return to the original device. You can read the message on another device.
 
-Each installation remembers you across restarts and updates. Sign out, clear the credential or switch devices and you’ll need a fresh link. The inviter or organizer can use **Phone → Invite → Sign-in requests** to edit contacts or remove access. Jason can disconnect another verified organizer device from **Manage players → My devices**. Installation is separate. The [download page](https://ld0.org/ancestral/download) is for getting the app.
+Each installation remembers you across restarts and updates. Sign out, clear the credential or switch devices and you’ll need a fresh link. The inviter or organizer can search **Invite** and tap a name to **Edit** or **Revoke** sign-in. A suggested contact has no access until you save it. Back keeps your search. Jason can disconnect another verified organizer device from **My account → My devices**. Installation is separate. The [download page](https://ld0.org/ancestral/download) is for getting the app.
 
 ### Luna’s tablet
 
-Sign in on the tablet with a contact assigned to Luna and confirm from the matching phone or inbox. The tablet remembers her and rejoins the family world when the connection returns.
+To use your own contact, find Luna in **Invite**, tap **Edit**, replace the old details and tap **Save**. Enter the same email or number on the tablet. Open the sign-in link on your phone and choose **Luna** if it offers multiple characters. The tablet remembers her and rejoins the family world when the connection returns.
 
 Open [**ABC House**](docs/abc-house.md) on any in-game phone. Trace letters or characters, count carrots, listen for a picture, find matching pairs, build a boat or sort cats on perches. Tap **Cats** to play, then **Pixel** to change the artwork. Choose **Play together** for a picture race with Everly, Mina or another player.
 
@@ -28,7 +28,11 @@ Open [**ABC House**](docs/abc-house.md) on any in-game phone. Trace letters or c
 
 Open **Settings → Discoveries** to see the people you’ve been in touch with. A green **Real player** label means you met a player online or shared a letter, wave or memory through the game. A letter can arrive while you’re away. **Avatar** means the character was following their own routine. **Memory** means you visited an earlier date. Walking by, missed calls, drafts and unrelated characters don’t count.
 
-Jason can find people from his story, including Avery, Debbie and Bagel, in **Contacts → Potential Humans** after meeting them. Tap **Invite** beside a name and add their email or mobile number. If the person has joined, use **Humans** to reach them.
+Open **Contacts** to search the cast, including people you haven’t met.
+
+- **Humans** shows other players who have joined, including anyone away from the game.
+- **Potential Humans** shows characters who haven’t joined and whose names match your device contacts. Allow contacts when prompted. In a supported browser, choose which contacts to check. Matching happens on your device. Tap **Invite** beside a name to review the details before saving.
+- **NPCs** shows the rest of the cast. Without contact access, all unjoined characters stay here. You can still search **Invite** and type a number or email.
 
 This part of the journal is private to this player on this device. The old puzzle, book and travel entries are still in **Places & stories**. Search the map for **EP** to find Emily, or head to the station on Briarwood Road in Wilmington to meet Daniel Sneezer.
 
@@ -527,20 +531,20 @@ Look for a glint along each of the fifteen paths. Stop there for a closer look. 
 
 ## Managing players
 
-Open **Phone → Invite → Manage players** to see account options. An existing installation keeps its character. On a new device, use the [sign-in steps](#joining-ancestral). The public download page alone cannot sign anyone in.
+Open **Invite → My account** to see account options. An existing installation keeps its character. On a new device, use the [sign-in steps](#joining-ancestral). The public download page alone cannot sign anyone in.
 
 ## The phone
 
 The dock holds five apps. With access to Space Time, you’ll find it in the center between Calls and Messages on the left and Invite and Earth on the right. Hold and drag an app to pin it, replace a pinned app or rearrange the row. Drag an app off the dock to unpin it. **Phone → System → Sort by color** groups icons from red to violet with neutral colors last. Mei starts with this on. Other players start with alphabetical order. Each player’s setting and dock are saved separately.
 
-- In **Contacts → Potential Humans**, a matching phone number shows the character’s current face. If you see an initial, tap it to link a character to the number on this device. The link only changes the portrait.
+- In **Contacts → Saved numbers → Saved contacts**, a matching phone number shows the character’s current face. If you see an initial, tap it to link a character to the number on this device. The link only changes the portrait.
 - **Camera** takes a photo with your permission. **Record** can capture the game or, in supported browsers, a screen you choose. Stop to review or save the result. **Describe a change** takes it to GPT. Attach it separately when handing off to ChatGPT.
 - **GPT** keeps its conversations on this device. Try dictation and edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, review **Release → Open in ChatGPT**. Check the account and send the new Work draft there. Its text can appear in browser history. **Set up Dot** walks you through emailing a request from your ChatGPT account address. For long requests try **Email Dot** or **Share**.
 - **Music** searches the original score and the **YHWH El** shelf as you type. Press Enter to play the first match. Videos play inside **Library**. Keep browsing while you listen, tap another song to switch, or use the small × next to the title to close the video. Recordings need a connection. Tap the heart to keep a track or choose a picture to turn it into a pixel cover on this device. Find a movie on a town walk or get a reel in **Videos**.
 - **Videos → Home movies** plays videos you choose on your device. Try **Pixels**, or double-tap the left or right half to jump ten seconds. Slide up or down on the left for brightness and on the right for volume where supported. **Pixel shorts** keeps your in-game reels.
 - **Images** shows the original photo. Swipe toward the next or previous picture, use the arrow keys, or tap a thumbnail along the bottom. Choose **Open folder** if the system photo picker shared only one image. Access to the folder depends on the device. Closing Images clears the selection.
 - **Yahweh → Health → Cycle** keeps separate calendars for real life and your character. The real journal stays on this device. A surprise in the game has no effect on it.
-- **Phone → Invite → Manage players → Pressed flowers** is for players 18 and older with a verified account. Choose **Account settings** first if you see a list of devices. Both adults must opt in. Each pair makes its own choices in private.
+- **Invite → My account → Pressed flowers** is for players 18 and older with a verified account. Choose **Account settings** first if you see a list of devices. Both adults must opt in. Each pair makes its own choices in private.
 - **Optional Headgear** includes a red Santa hat. Switch hats or take it off whenever you like.
 - **Updates** checks for new versions when you return. Open or refresh [Ancestral](https://ld0.org/ancestral/) to pick up the latest verified web release. If you start playing while it downloads, switch when you're ready with **Y → Updates → Refresh now**. Your saved game stays in this browser. On iPhone, choose **Share → Add to Home Screen** in Safari. Android asks you to approve installation of a verified download. Updates remember your city and position for this character. If a place disappears from the game, talk to Author, Reader or Mathematics at the **End of Time**, then take the ribbon back to the present.
 

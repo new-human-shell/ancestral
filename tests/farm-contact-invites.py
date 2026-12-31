@@ -44,19 +44,30 @@ def run(browser,server):
             sendSms:(phone,msg)=>{sends.push([phone,msg]);return 'Submitted to Android'}
         });
         window.PorchNative={email:(a,msg)=>drafts.push(['email',a,msg]),draft:(a,msg)=>drafts.push(['sms',a,msg])};
-        const list=Array.from({length:22},(_,i)=>({
-          id:'test'+i, name:i<2?'Alex':'Friend '+String.fromCharCode(65+i), character:'',
-          phone:'+120255501'+String(i).padStart(2,'0'),email:'',photo:'private image'
+        // Each address must match a genuine character. The phone book cannot
+        // introduce a new avatar just by giving an entry a name or ID.
+        window.cast=Array.from({length:22},(_,i)=>({
+          key:'ally-'+i,name:'Friend '+String.fromCharCode(65+i),year:2019,place:'Town'
         }));
-        list[2].character='mei';list[2].name='Mei';
-        list[3].character='luna';list[3].name='Luna';
-        list[4].character='gage';list[4].name='Gage';
-        list[20].email='sample@example.invalid';list[20].phone='';
-        window.FarmContactImport={list:()=>list};
+        cast[2]={key:'mei',name:'Mei'};cast[3]={key:'luna',name:'Luna'};cast[4]={key:'gage',name:'Gage'};
+        FarmLife.set('exchanges',cast);
+        const book=cast.map((c,i)=>({
+          name:c.name,phone:'+120255501'+String(i).padStart(2,'0'),email:''
+        }));
+        book[20].email='sample@example.invalid';book[20].phone='';
+        book.push({name:'Not a cast member',phone:'+12025550199'});
+        window.AncestralNative.inviteContacts=(token,field,query,action)=>{
+          if(field!=='name'||action!=='roster')throw Error('Expected read-only roster');
+          queueMicrotask(()=>FarmDirectory.contactResults(token,book,'ok',false));
+        };
         FarmCards.book('potential');
     }""")
+    ids=ev('cast.map(c=>c.key)')
+    expect(p.locator('[data-choice^="potential-"]')).to_have_count(22)
+    def select(index):
+        p.tap(f'[data-choice="potential-{ids[index]}"]')
     for i in range(20):
-        p.tap('[data-choice=potential-test'+str(i)+']')
+        select(i)
     assert not any(row['op']=='identity-assign' for row in requests)
     assert ev('!changes.length&&!sends.length&&!drafts.length')
     p.tap('[data-choice=send-invites]')
@@ -66,7 +77,7 @@ def run(browser,server):
     assert len(offers)==20
     numbers=[row['phone'] for row in offers]
     assert numbers==['+120255501'+str(i).zfill(2) for i in range(20)]
-    assert not re.search('private image|test[0-9]+', json.dumps(offers))
+    assert not re.search('Not a cast member|12025550199',json.dumps(offers))
     assert offers[4]['profile']['name']=='Gage'
     assert offers[2]['role']=='mei' and offers[3]['role']=='luna'
     assert offers[0]['ref']!=offers[1]['ref']
@@ -93,12 +104,13 @@ def run(browser,server):
         if ev('FarmTogether.members().length===5'):break
         p.wait_for_timeout(100)
     assert ev('FarmTogether.members().length===5'),(ev('FarmTogether.members()'),errors)
-    assert ev("FarmContactImport.list().slice(0,5).every(c=>FarmInvites.joined(c))")
-    assert ev("!FarmInvites.joined(FarmContactImport.list()[5])")
+    assert ev("cast.slice(0,5).every(c=>FarmInvites.joined({character:c.key}))")
+    assert ev("!FarmInvites.joined({character:cast[5].key})")
     # Mix phone and email sign-in and check no SMS permission is requested.
     ev("FarmCards.book('potential')")
-    p.tap('[data-choice=potential-test20]')
-    p.tap('[data-choice=potential-test21]')
+    expect(p.locator('[data-choice^="potential-"]')).to_have_count(17)
+    select(20)
+    select(21)
     p.tap('[data-choice=send-invites]')
     expect(p.locator('.join-offer')).to_contain_text('2 of 2 can sign in')
     assert ev('!changes.length&&!sends.length&&!drafts.length')

@@ -53,13 +53,15 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         menu(a)
         tap(a,'keys-invite-person')
         for target in ('mei','ramya','luna','new'):
+            a.fill('.invite-picker input',target)
             assert a.locator('[data-choice=invite-'+target+']').count()==1
         if os.getenv('SNAPS'):a.screenshot(path=os.environ['SNAPS']+'/keys-invites.png')
+        a.fill('.invite-picker input',role)
         tap(a,'invite-'+role)
         a.fill('[name=phone]',phone)
         a.fill('[name=email]',role+'@example.org')
         tap(a,'keys-prepare')
-        a.locator('[data-choice=invite-done]').wait_for()
+        a.locator('.invite-state:has-text("Saved")').wait_for()
         a.evaluate('closeModal()')
         return phone
     def redeem(p,contact,role,issuer=None):
@@ -227,7 +229,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         email='friend@example.invalid'
         tablet.fill('[name=email]',email)
         tap(tablet,'keys-prepare')
-        tablet.locator('[data-choice=invite-done]').wait_for()
+        tablet.locator('.invite-state:has-text("Saved")').wait_for()
         row=tablet.evaluate("FarmJoin.identity('identity-list').then(r=>r.assignments[0])")
         assert row['name']=='Jan' and row['email']==email
         redeem(guest,email,row['role'],tablet)

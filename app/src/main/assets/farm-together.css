@@ -46,29 +46,52 @@
 #modal .trust-form label,#modal .trust-log article,#modal .trust-check{font:400 18px/1.1 var(--farm-pixel)}
 #modal .trust-log small{display:block;margin-top:4px;color:#834b31;font-size:16px}
 #modal .trust-identity label{min-width:0}
-/* The same portrait picker is used from Keys, profiles and Play together. */
+/* One searchable character list with one set of controls per player. */
 .invite-picker,.invite-modes,.invite-list{display:grid;gap:7px;min-width:0;grid-template-columns:minmax(0,1fr)}
-.invite-cast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.invite-cast:has(>button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
-.invite-cast[hidden],.invite-picker .invite-receive[hidden]{display:none}
-#modal .invite-cast button{display:flex;align-items:center;flex-direction:column;gap:3px;justify-content:center;text-align:center;padding:6px 0 5px;background:#ffe1a1}
-#modal .invite-cast button[hidden]{display:none}
-#modal .invite-cast button:focus-visible,#modal .invite-cast button:active{background:#315548;color:#fff3d4}
-.invite-cast .life-portrait{width:clamp(38px,8dvh,68px);height:auto}
-#modal .invite-picker input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font:19px var(--farm-pixel);background:#fff5d1;color:#432330;border:solid 2px #945434;padding:6px 9px;appearance:none}
-.invite-list{max-height:clamp(104px,29dvh,300px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;gap:4px;align-content:start}
-#modal .invite-list button{display:flex;align-items:center;gap:10px;padding:4px 8px;line-height:1.1;min-height:44px}
-.invite-list .life-portrait{width:34px;height:34px}
+#modal .invite-picker input,#modal .invite-field input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font:20px var(--farm-pixel);background:#fff5d1;color:#432330;border:solid 2px #945434;padding:6px 9px;appearance:none}
+#modal .invite-field input{font:16px system-ui,sans-serif;padding-inline:6px}
+#modal :is(.invite-picker,.invite-field) input:focus{outline:2px solid #24715d;outline-offset:-2px}
+#modal .invite-list{height:clamp(102px,51dvh,448px);max-height:max(88px,100dvh - 294px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;gap:4px;align-content:start}
+#modal .invite-list button{display:flex;align-items:center;gap:9px;padding:4px 8px;line-height:1.1;min-height:46px;min-width:0;overflow-wrap:anywhere}
+#modal .invite-list button small{margin:0 0 0 auto;font-size:16px;color:#245346}
+#modal .invite-list .life-portrait{display:grid;place-items:center;flex:none;width:34px;height:34px;margin:0}
 .invite-picker~.life-actions{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
 #modal .invite-picker~.life-actions button{padding:5px 3px;min-height:44px;text-align:center}
+#modal .invite-profile{display:flex;align-items:center;gap:13px;line-height:1.15;margin-block:8px 12px}
+#modal .invite-profile .life-portrait{margin:0;flex:none;width:62px;height:62px;image-rendering:pixelated;border:3px solid #945434;background:#ffd98e}
+#modal .invite-profile strong{display:block;font:24px/1 var(--farm-pixel)}
+#modal .invite-state{display:block;font:18px/1.12 var(--farm-pixel);color:#345740;margin-top:4px}
+#modal .invite-form{margin-bottom:10px;grid-template-columns:minmax(0,1fr)}
+#modal .invite-field>div:first-of-type{display:flex;gap:6px;margin-top:3px}
+#modal .invite-field button{min-height:44px;cursor:pointer;font:18px/1 var(--farm-pixel);padding:6px;background:#ffdf98;color:#52261b;border:2px solid #8b4a29;box-shadow:inset 0 2px #fff5c4,inset 0 -2px #eeb36d}
+#modal .invite-field button[data-pick]{flex:none;min-width:78px;white-space:nowrap;font-size:17px}
+#modal .invite-field button:active{background:#f5c175}
+#modal .invite-suggest:not([hidden]){display:grid;max-height:clamp(60px,16dvh,150px);overflow:auto}
+#modal .invite-suggest button{text-align:left;overflow-wrap:anywhere;padding:5px 8px;background:#fff4ce;box-shadow:none;border-top:0}
+#modal .invite-suggest small{display:block;font:14px/1.2 system-ui,sans-serif;color:#643722;margin-block:2px}
+#modal .invite-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#modal .invite-actions button{text-align:center;min-height:48px}
+#modal .invite-actions button:first-child{background:#a5e4bd;color:#173f33;box-shadow:inset 0 2px #e3ffcc}
+#modal .invite-actions button:last-child{color:#843423}
+#modal .invite-actions button:disabled{opacity:.52}
+#modal .invite-receive[hidden],#modal .invite-receive:has(>.invite-pending:only-child[hidden]),#modal .invite-field [hidden]{display:none}
+#modal .invite-profile~.life-actions:empty{display:none}
 #modal .invite-modes button:first-child{background:#356458;border-color:#293f32;box-shadow:inset 0 2px #70947a;color:#ffefbe}
 #modal .invite-modes button:first-child small{color:#fff7d3}
 .invite-modes{margin-top:9px}
 @media (min-width:540px) and (max-height:500px){
-  .invite-picker:has(.invite-cast:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .invite-cast:not([hidden])~.invite-list{grid-column:2;grid-row:1/4;max-height:184px}
+  #modal:has(.invite-picker,.invite-profile){width:min(96vw,720px)}
+  #modal:has(.invite-picker,.invite-profile) .dialog-inner{padding:7px 12px}
+  #modal:has(.invite-picker,.invite-profile) .dialog-head{margin-bottom:4px}
+  #modal .invite-picker{grid-template-columns:1.5fr 1fr;align-items:start}
+  #modal .invite-list{grid-row:2;grid-column:1/-1;height:max(72px,100dvh - 225px);max-height:none}
+  #modal .invite-picker:has(.invite-receive[hidden]) input{grid-column:1/-1}
   #modal .invite-receive button{padding:4px;min-height:44px}
-  #modal .invite-cast button{padding-block:2px}
+  #modal .invite-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #modal .invite-profile{margin:0 0 5px}
+  #modal .invite-profile strong{display:none}
+  #modal .invite-profile .life-portrait{width:35px;height:35px}
+  #modal .invite-state{margin:0}
   .kin-form:has([data-kin-name]){grid-template-columns:repeat(2,minmax(0,1fr))}
   .kin-form:has([data-kin-name]) small{grid-column:1/-1}
   .kin-form:has([data-kin-name])~.life-actions{grid-template-columns:repeat(2,minmax(0,1fr))}

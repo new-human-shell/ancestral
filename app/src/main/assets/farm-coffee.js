@@ -16,7 +16,7 @@ window.FarmCoffee=(()=>{
     return Object.hasOwn(labels,p.name)?{...p,counterName:p.name,name:label(p.name)}:p;
   }
   const local=s=>typeof s==='string'?s.replace(/\b(Jo|Bea|Cal|Tess|Sid|Mara|Roy)\b/g,label):s;
-  function shift(id,group,make){
+  function shift(id,group,make,visiting=true){
     const people=group.map(row=>make(...row));
     if(id==='bbq'){
       const left=make('Window regular',10,'Male',55,'Pull up a chair. Karima and I need a third opinion. Is a brisket sandwich still a sandwich if you eat the bread first?');
@@ -28,7 +28,7 @@ window.FarmCoffee=(()=>{
       p.counterName=p.name;p.name=labels[p.name]||p.name;
       if(p.counterName==='Jo'){
         p.appearance={...p.appearance,hair:20,hairColor:'#3d2722',eyes:'#593b26',eyeShape:4,skin:'#e0a479',shirtColor:'#345c46',facial:0,glasses:0,hat:0};
-        if(named())p.line='Hi, Mei. I left you a sleeve by the dark roast.';
+        if(visiting&&named())p.line='Hi, Mei. I left you a sleeve by the dark roast.';
       }
     }
     for(const [id,sex,avatar,line] of [

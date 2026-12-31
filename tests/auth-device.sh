@@ -97,6 +97,25 @@ cat > app/src/main/assets/fixture.js <<'JS'
       Fixture.report('passed-player-vault');
     }else{
       if(!PorchNative.playerWrite('legacy',sample)||PorchNative.playerRead('legacy')!==sample)throw Error('Write failed');
+      stage='invite';
+      const transport=FarmTogether.transport;
+      FarmTogether.transport=async req=>req.op==='identity-list'?{code:200,body:{assignments:[]}}:{code:403,body:{}};
+      (await find('#farm-telephone')).click();
+      (await find('[data-shortcut=invite]')).click();
+      const input=await find('.invite-picker input');
+      input.value='Luna';input.dispatchEvent(new Event('input'));
+      (await find('[data-choice=invite-luna]')).click();
+      await find('[data-choice=identity-edit]');
+      if(!document.querySelector('[data-choice=identity-remove]:disabled'))throw Error('Missing revoke');
+      (await find('#invite-phone')).focus();
+      // A fresh emulator has no READ_CONTACTS permission. Verify the actual
+      // Java callback without prompting for permission or reading any data.
+      await find('#invite-phone-results button');
+      if(!handleBack()||(await find('.invite-picker input')).value!=='Luna')throw Error('Back lost query');
+      handleBack();await find('[data-shortcut=invite]');
+      closeModal();
+      FarmTogether.transport=transport;
+      Fixture.report('passed-invite');
       stage='cat-sort';
       await ABCHouse.open();
       (await find('[data-room=cats]')).click();
@@ -221,6 +240,7 @@ def until(word,seconds=65):
     sys.exit('Timeout waiting for '+word)
 
 launch()
+until('passed-invite')
 until('passed-cat-sort')
 until('settings-open')
 time.sleep(4)

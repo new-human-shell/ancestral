@@ -30,9 +30,10 @@ def run(browser):
 
     def inspect(name, expected):
         picker()
+        p.fill('.invite-picker input',name)
         assert button(name).locator('img').get_attribute('src') == expected, name
         button(name).tap()
-        assert image('.porch-pair') == expected, name
+        assert image('.invite-profile') == expected, name
         assert p.inner_text('#modal-title') == 'Invite ' + name
         assert p.locator('#modal [name=email]').is_visible() and p.locator('#modal [name=phone]').is_visible()
         assert not errors, errors
@@ -56,6 +57,7 @@ def run(browser):
     picker()
     p.set_viewport_size({'width':354,'height':768})
     for name, label in [('钟立民','parents'),('Satish','neighbors')]:
+        p.fill('.invite-picker input',name)
         button(name).scroll_into_view_if_needed()
         capture(label)
     for name, expected in people:
@@ -97,9 +99,10 @@ def run(browser):
     inspect('Rowan',ev('toPicture(FarmKin.customHouses([])[0].residents[0])'))
     picker()
     legacy = ev('legacyPhoto')
+    p.fill('.invite-picker input','John')
     assert button('John').locator('img').get_attribute('src') == legacy
     button('John').tap()
-    assert image('.porch-pair') == legacy
+    assert image('.invite-profile') == legacy
     ev("FarmCards.exchange(FarmCEPPeople.actor('sangin',2016),'cep-room',FarmDay.time())")
     p.tap('[data-choice=exchange]')
     inspect('Sangin',ev("toPicture(FarmCEPPeople.actor('sangin',2016))"))

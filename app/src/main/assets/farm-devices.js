@@ -236,7 +236,10 @@ window.FarmDevices=(()=>{
   ]);
   function phoneLink(next){
     if(!modal.open||!phoneScreens.has(next)||!phoneScreens.has(modal.dataset.kind))return;
-    const link=modal.querySelector('.dialog-head .pocket-return');
+    const current=modal.querySelector('.dialog-head .pocket-return');
+    // Carry the original launcher position through Invite, never the callback
+    // attached to a previous character's editor.
+    const link=current?.dataset.choice==='invite-back'?current.originButton:current;
     if(link?.samePlayer()&&FarmGame.isOpen())return link;
   }
   function restorePhone({id,top,player}){
@@ -273,7 +276,68 @@ window.FarmDevices=(()=>{
     };
     head.prepend(back);
   }
+  // The caller owns the previous view. Discard its callback with that sheet
+  // so unrelated porch pages and the sign-in gate keep their normal controls.
+  const inviteView=()=>modal.open&&modal.querySelector('#editor > [data-invite-view]');
+  function inviteBack(){
+    const page=inviteView();
+    if(!page)return false;
+    if(FarmWays.back(modal))return true;
+    if(page.returnToInvite){page.returnToInvite();return true;}
+    if(FarmInvites.back())return true;
+    const phone=modal.querySelector('.dialog-head .pocket-return:not([data-choice=invite-back])');
+    if(phone?.samePlayer()&&FarmGame.isOpen())phone.click();
+    else closeModal();
+    return true;
+  }
+  // Keep a single, address-free browser history entry while Invite is open.
+  // Never put contacts, verification links or form contents into history.
+  let watching=false,leaving=false;
+  const inviteChanges=new MutationObserver(()=>{
+    if(inviteView())return;
+    inviteChanges.disconnect();watching=false;
+    if(history.state?.ancestralInvite&&!leaving){leaving=true;history.back();}
+  });
+  function watchInvite(){
+    if(window.PorchNative?.playerRead)return; // Native Back calls handleBack.
+    if(!watching){
+      watching=true;
+      inviteChanges.observe(modal,{attributes:true,attributeFilter:['open']});
+      inviteChanges.observe(modalContent,{childList:true});
+    }
+    if(leaving||history.state?.ancestralInvite)return;
+    try{history.pushState({ancestralInvite:true},'');}catch{/* Restricted WebView. */}
+  }
+  window.addEventListener('popstate',e=>{
+    if(leaving){leaving=false;if(watching&&inviteView())watchInvite();return;}
+    if(!watching||e.state?.ancestralInvite||location.hash||!inviteView())return;
+    inviteBack();
+    if(inviteView())watchInvite();
+  });
+  function invitePage(root,inner=false,returnTo=null){
+    root.dataset.inviteView='';
+    root.returnToInvite=returnTo;
+    if(inner){
+      const head=modal.querySelector('.dialog-head'),b=document.createElement('button');
+      b.originButton=head.querySelector('.pocket-return');
+      b.originButton?.remove();
+      b.type='button';b.className='pocket-return';b.dataset.choice='invite-back';
+      b.title='Back';b.setAttribute('aria-label',b.title);
+      b.innerHTML='<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="currentColor"><path d="M9 2h4v3h-3v3h12v4H10v3h3v3H9v-3H6v-3H3V8h3V5h3z"/></svg>';
+      b.onclick=inviteBack;
+      head.prepend(b);
+    }
+    watchInvite();
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||!inviteView())return;
+    if(e.key!=='Escape'&&e.key!=='BrowserBack'&&
+      (e.key.toLowerCase()!=='b'||e.target.closest?.('input,textarea,select,[contenteditable]')))return;
+    e.preventDefault();
+    if(!e.repeat)inviteBack();
+  });
   function phoneBack(){
+    if(inviteBack())return true;
     const results=modal.querySelector('[data-grep-back]');
     if(modal.open&&results){results.click();return true;}
     if(window.FarmNews?.back())return true;
@@ -918,7 +982,7 @@ window.FarmDevices=(()=>{
     });
   }
   FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,restorePhone,phoneLink,phoneBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
+  return {home,restorePhone,phoneLink,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };

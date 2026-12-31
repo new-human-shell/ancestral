@@ -62,7 +62,7 @@ def run(browser):
     field.fill('1 (202) 555–0119')
     p.tap('[data-choice=keys-prepare]')
     assert ev('invites') == ['+12025550119']
-    assert '+12025550119' in p.inner_text('#modal')
+    assert p.input_value('[name=phone]')=='+12025550119'
     ev("closeModal();FarmCards.book();FarmCards.receive({ancestralContacts:1,cards:[{key:'demo',name:'Demo',phone:'202.555.0119'}]})")
     p.tap('[data-choice=accept]')
     assert ev("JSON.parse(localStorage.getItem(FarmLife.keyFor(FarmLife.profile)+'.private-cards'))[0][1].phone") == '+12025550119'

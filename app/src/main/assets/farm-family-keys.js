@@ -142,12 +142,12 @@ window.FarmFamilyKeys=(()=>{
     });
   }
   const previous=['Return to previous story',()=>Homestead.resumeStory(),'keys-story'];
-  function shortcuts(root){
+  function shortcuts(root,again){
     const box=document.createElement('div');
     box.className='tablet-keys';
     FarmPage.actions([
-      ['Invite someone',()=>FarmInvites.picker(),'keys-invite-person'],
-      ['Sign-in requests',()=>FarmInvites.requests(),'keys-requests']
+      ['Invite',()=>FarmInvites.picker('',again),'keys-invite-person'],
+      ['Sign-in requests',()=>FarmInvites.requests(again),'keys-requests']
     ],box);
     root.querySelector('.life-actions').before(box);
   }
@@ -155,7 +155,7 @@ window.FarmFamilyKeys=(()=>{
     act(root,async()=>{
       const {tablet}=await api('family-tablet');
       if(!root.isConnected)return;
-      if(!tablet)return sheet('Luna’s tablet',text('Choose Luna in Phone → Invite. Sign in on the tablet with her assigned email or phone. Ancestral will remember her each time she plays.'),[back]);
+      if(!tablet)return sheet('Luna’s tablet',text('Search for Luna in Invite. Sign in on the tablet with her assigned email or phone. Ancestral will remember her each time she plays.'),[back]);
       const check=sheet('Luna’s tablet',text('Luna rejoins the family world automatically. Removing her tablet leaves her offline story and the family garden intact.'),[
         ['Disconnect from family',()=>act(check,async()=>{
           await api('family-unpair',{tablet});
@@ -173,13 +173,13 @@ window.FarmFamilyKeys=(()=>{
     };
     root.append(flower);
   }
-  function playSettings(session){
+  function playSettings(session,again){
     const name=session.card?.name||FarmLife.names[session.role]||'your character';
-    const root=sheet('Manage players',text('Signed in as '+name),[
+    const root=sheet('My account',text('Signed in as '+name),[
       FarmTogether.familyActive()?['Play together',()=>FarmTogether.menu(),'keys-play']:
         ['Reconnect',()=>{closeModal();FarmJoin.reconnect();},'keys-play'],
-      ['Manage access',()=>FarmInvites.requests(),'keys-requests'],
-      session.role==='jason'&&['My devices',()=>FarmInvites.devices(),'keys-devices'],
+      ['Sign-in requests',()=>FarmInvites.requests(again),'keys-requests'],
+      session.role==='jason'&&['My devices',()=>FarmInvites.devices(again),'keys-devices'],
       ['Sign out this device',()=>FarmJoin.logout(),'keys-logout']
     ]);
     // A previously verified adult profile can still coexist with a play session.
@@ -188,11 +188,11 @@ window.FarmFamilyKeys=(()=>{
       if(root.isConnected&&info?.linked&&info.as===session.role&&FarmLife.role===session.role)flowers(root,session.role);
     }).catch(()=>{});
   }
-  function connected(info){
+  function connected(info,again){
     const role=Object.hasOwn(names,info.as)?names[info.as]:'';
     const face=info.profile?profileFace(info.profile):role?'<div class="porch-pair">'+portrait(info.as)+'</div>':'';
     const active=FarmTogether.familyActive();
-    const root=sheet('Manage players',face+text('Linked to '+(info.profile?.name||role))+
+    const root=sheet('My account',face+text('Linked to '+(info.profile?.name||role))+
       fine(role?'Family role · '+role+'. Your position and garden are shared during family play.':'Your profile is independent of your story character.'),[
       role?[active?'Return to family':'Play as '+role,()=>active?FarmTogether.menu():play(root),'keys-play']:
         FarmLife.profile?.invited?previous:['Play as '+info.profile.name,()=>playAccount(root),'keys-profile-play','Separate journal on this device'],
@@ -201,24 +201,30 @@ window.FarmFamilyKeys=(()=>{
     ]);
     if(info.owner){
       const controls=document.createElement('div');
-      FarmPage.actions([['My devices',()=>FarmInvites.devices(),'keys-devices'],
+      FarmPage.actions([['My devices',()=>FarmInvites.devices(again),'keys-devices'],
         ['Luna’s tablet',()=>tabletSettings(root),'keys-tablet']],controls);
       root.append(controls);
     }
     flowers(root);
-    shortcuts(root);
+    shortcuts(root,again);
   }
-  function open(pick){
+  function open(pick,returnTo=null){
+    const again=()=>open(null,returnTo);
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting)return;
-    if(FarmJoin.current())return playSettings(FarmJoin.current());
+    if(FarmJoin.current()){
+      playSettings(FarmJoin.current(),again);
+      if(returnTo)FarmInvites.track(modal.querySelector('.little-life'),returnTo);
+      return;
+    }
     if(FarmTogether.tabletActive())return FarmTogether.menu();
     const ready=check().catch(()=>null);
     if(admitted&&['mei','ramya','luna','jason'].includes(pick))return FarmInvites.select(pick,null);
-    const start=sheet('Manage players',fine('Use the email or phone number on your character.'),[
+    const start=sheet('My account',fine('Use the email or phone number on your character.'),[
       FarmLife.profile?.invited&&previous,
-      ['Sign in',signIn,'keys-invite'],['Check account',()=>open(),'keys-retry']]);
-    if(admitted)shortcuts(start);
+      ['Sign in',signIn,'keys-invite'],['Check account',again,'keys-retry']]);
+    if(admitted)shortcuts(start,again);
+    if(returnTo)FarmInvites.track(start,returnTo);
     act(start,async()=>{
       const info=await ready;
       if(!info)throw Error('Couldn’t check your account. Check your connection and try again.');
@@ -226,7 +232,8 @@ window.FarmFamilyKeys=(()=>{
       if(!admitted&&!info.linked)throw Error('Use your assigned email or phone to sign in.');
       if(info.linked&&start.isConnected){
         if(!admitted)enter(info.as,info);
-        connected(info);
+        connected(info,again);
+        if(returnTo)FarmInvites.track(modal.querySelector('.little-life'),returnTo);
       }
     });
   }

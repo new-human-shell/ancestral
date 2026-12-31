@@ -97,7 +97,7 @@ def run(browser):
     tap('#farm-telephone')
     private_number()
     press('contacts')
-    assert p.locator('.directory-entry').count()==1 and 'Debbie' in p.locator('.directory-entry').inner_text()
+    assert 'Debbie' in p.locator('.directory-entry[data-choice=card-debbie]').inner_text()
     close()
     # The same visitor by campus, at the station and on the island.
     p.evaluate("FarmCards.exchange(FarmRow.person('debbie',3),'row-wash',FarmDay.time())")

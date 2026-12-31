@@ -5,7 +5,7 @@ window.FarmTrust=(()=>{
   const slot='ancestral.family-device.v1';
   const roles={jason:'Jason',mei:'Mei',ramya:'Ramya'};
   const {show,text,fine}=FarmPage;
-  const back=['Manage players',()=>FarmFamilyKeys.open(),'keys-back'];
+  const back=['My account',()=>FarmFamilyKeys.open(),'keys-back'];
   function device(){
     let key=localStorage.getItem(slot);
     if(!/^[a-f0-9]{64}$/.test(key||'')){
@@ -20,7 +20,7 @@ window.FarmTrust=(()=>{
     const key=device();
     try{response=await FarmTogether.transport({id:'0'.repeat(32),key,op,family:true,...fields});}
     catch{throw Error('Couldn’t reach Ancestral. Check your connection.');}
-    if(key!==localStorage.getItem(slot))throw Error('Your player changed. Open Manage players again.');
+    if(key!==localStorage.getItem(slot))throw Error('Your player changed. Open My account again.');
     if(response.code!==200){
       const error=Error(response.body?.error||'Ancestral is unavailable.');
       error.code=response.code;throw error;
@@ -149,23 +149,19 @@ window.FarmTrust=(()=>{
         node.append(caption);
         if(!row.role&&row.toId&&['claimed','offline'].includes(row.status)){
           const action=document.createElement('button');
-          action.className='life-option';action.type='button';action.textContent='Manage access';
-          action.onclick=()=>manage(row);node.append(action);
+          action.className='life-option';action.type='button';action.textContent='Revoke';
+          action.onclick=()=>revoke(row);node.append(action);
         }
         list.append(node);
       }
     });
   }
-  function manage(row){
-    sheet('Manage '+row.name,text(row.from+' → '+row.name)+
-      fine('If their inviter has left, invite them again with the original name and address to restore access. Revoking removes all linked devices and pending invitations. It keeps the invitation history.'),[
-        ['Revoke all devices',()=>{
-          const confirm=sheet('Revoke '+row.name+'?',text('Every device linked to this account will be signed out. This cannot be undone.'),[
-            ['Revoke access',()=>act(confirm,async()=>{
-              await api('trust-revoke',{person:row.toId,checked:true});
-              if(confirm.isConnected)historyPage();
-            }),'trust-remove-person'],['Back',()=>historyPage(),'trust-back']]);
-        },'trust-manage-revoke'],['Back',()=>historyPage(),'trust-back']]);
+  function revoke(row){
+    const confirm=FarmInvites.track(sheet('Revoke '+row.name+'?',text('All devices linked to this account will be signed out. The invitation history will stay.'),[
+      ['Revoke',()=>act(confirm,async()=>{
+        await api('trust-revoke',{person:row.toId,checked:true});
+        if(confirm.isConnected)historyPage();
+      }),'trust-remove-person'],['Cancel',historyPage,'trust-back']]),historyPage);
   }
   const signIn=()=>FarmJoin.signIn();
   return {api,check,device,sheet,act,signIn,copy,menu,profileFace,back,contact,compose};

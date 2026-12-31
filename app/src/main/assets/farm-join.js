@@ -176,7 +176,7 @@ window.FarmJoin=(()=>{
           // A lost response can still have sent the verification email.
           if(!e.code&&shown(root))return wait();
           write(pending,null);
-          if(e.code===404)throw Error('That '+(c.email?'email':'number')+' hasn’t been invited. Ask your inviter to add it in Phone → Invite.');
+          if(e.code===404)throw Error('That '+(c.email?'email':'number')+' hasn’t been invited. Ask your inviter to add it in Invite.');
           throw e;
         }
       });
@@ -257,5 +257,5 @@ window.FarmJoin=(()=>{
   window.addEventListener('online',resume);
   window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',resume);
-  return {identity,signIn,waiting,resume,reconnect,current,actor,portraits,pause,logout,forget};
+  return {identity,signIn,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
 })();

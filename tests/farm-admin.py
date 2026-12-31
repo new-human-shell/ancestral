@@ -36,11 +36,17 @@ def run(browser):
     p.fill('#family-find','M')
     tap('[data-act=invite-picker]')
     assert p.input_value('.invite-picker input')=='M'
-    assert p.locator('.invite-list [aria-label="Invite Mark"]').is_visible()
+    # The directory loads long result sets by page. Narrow the query as
+    # someone would when searching among the many school and town names.
+    p.fill('.invite-picker input','Mark')
+    assert p.locator('.invite-list [aria-label^="Invite Mark"]').first.is_visible()
+    p.fill('.invite-picker input','Mei')
     tap('.invite-list [aria-label="Invite Mei"]')
     tap('[data-choice=invite-back]')
-    assert p.input_value('.invite-picker input')=='M'
+    assert p.input_value('.invite-picker input')=='Mei'
     tap('#modal .close')
+    assert not p.locator('#modal').is_visible()
+    assert p.input_value('#family-find')=='M'
     p.fill('#family-find','Astronomy')
     tap('[data-act=invite-picker]')
     assert not p.input_value('.invite-picker input')
@@ -49,6 +55,8 @@ def run(browser):
     tap('[data-act=invite-picker]')
     assert p.inner_text('#modal-title')=='Invite Luna'
     tap('#modal .close')
+    assert not p.locator('#modal').is_visible()
+    assert p.input_value('#family-find')=='lUna'
     for term in ['ramYa', 'sailing', 'navi', 'astronomy']:
         p.fill('#family-find', term)
         assert p.locator('.family-card:visible').count() == 1, term

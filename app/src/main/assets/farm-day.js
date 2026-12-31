@@ -213,7 +213,7 @@ window.FarmDay=(()=>{
     const group=(visitors[id]||[]).slice();
     if(window.FarmRegulars)group.push(...FarmRegulars.locals(id,t));
     if(id==='bbq'&&t.trivia)group.push(['Trivia host',9,'Male',38,'Who on a 90s sitcom said “How you doin’?” Come on, folks!'],['Team 1',10,'Female',42,'Was it... a person named Chandler?'],['Team 2',5,'Male',43,'Can we use a lifeline?'],['Team 3',3,'Female',37,'We’ve been debating this for twenty minutes.']);
-    if(id==='panera'||id==='bbq')return FarmCoffee.shift(id,group,visitor);
+    if(id==='panera'||id==='bbq')return FarmCoffee.shift(id,group,visitor,!t.castOnly);
     if(id==='ihop')return group.map(args=>FarmCoffee.diner(visitor(...args)));
     return group.slice(0,id==='town'&&t.night?2:group.length).map(args=>visitor(...args));
   }

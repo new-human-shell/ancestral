@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         snap(p,'offer-'+name)
         tap(p,'keys-prepare')
         assert not p.locator('[data-walk-code],.join-grid').count()
-        p.wait_for_selector('[data-choice=invite-done]')
+        p.wait_for_selector('.invite-state:has-text("Saved")')
         assert 'download' not in p.inner_text('#modal') and not p.locator('[data-choice=invite-sms],[data-choice=invite-email]').count()
     def ask(p,contact):
         assert not p.evaluate('FarmFamilyKeys.authorized()')
@@ -154,7 +154,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         tap(j,'identity-edit')
         assert j.input_value('[name=email]')=='child+tablet@example.org'
         assert j.input_value('[name=phone]')=='+12025550117'
-        tap(j,'identity-back')
+        tap(j,'invite-back')
         j.locator('article').filter(has_text='Luna').locator('[data-choice=identity-manage]').tap()
         tap(j,'identity-remove')
         tap(j,'identity-revoke')

@@ -48,7 +48,7 @@
 		<string>org.rootenterprise.ancestral.mail</string>
 	</array>
 	<key>NSContactsUsageDescription</key>
-	<string>Choose a phone number for someone you add to your family.</string>
+	<string>Match Ancestral characters to contacts on this device and suggest phone numbers and email addresses for invitations. Only details you choose and save are shared.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Dictate a draft when you tap the microphone in GPT. Recording stops when you leave.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

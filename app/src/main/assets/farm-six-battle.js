@@ -1847,6 +1847,9 @@ window.FarmSixBattle=(()=>{
       action:event?.action||null,move:event?.name||null,court:event?.stage||null,heroes:s.heroes.map(u=>({...u})),
       enemies:s.enemies.map(u=>({...u})),next:s.outcome?null:preview(s)})};
   }
-  return {start,foe,name,staff};
+  // Include squad members who never headline an encounter. Exclude scenery
+  // and return copies so opening Contacts can't change a battle.
+  const faculty=()=>Object.entries(school).map(([id,look])=>({id,name:foes[id][0],...look}));
+  return {start,foe,name,staff,faculty};
 })();
 

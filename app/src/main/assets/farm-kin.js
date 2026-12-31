@@ -157,13 +157,14 @@ window.FarmKin=(()=>{
     const picture=entry===null||person.pet?'':face(person);
     show(c.name,(picture?'<div class="porch-pair">'+picture+'</div>':'')+fine([c.relation,library?'Pine Valley Library · Wilmington':holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
-      canInvite&&['Invite '+c.name,()=>FarmFamilyKeys.invitePerson(person,c.id),'kin-invite'],
+      canInvite&&['Invite '+c.name,()=>FarmFamilyKeys.invitePerson(person,c.id,()=>member(c)),'kin-invite'],
       FarmTogether.partner(c.id)&&['Leave a letter',()=>FarmTogether.familyActive()?FarmTogether.choosePeer(c.id):FarmTogether.talk(),'kin-talk'],
       (library||holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(library||holiday?'wilmington':c.created?'austin':spot,outing||(library||holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||''),c.name),'kin-map'],
       ['Family book',book,'kin-home']
     ],'porch');
   }
-  function create(invite=false,initialName=''){
+  function create(invite=false,initialName='',returnTo=null){
+    const previous=invite?returnTo||(()=>FarmInvites.picker(initialName)):book;
     const root=show('Someone new','<div class="kin-form"><label>First name<input maxlength="45" autocomplete="off" data-kin-name></label>'+
       '<label>Relation (optional)<input maxlength="44" placeholder="Friend, cousin…" data-kin-relation></label>'+
       '<label>Greeting (optional)<input maxlength="56" placeholder="What do they say?" data-kin-greeting></label>'+
@@ -173,17 +174,18 @@ window.FarmKin=(()=>{
           if(!name||normalized(name)===key()||roster().some(c=>normalized(c.name)===normalized(name))){
             root.querySelector('small').textContent=name?'That name is in the book already.':'What’s their name?';return;
           }
-          append({id:'kin-'+Date.now().toString(36),name,created:true,relation:field('relation'),greeting:field('greeting'),sex:field('sex')},invite);
-        },'kin-save'],['Back',invite?()=>FarmInvites.picker():book,'kin-back']
+          append({id:'kin-'+Date.now().toString(36),name,created:true,relation:field('relation'),greeting:field('greeting'),sex:field('sex')},invite,previous);
+        },'kin-save'],['Back',previous,'kin-back']
       ],'porch');
+    if(invite)FarmDevices.invitePage(root,true,previous);
     const field=root.querySelector('[data-kin-name]');
     field.value=initialName.slice(0,field.maxLength);
   }
-  function append(c,invite=false){
+  function append(c,invite=false,returnTo=null){
     if(extra().length>=150)return toast('The family book is full.');
     if(!set('kinBook',[...extra(),c]))return;
     if(c.created)Homestead.refresh();
-    if(invite)return FarmInvites.contact(resident(c),c.id);
+    if(invite)return FarmInvites.contact(resident(c),c.id,returnTo);
     book();
   }
   function list(add=false){

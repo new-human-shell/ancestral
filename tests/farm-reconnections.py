@@ -36,10 +36,12 @@ def run(browser):
     }""")
     assert len(entries())==3, entries()
     assert entries()[0]['kind']=='avatar'
-    assert p.locator('[data-choice=invite-known-bagel]').count()==1,p.locator('#modal').inner_text()
-    assert p.locator('[data-choice=invite-known-avery]').count()==1
+    # Meeting a character does not create an address-book association.
+    assert not p.locator('[data-choice=invite-known-bagel], [data-choice=invite-known-avery]').count()
     assert not p.locator('.directory-batch').is_visible()
-    p.tap('[data-choice=known-bagel]')
+    p.tap('[data-shelf=game]')
+    assert p.locator('[data-choice=card-avery]').count()==1
+    p.tap('[data-choice=card-bagel]')
     assert p.locator('[data-choice=message]').count()==1
     close()
     ev("""()=>{

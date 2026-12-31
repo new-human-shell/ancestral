@@ -628,7 +628,7 @@ function stub(title,body){
 function invitePerson(id){
  const p=getPerson(id);
  if(!p||id==='self')return FarmFamilyKeys.open();
- if(!p.pet)FarmFamilyKeys.invitePerson(p);
+ if(!p.pet)FarmFamilyKeys.invitePerson(p,undefined,closeModal);
 }
 function houseInvite(p){
  showModal('House key for '+esc(p.name),'invite','<p>This gives access to Rabbit’s Howse in the story. You both need an existing phone inbox. The private key goes by SMS.</p><p role="status" id="invite-key-status"></p>'+foot('Open SMS app'),async()=>{
@@ -709,7 +709,7 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
    const exact=matches.filter(p=>p.name.trim().toLowerCase()===name);
    if(exact.length===1)invitePerson(exact[0].id);
    // An interest or skill from Family isn't a name for a new character.
-   else FarmInvites.picker(matches.length?search:'');
+   else FarmInvites.picker(matches.length?search:'',closeModal);
    break;
  }
  case 'invite-person':invitePerson(id);break;case 'heart-roadmap':heartRoadmap(id);break;case 'revenue-settings':revenueSettings();break;
@@ -717,7 +717,7 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'add-github':githubEditor(id);break;case 'open-resource':openResource(b.dataset.project,id);break;case 'delete-resource':removeResource(b.dataset.project,id);break;case 'integration-roadmap':FarmConnections.open(id);break;
  case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'edit-funding':projectEditor(id,'',true);break;case 'open-project':navigate('ideas',id,{projects:view.projects});break;case 'delete-project':deleteProject(id);break;
  case 'add-task':taskEditor(id);break;case 'edit-task':taskEditor(b.dataset.project,id);break;case 'delete-task':deleteTask(b.dataset.project,id);break;
- case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;case 'close-modal':closeModal();break;
+ case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;case 'close-modal':if(!window.FarmDevices?.inviteBack())closeModal();break;
  case 'export-backup':exportBackup();break;case 'import-backup':native?.importBackup?native.importBackup():$('#backup-file').click();break;
  case 'pick-contact':native?native.pickContact():toast('Contact picker available on Android');break;
  case 'open-chat':navigate('messages',id);break;

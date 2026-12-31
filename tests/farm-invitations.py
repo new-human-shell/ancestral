@@ -46,13 +46,13 @@ def run(browser):
         p.tap('#farm-telephone')
         assert not p.locator('[data-shortcut=keys]').count()
         p.tap('[data-shortcut=invite]')
-        assert p.inner_text('#modal-title') == 'Invite someone'
+        assert p.inner_text('#modal-title') == 'Invite'
         assert not choice('invite-jason').count()
         assert not p.locator('[data-choice^="keys-"]').count()
         assert choice('invite-requests').is_visible()
         assert choice('invite-new').is_visible()
         assert choice('invite-manage').is_visible()
-        assert p.locator('.invite-cast button').all_text_contents() == ['Mei', 'Ramya', 'Luna']
+        assert not p.locator('.invite-cast').count()
         fit()
 
     def invite(name):
@@ -63,7 +63,7 @@ def run(browser):
         assert p.inner_text('#modal-title') == 'Invite ' + name
         assert p.locator('#modal [name=email]').is_visible()
         assert p.locator('#modal [name=phone]').is_visible()
-        assert choice('keys-prepare').is_visible()
+        assert choice('identity-edit').is_visible() and choice('identity-remove').is_disabled()
         assert not p.locator('[data-walk-code],.join-grid,[data-choice=invite-receive]').count()
         fit()
 
@@ -72,6 +72,7 @@ def run(browser):
     for w, h in [(320, 568), (740, 360), (768, 1024), (390, 844)]:
         p.set_viewport_size({'width': w, 'height': h})
         for name in ['Mei', 'Ramya', 'Luna']:
+            search.fill(name)
             r = invite(name).bounding_box()
             assert r['width'] >= 44 and r['height'] >= 44
         for key in ('invite-new','invite-manage'):
@@ -81,6 +82,7 @@ def run(browser):
             }'''), (w,h,key)
         fit()
     for name in ('Mark', 'Susie', 'Nash', '梅松林', '钟立民'):
+        search.fill(name)
         assert invite(name).count() == 1, name
     # Avoid inviting Mei by accident when looking for Mark. All matches
     # should be together below the search field, even on a short screen.
@@ -117,16 +119,17 @@ def run(browser):
     search.fill('')
 
     for name in ('Mei', 'Ramya', 'Luna'):
+        search.fill(name)
         invite(name).tap()
         offer(name)
         email = name.lower() + '@example.invalid'
         p.fill('#modal [name=email]', email)
         choice('keys-prepare').tap()
         assert ev("requests.filter(r=>r.op==='identity-assign').at(-1).role") == name.lower()
-        assert choice('invite-done').is_visible()
-        assert email in p.inner_text('#modal') and 'download' not in p.inner_text('#modal')
+        p.locator('.invite-state:has-text("Saved")').wait_for()
+        assert email == p.input_value('#modal [name=email]') and 'download' not in p.inner_text('#modal')
         assert ev('drafts')==[]
-        if name=='Mei':assert '+12025550119' in p.inner_text('#modal')
+        if name=='Mei':assert '+12025550119' == p.input_value('#modal [name=phone]')
         choice('invite-back').tap()
         search.wait_for()
 
@@ -136,11 +139,12 @@ def run(browser):
     offer('Parker')
     assert p.input_value('#modal [name=phone]') == '+12025550118'
     assert 'private note' not in p.inner_text('#modal')
+    choice('identity-edit').tap()
     choice('keys-prepare').tap()
     profile = ev("requests.filter(r=>r.op==='identity-assign').at(-1).profile")
-    assert set(profile) == {'name', 'sex', 'appearance'} and profile['name'] == 'Parker'
+    assert set(profile) <= {'name','sex','appearance','castId'} and profile['name']=='Parker' and 'phone' not in profile
     assert 'private note' not in ev('JSON.stringify(requests)')
-    assert choice('invite-done').is_visible()
+    p.locator('.invite-state:has-text("Saved")').wait_for()
     assert ev('drafts') == []
     assert not choice('invite-email').count()
     fit()
@@ -152,7 +156,7 @@ def run(browser):
     p.tap('[data-kin-rows] button')
     choice('kin-invite').tap()
     offer('Ramya')
-    p.tap('#modal .close')
+    ev('closeModal()')
     picker()
     choice('invite-requests').tap()
     assert p.inner_text('#modal-title') == 'Sign-in requests'

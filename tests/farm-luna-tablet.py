@@ -80,6 +80,7 @@ def guardian(browser):
     p.set_viewport_size({'width': 360, 'height': 730})
     p.tap('#farm-telephone')
     p.tap('[data-shortcut=invite]')
+    p.fill('.invite-picker input','Luna')
     tap('invite-luna')
     phone = p.locator('#modal [name=phone]')
     assert phone.input_value() == PREVIOUS
@@ -87,7 +88,7 @@ def guardian(browser):
     assert not ev("requests.some(r=>r.op==='identity-assign')")
     phone.fill('202 555 0120')
     tap('keys-prepare')
-    assert '+12025550120' in p.inner_text('#modal')
+    assert p.input_value('[name=phone]')=='+12025550120'
     assert not ev('window.draft')
     assert ev("requests.filter(r=>r.op==='identity-assign').map(r=>[r.role,r.phone])") == [['luna', '+12025550120']]
     assert ev('FarmLunaTablet.contact()') == PREVIOUS

@@ -65,11 +65,12 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         j,m,r,l=players=[device(host),device('b'*64),device('c'*64),device()]
         j.tap('#farm-telephone')
         j.tap('[data-shortcut=invite]')
+        j.fill('.invite-picker input','Luna')
         tap(j,'invite-luna')
         phone='+12025550119'
         j.fill('#modal [name=phone]',phone)
         tap(j,'keys-prepare')
-        j.wait_for_selector('[data-choice=invite-sms]')
+        j.wait_for_selector('.invite-state:has-text("Saved")')
         assert not l.evaluate('FarmFamilyKeys.authorized()')
         l.fill('#modal [name=contact]',phone)
         tap(l,'keys-read')

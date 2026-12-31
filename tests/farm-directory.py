@@ -55,16 +55,17 @@ def run(browser):
     p.locator('[name=number]').fill("(202) 555-0119")
     choice("keep")
     choice("contacts")
-    assert rows() == ["potential-card:avery"]
-    assert "555" in p.locator("#modal").inner_text()
+    # A private card is not evidence of an OS address-book match.
+    assert 'card-avery' in rows()
+    assert "555" not in p.locator("#modal").inner_text()
     tap('[data-shelf="joined"]')
     assert not rows()
-    tap('[data-shelf="game"]')
+    tap('[data-shelf="potential"]')
     assert not rows()
     p.fill('.directory-search input','Avery')
     choice('matches')
     assert p.input_value('.directory-search input')=='Avery'
-    assert p.locator('[data-shelf=potential][aria-pressed=true]').is_visible()
+    assert p.locator('[data-shelf=game][aria-pressed=true]').is_visible()
     p.fill('.directory-search input','')
     choice("card-avery")
     assert "Avery on my phone" not in p.locator("#modal").inner_text()
@@ -98,19 +99,20 @@ def run(browser):
         FarmCards.book();
     }""")
     tick()
-    # Unlinking Avery removes the device number, not Jason's acquaintance.
-    # His saved card and a separate link invite remain in Potential Humans.
-    assert rows() == ['known-avery'], rows()
-    assert p.locator('[data-choice=invite-known-avery]').is_visible()
+    # Unlinking Avery removes the device number but preserves her story card.
+    tap('[data-shelf=game]')
+    assert 'card-avery' in rows()
     assert '555' not in p.locator('#modal').inner_text()
-    choice('known-avery')
+    choice('card-avery')
     assert p.locator('[data-choice=call]').is_visible()
     choice('contacts')
     tap('[data-shelf=game]')
-    assert rows() == ['card-'+k for k in 'amy ari carl fred nash ramya wren zoe'.split()]
+    assert {'card-'+k for k in 'amy ari carl fred nash ramya wren zoe'.split()} <= set(rows())
+    assert len(rows()) == len(set(rows())) and 'card-jason' not in rows()
     assert not p.locator('.way-choice').count()
+    before=rows()
     hold('card-zoe', drag=True)
-    assert rows()[0] == 'card-amy'
+    assert rows()==before
     hold('card-zoe')
     assert rows()[0] == 'card-zoe'
     ev("FarmPocket.calls()")

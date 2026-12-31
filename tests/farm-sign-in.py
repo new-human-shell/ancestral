@@ -115,12 +115,13 @@ def run(browser,server):
     assert json.loads(command('outbox'))==[]
     login(j,'owner@example.org','owner@example.org','jason')
     j.evaluate('FarmInvites.picker()')
+    j.fill('.invite-picker input','Mei')
     tap(j,'invite-mei')
     j.fill('[name=phone]','202 555 0110')
     tap(j,'keys-prepare')
-    expect(j.locator('[data-choice=invite-done]')).to_be_visible()
+    expect(j.locator('.invite-state:has-text("Saved")')).to_be_visible()
     assert json.loads(command('outbox'))==[]
-    tap(j,'invite-done')
+    j.evaluate('closeModal()')
     m=device('ios')
     login(m,'(202) 555-0110','+12025550110','mei',True)
     # Keep only one active controller during the second organizer’s reload.

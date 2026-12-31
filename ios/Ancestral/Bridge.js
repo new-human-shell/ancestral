@@ -82,6 +82,7 @@
     exportBackup:family=>send('export','family',family),
     importBackup:()=>send('import','family'),
     pickContact:()=>send('contact'),
+    inviteContacts:(token,field,query,action)=>send('inviteContacts',token,field,query,action),
     choosePeople:token=>send('people',token),
     openBook:url=>send('openBook',url),
     openWebsite:()=>send('website'),

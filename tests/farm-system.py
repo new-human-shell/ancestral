@@ -63,10 +63,10 @@ def run(browser):
     # iOS replies asynchronously with one row per accessible framework.
     ev("""()=>{
       window.asks=[];
-      window.grants={microphone:'ask',camera:'blocked',speech:'restricted',savePhotos:'allowed',contacts:'picker',sms:'composer',notifications:'limited'};
+      window.grants={microphone:'ask',camera:'blocked',speech:'restricted',savePhotos:'allowed',contacts:'ask',sms:'composer',notifications:'limited'};
       Object.assign(window.AncestralNative,{
         platform:'ios',appPermissions:()=>setTimeout(()=>FarmSystem.receive(grants),10),
-        requestAppPermission:k=>{asks.push(k);grants[k]='blocked';setTimeout(()=>FarmSystem.receive(grants),10)},
+        requestAppPermission:k=>{asks.push(k);grants[k]=k==='contacts'?'limited':'blocked';setTimeout(()=>FarmSystem.receive(grants),10)},
         appSettings:()=>asks.push('settings')
       })
     }""")
@@ -79,6 +79,12 @@ def run(browser):
     tap('request')
     assert ev('asks')==['microphone']
     assert 'Blocked' in p.locator('[data-system=microphone]').inner_text()
+    tap('contacts')
+    assert ev('asks')==['microphone']
+    tap('request')
+    assert ev('asks')==['microphone','contacts']
+    assert 'Limited' in p.locator('[data-system=contacts]').inner_text()
+    assert not p.locator('[data-system=request]').count()
     tap('settings')
     assert ev('asks.at(-1)')=='settings'
     tap('back')

@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import Contacts
 import ContactsUI
 import MessageUI
 import UniformTypeIdentifiers
@@ -167,6 +168,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     }
 
     private func installWebView(_ configuration: WKWebViewConfiguration) {
+        inviteSearch?.cancel()
+        inviteToken = nil
         stopRecord()
         if let previous = web {
             previous.navigationDelegate = nil
@@ -632,6 +635,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             }
         case "export" where args.count == 2: exportFile(kind:args[0],raw:args[1])
         case "import" where args.count == 1: importFile(kind:args[0])
+        case "inviteContacts" where args.count == 4 && message.webView === web:
+            inviteContacts(args)
         case "contact": pickContact()
         case "people" where args.count == 1 && message.webView === web:
             guard presentedViewController == nil else { return }
@@ -686,7 +691,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             }
         }
         var rows = ["microphone":capture(.audio),"camera":capture(.video),
-                    "contacts":"picker","sms":"composer"]
+                    "contacts":InviteDirectory.permission,"sms":"composer"]
         if !UIImagePickerController.isSourceTypeAvailable(.camera) { rows["camera"] = "unavailable" }
         switch SFSpeechRecognizer.authorizationStatus() {
         case .authorized: rows["speech"] = "allowed"
@@ -718,6 +723,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         switch key {
         case "camera" where UIImagePickerController.isSourceTypeAvailable(.camera):
             _ = await AVCaptureDevice.requestAccess(for:.video)
+        case "contacts" where InviteDirectory.permission == "ask":
+            _ = try? await CNContactStore().requestAccess(for:.contacts)
         case "microphone":
             _ = await AVCaptureDevice.requestAccess(for:.audio)
         case "speech":
@@ -913,6 +920,68 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             if kind == "family" { call("window.receiveBackup(raw)",["raw":raw]) }
             else {call("window.dispatchEvent(new CustomEvent('snippet-file',{detail:{json:raw}}))",["raw":raw])}
         } catch {toast(error.localizedDescription)}
+    }
+
+    private var inviteSelection: InviteSelection?
+    private var inviteSearch: Task<Void, Never>?
+    private var inviteToken: String?
+    private func inviteContacts(_ args: [String]) {
+        let token = args[0], field = args[1], query = args[2], action = args[3]
+        let roster = field == "name"
+        guard !token.isEmpty, token.utf16.count <= 80, query.utf16.count <= 320,
+              UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
+        if roster {
+            guard query.isEmpty, ["roster","allowRoster"].contains(action) else { return }
+        } else {
+            guard ["phone","email"].contains(field), ["search","allow","pick"].contains(action) else { return }
+        }
+        inviteSearch?.cancel()
+        inviteToken = token
+        let sender = web
+        let reply: InviteDirectory.Reply = { [weak self] rows, status, more in
+            guard let self, self.web === sender, self.inviteToken == token else { return }
+            if !more {
+                self.inviteToken = nil
+                self.inviteSelection = nil
+                self.inviteSearch = nil
+            }
+            if roster {
+                self.call("window.FarmDirectory?.contactResults?.(token,rows,status,more)",
+                          ["token":token, "rows":rows, "status":status, "more":more])
+            } else {
+                self.call("window.FarmInvites?.contactResults?.(token,rows,status)",
+                          ["token":token, "rows":rows, "status":status])
+            }
+        }
+        if action == "pick" {
+            // The system picker discloses one selected value without a book-wide grant.
+            let phone = field == "phone"
+            let key = phone ? CNContactPhoneNumbersKey : CNContactEmailAddressesKey
+            let picker = CNContactPickerViewController()
+            inviteSelection = InviteSelection(phone:phone, reply:reply)
+            picker.delegate = inviteSelection
+            picker.displayedPropertyKeys = [key]
+            picker.predicateForEnablingContact = NSPredicate(format:phone ? "phoneNumbers.@count > 0" : "emailAddresses.@count > 0")
+            picker.predicateForSelectionOfContact = NSPredicate(format:phone ? "phoneNumbers.@count == 1" : "emailAddresses.@count == 1")
+            picker.predicateForSelectionOfProperty = NSPredicate(format:"key == %@",key)
+            present(picker,animated:true)
+            return
+        }
+        Task { @MainActor in
+            if (action == "allow" || action == "allowRoster") && InviteDirectory.permission == "ask" {
+                await requestGrant("contacts")
+            }
+            guard web === sender, inviteToken == token else { return }
+            let permission = InviteDirectory.permission
+            guard permission == "allowed" || permission == "limited" else {
+                reply([], permission == "ask" ? "permission" : "denied", false)
+                return
+            }
+            let status = permission == "limited" ? "limited" : "ok"
+            inviteSearch = Task.detached(priority:.userInitiated) {
+                InviteDirectory.search(field:field, query:query, status:status, reply:reply)
+            }
+        }
     }
 
     private var selection: ContactSelection?
@@ -1172,3 +1241,105 @@ private final class ContactSelection: NSObject, CNContactPickerDelegate {
     }
 }
 
+// Request only names and the address type being filled. Enumerate on a worker,
+// return at most eight choices, and release the records as the cursor advances.
+private enum InviteDirectory {
+    typealias Reply = @MainActor @Sendable ([[String:String]], String, Bool) -> Void
+
+    static var permission: String {
+        let status = CNContactStore.authorizationStatus(for:.contacts)
+        if #available(iOS 18.0, *), status == .limited { return "limited" }
+        switch status {
+        case .authorized: return "allowed"
+        case .notDetermined: return "ask"
+        case .restricted: return "restricted"
+        default: return "blocked"
+        }
+    }
+
+    static func search(field:String, query:String, status:String, reply:@escaping Reply) {
+        let roster = field == "name", phone = field == "phone"
+        var keys = [CNContactFormatter.descriptorForRequiredKeys(for:.fullName)]
+        if roster || phone { keys.append(CNContactPhoneNumbersKey as CNKeyDescriptor) }
+        if roster || !phone { keys.append(CNContactEmailAddressesKey as CNKeyDescriptor) }
+        let request = CNContactFetchRequest(keysToFetch:keys)
+        request.sortOrder = .userDefault
+        var matches = InviteMatches(phone:phone, query:query)
+        var rows: [[String:String]] = []
+        func send(_ batch:[[String:String]], _ result:String, _ more:Bool) {
+            DispatchQueue.main.async { reply(batch, result, more) }
+        }
+        do {
+            try CNContactStore().enumerateContacts(with:request) { contact, stop in
+                if Task.isCancelled { stop.pointee = true; return }
+                let name = CNContactFormatter.string(from:contact,style:.fullName) ?? ""
+                guard name.utf16.count <= 512 else { return }
+                if roster {
+                    guard !name.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { return }
+                    let mobile = contact.phoneNumbers.first { $0.label == CNLabelPhoneNumberMobile || $0.label == CNLabelPhoneNumberiPhone }
+                    let number = (mobile ?? contact.phoneNumbers.first)?.value.stringValue ?? ""
+                    let email = contact.emailAddresses.first.map { $0.value as String } ?? ""
+                    rows.append(["name":name, "phone":number.utf16.count <= 254 ? number : "",
+                                 "email":email.utf16.count <= 254 ? email : ""])
+                    if rows.count == 250 { send(rows,status,true); rows = [] }
+                    return
+                }
+                let values = phone ? contact.phoneNumbers.map { $0.value.stringValue } : contact.emailAddresses.map { $0.value as String }
+                for raw in values {
+                    let value = raw.trimmingCharacters(in:.whitespacesAndNewlines)
+                    if matches.add(name:name, value:value) {
+                        rows.append(["name":name, "value":value])
+                        if rows.count == 8 { stop.pointee = true; return }
+                    }
+                }
+            }
+            if !Task.isCancelled { send(rows,status,false) }
+        } catch {
+            send([], permission == "blocked" || permission == "restricted" ? "denied" : "error", false)
+        }
+    }
+}
+
+private struct InviteMatches {
+    private var seen = Set<String>()
+    private let phone: Bool, text: String, digits: String
+    private static func number(_ value:String) -> String {
+        let digits = value.filter { $0.isASCII && $0.isNumber }
+        return digits.count == 11 && digits.first == "1" ? String(digits.dropFirst()) : digits
+    }
+    init(phone:Bool, query:String) {
+        self.phone = phone
+        let trimmed = query.trimmingCharacters(in:.whitespacesAndNewlines)
+        text = trimmed.lowercased()
+        digits = phone && trimmed.allSatisfy { "+(). 0123456789-".contains($0) } ? Self.number(trimmed) : ""
+    }
+    mutating func add(name:String, value:String) -> Bool {
+        guard !value.isEmpty, value.utf16.count <= 254 else { return false }
+        let key = phone ? Self.number(value) : value.lowercased()
+        guard !key.isEmpty else { return false }
+        let address = phone ? !digits.isEmpty && value.filter({ $0.isASCII && $0.isNumber }).contains(digits) : key.contains(text)
+        guard text.isEmpty || address || name.range(of:text,options:[.caseInsensitive,.diacriticInsensitive]) != nil else { return false }
+        return seen.insert(key).inserted
+    }
+}
+
+@MainActor private final class InviteSelection: NSObject, CNContactPickerDelegate {
+    private let phone: Bool, reply: InviteDirectory.Reply
+    init(phone:Bool, reply:@escaping InviteDirectory.Reply) { self.phone = phone; self.reply = reply }
+    func contactPickerDidCancel(_ picker:CNContactPickerViewController) { reply([],"cancel",false) }
+    func contactPicker(_ picker:CNContactPickerViewController, didSelect contact:CNContact) {
+        let value = phone ? contact.phoneNumbers.first?.value.stringValue : contact.emailAddresses.first.map { $0.value as String }
+        selected(contact, value)
+    }
+    func contactPicker(_ picker:CNContactPickerViewController, didSelect property:CNContactProperty) {
+        let value = phone ? (property.value as? CNPhoneNumber)?.stringValue : (property.value as? String)
+        selected(property.contact, value)
+    }
+    private func selected(_ contact:CNContact, _ raw:String?) {
+        guard let value = raw?.trimmingCharacters(in:.whitespacesAndNewlines), !value.isEmpty, value.utf16.count <= 254 else {
+            reply([],"error",false); return
+        }
+        let name = CNContactFormatter.string(from:contact,style:.fullName) ?? ""
+        reply([["name":name, "value":value]],"ok",false)
+    }
+}

@@ -1,4 +1,4 @@
-"""Resolve live portraits by local phone number without assigning invite identities."""
+"""Private saved numbers preserve portrait links without matching real contacts."""
 import os
 from pathlib import Path
 import runpy
@@ -31,6 +31,11 @@ def run(browser):
         assert not errors, errors
         assert ev('modal.scrollWidth<=modal.clientWidth+1')
 
+    def saved():
+        ev("FarmCards.book('potential')")
+        choose('links')
+        choose('saved-contacts')
+
     ev("""()=>{
         const mark=getPerson('mark'),susie=getPerson('susie');
         Object.assign(mark,{name:'Coach',phone:'(202) 555-0101'});
@@ -50,8 +55,8 @@ def run(browser):
           ['alias','Alias','+12025550106'],['short','Susie','5550102'],
           ['mail','Coach','','friend@example.org']
         ].map(([id,name,phone,email])=>({id:'import:'+id,name,phone,email}))));
-        FarmCards.book('potential');
     }""")
+    saved()
     assert not errors, errors
     pics = ev("""['mark','susie'].flatMap(k=>[
         avatar(getPerson(k),'life-portrait'),FarmPage.portrait(k)
@@ -63,14 +68,11 @@ def run(browser):
     # Explicit family rows keep their own faces without disambiguating an import.
     def detail(key):
         return p.locator('[data-choice="potential-'+key+'"] small').inner_text()
-    assert detail('card:luna')=='Mommy’s number'
+    assert detail('card:luna')=='+12025550105'
     assert detail('card:mei')=='+12025550105'
     assert face('card:luna') and face('card:mei') and face('card:luna')!=face('card:mei')
-    choose('potential-card:luna')
-    ev("window.chosen=[]; FarmInvites.contacts=rows=>{window.chosen=rows}")
-    choose('send-invites')
-    assert ev("chosen.length===1 && chosen[0].character==='luna' && chosen[0].phone==='+12025550105'")
-    choose('cancel-invites')
+    assert not p.locator('[data-choice=send-invites]').is_visible()
+    assert ev("FarmCards.privateContacts().some(c=>c.character==='luna' && c.phone==='+12025550105')")
     for key in ('shared','unknown','short','mail'):
         assert not face('import:'+key), key
     assert not p.locator('[data-choice="portrait-import:shared"]').count()
@@ -100,7 +102,7 @@ def run(browser):
     assert changed and changed != pics[2] and changed == face('import:b') == face('import:unknown')
     p.reload()
     p.clock.run_for(250)
-    ev("FarmCards.book('potential')")
+    saved()
     assert face('import:unknown') == changed
     choose('edit-import:unknown')
     p.fill('[name=phone]','2025550107')
@@ -121,21 +123,22 @@ def run(browser):
         localStorage.removeItem(FarmLife.keyFor(FarmLife.profile)+'.private-cards');
         getPerson('luna').phone='2025550105';
         getPerson('mei').phone='+1 202 555 0105';
-        FarmCards.book('potential');
     }""")
+    saved()
     assert face('member:luna') and face('member:luna')!=face('member:mei')
-    assert detail('member:luna')=='Mommy’s number'
+    assert detail('member:luna')=='+12025550105'
     assert not face('import:shared')
-    ev("getPerson('mei').phone=''; FarmCards.book('potential')")
-    assert detail('member:luna')=='Mommy’s number'
+    ev("getPerson('mei').phone=''")
+    saved()
+    assert detail('member:luna')=='+12025550105'
     # Another player's independently imported number cannot use the owner's family book.
     ev("""()=>{
         closeModal();FarmKin.start('mei');
         localStorage.setItem(FarmLife.keyFor(FarmLife.profile)+'.private-imports',JSON.stringify([
             {id:'import:mine',name:'Mark',phone:'+12025550101'}
         ]));
-        FarmCards.book('potential');
     }""")
+    saved()
     assert ev("FarmLife.role==='mei'") and not face('import:mine')
     assert not errors, errors
     p.close()
