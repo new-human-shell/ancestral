@@ -12,6 +12,7 @@ CASES = {
     'farm-navigation': 'farm-navigation.js farm-devices.js',
     'farm-admin-back': 'farm-admin.js',
     'farm-media-back': 'farm-images.js farm-videos.js farm-notes.js',
+    'abc-angry': 'abc-angry* abc-matter.js',
     'abc-back': 'abc-house.js abc-porch.* abc-family.*',
     'abc-sudoku': 'abc-sudoku* abc-cats-art.js art/abc-sudoku.webp',
     'abc-handwriting': 'abc-house.js abc-house.css abc-korean.js',

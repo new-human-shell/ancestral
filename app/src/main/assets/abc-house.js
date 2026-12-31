@@ -835,6 +835,7 @@ window.ABCHouse=(()=>{
     }
     book.kittens=saved?.kittens;
     for(const part of ['look','music','picnic','garden','idea','costume','sudoku'])book[part]=saved?.[part];
+    if(bts())book.angry=saved?.angry;
     book.rounds={};
     const rounds=['count','find','twins','build','puppies','numbers','write','hanzi','plus','times'];
     for(const id of rounds){

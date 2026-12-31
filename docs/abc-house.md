@@ -28,6 +28,14 @@ The booth’s **Get the real app** option opens [BTS House](https://ld0.org/bts-
 
 Tap one of seven musical mascots or Ramya for help. Try switching roles after each stroke. In **Hangul**, pick **Vowels**, **Consonants** or **Syllables**. Trace ㅏ and tap **ㅇ + ㅏ = 아** to hear the syllable. Initial ㅇ is silent. **Syllables** contains the 16 distinct blocks in the seven members’ Korean family and given names. Both ages get the same cards, alphabetized by English spelling. Look under J for 정 (Jung) and K for 국 (Kook). Tap the yellow example to hear each full name that uses the block. The card picker also has **Blocks** (아, 가, 간) and **Words**. Age 4 adds more vowels, consonants, blocks and vocabulary. For spoken Korean, use a Korean voice installed on the device. New spoken English directions use a local English voice.
 
+### Angry BTS
+
+In BTS House, tap **Angry BTS** on page 1. Pick any of the seven portraits, pull back on the microphone stand and release. You can also tap a target to aim and fire. Tap again in flight to send out a sound wave. On a keyboard, focus the stage, use the arrows to aim and press Space to launch or pulse.
+
+Anyone can knock down wood, shatter glass and set off speakers. Each special prop needs its matching member. Hit one and nearby matches can go with it. Try Jung Kook for microwaves, RM for mint chocolate, Jin for ghosts, SUGA for horror movies, j-hope for cockroaches, Jimin for roller coasters and V for bitter coffee. These pairings play on [Jung Kook’s interview](https://www.youtube.com/watch?v=e_3ZIVCFAYE), the [mint chocolate debate](https://sbsstar.net/article/N1005157186/who-are-team-mint-chocolate-in-bts), [barista episode](https://sbsstar.net/article/N1004680576/bts-becomes-barista-of-the-day) and [group Q&A](https://www.koreaboo.com/lists/bts-members-scared-responded/).
+
+All seven are reusable. The first clear of each of 12 stages earns three tickets. Replay to improve your star rating. Tap the stage name to jump to a different puzzle. **Photos** lets you choose and crop your own pictures for the launcher. The cropped pictures stay on this device for the current player. **Reset** under a photo restores the musical mascot.
+
 ## One more hand
 
 Tap the family face inside a game. Daddy, Mommy, Ramya, Grandma or Grandpa can show a clue or suggest a game to try on the same screen. Tap **Hint** for a nudge or **Take turns** to play with someone beside you. Tap the face again to switch back to **Play solo**. The original host still repeats the basic directions. Finishing a round never requires a grown-up.

@@ -289,7 +289,7 @@ window.ABCPorch=(()=>{
     function leave(){
       ABCFamily.leave();clearTip();clearTimeout(restoreHost);tools.stop();
       cleanup?.();cleanup=null;
-      newGame.replaceChildren();
+      newGame.back=null;newGame.replaceChildren();
     }
     function setPage(key){
       leave();where=key;
@@ -309,6 +309,7 @@ window.ABCPorch=(()=>{
         if(focus?.isConnected)focus.focus({preventScroll:true});
         return;
       }
+      if(key==='angry')return;
       toolbar.insertBefore(together,toolbar.lastElementChild);
       together.innerHTML='<span>'+sprite('everly')+'</span><b>Play together</b>';
       host=rooms[key][2];
@@ -328,6 +329,13 @@ window.ABCPorch=(()=>{
     }
     function visit(key){
       focus=yard.querySelector('[data-visit="'+key+'"]');
+      if(key==='angry'&&ABCHouse.bts()){
+        setPage(key);
+        const stage=AngryBTS.mount(newGame,book,tools.save);
+        cleanup=stage.destroy;
+        newGame.back=stage.back;
+        return;
+      }
       if(key==='count'){clearTip();tools.numbers();return;}
       if(key==='sudoku'){clearTip();tools.sudoku();return;}
       if(['dress','picnic','music','garden'].includes(key)){
@@ -345,6 +353,14 @@ window.ABCPorch=(()=>{
     return {greet(){bounce(together.firstChild);},start(saved){
       const four=window.ABCHouse.age()===4;
       const band=ABCHouse.bts(),sign=porch.querySelector('.ah-sign');
+      board.querySelector('[data-visit=angry]')?.remove();
+      if(band&&window.AngryBTS){
+        const tile=document.createElement('button');
+        tile.dataset.visit='angry';tile.type='button';tile.setAttribute('aria-label','Angry BTS');
+        tile.innerHTML=AngryBTS.tile(paged);
+        tile.onclick=()=>visit('angry');
+        board.prepend(tile);
+      }
       sign.setAttribute('aria-label',band?'BTS House':'ABC House');
       sign.querySelectorAll('span').forEach((b,i)=>b.textContent=(band?'BTS':'ABC')[i]);
       pig.setAttribute('aria-label',band?'Concert play ideas':'Piggy’s play ideas');
@@ -369,6 +385,7 @@ window.ABCPorch=(()=>{
     },classic:setPage,home,cheer,remember,leave(){trail.length=0;leave();},back(){
       if(replay.isConnected){close.onclick();return true;}
       if(where==='yard')return false;
+      if(newGame.back?.())return true;
       if(trail.length){
         clearTip();tools.stop();
         returning=true;
