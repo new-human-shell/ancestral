@@ -39,4 +39,9 @@ jobs:
           target: default
           disable-animations: true
           emulator-port: 5554
-          script: bash tests/auth-two-emulators.sh
+          # Starting the first emulator can reset the hosted runner's
+          # device ACL. Grant this runner access at the second boot too.
+          script: |
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            getfacl /dev/kvm
+            bash tests/auth-two-emulators.sh
