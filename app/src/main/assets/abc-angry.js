@@ -6,6 +6,7 @@ window.AngryBTS=(()=>{
   const names=BTSHouse.names.slice(0,7);
   const props=['Mint chocolate','Ghost','Horror movie','Cockroach','Roller coaster','Bitter coffee','Microwave'];
   const colors=BTSHouse.colors;
+  const guideEnabled=()=>window.FarmKit?.option('angryGuide')==='on';
   const symbols={
     back:'M20 12H4m7-7-7 7 7 7',reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
     sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',
@@ -284,7 +285,7 @@ window.AngryBTS=(()=>{
         if(stage.amplify()&&!combo)tip.textContent='Sound wave!';
       }else if(velocity&&stage.launch(id,velocity)){
         status();wrong=null;combo=0;last=debt=0;tip.textContent='Tap midair for a sound wave!';
-        view.x=E.start.x;view.previous=[];view.zoom=view.slow=view.kick=0;
+        view.x=E.start.x;view.previous=guideEnabled()?[]:null;view.zoom=view.slow=view.kick=0;
         poses=[];recording=stage.targets().every(b=>b.member===id);
         if(recording)capture();
         foley.play('fire',.25+.75*Math.hypot(velocity.x,velocity.y)/E.reach);
@@ -298,7 +299,7 @@ window.AngryBTS=(()=>{
         const b=stage.ball;
         if(b&&!b.pulling&&!b.retired){
           const p=b.position;
-          if(!stage.contact&&!reduced){
+          if(view.previous&&!stage.contact&&!reduced){
             const q=view.previous.at(-1);
             if(!q||Math.hypot(q.x-p.x,q.y-p.y)>29)view.previous.push({...p});
           }
@@ -1124,8 +1125,8 @@ window.AngryBTS=(()=>{
         if(item.life)c.globalAlpha=Math.min(1,item.life*4);
         paintProp(c,item,item.member===id,targets[item.member]);c.restore();
       }
-      if(v){
-        for(const p of view.previous)dot(p.x,p.y,3,'#fff8','#3a1b426b',1);
+      if(v&&guideEnabled()){
+        for(const p of view.previous||[])dot(p.x,p.y,3,'#fff8','#3a1b426b',1);
         for(const p of E.guide(v,stage.items)){
           if(p.end){
             dot(p.x,p.y,E.radius,'#fff2','#35204988',6);

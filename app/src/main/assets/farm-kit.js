@@ -3,7 +3,7 @@
 'use strict';
 window.FarmKit=(()=>{
   const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Discoveries',degrees:'Degrees',audio:'Sound',system:'System'};
-  const choices={text:['quick','slow','instant'],belt:['full','small'],beltRows:['1','2','3'],pad:['right','left'],glasses:FarmGlasses.modes};
+  const choices={text:['quick','slow','instant'],belt:['full','small'],beltRows:['1','2','3'],pad:['right','left'],glasses:FarmGlasses.modes,angryGuide:['off','on']};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const schools=[
     {id:'boone',award:'Bachelor’s degree',where:'Appalachian State University',place:'Boone',at:20090531,date:'May 2009',color:'#bb7430'},
@@ -14,8 +14,12 @@ window.FarmKit=(()=>{
   const label=n=>dates[Math.floor(n/100)%100-1]+' '+n%100+', '+Math.floor(n/10000);
   const read=()=>FarmLife.get('kit',{})||{};
   const write=values=>FarmLife.merge({kit:{...read(),...values}});
+  // Space Time also has non-creator passes. Recheck the seat when reading
+  // the preference so a transferred save cannot enable the overlay.
+  const canGuide=()=>window.FarmSixChurch?.admin()&&window.FarmSpaceTime?.allowed();
   function option(key){
     const opts=choices[key],value=read()[key];
+    if(key==='angryGuide'&&value==='on'&&!canGuide())return 'off';
     return opts?.includes(value)?value:opts?.[0];
   }
   // A visit is a separate keepsake. Going back to freshman year rewinds
@@ -74,6 +78,9 @@ window.FarmKit=(()=>{
       box(1,6,22,14,teal,ink,aqua);box(3,5,7,3,navy);box(14,5,7,3,navy);
       r(6,10,3,8,ink);r(3,12,9,3,ink);r(6,10,2,2,cream);
       e(18,12,2,2,rose);e(15,16,2,2,gold);r(17,11,2,1,paper);
+    }else if(k==='aim'){
+      for(const [x,y] of [[2,15],[5,9],[9,6],[13,5],[17,7],[20,11]])e(x,y,1,1,plum);
+      for(const [radius,color] of [[4,ink],[3,rose],[2,paper],[1,red]])e(19,18,radius,radius,color);
     }else if(k==='audio'){
       box(1,9,8,8,copper,ink,cream);f([[5,10],[14,3],[14,22],[5,16]],ink);
       f([[6,11],[12,7],[12,18],[6,15]],gold);r(9,10,2,6,cream);
@@ -287,6 +294,7 @@ window.FarmKit=(()=>{
       !window.FarmNameless?.active&&action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     beltRows(panel);
+    if(canGuide())switcher(panel,'angryGuide','Angry BTS · Aim guide','aim',choices.angryGuide);
     if(window.FarmSixChurch&&(FarmSixChurch.canPlay()||FarmSixChurch.tally()))
       panel.append(action('We the Nameless · '+FarmSixChurch.tally()+' / 10',FarmSixChurch.open,'we-books','journal'));
     switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);

@@ -32,6 +32,13 @@ def run(browser):
     def book():
         return ev("FarmLife.get('btsHouse',{})")
 
+    def track_guides():
+        ev("""()=>{
+            const guide=AngryStage.guide;
+            window.forecasts=0;
+            AngryStage.guide=(...args)=>{forecasts++;return guide(...args)};
+        }""")
+
     def abc():
         ev('ABCHouse.open()')
         expect(p.locator('[data-visit=angry], #abc-angry')).to_have_count(0)
@@ -121,7 +128,8 @@ def run(browser):
     assert book() == result
     p.set_viewport_size({'width': 390, 'height': 844})
     p.tap('.ab-win [data-ab=reset]')
-    # Pull back from the microphone and release on the dotted trajectory.
+    # Pull back and release without a forecast, even for a creator.
+    track_guides()
     start, end = stage.evaluate("""canvas=>{
         const r=canvas.getBoundingClientRect(),ctx=canvas.getContext('2d');
         const v=AngryStage.aim(AngryStage.create(0).targets()[0].position);
@@ -135,6 +143,7 @@ def run(browser):
     p.mouse.down()
     p.mouse.move(*end, steps=5)
     expect(p.locator('.ab-tip')).to_contain_text('Release to launch')
+    assert ev('forecasts') == 0
     p.mouse.up()
     p.clock.run_for(2500)
     expect(p.locator('.ab-win')).to_be_visible()
@@ -168,6 +177,7 @@ def run(browser):
 
     p.reload()
     p.clock.run_for(300)
+    track_guides()
     enter()
     assert face.get_attribute('src') == custom
     assert book()['angry']['stage'] == 11 and book()['tickets'] == 3
@@ -184,6 +194,40 @@ def run(browser):
     p.tap('[data-ab=back]')
     p.tap('[data-visit=angry]')
     expect(original).to_be_visible()
+
+    # The switch is per player. Space Time by itself (e.g. Luna) is not enough.
+    ev('ABCHouse.close()')
+    off = p.locator('[data-option=angryGuide][data-value=off]')
+    on = p.locator('[data-option=angryGuide][data-value=on]')
+    for player in ['jason', 'ramya', 'mei']:
+        ev('id=>FarmKin.start(id)', player)
+        assert ev('FarmLife.role') == player
+        p.tap('#farm-settings')
+        expect(off).to_have_attribute('aria-pressed', 'true')
+        on.tap()
+        expect(on).to_have_attribute('aria-pressed', 'true')
+        p.tap('#modal .close')
+    enter()
+    stage.press('ArrowUp')
+    assert ev('forecasts') > 0
+    ev("ABCHouse.close(); FarmKin.start('luna')")
+    assert ev('FarmSpaceTime.allowed()')
+    ev("FarmLife.set('kit',{...FarmLife.get('kit',{}),angryGuide:'on'})")
+    p.tap('#farm-settings')
+    expect(p.locator('[data-option=angryGuide]')).to_have_count(0)
+    p.tap('#modal .close')
+    enter()
+    ev('forecasts=0')
+    stage.press('ArrowUp')
+    assert ev('forecasts') == 0
+    ev("ABCHouse.close(); FarmKin.start('jason')")
+    p.tap('#farm-settings')
+    expect(on).to_have_attribute('aria-pressed', 'true')
+    off.tap()
+    p.tap('#modal .close')
+    enter()
+    stage.press('ArrowUp')
+    assert ev('forecasts') == 0
     assert not errors, errors
     p.close()
 

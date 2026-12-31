@@ -32,7 +32,9 @@ Tap one of seven musical mascots or Ramya for help. Try switching roles after ea
 
 In BTS House, tap **Angry BTS** on page 1. Pick any of the seven portraits, pull back on the launcher and release. You can also tap a target to aim and fire. Tap again in flight to send out a sound wave. On a keyboard, focus the stage, use the arrows to aim and press Space to launch or pulse.
 
-The dotted arc stops at the first obstacle. After a miss, the faint dots show your last shot. Aim low at a glass support to drop a heavy stone beam. Wood can crack, split and send pieces into the next tower. Time a sound wave near a speaker for a bigger push.
+Judge the angle from the sling and check your power as you pull. Aim low at a glass support to drop a heavy stone beam. Wood can crack, split and send pieces into the next tower. Time a sound wave near a speaker for a bigger push.
+
+The aim guide starts off for everyone. Jason, Ramya and Mei can turn it on in **Settings → Angry BTS · Aim guide** when they have Space Time access. It shows the predicted arc up to the first obstacle and a faint trace of the last shot. Each player’s choice is saved separately.
 
 Anyone can break the supports and set off speakers. Each special prop needs its matching member. Hit one and nearby matches can go with it. Try Jung Kook for microwaves, RM for mint chocolate, Jin for ghosts, SUGA for horror movies, j-hope for cockroaches, Jimin for roller coasters and V for bitter coffee. These pairings play on [Jung Kook’s interview](https://www.youtube.com/watch?v=e_3ZIVCFAYE), the [mint chocolate debate](https://sbsstar.net/article/N1005157186/who-are-team-mint-chocolate-in-bts), [barista episode](https://sbsstar.net/article/N1004680576/bts-becomes-barista-of-the-day) and [group Q&A](https://www.koreaboo.com/lists/bts-members-scared-responded/).
 
