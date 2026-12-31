@@ -88,6 +88,8 @@ def run(browser):
     assert p.evaluate("saveData()") == saved
 
     replay()
+    assert p.locator('.six-sections [aria-pressed=true]').inner_text() == 'Bosses'
+    p.get_by_role('button',name='Hoggard & home',exact=True).tap()
     p.locator('[data-chapter=label]').tap()
     p.locator('.six-confirm [data-accept]').tap()
     p.evaluate("advance()")
@@ -158,6 +160,16 @@ def run(browser):
     assert p.evaluate('fights') == ['battle']
     jump('Campus bosses', 'dean-boone')
     assert p.evaluate('mode()') == 'college'
+    p.locator('[data-chapter=dean-chapel]').tap()
+    picker = p.locator('.six-student select')
+    assert picker.locator('option').count() >= 3
+    picker.select_option('judy')
+    p.clock.fast_forward(350)
+    p.locator('.six-confirm [data-accept]').tap()
+    p.clock.run_for(64)
+    assert 'Judy' in p.locator('.six-head small').inner_text()
+    assert p.evaluate('saveData()') == saved
+    replay()
     previews = p.evaluate('(FarmSixFinal.previews||[]).map(([id])=>id)')
     if previews:
         assert p.locator('[data-chapter^="attack-"]').count() == len(previews)

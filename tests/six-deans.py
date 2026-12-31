@@ -14,7 +14,7 @@ def run(browser):
       FarmLife.set('sixMusic','silent');
       const roles={boone:'jason',river:'jarrod',elac:'mei',ucsb:'mei',waterloo:'ramya',
         chapel:'susie',shanghai:'jing',ilam:'kite',unknown:'mark',ecu:'jeff-keller',
-        gw:'abbey',sonoma:'eileen',miami:'cynthia-clegg'};
+        gw:'abbey',sonoma:'eileen',miami:'cynthia-clegg',alberta:'jason',temple:'abbey',musc:'judy'};
       const before=JSON.stringify(FarmLife.get('sixFeetApart'));
       const calls=new Map(),seen=new Set(),sprites=new Set(),start=FarmSixBattle.start;
       let count=0,t=performance.now(),battle;
@@ -78,6 +78,38 @@ def run(browser):
         pick();pick();
         if(key==='elac'&&!modal.innerText.includes('UC Santa Barbara'))throw Error('No transfer');
       }
+      // Jason can collect two further signatures on the same tape.
+      // Every off-campus door returns to the original pay phone once.
+      FarmSixQuest.open('dean-boone');tick();
+      for(const key of ['boone','alberta','ucsb']){
+        if(key!=='boone'){
+          const visit=modal.querySelector('[data-visit="'+key+'"]');
+          if(!visit)throw Error('Missing visit '+key);
+          visit.click();tick();
+        }
+        pick();pick();pick();
+        if(battle.inspect().encounter!==FarmSixDeans.offices[key].number)throw Error('Wrong stop '+key);
+        for(let n=0;n<60&&!battle.inspect().done;n++){
+          const b=battle.inspect();
+          if(b.action)tick(2300);
+          else pick(b.next?.includes('Rubber Stamp')&&!b.guard?'guard':'hit');
+        }
+        if(battle.inspect().outcome!=='win')throw Error('Lost stop '+key);
+        pick('continue');
+        if(modal.querySelector('[data-visit="'+key+'"]'))throw Error('Duplicate stamp');
+      }
+      pick();
+      if(modal.querySelector('.six-controls').dataset.college!=='duo')throw Error('Missed return');
+      // Direct rehearsals include secondary schools without assigning the
+      // student a different route. Invalid combinations use the default.
+      for(const [school,who,expected] of [['boone','pearson','pearson'],['chapel','judy','judy'],
+          ['chapel','pearson','pearson'],['ucsb','jason','jason'],['alberta','mei','jason']]){
+        FarmSixQuest.open('dean-'+school,null,who);tick();
+        pick();pick();pick();
+        const b=battle.inspect();
+        if(b.heroes[0].id!==expected||b.encounter!==FarmSixDeans.offices[school].number)
+          throw Error('Wrong visiting student '+school+' '+who);
+      }
       if(seen.size!==Object.keys(roles).length)throw Error('Missing campus');
       if(JSON.stringify(FarmLife.get('sixFeetApart'))!==before)throw Error('Rehearsal edited a save');
     }""")
@@ -88,4 +120,4 @@ def run(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS 13 campus bosses, solo roster, returned stamps, transfers and rehearsal isolation')
+    print('PASS 16 campus bosses, solo roster, returned stamps, transfers and rehearsal isolation')

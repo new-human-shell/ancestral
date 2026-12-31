@@ -205,7 +205,7 @@ window.FarmSixQuest=(()=>{
     return name+' · '+progress(s)+'%';
   }
   // Only an intentional load starts a saved chapter. Test runs have no write path.
-  function open(replay,returnToList){
+  function open(replay,returnToList,student){
     active?.close();
     showModal('Six Feet Apart','six','<section class="six-game" data-screen data-score="mute">'+
       '<header class="six-head"><span>✦</span><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
@@ -637,10 +637,21 @@ window.FarmSixQuest=(()=>{
             const h=document.createElement('h4');h.textContent=subtitle;grid.append(h);
           }
           const b=button(grid,label,()=>{
-            const jump=()=>open(id,returnToList);
+            let picker;
+            const jump=()=>open(id,returnToList,picker?.value);
             if(s.college?.listen&&id.startsWith('listen-'))return jump();
-            confirmChange('Switch to '+label+'?', 'You’ll lose your place in this test. Your saves won’t change.',
-              'Switch scene',jump,'Keep playing',hideAdmin);
+            const students=id.startsWith('dean-')?FarmSixCollege.deanStudents(id.slice(5)):[];
+            const detail=students.length===1?'Play as '+students[0][1]+'. Your saves won’t change.':
+              'You’ll lose your place in this test. Your saves won’t change.';
+            const ok=confirmChange('Switch to '+label+'?',detail,'Switch scene',jump,'Keep playing',hideAdmin);
+            if(ok&&students.length>1){
+              const field=document.createElement('label');
+              field.textContent='Play as';field.className='six-student';
+              picker=document.createElement('select');
+              for(const [key,who] of students)picker.add(new Option(who,key));
+              if(students.some(([key])=>key===s.college?.route))picker.value=s.college.route;
+              field.append(picker);ok.parentNode.querySelector('p').after(field);
+            }
           });
           b.dataset.chapter=id;
           if(id==='playback'){
@@ -672,8 +683,14 @@ window.FarmSixQuest=(()=>{
           grid.hidden=i!==n;tab.setAttribute('aria-pressed',String(i===n));
         });
         list.scrollTop=0;
+        const current=panels[n].grid.querySelector('[aria-current=true]');
+        if(current){
+          const b=current.getBoundingClientRect(),box=list.getBoundingClientRect();
+          list.scrollTop=Math.max(0,b.top-box.top-(box.height-b.height)/2);
+        }
       }
-      const section=s.college?.listen?'Recordings':s.college?.testBoss?'Campus bosses':
+      const opened=!s.atCollege&&chapters.find(([name,entries])=>name==='Bosses'&&entries.some(([id])=>id===replay));
+      const section=opened?opened[0]:s.college?.listen?'Recordings':s.college?.testBoss?'Campus bosses':
         s.nameless?.preview?'Attacks':s.atNameless&&s.nameless?.step===4?'Bosses':
         s.atCollege||s.atNameless?'College':!s.map?'Opening':s.map<=2?'Roland Grise':'Hoggard & home';
       select(chapters.findIndex(([name])=>name===section));
@@ -977,7 +994,7 @@ window.FarmSixQuest=(()=>{
       const eighth=FarmSixCollegeGrid.guests.find(id=>replay==='guest-'+id);
       const campus=deans.find(([id])=>replay==='dean-'+id)?.[0];
       const preview=attacks.find(([id])=>replay==='attack-'+id)?.[0];
-      const route=(campus&&FarmSixCollege.deanRoute(campus))||eighth||listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
+      const route=(campus&&FarmSixCollege.deanRoute(campus,student))||eighth||listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
       const chapter=route?'storm':gate||replay;
       if(replay==='street'){
         Object.assign(s,{map:3,seen:3,street:true,done:[],wins:[]});

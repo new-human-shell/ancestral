@@ -308,3 +308,17 @@
 #modal .six-save-grid strong{color:#ffedbd;font:20px/1.1 var(--farm-pixel);white-space:normal;overflow-wrap:anywhere}
 #modal .six-save-grid small{color:#b7d0ba;font:17px/1.05 var(--farm-pixel);white-space:normal}
 @media(min-width:720px){#modal .six-save-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#modal .six-confirm .six-student{
+  display:flex;align-items:center;gap:12px;color:var(--mint);font:21px/1 var(--farm-pixel)
+}
+#modal .six-confirm .six-student select{
+  flex:1;min-width:0;min-height:46px;padding:6px;background:#203f40;
+  border:2px solid #75c9af;color:#fff2cc;font:inherit
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-row.six-visits{
+  display:flex;gap:5px;margin-top:2px
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-visits button{
+  flex:1;text-align:center;border-color:#a45937;font-size:18px;min-height:44px;padding:3px 5px
+}
