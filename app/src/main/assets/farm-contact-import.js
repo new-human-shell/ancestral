@@ -323,8 +323,14 @@ window.FarmContactImport=(()=>{
     const parent=modal.open&&modal.querySelector('#editor'),owner=key(),seat=FarmFamilyKeys.seat();
     return new Promise(resolve=>{
       let done=false;
-      const closed=()=>{done=true;resolve([]);};
-      modal.addEventListener('close',closed,{once:true});
+      // The same dialog hosts every app. A close event queued for its
+      // previous contents can arrive after the new picker has opened.
+      const closed=()=>{
+        if(modal.open)return;
+        modal.removeEventListener('close',closed);
+        done=true;resolve([]);
+      };
+      modal.addEventListener('close',closed);
       open(rows=>{
         if(done)return;
         done=true;modal.removeEventListener('close',closed);

@@ -344,6 +344,7 @@ window.FarmDevices=(()=>{
         const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][0];
         b.setAttribute('aria-label',label+(alert?', new activity':'')+(star?', starred':''));
         if(id==='messages')FarmMessages.badge(b);
+        if(id==='what')FarmWhat.badge(b);
         b.setAttribute('aria-description',(note?note+'. ':'')+'Hold or press F to '+(star?'unstar':'star')+'.'+
           (slot==='phone'?' Hold and drag or press Alt and 1–5 to pin. Delete removes a pin.':''));
         appIcon(icon,id,star);

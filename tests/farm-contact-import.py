@@ -1,4 +1,5 @@
 """Manual, CSV, Apple vCard and Android contacts with offline, local-only fixtures."""
+import base64
 from pathlib import Path
 import os
 import runpy
@@ -72,6 +73,8 @@ def run(browser):
       FarmPage.show('Compose','<textarea id="draft">unsent</textarea>');
       window.oldDraft=document.querySelector('#draft');
       FarmPeople.importContacts(rows=>afterImport.push(rows));
+      // Simulate the previous dialog's queued close event arriving late.
+      modal.dispatchEvent(new Event('close'));
     }""")
     choice('phone')
     assert p.locator('[data-choice=contact-import]').is_disabled()
@@ -103,7 +106,8 @@ def run(browser):
     p.fill('[name=name]','No address yet')
     with p.expect_file_chooser() as picker:
         p.tap('[data-photo=pick]')
-    picker.value.set_files(Path(__file__).resolve().parents[1]/'app/src/main/assets/art/icon1.png')
+    png=ev("document.createElement('canvas').toDataURL().split(',')[1]")
+    picker.value.set_files({'name':'portrait.png','mimeType':'image/png','buffer':base64.b64decode(png)})
     p.locator('[data-photo=pick] img').wait_for()
     choice('save')
     assert ev("FarmPeople.list().some(c=>c.name==='No address yet'&&c.photo.startsWith('data:image/jpeg;base64,'))")

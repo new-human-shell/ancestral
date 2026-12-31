@@ -35,6 +35,41 @@ window.FarmWhat=(()=>{
     b.innerHTML=avatar+'<span><strong>'+esc(title)+'</strong><small>'+line+'</small></span>'+tail;
     b.onclick=click;box.append(b);
   }
+  // Tie background delivery to an already authenticated foreground sync.
+  // Never infer that somebody has seen a message from a notification.
+  let owner='',unread=0,next=0,pending=false;
+  function badge(button){
+    if(!button)return;
+    button.querySelector('.message-badge')?.remove();
+    const count=owner===key()?unread:0;
+    button.setAttribute('aria-label',count?'What?, '+count+' unread':'What?');
+    if(!count)return;
+    const mark=document.createElement('span');
+    mark.className='message-badge';mark.textContent=String(count);
+    button.append(mark);
+  }
+  async function delivered(list){
+    const id=key();
+    owner=id;unread=list.threads.reduce((n,t)=>n+t.unread,0);
+    badge(document.querySelector('.pocket-main [data-app=what]'));
+    if(list.pending.length)await api('ack',{ids:list.pending.map(m=>m.id)});
+    if(id===key())notify?.whatRefresh?.(id,list.self,Math.max(0,...list.threads.map(t=>t.latest)),unread>0);
+  }
+  async function sync(){
+    const id=key();
+    if(!id||document.hidden||FarmLife.visiting||pending||document.querySelector('#wt')||
+        (owner===id&&Date.now()<next))return;
+    pending=true;owner=id;next=Date.now()+15000;
+    try{
+      const list=await api('list');
+      if(id===key()&&!document.hidden)await delivered(list);
+    }catch{/* The inbox reports errors when opened. */}
+    finally{pending=false;}
+  }
+  window.addEventListener('ancestral-what-alerts',()=>{
+    const control=document.querySelector('#wt-alert');
+    if(control)control.checked=notify.whatEnabled(key());
+  });
   function open(person){
     if(!key()||FarmLife.visiting||window.FarmNameless?.active)return FarmPage.show('What?',FarmPage.text('Sign in to your Ancestral account to start chatting.'),[['Sign in',()=>FarmFamilyKeys.open()]]);
     const {$,warn,alive,poll}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats"><div class="wt-list">Connecting…</div>');
@@ -45,7 +80,7 @@ window.FarmWhat=(()=>{
       const q=search.value.trim().toLowerCase();
       box.replaceChildren();
       for(const t of data.threads){
-        const peer=t.ids.split(',').find(id=>id!==data.self);
+        const peer=t.ids.find(id=>id!==data.self);
         const title=t.title||name(data,peer);
         if(!(title+' '+t.preview).toLowerCase().includes(q))continue;
         row(box,face(title),title,status(t.status)+esc((t.title?name(data,t.sender)+' · ':'')+t.preview),()=>chat(data,{room:t.id},title),
@@ -60,9 +95,8 @@ window.FarmWhat=(()=>{
       const list=await api('list');
       if(!alive())return;
       warn('');data=list;paint();
-      if(list.pending.length)await api('ack',{ids:list.pending.map(m=>m.id)});
+      await delivered(list);
       if(!alive())return;
-      notify?.whatRefresh?.(key(),data.self,Math.max(0,...data.threads.map(t=>t.latest)),data.threads.some(t=>t.unread>0));
       if(selected){const p=selected;selected=null;await match(data,p,alive,warn);}
     },2600);
   }
@@ -158,6 +192,7 @@ window.FarmWhat=(()=>{
       if(!ids.length)return;
       reading=true;
       try{await api('ack',{ids:ids.slice(0,40),read:true});
+        next=0;
         for(const id of ids.slice(0,40)){const b=log.querySelector('[data-unread="'+id+'"]');if(b)delete b.dataset.unread;}
       }catch(e){warn(e);}finally{reading=false;}
     }
@@ -234,5 +269,5 @@ window.FarmWhat=(()=>{
     };
     poll(async()=>{await refresh();await seen();},1600);
   }
-  return {open,openAlert:id=>{if(id===key()&&!modal.open)open();}};
+  return {open,badge,sync,openAlert:id=>{if(id===key()&&!modal.open)open();}};
 })();

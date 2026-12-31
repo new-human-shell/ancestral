@@ -170,6 +170,7 @@ window.FarmTogether=(()=>{
     if(state.family){
       if(msg.other!==state.other)return;
       visitors=msg.visitors||{};heard=performance.now();
+      if(!hidden()&&state.accountId)window.FarmWhat?.sync();
       if(msg.people)state.people=msg.people;
       if(msg.roster)state.roster=msg.roster;
       if(msg.removable)state.removable=msg.removable;
