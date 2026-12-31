@@ -1,4 +1,4 @@
-"""Play Cat Sort through ABC House, including cold starts and interrupted animations."""
+"""Play Cutie Sort through ABC House, including cold starts and interrupted animations."""
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -45,16 +45,32 @@ def play(browser):
         assert not wrong,(w,h,wrong)
 
     enter()
+    assert p.locator('#abc-cats').get_attribute('aria-label')=='Cutie Sort'
     assert p.locator('#abc-cats').get_attribute('data-style')=='pixel'
     assert p.locator('.cs-shelves .cs-cat').count()==18
     assert p.locator('.cs-here').get_attribute('data-perch')=='1'
+    # Only the exposed green pair should rise. The gold cat stays seated.
+    pick(0)
+    assert p.locator('.cs-raised').count()==2
+    assert p.locator('.cs-raised[data-coat="2"]').count()==2
+    pick(0)
+    assert not p.locator('.cs-raised').count()
     pick(1)
     action('style')
+    assert p.locator('.cs-raised').count()==3
     assert p.locator('[data-perch="1"]').get_attribute('aria-pressed')=='true'
     assert p.locator('#abc-cats').get_attribute('data-style')=='soft'
     pick(4)
     assert record()['board']['turns']==[17]
-    p.locator('.cs-full').wait_for()
+    # A second play can overlap the red cats' flight without cutting it short.
+    p.locator('[data-home="0"].cs-open').wait_for()
+    pick(2)
+    pick(0)
+    assert p.locator('.cs-enroute').count()==3
+    assert p.locator('[data-home="0"].cs-open').count()==1
+    p.locator('[data-home="0"].cs-full').wait_for()
+    assert not p.locator('.cs-enroute').count()
+    action('undo')
     action('undo')
     assert record()['board']['turns']==[]
     action('hint')
@@ -91,16 +107,36 @@ def play(browser):
     action('restart')
     action('close')
     assert record()['board']['extra']
+    # Restart must clear the selection before the spare perch disappears.
+    pick(0)
+    pick(5)
+    pick(5)
+    assert p.locator('[data-perch="5"] .cs-raised').count()==2
     action('restart')
     action('reset')
     assert p.locator('[data-perch]').count()==5
     for w,h in ((320,568),(320,480),(709,1536),(568,320),(1024,675),(390,844)):
         layout(w,h)
+    # An interrupted flight must leave exactly the persisted board visible.
+    pick(2)
+    pick(0)
+    p.emulate_media(reduced_motion='reduce')
+    p.locator('.cs-enroute').first.wait_for(state='detached')
+    assert p.locator('[data-perch="0"] .cs-cat:visible').count()==6
+    action('undo')
+    pick(1)
+    pick(4)
+    assert p.locator('.cs-full').count()==1
+    assert not p.locator('.cs-open,.cs-raised,.cs-enroute').count()
+    action('undo')
+    p.emulate_media(reduced_motion='no-preference')
     # Real taps can outrun the animated jump. Only one reward should stick.
     for i,j in [(1,4),(2,0),(2,3),(0,2),(0,3)]:
         pick(i)
         pick(j)
     p.locator('[data-cat=next]').wait_for()
+    assert p.text_content('.cs-title')=='Cutie Sort'
+    assert p.locator('.cs-full').count()==3
     assert p.text_content('#abc-total')=='3'
     p.evaluate('ABCHouse.back()')
     p.tap('[data-visit=cats]')
@@ -137,4 +173,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             play(browser)
-            print('PASS Cat Sort touch, guide, animation, saves, settings, seats, rotations and awards')
+            print('PASS Cutie Sort touch, guide, animation, saves, settings, seats, rotations and awards')

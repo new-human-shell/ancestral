@@ -1,4 +1,4 @@
-/* Cat Sort owns the whole ABC House screen. No toolbar from the previous
+/* Cutie Sort owns the whole ABC House screen. No toolbar from the previous
    activity sits over the perches, even on a short landscape phone. */
 #abc-cats{
   --brown:#553540;--line:#542c39;--panel:#fff1cb;--shade:#d69050;--pop:#ffe097;
@@ -74,7 +74,6 @@
 #abc-cats .cs-cat{position:relative;display:block;pointer-events:none;aspect-ratio:24/27;max-height:100%;width:16.66667%;flex:none}
 #abc-cats .cs-cat img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
 #abc-cats .cs-cat b{position:absolute;bottom:0;left:50%;transform:translateX(-50%);color:#fff9cd;font:bold min(3.2vmin,15px)/1 system-ui;background:#452933;border-radius:3px;padding:1px 2px}
-#abc-cats .cs-flying{position:absolute;z-index:5;left:0;top:0}
 #abc-cats .cs-wood{
   position:absolute;left:0;width:100%;bottom:0;height:min(6cqw,14cqh / var(--rows));min-height:4px;
   background:repeating-linear-gradient(90deg,#0000 0 15%,#7a361e35 16% 22%,#0000 22% 31%),linear-gradient(#ffdf88 35%,#d98d4c 35% 78%,#9b4228 78%);
@@ -86,9 +85,39 @@
   background:repeating-linear-gradient(45deg,transparent 0 4px,#a6683e3b 5px,#ffead2aa 6px,transparent 9px),linear-gradient(#fff0d5,#edcaa3 48%,#c49068);
   box-shadow:0 3px 4px #9261494d,inset 0 1px #fff7dc;
 }
-#abc-cats [data-perch][aria-pressed=true] .cs-group{transform:translateY(-12%);filter:drop-shadow(0 2px 2px #87472e60)}
-#abc-cats [data-perch][aria-pressed=true] .cs-wood{background:#fda34c;box-shadow:0 0 0 2px #a5512b,0 0 8px 4px #fff2ae}
-#abc-cats [data-perch].cs-dest .cs-wood{background:linear-gradient(#eaffc0,#50af6a);box-shadow:0 0 0 2px #327965,0 0 9px #fff7bf}
+#abc-cats .cs-motion{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#abc-cats :is(.cs-raised,.cs-enroute){visibility:hidden}
+#abc-cats [data-perch][aria-pressed=true]{background:none}
+#abc-cats [data-perch][aria-pressed=true] .cs-wood{box-shadow:0 2px 6px #bb713779,inset 0 2px #fffdcd}
+#abc-cats [data-perch].cs-dest .cs-wood{box-shadow:0 0 0 1px #8aa454,0 1px 6px #ffffc9}
+#abc-cats .cs-house.cs-open .cs-cat{opacity:0}
+#abc-cats .cs-house.cs-open{
+  background:radial-gradient(ellipse at 50% 58%,#683520 13%,#995639 49%,#e2a875 53%,#bb774b 71%);
+  box-shadow:inset 0 2px 5px #74361380,0 0 12px #fff3a5
+}
+@media (prefers-reduced-motion:no-preference){
+  #abc-cats .cs-house.cs-open{animation:cs-welcome .32s ease-out;transform-origin:50% 90%}
+  #abc-cats .cs-house.cs-cheer{animation:cs-cheer .64s ease-out;transform-origin:50% 80%}
+  #abc-cats .cs-victory{animation:cs-prize .43s ease-out both}
+  #abc-cats .cs-victory .cs-box .cs-cat{animation:cs-pounce .72s .08s both;transform-origin:50% 90%}
+  #abc-cats .cs-victory .af-sort{animation:cs-welcome .42s .31s both;transform-origin:50% 100%}
+}
+@media (prefers-reduced-motion:reduce){
+  #abc-cats [data-perch][aria-pressed=true] .cs-wood{box-shadow:0 0 0 3px #ac612c}
+}
+@keyframes cs-welcome{0%{transform:scale(.94,.88)}58%{transform:scale(1.06,1.1)}100%{transform:none}}
+@keyframes cs-cheer{
+  0%{filter:brightness(2.8);transform:scale(1.12,.8)}
+  36%{filter:brightness(1.2);transform:translateY(-24%) scale(.92,1.18)}
+  63%{transform:translateY(2%) scale(1.05,.94)}
+  82%{transform:translateY(-5%)}100%{transform:none}
+}
+@keyframes cs-prize{0%{transform:translateY(18%) scale(.8);opacity:0}65%{transform:scale(1.025)}100%{opacity:1;transform:none}}
+@keyframes cs-pounce{
+  0%{transform:translateY(40%) scale(.35);opacity:0}
+  45%{transform:translateY(-37%) rotate(-12deg) scale(1.09);opacity:1}
+  70%{transform:scale(1.08,.9)}88%{transform:translateY(-6%)}100%{transform:none}
+}
 #abc-cats .cs-paw{position:absolute;z-index:3;width:min(29cqw,80cqh / var(--rows));height:auto;left:53%;bottom:2%;filter:drop-shadow(1px 2px 1px #6734214f);animation:cs-point 1.15s infinite;pointer-events:none}
 #abc-cats .cs-right .cs-paw{left:auto;right:53%}
 @keyframes cs-point{0%,100%{transform:translate(-40%,45%) rotate(-15deg)}50%{transform:translate(-35%,55%) rotate(-7deg)}}
@@ -140,14 +169,14 @@
   #abc-cats .cs-tools{top:5px;left:1%;right:1%}
   #abc-cats .cs-attic{top:2%;height:12%;left:26%;width:48%;gap:1.2%}
   #abc-cats .cs-house{width:min(14vh,17%)}
-  #abc-cats .cs-shelves{top:16%;bottom:19%}
+  #abc-cats .cs-shelves{top:21%;bottom:19%}
   #abc-cats .cs-level{top:5%;left:auto;right:calc(2% + 45px);transform:none;font-size:.78em}
   #abc-cats .cs-col{width:39%}
   #abc-cats .cs-prompt{top:48%;width:20%;font-size:.9em;overflow-wrap:anywhere;padding:8px 4px}
   #abc-cats .cs-prompt:after{display:none}
   #abc-cats .cs-actions{bottom:1.5%;width:min(75%,600px)}
   #abc-cats .cs-actions button{flex-direction:row;gap:4px;min-height:42px;padding:4px 0}
-  #abc-cats .cs-group{bottom:min(2cqw,14cqh / var(--rows))}
+  #abc-cats .cs-group{bottom:min(2cqw,14cqh / var(--rows));height:min(calc(100% - min(2cqw,14cqh / var(--rows))),14vh)}
   #abc-cats .cs-wood{height:min(2cqw,14cqh / var(--rows))}
 }
 @media (orientation:landscape) and (max-width:660px){
@@ -162,4 +191,15 @@
 @media (orientation:portrait) and (min-height:621px){
   #abc-cats .cs-attic{height:clamp(44px,7%,74px);top:clamp(57px,6%,76px)}
   #abc-cats .cs-level{top:calc(clamp(57px,6%,76px) + clamp(44px,7%,74px) + 11px)}
+}
+#abc-cats .cs-title{font-size:1.28em;color:var(--brown);text-shadow:0 2px #ffd370}
+#abc-cats .cs-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#abc-cats .cs-confetti i{position:absolute;bottom:-3%;width:9px;height:17px;background:#ffe064;animation:cs-toss 1.65s both}
+#abc-cats .cs-confetti i:nth-child(3n){background:#72e6d8;height:12px}
+#abc-cats .cs-confetti i:nth-child(3n+1){background:#ff8890;width:7px}
+#abc-cats .cs-confetti i:nth-child(4n){background:#a2e878;border-radius:50%}
+@keyframes cs-toss{
+  0%{animation-timing-function:ease-out}
+  40%{transform:translate(calc(var(--spin)*7vw),-98vh) rotate(calc(var(--spin)*320deg));animation-timing-function:ease-in}
+  100%{transform:translate(calc(var(--spin)*-4vw),4vh) rotate(calc(var(--spin)*760deg))}
 }

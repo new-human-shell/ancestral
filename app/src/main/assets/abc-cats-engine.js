@@ -224,5 +224,5 @@ window.ABCCatEngine=(()=>{
     const [from,to]=track.path[track.index];
     return {from,to};
   }
-  return {create,save,restore,count,move,undo,canUndo,restart,add,hint};
+  return {create,save,restore,run,count,move,undo,canUndo,restart,add,hint};
 })();

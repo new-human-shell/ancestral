@@ -64,6 +64,7 @@
 #abc-house #abc-choices button span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;position:relative}
 #abc-choices svg{display:block;position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 1px #542d211b)}
 #abc-choices b{white-space:nowrap;font:900 clamp(13px,4.7cqmin,37px)/1.07 var(--round);letter-spacing:-.035em;text-shadow:0 1px #fff8}
+@container (max-width:225px){#abc-choices [data-visit=cats] b{font-size:5.8cqw}}
 #abc-house #abc-choices :is([data-visit=music],[data-visit=build]){--face:#b6e9ff;--base:#579fce;--ink:#194e71}
 #abc-house #abc-choices :is([data-visit=picnic],[data-visit=twins]){--face:#ffbdad;--base:#d57861;--ink:#853933}
 #abc-house #abc-choices :is([data-visit=trace],[data-visit=find]){--face:#e3ccff;--base:#aa80d3;--ink:#593d86}
@@ -115,6 +116,7 @@
 #abc-house[data-page=studio] .abc-top{grid-column:1/-1}
 #abc-house #abc-rooms button[data-room]{background:#fff9e9;color:#37536c;border-radius:clamp(12px,2vmin,22px);border:2px solid #fffdf3;padding:4px 2px;box-shadow:0 2px #699eac,0 4px 6px #32668238;gap:3px;font:800 clamp(11px,2.35vmin,21px)/1.04 var(--round)}
 #abc-house #abc-rooms [data-room][aria-pressed=true]{background:#ffdf77;border-color:#e58744;box-shadow:0 2px #b7763c,0 4px 6px #6c422838}
+#abc-rooms [data-room=cats] b{letter-spacing:-.035em}
 #abc-rooms button>span{height:0;flex:auto;width:100%;display:block}
 #abc-rooms button>span svg{width:100%;height:100%;display:block}
 @media(max-width:550px),(max-height:465px){#abc-rooms button>b{display:none}}

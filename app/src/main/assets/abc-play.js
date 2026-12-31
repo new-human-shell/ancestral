@@ -430,10 +430,10 @@ window.ABCPlay=(()=>{
         else stage.append(round(id));
       }
     }
-    for(const [id,label] of [...lessons,['cats','Cat Sort']]){
+    for(const [id,label] of [...lessons,['cats','Cutie Sort']]){
       const b=button(nav,label,id==='cats'?cats:()=>select(id));
       b.dataset.room=id;
-      b.innerHTML='<span>'+ABCPorch.icon(id)+'</span><b>'+(id==='trace'?'ABC':id==='cats'?'Cats':label)+'</b>';
+      b.innerHTML='<span>'+ABCPorch.icon(id)+'</span><b>'+(id==='trace'?'ABC':label)+'</b>';
     }
     return saved=>{
       if(book!==saved){

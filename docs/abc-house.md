@@ -31,9 +31,9 @@ Tap a picture to play. You can switch games using the smaller pictures and retur
 
 - **Build** gives you a picture and a tray of blocks. Drag blocks into the outline or tap a block and then its destination. Try the boat, little house, truck, rocket and Yay Yay Yay House. On the next pass, match the silhouettes.
 
-- **Cats** opens Cat Sort. Tap the left red cats, then the red cats on the right. Each group jumps together. Gather six of a color and they jump into their basket. An empty perch accepts any color. Later puzzles hide some colors until the cats in front move.
+- **Cutie Sort** starts with two groups of red cats. Tap the ones on the left, then the ones on the right. Gather six of a color and watch them leap home. An empty perch accepts any color. Later puzzles hide some colors until the cats in front move.
 
-### Cat Sort
+### Cutie Sort
 
 Use **Hint** to see a move, **Undo** to take one back or **Perch** to add space. No timer, ads or purchases. The first board follows the supplied illustration. Later puzzles are generated locally from the level number. Each starts with a known solution. Every fifth puzzle resets the difficulty a little. Unlock room colors at levels 4, 10, 20 and 35.
 

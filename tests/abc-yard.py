@@ -32,6 +32,9 @@ def run(browser):
     yard = p.locator('#abc-yard')
     expect(yard).to_be_visible()
     expect(yard.locator('button')).to_have_count(13)
+    expect(yard.locator('[data-visit=cats]')).to_have_accessible_name('Cutie Sort')
+    expect(yard.locator('[data-visit=cats] b')).to_have_text('Cutie Sort')
+
     def saved():
         return p.evaluate('FarmLife.get("abcHouse",{})')
 
@@ -67,6 +70,8 @@ def run(browser):
         p.wait_for_timeout(50)
     assert p.evaluate('Object.keys(ABCSounds.directions).length')==21
     room('trace')
+    expect(p.locator('[data-room=cats]')).to_have_accessible_name('Cutie Sort')
+    expect(p.locator('[data-room=cats] b')).to_have_text('Cutie Sort')
     p.set_viewport_size({'width':480,'height':320})
     p.tap('#abc-cards')
     assert not saved()['traditional'], 'The opening touch activated another button in the picker'

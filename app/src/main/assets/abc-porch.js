@@ -32,7 +32,7 @@ window.ABCPorch=(()=>{
   const rooms={
     picnic:['Picnic',5,'everly',"Help Everly and Poopsie pack a picnic."],
     music:['Bird Band',null,'wave','Tap the birds to make up your own song.'],
-    cats:['Cats',null,'poopsie','Find the cats that match.'],
+    cats:['Cutie Sort',null,'poopsie','Find the cats that match.'],
     trace:['ABC',0,'pig','Follow the gray lines with your finger. Tap a word to hear it.'],
     count:['Count',1,'mena','Give the rabbit a carrot. Count each one as you go.'],
     build:['Build',4,'hop','Pick a block. Then tap where it fits in the picture.'],
