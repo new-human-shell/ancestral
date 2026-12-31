@@ -81,7 +81,6 @@ window.FarmAlongRoad=(()=>{
     const people=t.friends.map((k,n)=>({k,n,host:f.actors.find(a=>actor(a,k)),person:L.H.actor(k),face:'down',stride:0}));
     let track=[{x:f.player.x,y:f.player.y,step:0,face:f.player.face}];
     const g={profile:FarmLife.profile,age:L.age(),id:t.id,ui:f.ui,map:f.map,actors:f.actors,area,index,people,
-      climate:FarmPassingData.weather(f.time,FarmLife.get('dawnwatch',{})),
       start:f.clock,clock:f.clock,until:0,wait:f.clock,move:0,due:f.clock+2.3,count:0,total:0,track,
       item:location(f,index),turn:t.log.length,current:null,close:false};
     L.visit(area);hide();
@@ -146,6 +145,13 @@ window.FarmAlongRoad=(()=>{
     }
     used.push(b);
   }
+  function raining(area,time){
+    if(FarmDawn.has(area))return FarmLife.get('dawnwatch',{}).sky==='rain';
+    if(!FarmWeather.outdoor(area))return false;
+    const city=FarmClimate.cityId(area);
+    if(city==='santabarbara'&&FarmIVHistory.clouds(time))return FarmIVHistory.storm(time);
+    return FarmClimate.local(city,time).kind==='rain';
+  }
   function remark(g,f,t){
     const k=t.friends[g.turn++%t.friends.length],still=f.clock-g.wait>5;
     if(g.total>72&&L.pair()&&!t.duet){
@@ -153,7 +159,7 @@ window.FarmAlongRoad=(()=>{
       flash(g,{body:L.name(p.a)+' · '+p.lines[0],pair:true},8);
       return;
     }
-    const types=[g.climate.wet&&'rain',T.side(g.area)&&'water',
+    const types=[raining(g.area,f.time)&&'rain',T.side(g.area)&&'water',
       ['outside','yard','neighbor-street','neighborhood'].includes(g.area)&&'home',
       f.time.night&&'night',g.total>12&&'start',still&&'wait',g.total>140&&'laugh'];
     const next=types.find(s=>s&&!t.heard[k+s]);

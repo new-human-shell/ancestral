@@ -41,7 +41,9 @@ def run():
         localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
         localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.jason');
       }
-      localStorage.setItem('ancestral.sky.v1.austin',JSON.stringify({id:'austin',entries:[],refresh:Number.MAX_SAFE_INTEGER}));
+      for(const id of ['austin','wilmington'])localStorage.setItem('ancestral.sky.v1.'+id,JSON.stringify({
+        id,entries:[],refresh:Date.now()+600000,observation:{at:Date.now(),temp:15,wind:2,station:'TEST',symbol:'fair'}
+      }));
       window.SpeechRecognition=class{
           start(){this.onresult({results:[[{transcript:'Add a task'}]]})}
           abort(){}

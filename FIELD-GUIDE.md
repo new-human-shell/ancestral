@@ -70,7 +70,7 @@ For browser notifications choose **Play together → My key → Ring my phone** 
 
 ## Weather and the Square Mile
 
-The game uses nearby station observations from [NOAA Aviation Weather](https://aviationweather.gov/data/api/) and hourly forecasts from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The station codes and fixed map coordinates represent the game’s 19 towns. This works without your device location. Dates beyond available reports use a repeatable seasonal estimate. **Yahweh → Weather** shows the source and converts units.
+The game uses nearby station observations from [NOAA Aviation Weather](https://aviationweather.gov/data/api/) and hourly forecasts from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). All 29 towns use fixed map coordinates. Your device location stays private. **Yahweh → Weather** shows the station and age of the observation, or labels the hourly forecast when no recent observation is available. The street, windows and garden follow the same report. If neither source is available, the game leaves the sky neutral and you can tap **Try again**. Time travel beyond the forecast uses a seasonal estimate.
 
 London follows its actual weather until you enter the City. It always rains in the Square Mile. Watch for the black cloud, which comes by often and drops twelve seeds at a time. Try a round at Shakespeare’s Ankles, then check **Bag** or **Backpack** for anything you bought. At the Bank of England, ask the clerk for the cart. All deposits and withdrawals happen underground.
 

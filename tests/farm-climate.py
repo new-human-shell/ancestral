@@ -6,7 +6,9 @@ farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
     p,errors=farm['household'](b,11,15)
     ev=p.evaluate
-    ev("""() => {
+    # Install the fixture before the first window in the home requests Austin.
+    p.add_init_script("""
+      localStorage.removeItem('ancestral.sky.v1.austin');
       window.cities=[];
       window.fetch=async (url,opts)=>{
         const id=url.split('/').pop();cities.push(id);
@@ -14,6 +16,10 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROM
         return Response.json({id,entries:[],refresh:Date.now()+900000,observation:{at:Date.now(),temp:11,wind:5,
           station:'TEST',symbol:id==='seattle'?'rain':id==='edmonton'?'snow':'clearsky'}});
       };
+    """)
+    p.reload()
+    p.clock.run_for(200)
+    ev("""() => {
       window.sample=(id,t=FarmDay.time())=>FarmClimate.forecast(FarmTowns.all.find(c=>c.id===id),t);
       window.paint=(area,id,t=FarmDay.time())=>{
         const rects=[];
@@ -25,7 +31,7 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROM
       const solo=FarmTogether.worldId;
       FarmTogether.worldId=()=>'shared';FarmWorld.clock(Date.now());
       sample('london');
-      if(FarmDay.time().minutes!==315||cities[0]!=='london')throw Error('Skipped live weather in shared walk');
+      if(FarmDay.time().minutes!==315||!cities.includes('london'))throw Error('Skipped live weather in shared walk');
       FarmTogether.worldId=solo;
       FarmTowns.all.forEach(c=>sample(c.id));FarmLondon.travel('bank');
     }""")
@@ -48,7 +54,7 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROM
     assert 95 < int(day[-2:],16) < int(night[-2:],16) < 166
     assert ev("paint('london-bank','bank').length===0")
     assert ev("paint('seattle-street').length>60")
-    assert ev("new Set(cities).size>=18")
+    assert ev("FarmTowns.all.every(c=>cities.includes(c.id))"),ev("FarmTowns.all.filter(c=>!cities.includes(c.id)).map(c=>c.id)")
     assert ev("cities.filter(x=>x==='london').length===1")
     if os.getenv('SNAPS'):p.screenshot(path=os.environ['SNAPS']+'/city-sky.png')
     past=ev("sample('london',{...FarmDay.time(),year:1276})")
@@ -65,7 +71,7 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROM
       for(const area of outdoor){
         const city=FarmClimate.cityId(area);
         const sky=sample(city).kind,ground=D.profile(area,t).climate.sky;
-        if(!FarmWeather.outdoor(area)||ground!==(sky==='cloud'?'clear':sky))throw Error(area+' '+ground+' vs '+sky);
+        if(!FarmWeather.outdoor(area)||ground!==sky)throw Error(area+' '+ground+' vs '+sky);
       }
       FarmTowns.walk('seattle');
       const area='row-square',map=FarmRow.make(area,t);
@@ -86,3 +92,56 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROM
     }""")
     assert not errors,errors
     print('PASS shared clock, street and phone reports, one sky per street, cache refresh, past estimates and Square Mile')
+
+    # Reproduce the missing-city response with the actual street renderer.
+    # A stale wet report, even one cached with a future refresh, must not
+    # generate a single drop while the station is loading or unreachable.
+    p.add_init_script("""
+      const now=Date.now();
+      window.packet={id:'seoul',entries:[],refresh:now+600000,
+        observation:{station:'RKSS',at:now-91*60000,temp:8,wind:3,symbol:'rain'}};
+      localStorage.setItem('ancestral.sky.v1.seoul',JSON.stringify(packet));
+      window.fetch=async()=>new Response(null,{status:404});
+    """)
+    p.reload()
+    p.clock.run_for(200)
+    ev("""async()=>{
+      const t=FarmDay.time(),city=FarmTowns.all.find(c=>c.id==='seoul');
+      const street=()=>FarmClimate.local('seoul',t);
+      const check=(kind,draws)=>{
+        let count=0;
+        FarmClimate.paint({rect:()=>count++},'seoul-river',t,10,{}, {x:0,y:0},350,300);
+        const report=street();
+        if(report.kind!==kind||report.kind!==FarmClimate.forecast(city,t).kind||!!count!==draws)
+          throw Error(JSON.stringify({kind,count,report}));
+      };
+      const done=new Promise(resolve=>window.addEventListener('weather-report',e=>{
+        if(e.detail==='seoul')resolve();
+      }));
+      check('unknown',false);
+      if(!street().pending||street().temp!==null)throw Error('Fabricated weather while loading');
+      await done;
+      check('unknown',false);
+      if(street().pending)throw Error('Failed request still pending');
+      let reply;
+      window.fetch=async()=>Response.json(reply);
+      const update=async data=>{reply=data;await FarmClimate.retry('seoul');};
+      const now=Date.now(),at=Math.floor(now/3600000)*3600000;
+      const rain={...packet.observation,at:now};
+      for(const data of [{...packet,id:'london',observation:rain},{...packet,observation:{...rain,symbol:null}},
+          {...packet,observation:{...rain,at:now+600000}},{...packet,fetched:now-7*3600000,entries:[{...rain,at}]}]){
+        await update(data);
+        check('unknown',false);
+      }
+      const model={...packet,fetched:now,entries:[{...rain,at,symbol:'clearsky_day'},{...rain,at:at+3600000}]};
+      await update(model);
+      check('clear',false);
+      if(!street().source.includes('hourly forecast'))throw Error('Hourly forecast not labeled');
+      await update({...model,observation:rain});
+      check('rain',true);
+      await update({...model,entries:[{...rain,at}],observation:{...rain,symbol:'clearsky'}});
+      check('clear',false);
+      if(!street().source.includes('RKSS'))throw Error('Missed newer observation');
+    }""")
+    assert not errors, errors
+    print('PASS Seoul late, missing, wrong-city and stale reports, hourly fallback and observed rain clearing')

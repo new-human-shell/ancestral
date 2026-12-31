@@ -1,7 +1,7 @@
 """Public and invited browser entry points must never share a family identity."""
 from pathlib import Path
 from urllib.parse import urlsplit
-import json,os,runpy,tempfile
+import json,os,runpy,tempfile,time
 from playwright.sync_api import sync_playwright
 
 def run(browser,base):
@@ -18,11 +18,18 @@ def run(browser,base):
             outside.append((url.hostname,url.path))
             return r.abort()
         path=base/(url.path.strip('/') or 'index.html')
+        if url.hostname=='ancestral.run' and url.path.startswith('/weather/'):
+            town=url.path.split('/')[-1]
+            assert not url.query and town.isalpha() and url.path=='/weather/'+town
+            assert not {'authorization','cookie','referer'}.intersection(r.request.all_headers())
+            now=int(time.time()*1000)
+            return r.fulfill(json={'id':town,'refresh':now+600000,'entries':[],
+                                   'observation':{'station':'TEST','at':now,'temp':7,'symbol':'fair'}})
         if url.hostname=='ancestral.run' and path.name=='index.html':
             html=path.read_text()
             if first:html=html.replace('name="ancestral-version" content="'+release+'"','name="ancestral-version" content="0.0.1"')
             return r.fulfill(body=html,content_type='text/html',headers={
-                'Content-Security-Policy':"connect-src https://ancestral.run/ancestral-checkpoint.json; worker-src blob:"})
+                'Content-Security-Policy':"connect-src https://ancestral.run/ancestral-checkpoint.json https://ancestral.run/weather/; worker-src blob:"})
         if path.is_file():return r.fulfill(path=path)
         outside.append((url.hostname,url.path));return r.abort()
     p.route('**/*',route)
@@ -65,6 +72,11 @@ def run(browser,base):
         p.locator('[data-city='+city+']').tap()
         assert not ev("modal.open"),city
         assert not errors,(city,errors)
+        if city=='seoul':
+            for _ in range(50):
+                if ev("FarmClimate.local('seoul',FarmDay.time()).temp===7"):break
+                p.wait_for_timeout(40)
+            else:raise AssertionError('No local weather in Seoul')
     ev("FarmSystem.open()")
     assert not p.locator('[data-system=permissions],[data-system=profile],[data-system=admin]').count()
     assert p.locator('[data-nameless=Female]').get_attribute('aria-pressed')=='true'

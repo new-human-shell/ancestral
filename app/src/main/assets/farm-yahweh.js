@@ -398,17 +398,17 @@ window.FarmYahweh=(()=>{
   document.addEventListener('yhwh-ring',e=>modal.querySelector('[data-yh="cancel-'+Number(e.detail)+'"]')?.remove());
 
   function forecast(city,t,load=true){
-    const s=FarmClimate.forecast(city,t,load);
+    const s={...FarmClimate.forecast(city,t,load)};
     const cloud=FarmWeather.cloud?.();
     s.shadow=cloud&&(FarmTowns.cityFor(cloud)||FarmTowns.key)===city.id;
     if(city.id==='santabarbara'){
-      if(FarmIVHistory.marker(t)==='Eclipse')s.sky='Eclipse';
-      else if(FarmIVHistory.clouds(t))s.sky=FarmIVHistory.storm(t)?'Rain':'Overcast';
+      if(FarmIVHistory.marker(t)==='Eclipse')s.scene='Eclipse';
+      else if(FarmIVHistory.clouds(t))s.scene=FarmIVHistory.storm(t)?'Rain':'Overcast';
     }
-    if(s.shadow&&s.sky!=='Eclipse')s.sky='A big dark cloud';
+    if(s.shadow&&s.scene!=='Eclipse')s.scene='A big dark cloud';
     if(city.id==='london'){
       const {area,player}=FarmGame.inspect();
-      if(FarmClimate.cityRain(area,player))Object.assign(s,{sky:'Rain',source:'City of London · perpetual downpour'});
+      if(FarmClimate.cityRain(area,player))s.scene='City of London · perpetual downpour';
     }
     return s;
   }
@@ -424,54 +424,105 @@ window.FarmYahweh=(()=>{
     if(code<=86)return 'Snow showers';
     return 'Thunderstorm';
   }
-  let reportListener;
+  let stopWeather;
   function weather(realm='game',selected,removed){
-    if(reportListener)window.removeEventListener('weather-report',reportListener);
+    stopWeather?.();
     const root=page('weather',realm,r=>weather(r));
-    const real=realm==='real',t=FarmDay.time(),unit=get('yhwhCelsius')?'°C':'°F';
+    const real=realm==='real';
+    let unit=get('yhwhCelsius')?'°C':'°F';
     const temp=v=>Number.isFinite(v)?Math.round(unit==='°F'?v*9/5+32:v)+unit:'–';
-    button(root,unit+' · Change units','unit',()=>{set('yhwhCelsius',unit==='°F');weather(realm,selected);});
+    const unitLabel=()=>unit+(unit==='°F'?' · mph':' · km/h')+' · Change units';
+    const units=button(root,unitLabel(),'unit',()=>{set('yhwhCelsius',unit==='°F');weather(realm,selected);});
     const panel=root;
-    function show(s,root=panel){
-      const sky=s.sky||condition(s.code);
-      picture(root,s.shadow||sky==='Eclipse'?'cloud':/snow/i.test(sky)?'snow':
-        /rain|shower|storm|drizzle/i.test(sky)?'rain':/overcast|cloud|fog/i.test(sky)?'overcast':
-        !real&&t.night?'night':'sun');
+    function show(s,root=panel,night=false){
+      const unknown=s.kind==='unknown',sky=s.scene||s.sky||condition(s.code);
+      if(!unknown||s.scene)picture(root,s.shadow||sky==='Eclipse'?'cloud':/snow|sleet/i.test(sky)?'snow':
+        /rain|shower|storm|drizzle|downpour/i.test(sky)?'rain':/overcast|cloud|fog/i.test(sky)?'overcast':
+        night?'night':'sun');
       line(root,s.name,'yh-title');
-      line(root,temp(s.temp)+' · '+sky,'yh-good');
-      const wind=unit==='°F'?Math.round(s.wind/1.609344)+' mph':Math.round(s.wind)+' km/h';
-      line(root,(Number.isFinite(s.high)?'High '+temp(s.high)+' · Low '+temp(s.low):s.source||'')+
-        (Number.isFinite(s.wind)?' · '+wind:''),'yh-sub');
+      if(s.scene)line(root,'In game · '+s.scene,'yh-good');
+      if(unknown){
+        line(root,s.source,s.scene?'yh-sub':'yh-good yh-sub');
+        return;
+      }
+      line(root,temp(s.temp)+' · '+(s.sky||condition(s.code)),s.scene?'yh-sub':'yh-good');
+      const details=[Number.isFinite(s.high)?'High '+temp(s.high)+' · Low '+temp(s.low):s.source];
+      if(Number.isFinite(s.wind))details.push(unit==='°F'?Math.round(s.wind/1.609344)+' mph':Math.round(s.wind)+' km/h');
+      line(root,details.filter(Boolean).join(' · '),'yh-sub');
       if(s.source&&Number.isFinite(s.high))line(root,s.source,'yh-sub');
     }
     if(!real){
-      const city=FarmTowns.all.find(c=>c.id===selected)||FarmTowns.here();
-      const heading=line(root,'');
-      function redraw(){
-        const s=forecast(city,t);
-        heading.replaceChildren();
-        show(s,heading);
-      }
-      redraw();
-      line(root,'Game weather · '+iso(stamp(t))+' · '+t.label,'yh-sub');
-      const grid=line(root,'','yh-list');
-      const rows=new Map();
-      function update(e){
-        if(!grid.isConnected){window.removeEventListener('weather-report',update);return;}
-        const c=FarmTowns.all.find(c=>c.id===e.detail);
-        if(!c)return;
-        if(c===city)redraw();
-        const s=forecast(c,t);
-        rows.get(c.id).textContent=(c.id===FarmTowns.key?'Here · ':'')+temp(s.temp)+' · '+s.sky;
-      }
-      window.addEventListener('weather-report',reportListener=update);
+      let here=FarmTowns.key,city=FarmTowns.all.find(c=>c.id===selected)||FarmTowns.here();
+      const heading=line(root,''),date=line(root,'','yh-sub');
+      heading.setAttribute('role','status');
+      const retry=button(root,'Try again','retry',()=>{
+        FarmClimate.retry(city.id);
+        update();
+      });
+      const grid=line(root,'','yh-list'),rows=new Map(),visible=new Set();
       for(const c of [...FarmTowns.all].sort((a,b)=>a.name.localeCompare(b.name))){
-        const s=forecast(c,t,false);
-        if(c!==city)setTimeout(()=>{if(grid.isConnected)forecast(c,t);},rows.size*100);
-        const b=button(grid,c.name,'city-'+c.id,()=>weather(realm,c.id),c===city);
-        rows.set(c.id,node(b,'small',(c.id===FarmTowns.key?'Here · ':'')+temp(s.temp)+' · '+s.sky));
+        const b=button(grid,c.name,'city-'+c.id,()=>{
+          if(c===city)return;
+          FarmNavigation.push();weather(realm,c.id);
+        },c===city);
+        rows.set(c.id,{c,b,detail:node(b,'small','')});
       }
-      line(root,'Airport reports from NOAA. Forecasts by MET Norway (CC BY 4.0). Missing dates use seasonal estimates.','yh-sub');
+      line(root,'NOAA station reports and MET Norway forecasts (CC BY 4.0). Dates outside the forecast use seasonal estimates.','yh-sub');
+      function paint({c,b,detail},t,load){
+        const s=forecast(c,t,load);
+        const summary=s.kind==='unknown'?(s.pending?'Checking…':'Unavailable'):temp(s.temp)+' · '+s.sky;
+        detail.textContent=(c.id===here?'Here · ':'')+summary;
+        b.setAttribute('aria-pressed',String(c===city));
+        if(c!==city)return;
+        heading.replaceChildren();
+        show(s,heading,t.night);
+        retry.hidden=s.kind!=='unknown'||!!s.pending;
+      }
+      function update(e){
+        if(!alive(root))return stop();
+        const t=FarmDay.time();
+        date.textContent='Game weather · '+iso(stamp(t))+' · '+t.label;
+        if(here!==FarmTowns.key){
+          here=FarmTowns.key;city=FarmTowns.here();selected=undefined;
+        }else if(e?.type==='weather-report'){
+          // Never let a late result from a previously viewed town take over.
+          const row=rows.get(e.detail);
+          if(row)paint(row,t,false);
+          return;
+        }
+        if(grid.firstChild!==rows.get(here).b)grid.prepend(rows.get(here).b);
+        for(const row of rows.values())paint(row,t,row.c===city||visible.has(row.b));
+      }
+      let timer,observer;
+      function stop(){
+        clearInterval(timer);observer?.disconnect();visible.clear();
+        window.removeEventListener('weather-report',update);
+        window.removeEventListener('online',update);
+        document.removeEventListener('visibilitychange',update);
+        if(stopWeather===stop)stopWeather=null;
+      }
+      function watch(){
+        stopWeather?.();stopWeather=stop;
+        unit=get('yhwhCelsius')?'°C':'°F';units.textContent=unitLabel();
+        window.addEventListener('weather-report',update);
+        window.addEventListener('online',update);
+        document.addEventListener('visibilitychange',update);
+        timer=setInterval(update,60000);
+        update();
+        // Fetch other towns only as their rows scroll into view.
+        if(!window.IntersectionObserver)return;
+        observer=new IntersectionObserver(entries=>{
+          if(!alive(root))return stop();
+          for(const {target,isIntersecting} of entries){
+            if(!isIntersecting){visible.delete(target);continue;}
+            visible.add(target);
+            paint(rows.get(target.dataset.yh.slice(5)),FarmDay.time(),true);
+          }
+        },{root:grid});
+        for(const {b} of rows.values())observer.observe(b);
+      }
+      root.closest('form').addEventListener('farm-resume',watch);
+      watch();
       return;
     }
     const saved=readPrivate('places');

@@ -67,15 +67,15 @@ window.FarmPassingSky=(()=>{
   }
   function ray(p,x,y,u,n,w,i){
     const {rect:r}=p;
-    const dir=w.angle,indoor=w.night||w.wet||w.fog||w.snow;
+    const dir=w.angle;
     const fill=w.wet||w.snow?'#c5f7ff25':w.fog?'#d7f3ff38':w.night?'#8594ed16':
-      w.nightfall?'#ffa46236':w.morning?'#fff0a341':'#fffdd827';
+      !w.sunny?'#e3e9fc20':w.nightfall?'#ffa46236':w.morning?'#fff0a341':'#fffdd827';
     const offset=Math.round(dir*9);
     for(let j=0;j<5;j++){
       const v=x-offset-Math.floor(dir*j*1.5),Y=y-7+j*3;
       r(v,Y,u-2,2,fill);r(v+u+2,Y,Math.floor(u*.48),2,fill);
     }
-    if(!indoor)dust(p,x-offset+4,y,n>>1,i*7,'#fff9c6c0');
+    if(w.sunny)dust(p,x-offset+4,y,n>>1,i*7,'#fff9c6c0');
     else if(w.wet&&n%41<14)r(x+u-offset,y+n%41-8,1,2,C.mist);
   }
   function footprints(frame,q,s,n){
@@ -127,7 +127,7 @@ window.FarmPassingSky=(()=>{
       if(f%3===0)r(x+6,y+2,2,1,fall?C.oat:spring?C.linen:C.sprout);
     }else if(w.night){
       if(w.season==='summer')dust(p,x,y,n>>1,f,C.butter);
-    }else if(f%3===0)r(x-2,y,5,1,'#ffeac46a');
+    }else if(w.sunny&&f%3===0)r(x-2,y,5,1,'#ffeac46a');
   }
   function paint(frame,q,s,still){
     const {p,map,camera,width,height}=frame;

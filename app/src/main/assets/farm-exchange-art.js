@@ -341,26 +341,28 @@ window.FarmExchangeArt=(()=>{
       }
     }
     const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return (d,p,t)=>{
+    return (d,p,t,time=FarmDay.time())=>{
       d.drawImage(layer,0,0);
       const n=moving?t:0,{rect:r,ellipse:e}=p;
-      if(place==='street'||place==='office'){
-        const wet=place==='street';
-        for(let j=0;j<(wet?155:45);j++){
-          const x=((noise(j,5)%w)-n*11%w+w)%w,y=(noise(j,3)+n*59)%(wet?226:84);
-          if(!wet&&x>300)continue;
-          r(x,y,1,3+j%4,'#e6f6ff62');
+      // FarmClimate paints the whole Manhattan street. The office window
+      // is on the other coast and needs its own, much smaller overlay.
+      if(place==='street'){
+        for(const [x,y] of [[49,97],[536,199]])for(let j=0;j<8;j++){
+          const u=(n*6+j*3)%25;
+          e(x+6*Math.sin(n+j),y-u,2+Math.floor(u/5),3,'#f8e4e431');
         }
-        if(wet){
-          for(const [x,y] of [[49,97],[536,199]])for(let j=0;j<8;j++){
-            const u=(n*6+j*3)%25;
-            e(x+6*Math.sin(n+j),y-u,2+Math.floor(u/5),3,'#f8e4e431');
+        for(let j=0;j<17;j++){
+          const u=2+Math.sin(j+4*n);
+          r(252+j*8,170+u*4,7,1,'#ffe9bc69');
+        }
+      }else if(place==='office'){
+        if(FarmClimate.local(FarmClimate.cityId('exchange-office'),time).kind==='rain'){
+          for(let j=0;j<45;j++){
+            const x=((noise(j,5)%w)-n*11%w+w)%w,y=(noise(j,3)+n*59)%77;
+            if(x<=300&&x%55>5)r(x,y,1,3+j%4,'#e6f6ff62');
           }
-          for(let j=0;j<17;j++){
-            const u=2+Math.sin(j+4*n);
-            r(252+j*8,170+u*4,7,1,'#ffe9bc69');
-          }
-        }else if(read().note){
+        }
+        if(read().note){
           r(210,96,23,12,paper);r(214,100,15,2,denim);r(216,104,10,1,ink);
         }
       }

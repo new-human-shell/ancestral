@@ -234,9 +234,10 @@ window.FarmAbroad=(()=>{
       }
       case 'remote':{
         const boss=t.year>2023||t.year===2023&&t.month>=7;
+        const rain=FarmClimate.local('seattle',t).kind==='rain';
         return page(ramya?(boss?'Aicadium · San Diego. There’s a new name on the team calendar.':
-          'Aicadium · San Diego. The meeting starts at nine, Pacific time. The rain is on the Seattle side of the call.'):
-          'A desk facing the Seattle rain. A charging cable is tucked around the lamp.',[
+          'Aicadium · San Diego. The meeting starts at nine, Pacific time.'+(rain?' The rain is on the Seattle side of the call.':'')):
+          'A desk facing the Seattle '+(rain?'rain':'skyline')+'. A charging cable is tucked around the lamp.',[
           ['Plug in a laptop',()=>FarmDesk.open('desktop',closeModal),'work'],tin]);
       }
       case 'chai':return page('There’s enough tea for one more cup.',[

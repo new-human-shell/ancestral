@@ -65,6 +65,7 @@ def run(browser):
         assert 'daylight' in p.inner_text('#modal')
         choose('elders')
         start = p.inner_text('#modal')
+        assert 'Hey! Can I talk to you about Joseph Smith?' in start
         choose('pearl')
         assert 'Pearl of Great Price' in p.inner_text('#modal')
         p.tap('#modal .game-return')
@@ -86,6 +87,8 @@ def run(browser):
         else:
             raise AssertionError('Could not reach the end of the conversation')
         assert len(pages) >= 16 and any('Joseph Smith' in text for text in pages)
+        assert any('Oh, golly gee' in text for text in pages)
+        assert any('church with us on Sunday' in text for text in pages)
         choose('leave')
         assert not p.locator('#modal').is_visible()
 

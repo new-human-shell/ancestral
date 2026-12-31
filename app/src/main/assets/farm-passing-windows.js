@@ -20,7 +20,7 @@
       }
     }
     if(w.morning&&q.lived.bird)sparrow(p,x,y,n,-1);
-    else if(!w.night&&!w.wet)glint(p,x+6,y-5,n,x,C.butter);
+    else if(w.sunny)glint(p,x+6,y-5,n,x,C.butter);
   }
   function ribbon(p,x,y,n,age,q){
     // This is the same drawing on all five visits. Its corner frays

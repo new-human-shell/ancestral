@@ -27,7 +27,7 @@
       item(p,'ticket',x+u,170-v,n,1,C.gold);
     }
     if(onCamera(552,92,f,77)){
-      if(w.wet||w.fog)ring(p,577,113,2+mod(n,5),C.mist);
+      if(w.wet)ring(p,577,113,2+mod(n,5),C.mist);
       else if(w.night)r(533,83,6,1,C.butter);
       else if(w.season==='fall'){r(501,56,3,2,C.honey);r(512,51,2,2,C.gold);}
     }
@@ -65,7 +65,7 @@
     ['chime',94,191,'toss','bell','The second note takes off.','The first is still ringing.'],
     ['window',257,191,'glass',q=>q.climate.wet?'drop':'glass','This penny is for the forecast.','The cloud side is up.','coin']
   ],(f,q,n)=>{
-    if(q.climate.wet||q.climate.fog)for(let i=0;i<4;i++)f.p.rect(84+i*8,39+mod((n>>1)+7*i,28),1,4,C.cloud);
+    if(q.climate.wet)for(let i=0;i<4;i++)f.p.rect(84+i*8,39+mod((n>>1)+7*i,28),1,4,C.cloud);
     if(q.climate.sunny)glint(f.p,247,35,n,6,C.paper);
   });
   shelf('row-signal','breezy',116,74);

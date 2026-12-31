@@ -2,7 +2,7 @@
    for each seed packet and owns collection. The sky never edits a save. */
 'use strict';
 window.FarmWeather=(()=>{
-  const air=new Set((
+  const routes=new Set((
     'outside crossroads town-walk neighborhood neighbor-street neighbor-yard '+
     'food-row food-mall food-downtown food-riverwalk grandma briar-pasture briarwood oakhurst '+
     'carlsbad-street carlsbad-trails carlsbad-patio la-jolla-nobel la-jolla-bluff '+
@@ -12,7 +12,15 @@ window.FarmWeather=(()=>{
     'seoul-river hyderabad-street hyderabad-fish shanghai-bund shanghai-garden fujian-coast fujian-village '+
     'changchun-city changchun-park yunnan-city yunnan-hills yunnan-stone'
   ).split(' '));
-  const outdoor=id=>air.has(id)||FarmPassingData.outdoor(id);
+  const onRoute=id=>routes.has(id)||FarmPassingData.outdoor(id);
+  // The visiting cloud has its own route. Local weather can also reach
+  // newer streets, but should stay outside the house and the UCSB office.
+  const streets=new Set((
+    'neighbor-jarrod-yard wrightsville cfcc briar-fields exchange-ferry '+
+    'escondido cherokee-plaza iv-plaza iv-abrego iv-houses iv-beehive iv-coast iv-labyrinth garden campus-tide '+
+    'saltlake-street pasadena-street rockyriver-street woodstock-street chapel-street chapel-campus greenville-street greenville-campus'
+  ).split(' '));
+  const outdoor=id=>id!=='grandma'&&id!=='santabarbara'&&(streets.has(id)||onRoute(id));
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   let activeArea='';
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -181,7 +189,7 @@ window.FarmWeather=(()=>{
       activeArea='';
       const dt=clamp(clock-previous,0,.5);previous=clock;
       if(pass&&(pass.day!==day||pass.area!==area))pass=null;
-      if(!requested&&!pass?.called&&(!outdoor(area)||time.recording||
+      if(!requested&&!pass?.called&&(!onRoute(area)||time.recording||
         (day===20170821&&['cep-court','santabarbara'].includes(area)))){
         pass=null;return;
       }

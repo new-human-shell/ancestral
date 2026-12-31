@@ -35,7 +35,8 @@ def window(browser, site, errors, requests, context=None):
         context.add_init_script(family + """
             // Seed the unrelated town forecast so no HTTP call is expected.
             localStorage.setItem('ancestral.sky.v1.austin', JSON.stringify({
-                id:'austin',entries:[],refresh:Number.MAX_SAFE_INTEGER
+                id:'austin',entries:[],refresh:Date.UTC(2026,11,14,14,10),
+                observation:{at:Date.UTC(2026,11,14,14),temp:15,wind:2,station:'KAUS',symbol:'fair'}
             }));
             if(!localStorage.getItem('ancestral.family-device.v1')){
         localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));

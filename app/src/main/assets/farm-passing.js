@@ -14,7 +14,7 @@ window.FarmPassing=(()=>{
   let room=null;
   const paintedSky=(area,clock)=>!!room&&room.area===area&&room.clock===clock&&room.q.outside;
   window.addEventListener('weather-report',e=>{
-    if(room?.q.outside&&FarmClimate.cityId(room.area)===e.detail)room.refresh=true;
+    if(room&&FarmClimate.cityId(room.area)===e.detail)room.refresh=true;
   });
   function owner(){
     // Scope the handful of observations to this play session. Do not
@@ -83,7 +83,8 @@ window.FarmPassing=(()=>{
   function retell(f,r){
     const t=f.time,q=r.q;
     if(!r.refresh&&r.lastTime===t.minutes&&t.day===q.t.day&&t.month===q.t.month&&t.year===q.t.year&&
-      t.weather===q.t.weather&&t.sky===q.t.sky)return r;
+      t.weather===q.t.weather&&t.sky===q.t.sky&&
+      (t.weather||t.sky||q.climate.sky===FarmClimate.local(FarmClimate.cityId(f.area),t).kind))return r;
     const story=D.profile(f.area,t),day=q.climate.day===story.climate.day;
     if(!day||story.climate.shift!==q.climate.shift||story.lived.shift!==q.lived.shift)return start(f,story);
     const sky=q.climate.sky!==story.climate.sky;

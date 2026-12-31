@@ -58,29 +58,26 @@ window.FarmPassingData=(()=>{
     if(a.species==='dog'||p.pet?.species==='dog')return 'dog';
     return '';
   }
-  function weather(t,seen){
+  function weather(t,report){
     const month=t.month||0,minute=t.minutes||0;
     const day=Math.round(Date.UTC(t.year||2000,month,t.day||1)/86400000);
     const season=['spring','summer','fall','winter'][Math.floor(mod(month-2,12)/3)];
     const shift=minute<390?'night':minute<585?'morning':minute<690?'day':minute<840?'noon':
       minute<1040?'day':minute<1185?'dusk':'night';
     const hours=minute/60;
-    // Follow a day’s sun and the player’s chosen weather in Dawn Chorus.
-    // Other days get small local changes of light on the same farm clock.
-    const declared=t.weather||t.sky;
-    let sky=['rain','fog','clear','wind','snow','sun'].includes(declared)?declared:null;
-    if(!sky&&seen.started&&['clear','fog','rain'].includes(seen.sky)&&(hours<10||shift==='dusk'))sky=seen.sky;
-    const pane=mod(day*11+Math.floor(day/4)*3,19);
-    if(sky==='sun')sky='clear';
-    if(!sky)sky=pane<3?'rain':pane<=5&&minute<625?'fog':
-      season==='winter'&&pane===7?'snow':pane===10||pane===11?'wind':'clear';
+    // Windows, footsteps and the street outside share one report. A
+    // missing report should leave the scene neutral while it loads.
+    const declared=t.weather||t.sky||report?.kind;
+    const sky=declared==='sun'?'clear':['rain','fog','clear','cloud','wind','snow'].includes(declared)?declared:'unknown';
     const sun=clamp((hours-5.5)/13.5,0,1),night=!!t.night||hours<5.5||hours>=19;
     const angle=sun*2-1;
-    const wind=sky==='wind'?3:sky==='rain'||sky==='snow'?2:sky==='fog'?0:1;
+    const wind=Number.isFinite(report?.wind)?clamp(Math.round(report.wind/10),0,3):
+      sky==='wind'?3:sky==='rain'||sky==='snow'?2:sky==='clear'?1:0;
     return {month,minute,day,weekday:t.dayOfWeek??mod(day+4,7),season,shift,sky,sun,angle,night,
       morning:shift==='morning',lunch:shift==='noon',late:minute>=1250||minute<360,
       nightfall:shift==='dusk',wind,wet:sky==='rain',fog:sky==='fog',sunny:!night&&sky==='clear',
-      snow:sky==='snow',cold:season==='winter',air:wind*(day%2?1:-1),hour:Math.floor(hours)};
+      snow:sky==='snow',cold:sky==='snow'||Number.isFinite(report?.temp)&&report.temp<10,
+      air:wind*(day%2?1:-1),hour:Math.floor(hours)};
   }
 
   // A scene specification is [gesture, object, first line, next line,
@@ -135,9 +132,8 @@ window.FarmPassingData=(()=>{
   }
 
   function profile(area,t){
-    const actual=openAir.has(area)&&!t.weather&&!t.sky?
-      FarmClimate.local(FarmClimate.cityId(area),t).kind:null;
-    const climate=weather(actual?{...t,weather:actual==='cloud'?'clear':actual}:t,data('dawnwatch'));
+    const report=t.weather||t.sky?null:FarmClimate.local(FarmClimate.cityId(area),t);
+    const climate=weather(t,report);
     const kind=areas(area),seed=hash(area);
     return {area,t,kind,outside:openAir.has(area),seed,climate,lived:previous(climate,t),
       age:FarmYears.age(),role:FarmYears.future()?'luna':FarmLife.role,home:kind==='home',district:has(regions,kind)};

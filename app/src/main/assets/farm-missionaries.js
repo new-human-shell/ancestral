@@ -33,13 +33,14 @@ window.FarmMissionaries=(()=>{
   }
 
   // One unsolicited hello per visit. Keep the path and the player's controls free.
+  const greeting='Hey! Can I talk to you about Joseph Smith?';
   const greeter=city=>city==='lajolla'?1:0;
   function stepActor(actor,{player,clock,dist,note,animate}){
     const p=actor.person;
     if(!p.mission)return false;
     if(!actor.greeted&&dist(actor,player)<32){
       actor.greeted=true;actor.waveUntil=clock+1.8;
-      if(p.elder===greeter(p.mission))note(p.name+' · Hi! Do you have a minute for Joseph Smith?',4);
+      if(p.elder===greeter(p.mission))note(p.name+' · '+greeting,4);
     }
     if(clock<actor.waveUntil){
       actor.face='down';animate(actor,0);return true;
@@ -71,22 +72,22 @@ window.FarmMissionaries=(()=>{
 
   const hello={
     panera:[
-      'Hi! Absolutely you can have that chair! Oh, you’re sitting WITH us? This is the best thing that’s happened to us all week! Do you have a minute for Joseph Smith?',
-      'He’s been saving that chair since we got here. I had my backpack on it for a second and he made me apologize to the chair.'
+      'Here, come sit with us! Let me get my stuff off that chair.',
+      'Oh, golly gee, we were just reading about him over lunch! Do you want half my sandwich?'
     ],
     lajolla:[
-      'Hi! Want me to take a picture of you with both spires? I know exactly where to stand! Hey, while I’ve got you, do you have a minute for Joseph Smith?',
-      'Perfect! One, two, three! Oh, I got you smiling! Let’s do one more. This time, on three, say “Restoration of the gospel of Jesus Christ!”'
+      'Is this your first time at the temple?',
+      'Oh, golly gee, I love showing people around here! My folks got married in this temple. My mom has a picture of them right where you’re standing!'
     ],
     saltlake:[
-      'Hi! Are you looking for the mountains? Oh, good, you found them! Do you happen to have a minute for Joseph Smith?',
-      'We just had a man ask us where he could find a Mormon. Right here in Salt Lake City! I wish you could’ve seen our faces.'
+      'Aren’t those mountains something? I still take a picture for my mom every week!',
+      'Oh, golly gee, you picked the right guy! He grew up in Palmyra! He used to ride his bike right past the Sacred Grove!'
     ]
   };
   const endings={
-    panera:'Oh, hey! Your soup! I’m so sorry. I’ll go ask them to warm it up. While I’m gone, my companion can get you started on the Doctrine and Covenants!',
-    lajolla:'Oh, I still have your phone! Here. I took a landscape one, too. If you zoom in on the steps, you can actually see the other two elders coming to talk to you.',
-    saltlake:'You’ve got a little cocoa on your sleeve. Here, take my handkerchief. Keep it! My mom embroidered the Articles of Faith on the back!'
+    panera:'Oh, sure! Hey, leave your tray. We’ll take it up with ours. It was so nice meeting you!',
+    lajolla:'You bet! Hey, if you come back Saturday, we’re doing a beach cleanup down at the Shores. We’d love to see you there!',
+    saltlake:'Absolutely! We’re singing in the ward choir on Sunday. We’ll save you a seat up front!'
   };
 
   // Each reply leads into the next speaker. Side questions return to the same
@@ -94,29 +95,29 @@ window.FarmMissionaries=(()=>{
   function talk(p,t){
     const city=p.mission,people=locals(city);
     const companion=p.elder^1; // The two adjacent elders make a pair.
-    const intro=hello[city];
+    const intro=hello[city],friend=people[companion].name;
     const lines=[
-      [intro[0],'I’ve got exactly one minute.'],
+      [greeting+' I’m '+p.name+' and this is '+friend+'. '+intro[0],'Sure! I’d love to hear about him.'],
       [intro[1],'So who was Joseph Smith?'],
-      ['Picture upstate New York. It’s 1820. Joseph is fourteen. His mom and three of his siblings are Presbyterians. He likes the Methodists. Everybody’s telling him to read the Bible.','Did he?'],
-      ['He did! The trouble was, the people disagreeing with each other had ALSO read the Bible.','I think I see his problem.'],
-      ['Then he gets to James. Chapter one, verse five. If you need wisdom, ask God. So one morning he goes out into the woods to ask which church to join.','What did God say?'],
+      ['Well, he was a farm boy in upstate New York. When he was fourteen he wanted to join a church. His mother was a Presbyterian, and he was leaning toward the Methodists.','How did he decide?'],
+      ['He went to hear the preachers. Then he’d go home and read his Bible. They were all reading the same verses and coming away with different answers.','So what did he do?'],
+      ['Oh, this is my favorite part! James, chapter one, verse five. If you need wisdom, ask God. So one morning in 1820 he went out into the woods and prayed out loud.','What did God say?'],
       ['Joseph said he saw Heavenly Father and Jesus Christ. And the answer was, don’t join any of them. We call that the First Vision.','So he went home?'],
       ['Yes! His mother asked him what was wrong. Imagine being fourteen, having just seen God, and trying to explain to your mom that you’re fine.','What happened next?'],
       ['Three years later an angel named Moroni visits him in his room. He tells him about a record engraved on gold plates, buried in a hill.','Did he go get them?'],
       ['He went to the hill the next day! He had to come back every September for four years before he could take the plates home.','Is that the Book of Mormon?'],
       ['That’s the record we believe Joseph translated. You could buy a copy in Palmyra in 1830. They printed five thousand of them!','Is that where I read about the woods?'],
-      ['Oh, I LOVE this question! The story about how we got the Book of Mormon is in a different book.','You have another book?'],
-      ['The Pearl of Great Price! Hold on. I brought one.','You both reached into your jackets.'],
-      ['We both brought one! Here, I’ll hold mine open to Joseph Smith—History. You can use his for the other parts.','What else is in there?'],
+      ['I’m so glad you asked! You can read his own account of that prayer in the Sacred Grove. Here, I’ll show you!','What’s that little book?'],
+      ['The Pearl of Great Price! This was my grandpa’s. See the little stars in the margin? Those are the verses he wanted me to read before I left on my mission.','Could you show me one?'],
+      ['Sure! Joseph Smith—History, verse fourteen. Joseph says this was the first time in his whole life he’d tried to pray out loud. I remember being nervous about that, too.','What else is in there?'],
       ['Moses, Abraham, Joseph Smith’s work on Matthew, his own history, and the Articles of Faith. All five fit in one pocket.','Where would you start?'],
       ['Moses. God shows him the earth and everybody on it. Then Moses is left alone, flat on the ground, and it takes him hours to get his strength back.','That’s a lot to see at once.'],
-      ['Right? And when he gets up, he wants to know why God made it all. I love that he gets to ask a follow-up question.','What’s your favorite part?'],
-      ['Abraham! Chapter three. We get to draw a solar system. Does anybody have a pen?','You’ve already got one out.'],
-      ['I was really hoping you’d ask! See this big circle here? That’s Kolob. In Abraham’s account it’s near the throne of God.','What’s the little circle?'],
-      ['That’s us! One day by the reckoning of Kolob is a thousand of our years.','Hang on. Whose minute did I agree to?'],
-      ['Oh! Let’s work it out! A thousand years divided by twenty-four, divided by sixty…','That’s about 254 days.'],
-      ['You did that in your head! Have you ever thought about coming out with us?','I think my minute’s up.'],
+      ['My favorite verse is near the end. Heavenly Father tells Moses that his whole work and glory is helping his children have eternal life.','What’s your favorite part?'],
+      ['Oh, Abraham, chapter three! Can I draw you a picture?','Sure, go ahead.'],
+      ['Okay! See this big circle here? That’s Kolob. In Abraham’s account it’s near the throne of God.','What’s the little circle?'],
+      ['That’s the earth! Abraham says a thousand years here is one day on Kolob. We used to sing about Kolob at my house.','You have a hymn about that?'],
+      ['We sure do! “If You Could Hie to Kolob.” My dad plays the piano and all six of us kids sing. Gosh, I miss that.','Do you two sing together?'],
+      ['Every morning before we head out! We’re working on the harmony. Would you like to come to church with us on Sunday?','Thanks for the invitation! I’d better get going.'],
       [endings[city]]
     ];
     const detours={
@@ -130,8 +131,8 @@ window.FarmMissionaries=(()=>{
         'Martin Harris mortgaged part of his farm. He’s also the man Joseph lent 116 handwritten pages to. Before you ask, the pages went missing.'],
       13:['What are the Articles of Faith?',
         'Thirteen short statements of what we believe. My little brother could recite all thirteen before he could tie his shoes. I know because I was tying them.'],
-      17:['Is there a song about Kolob?',
-        'Yes! “If You Could Hie to Kolob.” I can sing the tenor part. My companion sings all the other parts at the same time.']
+      17:['Can I keep the drawing?',
+        'Of course! Here, let me write down where to find it. Abraham, chapter three, right at the beginning.']
     };
     function page(i,aside=false){
       const who=(i+(aside?1:0))%2?companion:p.elder;
@@ -143,7 +144,9 @@ window.FarmMissionaries=(()=>{
           reply&&[reply,go(i+1),'next'],
           !i&&['Can I see the Pearl of Great Price?',go(11),'pearl'],
           !aside&&extra&&[extra[0],go(i,true),'ask'],
-          ['Step away',closeModal,'leave']
+          [i===0?'No thanks. Have a good one!':'Have a good one!',()=>{
+            closeModal();FarmGame.note(people[who].name+' · You too! It was so nice to meet you!',3);
+          },'leave']
         ],'elders');
       const a=FarmPlacesArt.kit(root.querySelector('canvas'));
       animate(root,(_,frame)=>FarmLaJollaArt.missionaries(a,people,who,frame/10,t.night,city),still.matches?0:100);
@@ -151,5 +154,5 @@ window.FarmMissionaries=(()=>{
     page(0);
   }
   const invite=(city,t)=>talk(locals(city)[greeter(city)],t);
-  return {locals,talk,invite,street:{stepActor,accessories}};
+  return {locals,talk,invite,greeting,street:{stepActor,accessories}};
 })();

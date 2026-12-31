@@ -44,12 +44,12 @@ window.FarmCampusNorth=(()=>{
 
   function weather(t,boone=false){
     const m=t.month,report=FarmClimate.local(boone?'boone':'edmonton',t);
-    const temp=report.temp,ice=report.kind==='snow',wet=ice||report.kind==='rain',mean=temp;
-    const frost=ice||(!boone&&(mean<-3||mean<0&&temp<4));
+    const temp=report.temp,ice=report.kind==='snow',wet=ice||report.kind==='rain';
+    const frost=ice||(!boone&&Number.isFinite(temp)&&temp<0);
     const dusk=(boone?1140:1110)-Math.round((boone?80:161)*Math.cos((m+.45)*Math.PI/6));
     const dark=t.minutes>=dusk||t.minutes<1530-dusk;
     return {temp,wet,ice,frost,dark,fall:!frost&&(boone?m===9:m===8||m===9),
-      description:temp+'°C · '+(report.kind==='clear'&&dark?'clear night':report.sky.toLowerCase())};
+      description:!Number.isFinite(temp)?report.sky:temp+'°C · '+(report.kind==='clear'&&dark?'clear night':report.sky.toLowerCase())};
   }
   // A route is a list of [first minute, room, feet x, feet y]. Use the
   // same entries for the chalkboard directory, actors and their seats.

@@ -56,7 +56,7 @@ def details(browser):
     p = h.page
     p.emulate_media(reduced_motion="reduce")
     # Check the existing maps, all actual working pairs across a week,
-    # and five sorts of weather without changing the hit or walk grids.
+    # and weather conditions without changing the hit or walk grids.
     coverage = p.evaluate("""() => {
   const D=FarmPassingData,B=FarmPassingBits,A=FarmPassingArt;
   const models={home:FarmHouses,town:FarmTown,garden:FarmTown,mark:FarmCall,jing:FarmJing,
@@ -64,13 +64,13 @@ def details(browser):
   const canvas=document.createElement('canvas');
   canvas.width=230;canvas.height=205;
   const d=canvas.getContext('2d'),p=FarmArt.brush(d);
-  const exposures=['clear','rain','wind','fog','snow'];
+  const exposures=['clear','rain','wind','fog','snow','cloud','unknown'];
   const tickets=new Set(),shapes=new Set(),scenes=new Set();
   for(const [area,kind] of Object.entries(D.base)){
     // Both expanded Wilmington rooms use FarmHouses, including the garden.
     const model=area==='parents-yard'?FarmHouses:models[kind];
     for(const [i,weather] of exposures.entries()){
-      const time={...FarmDay.time(new Date(2026,i*2,9+i,[16,7,12,18,22][i])),weather};
+      const time={...FarmDay.time(new Date(2026,i*2,9+i,[16,7,12,18,22,11,14][i])),weather};
       const map=model.make(area,time);
       const player={...map.spawn},actors=[];
       if(D.regions[kind]){
@@ -132,6 +132,41 @@ def details(browser):
 }""")
     assert coverage[0] >= 55 and coverage[1] >= 270, coverage
     assert coverage[2] == 40 and coverage[3] >= 155, coverage
+    # Every city has a real outdoor destination. Homes and the concert
+    # hall must not get the full-screen weather effect.
+    p.evaluate("""() => {
+      for(const city of FarmTowns.all){
+        const streets=[city.left,city.right].filter(FarmWeather.outdoor);
+        if(!streets.length||streets.some(id=>FarmClimate.cityId(id)!==city.id))throw Error(city.id);
+      }
+      for(const id of ['seoul-concert','grandma','seattle-home','london-bank','exchange-office','iv-room'])
+        if(FarmWeather.outdoor(id))throw Error('Weather indoors in '+id);
+      if(FarmClimate.cityId('exchange-office')!=='sandiego')throw Error('Night shift moved to Wall Street');
+      const time=FarmDay.time(new Date(2026,0,7,9,15)),local=FarmClimate.local,paint=FarmPassingSky.paint;
+      const d=document.createElement('canvas').getContext('2d'),p=FarmArt.brush(d);
+      try {
+        for(const area of ['yard','rabbit','parents-yard','parents']){
+          const city=area.startsWith('parents')?'wilmington':'austin';
+          const map=(area==='yard'?FarmTown:FarmHouses).make(area,time);
+          const frame={area,time,map,d,p,clock:3,sprites:[],actors:[],player:{...map.spawn},
+            camera:{x:0,y:0},width:250,height:205};
+          let sky;
+          FarmPassingSky.paint=(f,q,s,still)=>{
+            sky=q.climate;
+            if(!sky.wet&&(s.steps.length||s.sky.length))throw Error('Stale drops in '+area);
+            paint(f,q,s,still);
+          };
+          for(const kind of ['rain','cloud','rain','unknown','clear']){
+            FarmClimate.local=id=>({kind:id===city?kind:'snow',temp:null,wind:null});
+            // An observation can expire silently between two refreshes.
+            if(kind!=='unknown')window.dispatchEvent(new CustomEvent('weather-report',{detail:city}));
+            FarmPassing.paint(frame);
+            if(sky.sky!==kind||sky.wet!==(kind==='rain')||sky.sunny!==(kind==='clear')||sky.cold)
+              throw Error(area+' expected '+kind+' got '+JSON.stringify(sky));
+          }
+        }
+      } finally { FarmClimate.local=local;FarmPassingSky.paint=paint; }
+    }""")
     # One observation reaches the other character a single time. A busy
     # resident or player keeps the original action. Check the still pixels.
     assert p.evaluate("""() => {

@@ -482,12 +482,11 @@ window.FarmAbroadArt=(()=>{
       line(258,55,291,36,ink,6);line(259,55,291,36,cream,3);line(285,36,292,47,ink,3);
       box(304,53,11,21,tan,brown,sand);e(309,49,9,8,moss);e(306,47,5,5,green);
     }else{
-      // A rainy window looking across the water.
+      // The view across the water stays put as the weather changes.
       box(233,10,83,49,brown,ink,sand);r(236,13,77,43,t.night?blue:'#abc5d3');
       a.f([[236,41],[260,19],[287,41]],slate);
       a.f([[247,30],[260,19],[274,30],[261,26],[255,29]],snow);
       r(236,40,77,14,teal);r(245,48,21,1,mint);r(284,45,19,2,sky);
-      for(let i=0;i<15;i++)r(238+n(i,38)%73,15+n(i,47)%32,1,5,'#ffffffaa');
       r(272,12,3,45,brown);r(235,36,80,3,brown);box(230,55,89,6,sand,brown,cream);
       box(292,48,13,11,cream,brown);box(276,47,13,12,red,brown);box(255,48,13,11,mint,brown);
     }
@@ -605,6 +604,12 @@ window.FarmAbroadArt=(()=>{
     }
     if(id.endsWith('-home')){
       for(let i=0;i<4;i++)r(15+2*Math.sin(4*clock+i),109-((clock*8+i*3)%13),2,2,'#fff6dddd');
+      if(id==='seattle-home'&&FarmClimate.local('seattle',t).kind==='rain'){
+        for(let i=0;i<15;i++){
+          const x=238+n(i,38)%73,y=15+n(i,47)%28;
+          if((x<272||x>274)&&(y<32||y>38))r(x,y,1,5,'#ffffffaa');
+        }
+      }
       if(id==='seattle-home'&&FarmLife.get('abroadFlowers',false)==='home'){
         for(let i=0;i<6;i++)e(125+i*5,34+n(i,5)%5,3,3,i%2?pink:gold);
       }
@@ -650,8 +655,8 @@ window.FarmAbroadArt=(()=>{
     }
     if(t.night)a.r(0,0,w,h,inside?'#3d21461b':'#25175332');
     return {w,h,targets,blocks,seats,spots:{},bounds:{x:10,y:top,w:w-20,h:h-top-9},
-      spawn:targets.find(q=>q.id==='exit').arrival,paint(d,p,clock){
-        d.drawImage(a.d.canvas,0,0);movement(id,t,clock,p,d);
+      spawn:targets.find(q=>q.id==='exit').arrival,paint(d,p,clock,now=t){
+        d.drawImage(a.d.canvas,0,0);movement(id,now,clock,p,d);
       }};
   }
   return {map};

@@ -91,13 +91,14 @@ window.FarmExchange=(()=>{
     parker:['coffee with milk','milk','The last guy here knew how much. I think he was measuring by color.']
   };
   const names={black:'Black coffee',empty:'An empty cup',milk:'Coffee with milk'};
+  const raining=()=>FarmClimate.local('newyork',FarmDay.time()).kind==='rain';
   function cart(){
     const s=read(),list=s.requests||[],done=s.served||[];
-    const root=show('Ken’s cart · Wall and Broad',canvas(162,60,'A coffee cart and folded newspapers in the rain')+
+    const root=show('Ken’s cart · Wall and Broad',canvas(162,60,'A coffee cart and folded newspapers')+
       text(s.cup?'“You’re still carrying something. Shall I swap that for you?”':'“Open at five. Sometimes earlier, if I see a light up there.”')+
       list.filter(k=>!done.includes(k)).map(k=>fine(cast[k][0]+' · '+coffee[k][0])).join(''),[
       ...Object.entries(names).map(([key,name])=>[name,()=>{
-        write({cup:key});scene('With both hands',key==='empty'?'Ken puts two paper cups together so the rain can’t get in.':'Ken puts a lid on it and knots a napkin around your wrist.',[
+        write({cup:key});scene('With both hands',key==='empty'?'Ken puts two paper cups together'+(raining()?' so the rain can’t get in.':'.'):'Ken puts a lid on it and knots a napkin around your wrist.',[
           ['Walk over to the floor',inside('floor'),'floor'],['Up the stairs',inside('balcony'),'up'],back]);
       },key]),back],'exchange');
     draw(root,(a,n)=>A.cart(a,n),180);
@@ -274,7 +275,7 @@ window.FarmExchange=(()=>{
     const call={terminal:F.terminal,result:F.verdict,archive:old('ticker'),
       invitation:()=>scene('An envelope with my name on it','A drawing of the exchange on Broad Street. Six columns, five strips of deep shadow.',[
         ['The old visitor passes',old('name-tag'),'old'],['The flight east',inside('street'),'street'],back]),
-      cart,news,steam:()=>scene('Broad Street','The steam smells like the inside of a pencil sharpener. The cobblestones shine with rain. Everybody disappears up to the knee.',[
+      cart,news,steam:()=>scene('Broad Street','The steam smells like the inside of a pencil sharpener. '+(raining()?'The cobblestones shine with rain. ':'')+'Everybody disappears up to the knee.',[
         ['Follow a pair of blue shoes',inside('floor'),'shoes'],['Cross to the cart',cart,'cart'],back]),
       visitor:old('name-tag'),tickets:stacks,ticker:old('ticker'),next:stacks,camera,ring:bellMenu,prints:strip,
       rail:()=>scene('At the railing',away().rang?'A small half moon where somebody gripped the rail. My thumbnail fits exactly.':

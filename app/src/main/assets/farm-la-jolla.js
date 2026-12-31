@@ -82,7 +82,7 @@ window.FarmLaJolla=(()=>{
     const {show,canvas,text}=FarmPage;
     const root=show('San Diego California Temple',canvas(200,160,'Twin white spires above the palms')+
       text(night?'From the road, the whole building seems to hang in the air.':'On top of the eastern spire, a little gold trumpet catches the sun.'),[
-        !t.night&&['“Hi! Do you have a minute for Joseph Smith?”',
+        !t.night&&['“'+FarmMissionaries.greeting+'”',
           ()=>FarmMissionaries.invite('lajolla',t),'elders'],
         [night?'See it in daylight':'See it after dark',()=>photograph(t,!night),'light'],leave]);
     FarmLaJollaArt.photograph(FarmPlacesArt.kit(root.querySelector('canvas')),night);

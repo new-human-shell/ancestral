@@ -2,36 +2,69 @@
 'use strict';
 window.FarmClimate=(()=>{
   const url='https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/';
-  const cache=new Map(),prefix='ancestral.sky.v1.',hour=3600000;
+  const cache=new Map(),prefix='ancestral.sky.v1.',minute=60000,hour=60*minute;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const names={clearsky:'Clear',fair:'Mostly clear',partlycloudy:'Partly cloudy',cloudy:'Overcast',fog:'Fog'};
+  function condition(code){
+    if(typeof code!=='string')return;
+    const symbol=code.split('_')[0];
+    if(Object.hasOwn(names,symbol))return names[symbol];
+    if(!/^(light|heavy)?s?(rain|snow|sleet)(showers)?(andthunder)?$/.test(symbol))return;
+    if(symbol.includes('snow'))return 'Snow';
+    if(symbol.includes('sleet'))return 'Sleet';
+    return symbol.includes('thunder')?'Thunderstorm':'Rain';
+  }
+  const valid=o=>Number.isFinite(o?.at)&&Number.isFinite(o.temp)&&!!condition(o.symbol);
+  function reading(data,when,now,current){
+    if(!data)return;
+    const o=data.observation;
+    if(current&&valid(o)&&/^[A-Z0-9]{4}$/.test(o.station)&&o.at<=now+5*minute&&now-o.at<90*minute)return o;
+    // The hourly symbol describes the interval beginning at "at". Never
+    // borrow a shower from the following hour or a previous model run.
+    if(!Number.isFinite(data.fetched)||data.fetched>now+5*minute||now-data.fetched>=6*hour)return;
+    return data.entries.find(e=>e?.at<=when&&when<e.at+hour&&valid(e));
+  }
+  const usable=(id,data)=>data?.id===id&&Array.isArray(data.entries)&&Number.isFinite(data.refresh);
   function record(id){
     if(!cache.has(id)){
       let data;
       try{data=JSON.parse(localStorage.getItem(prefix+id));}catch{}
-      cache.set(id,{data:data?.id===id?data:null,after:Math.min(Number(data?.refresh)||0,Date.now()+900000)});
+      if(!usable(id,data))data=null;
+      const now=Date.now(),fresh=reading(data,now,now,true);
+      cache.set(id,{data,after:fresh?Math.min(data.refresh,now+10*minute):0,pending:false});
     }
     return cache.get(id);
   }
   async function refresh(id){
-    if(window.FarmNameless?.active)return;
     const slot=record(id);
     if(slot.pending||Date.now()<slot.after||navigator.onLine===false||document.hidden)return;
     slot.pending=true;
     const signal=new AbortController(),end=setTimeout(()=>signal.abort(),15500);
     try{
-      const res=await fetch(url+id,{credentials:'omit',referrerPolicy:'no-referrer',signal:signal.signal,redirect:'error'});
+      const base=window.FarmNameless?.active?'/weather/':url;
+      const res=await fetch(base+id,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:signal.signal,redirect:'error'});
       if(!res.ok)throw Error();
-      const data=await res.json();
-      if(data.id!==id||!Array.isArray(data.entries)||!Number.isFinite(data.refresh))throw Error();
+      const data=await res.json(),now=Date.now();
+      if(!usable(id,data)||!reading(data,now,now,true))throw Error();
       slot.data=data;
-      slot.after=Math.max(Date.now()+60000,Math.min(Date.now()+900000,data.refresh));
+      slot.after=Math.max(now+minute,Math.min(now+10*minute,data.refresh));
+      slot.failed=false;
       try{localStorage.setItem(prefix+id,JSON.stringify(data));}catch{}
+    }catch{
+      slot.after=Date.now()+2*minute;
+      slot.failed=true;
+    }finally{
+      clearTimeout(end);
+      slot.pending=false;
       window.dispatchEvent(new CustomEvent('weather-report',{detail:id}));
-    }catch{slot.after=Date.now()+120000;}
-    finally{clearTimeout(end);slot.pending=false;}
+    }
   }
-  // Approximate annual mean, temperature swing, and monthly precipitation
-  // chances for time travel beyond available reports and first offline visits.
+  function retry(id){
+    if(!FarmTowns.all.some(c=>c.id===id))return;
+    record(id).after=0;
+    return refresh(id);
+  }
+  // Repeatable estimates are only for time travel outside the forecast.
   const seasons={
     austin:[21,10,23],boone:[11,11,35],wilmington:[18,10,30],charlotte:[17,11,28],
     edmonton:[4,15,28],newyork:[13,13,31],waterloo:[8,14,37],london:[12,7,35],paris:[13,8,30],
@@ -40,28 +73,26 @@ window.FarmClimate=(()=>{
     seoul:[13,14,16,48],hyderabad:[26,4,5,48],beijing:[13,15,6,39],changchun:[6,21,9,48],shanghai:[17,12,25,46],
     fujian:[21,8,16,52],yunnan:[16,6,10,63]
   };
-  const names={clearsky:'Clear',fair:'Mostly clear',partlycloudy:'Partly cloudy',cloudy:'Overcast',fog:'Fog'};
   function forecast(city,t,fetchNow=true){
     const id=city.id,now=Date.now(),year=t.year+FarmYears.age()-3;
     // Shared walks show a Chicago clock on every phone. A live reading is
     // for the same instant even when the device is in another time zone.
     const wall=!t.preview&&window.FarmWorld?.now();
-    const live=wall&&year===wall.getFullYear()&&t.month===wall.getMonth()&&t.day===wall.getDate()&&
-      t.minutes===wall.getHours()*60+wall.getMinutes();
-    const when=live?now:new Date(year,t.month,t.day,Math.floor(t.minutes/60),t.minutes%60).getTime();
-    const current=Math.abs(when-now)<hour;
+    const when=new Date(year,t.month,t.day,Math.floor(t.minutes/60),t.minutes%60).getTime();
+    // Allow the frame from just before a minute boundary in a shared walk.
+    const current=!t.preview&&Math.abs(when-(wall||new Date(now)).getTime())<2*minute;
     const slot=record(id);
     if(fetchNow&&current&&!slot.pending&&now>=slot.after)refresh(id);
-    const data=slot.data,obs=data?.observation;
-    const report=current&&obs&&Math.abs(now-obs.at)<3*hour?obs:
-      data?.entries.find(o=>o.at<=when&&when<o.at+hour);
+    const data=slot.data,report=reading(data,current?now:when,now,current);
     let temp,sky,wind,source,high,low;
-    if(report&&Number.isFinite(report.temp)){
-      const symbol=report.symbol.split('_')[0];
-      sky=names[symbol]||(/snow/.test(symbol)?'Snow':/sleet/.test(symbol)?'Sleet':
-        /thunder/.test(symbol)?'Thunderstorm':/rain/.test(symbol)?'Rain':'Cloudy');
-      temp=Math.round(report.temp);wind=Math.round(report.wind*3.6);
-      source=report===obs?'NOAA · '+obs.station+' · '+Math.max(0,Math.round((now-obs.at)/60000))+' min ago':'MET Norway · hourly forecast';
+    if(report){
+      sky=condition(report.symbol);
+      temp=Math.round(report.temp);wind=Number.isFinite(report.wind)?Math.round(report.wind*3.6):null;
+      source=report===data.observation?'NOAA · '+report.station+' · '+Math.max(0,Math.round((now-report.at)/minute))+' min ago':'MET Norway · hourly forecast';
+    }else if(current){
+      const pending=slot.pending;
+      return {name:city.name,temp:null,wind:null,sky:'Unknown',kind:'unknown',pending,
+        source:pending?'Checking current weather…':'Live weather unavailable'};
     }else{
       const [base,swing,rain,summerRain]=seasons[id]||seasons.austin;
       const summer=-Math.cos((t.month+t.day/31-.55)*Math.PI/6);
@@ -71,11 +102,11 @@ window.FarmClimate=(()=>{
       temp=Math.round(mean+4*Math.cos((t.minutes/60-15)*Math.PI/12));
       const wet=seed%100<rain+((summerRain??rain)-rain)*Math.max(0,summer);
       sky=wet?(temp<1?'Snow':'Rain'):['Clear','Mostly clear','Partly cloudy','Overcast','Clear'][(seed>>>8)%5];
-      source=current&&slot.pending?'Checking the station…':'Seasonal estimate';
+      source='Seasonal estimate';
     }
     const kind=/Snow|Sleet/.test(sky)?'snow':/Rain|storm/.test(sky)?'rain':sky==='Fog'?'fog':
       /cloudy|Overcast/.test(sky)?'cloud':'clear';
-    return {name:city.name,temp,sky,wind,source,high,low,kind};
+    return {name:city.name,temp,sky,wind,source,high,low,kind,pending:current&&slot.pending};
   }
   let previous,stale=0;
   function local(id,t){
@@ -87,13 +118,18 @@ window.FarmClimate=(()=>{
     return previous.report;
   }
   window.addEventListener('weather-report',e=>{if(e.detail===previous?.id)stale=0;});
+  window.addEventListener('online',()=>{
+    for(const slot of cache.values())if(slot.failed)slot.after=0;
+    stale=0;
+  });
+  document.addEventListener('visibilitychange',()=>{stale=0;});
   const cityRain=(area,player)=>area==='london-city'&&FarmLondon.underfoot(player);
   const cityId=area=>FarmTowns.cityFor(area)||FarmTowns.key;
   function paint(p,area,t,clock,player,camera,w,h){
     if(!FarmWeather.outdoor(area))return;
     const r=p.rect,id=cityId(area),city=cityRain(area,player);
     const kind=city?'rain':local(id,t).kind;
-    if(kind==='clear')return;
+    if(kind==='clear'||kind==='unknown')return;
     if(id==='santabarbara'&&(FarmIVHistory.marker(t)==='Eclipse'||FarmIVHistory.clouds(t)))return;
     // In Passing draws showers, puddles, snow and fog together. Keep the
     // general renderer available on visits where that layer is inactive.
@@ -117,5 +153,5 @@ window.FarmClimate=(()=>{
       }
     }
   }
-  return {forecast,local,cityRain,cityId,paint};
+  return {forecast,local,retry,cityRain,cityId,paint};
 })();
