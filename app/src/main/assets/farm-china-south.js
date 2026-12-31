@@ -294,9 +294,9 @@ window.FarmChinaSouth=(()=>{
   const artists={'changchun-city':film,'changchun-park':park,'yunnan-city':green,'yunnan-hills':terraces,'yunnan-stone':stone};
   function make(id,t){
     const w=384,h=248,a=surface(w,h),targets=[],spots={},seats=[],blocks=[],live=artists[id](a,t,blocks);
-    function door(key,label,to,x,y,dir){
+    function door(key,label,to,x,y,dir,width=58){
       const dx=dir==='left'?24:dir==='right'?-24:0;
-      targets.push({kind:'portal',id:key,label,to,x,y,dir,arrival:{x:x+dx,y:y-(dx?0:26)},hitbox:{x:x-29,y:y-29,w:58,h:36}});
+      targets.push({kind:'portal',id:key,label,to,x,y,dir,arrival:{x:x+dx,y:y-(dx?0:26)},hitbox:{x:x-width/2,y:y-29,w:width,h:36}});
     }
     function look(key,label,x,width,height){
       targets.push({kind:'look',chinaSouth:id,id:key,label,x,y:150,hitbox:{x:x-width/2,y:150-height,w:width,h:height}});
@@ -309,8 +309,9 @@ window.FarmChinaSouth=(()=>{
       case 'changchun-city':
         look('tram','Tram 54',80,149,83);look('film','Changchun Film Studio Museum',237,124,118);
         door('park','Jingyuetan','changchun-park',347,152,'right');
-        door('yalu','鸭绿江 · 압록강','pyongyang-yalu',284,229,'down');
-        a.box(250,212,68,19,dark,ink,gold);han(a,284,221,'鸭绿江',12);
+        // Keep the crossing east of the lamp and the existing garden plots.
+        door('yalu','鸭绿江 · 압록강','pyongyang-yalu',358,200,'down',40);
+        a.box(338,183,40,19,dark,ink,gold);han(a,358,192,'鸭绿江',11);
         seat(127,169);seat(287,173);seat(249,206,96);seat(220,168);break;
       case 'changchun-park':
         look('lake','Jingyue Lake · 净月潭',133,124,53);look('tower','Taiping Tower',258,85,126);

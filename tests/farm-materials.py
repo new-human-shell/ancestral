@@ -91,6 +91,9 @@ def run(browser):
     plot='plot:changchun-city:113:225'
     swing('hoe')
     assert plot not in bag()['plots']
+    choose('pick')
+    # The Yalu crossing must leave the three eastern beds accessible.
+    assert {f'plot:changchun-city:{x}:225' for x in (269,288,307)} <= targets().keys()
     swing('pick')
     assert bag()['plots'][plot]=={'cleared':True}
     swing('hoe')
