@@ -45,7 +45,7 @@ window.FarmSixNameless=(()=>{
     const party=[...new Set([...tracks,...Object.keys(names)])];
     const playable=id=>tracks.includes(id)&&(id!=='yhwh'||args.canYahweh?.());
     const leader=()=>playable(s.lead)?s.lead:'jason';
-    let unmasked=false,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
+    let cinema,clue=0,cueTime=0,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
     let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
     s.step??=0;
     const day=()=>s.duet?.day||'Wednesday';
@@ -68,7 +68,13 @@ window.FarmSixNameless=(()=>{
       function line(){
         if(k===lines.length){speaker='';return after();}
         const [who,words,music,pause=0,action]=lines[k++];speaker=who;
-        if(kind==='hood'&&who==='clock')unmasked=true;
+        if(kind==='hood'&&action!=null){
+          clue=action;cueTime=now;
+          if(clue===1||clue===6)fx('receiver');
+          if(clue===2)fx('find');
+          if(clue===3)fx('scratch');
+          if(clue===4||clue===5)fx('toll');
+        }
         panel(kind,who==='clock'?'5:59 PM':names[who]||who);
         if(music)score.cue(music,true);
         const box=text('div','');box.className='six-speech';FarmSpeech.portraitSide(box,who);
@@ -77,7 +83,8 @@ window.FarmSixNameless=(()=>{
           portrait(card.getContext('2d'),who,0,0,now,{look:who==='brian'?'high':'plain'});
         }
         const copy=text('div','',box);
-        text('h3',names[who]||who,copy);text('p',words,copy);
+        text('h3',names[who]||who,copy);
+        FarmSixAscension.speech(text('p',words,copy));
         // A tap during a pause only brings in the line. All the actors
         // share the same scene clock, which stops when a menu is open.
         const speak=()=>{
@@ -241,32 +248,58 @@ window.FarmSixNameless=(()=>{
       },false));
     }
     function reveal(){
-      score.cue('ben');
+      cinema=FarmSixAscension.stage(args.d,drawHero);
+      score.cue('ben');clue=0;
       say([
-        ['The Nameless','Sorry. I thought you were done with these.'],
-        ['jarrod','You’ve been calling me in Jason’s voice.'],
-        ['The Nameless','He meant to call you. I made sure he did.'],
-        ['jason','And when he answered?'],
-        ['The Nameless','You were busy. I kept a copy.'],
-        ['jarrod','But that wasn’t Jason sitting here with me.'],
-        ['ramya','It’s the same trick as J.E.’s notes. There’s a return address on every one of those calls.'],
-        ['clock','ben-giver@yahoo'],
+        ['Tape · Jason','Sorry, dude. Can we do it next week?'],
+        ['jason','I didn’t say that.'],
+        ['jarrod','I know. You say “Hey, man” when you’re about to cancel.'],
+        ['Tape · Jason','Hey, man.','',.58],
+        ['jarrod','Unplug it.'],
+        ['mei','I did.','',.4],
+        ['luna','Daddy, why’s your mouth still talking in there?'],
+        ['The Nameless','Because he’s busy. You wanted to play with him. Now he can do both.'],
+        ['jason','Lulu. Come sit up here with me.'],
+        ['Tape · Jason','Lulu. Come sit up here with me.','',.48],
+        ['luna','There’s no lap.'],
+        ['ramya','Jarrod, leave it running. Every time it uses his voice, it sends a copy somewhere.'],
+        ['jarrod','Where?'],
+        ['ramya','Look at the return address.','',0,1],
+        ['jason','ben-giver@yahoo. You’re telling me the end of the world still uses Yahoo?'],
+        ['gpt','Closest match in the directory. Itamar Ben-Gvir, an Israeli politician.','',0,2],
         ['jason','Ben Gvir?'],
-        ['ramya','That’s what I thought. Read the little slip under it.'],
-        ['clock','Ben Giver of Yahoo'],
-        ['yhwh','Ben’s short for Benjamin.'],
-        ['mei','And “giver”?'],
-        ['yhwh','From the verb “to give.” נתן.'],
-        ['ramya','NeTaN. Now say the last two parts together.'],
-        ['jason','Netan… yahu.','silence'],
-        ['jason','So it’s you. Another face of Modernity.'],
-        ['jarrod','We’re taking the tape back.']
+        ['ramya','No, no, no. That’s not him. Look where the E goes.','',0,3],
+        ['jarrod','Ben. Giver. Somebody left us a crossword puzzle.'],
+        ['jason','Hey, YHWH. How do you say “he gave”?'],
+        ['yhwh','נתן. Natan.','',.35,4],
+        ['jason','Nun, tav, nun. N, T, N. Now put Yahoo on the end.'],
+        ['jarrod','Netan… yahu.','silence',.42,5],
+        ['mei','Why did the music stop?'],
+        ['gpt','He picked up.','',.75,6],
+        ['The Nameless','Benjamin. Nobody’s called me Ben since school.'],
+        ['jarrod','Give me my friend back.'],
+        ['The Nameless','Of course. Which year would you like him from?','',.5],
+        ['jarrod','Dude.','',.52],
+        ['jason','Yeah?'],
+        ['jarrod','Whatever he plays next, don’t come in on the beat.']
       ],()=>{
-        panel('mask','Ben Giver of Yahoo');fx('warp');
+        panel('mask','The ninth track');
+        score.cue('wing',true);fx('toll');
+        const skip=act('Skip entrance',title);
+        skip.dataset.skipEntrance='';
       },'hood');
     }
+    function title(){
+      if(mode!=='mask')return;
+      panel('title','The ninth track');fx('impact');
+      text('h3','BENJAMIN NETANYAHU');
+      text('p','“I can give you every afternoon you ever spent together.”');
+      next=launch;
+      act('We’re using this one.',launch);
+    }
     function launch(){
-      panel('fight','Modernity');score.cue('wing');
+      cinema?.stop();cinema=null;
+      panel('fight','The ninth track');score.cue('wing');
       // A chosen walking lead takes the first turn, without moving or
       // replacing any of the eight recordings in the save.
       const order=playable(s.lead)?[s.lead,...party.filter(id=>id!==s.lead)]:party;
@@ -276,15 +309,17 @@ window.FarmSixNameless=(()=>{
         },
         lose(){
           battle=null;score.cue('lost');panel('retry','Side B');
-          text('p','Jarrod   ·   You came in early this time. Take it from the count.');
+          text('p','Jarrod   ·   He knows the song. When he starts that big windup, brace and hit him on the downbeat.');
           act('Count us in',launch);act('Save & leave',leave,false);
         }});
     }
     function finish(){
       say([
         ['clock','DECEMBER 30, 2026   /   6:00 PM','silence'],
-        ['Jason · Incoming call','She just squeezed my hand twice.'],
-        ['jason','Mine too.'],
+        ['Jason · Incoming call','Hey, man.'],
+        ['jarrod','Oh, shit. Here it comes.'],
+        ['jason','Can I come over tomorrow?'],
+        ['jarrod','You’re still here.'],
         ['luna','Daddy. You can hang up now.'],
         ['ramya','The two tapes finally match. We’re all in the same room.'],
         ['mei','Look at the picture.'],
@@ -317,32 +352,29 @@ window.FarmSixNameless=(()=>{
         act('Put the sticker on',()=>{stop();done();});
       },'home');
     }
-    function stop(){closed=true;idle();duet?.stop();battle?.stop();deck.hide();delete controls.dataset.ending;delete controls.dataset.goal;}
+    function stop(){closed=true;cinema?.stop();idle();duet?.stop();battle?.stop();deck.hide();delete controls.dataset.ending;delete controls.dataset.goal;}
     function draw(d,t,playing){
       if(closed)return;
       const dt=Math.max(0,Math.min(.1,t-now));now=t;
       if(beat&&playing&&now>=beat.until)beat.speak();
       if(battle)return battle.draw(d,t,playing);
       if(mode==='map')return walk.overview(d,t,s.step);
-      if(['hood','mask','title','home','return'].includes(mode)){
-        tableau(d,t);
-        if(mode==='mask'&&playing&&now-at>1.05){
-          panel('title','Modernity');score.cue('wing',true);
-          text('h3','BENJAMIN NETANYAHU');text('p','Modernity   ·   You’ll never have to miss anyone again.');
-          act('Hang up on him',launch);
-        }
+      if(cinema){
+        const age=now-at;
+        cinema.overture(d,t,mode,age,clue,now-cueTime);
+        if(mode==='mask'&&playing&&age>(matchMedia('(prefers-reduced-motion: reduce)').matches?.65:4.12))title();
         return;
       }
+      if(mode==='home'||mode==='return')return tableau(d,t);
       walk.draw(d,t,dt,playing&&mode==='walk',speaker);
       if(playing&&mode==='walk'&&t-clock>2){clock=t;checkpoint();}
     }
     function tableau(d,t){
       const {r,e,line}=FarmPlacesArt.kit(d.canvas);
       const pad=(d.canvas.height-216)/2,left=d.canvas.sixLeft||0;
-      const home=mode==='home'||mode==='return';
       d.save();d.imageSmoothingEnabled=false;
       r(-left,-pad,d.canvas.width,d.canvas.height,ink);
-      if(home){
+      {
         // Back in Wilmington. The frame holds the player's print.
         r(-left,-pad,d.canvas.width,89+pad,'#322841');
         for(let x=-left;x<352+left;x+=19)r(x,-pad,1,89+pad,'#3e2e47');
@@ -398,29 +430,6 @@ window.FarmSixNameless=(()=>{
             }
           }
         });
-      }else{
-        const age=t-at;
-        e(176,96,87,87,dusk);e(176,96,83,83,bronze);e(176,96,82,82,ink);
-        for(let j=0;j<60;j++){
-          const a=PI*j/30,dist=j%5?77:70;
-          line(176+cos(a)*dist,96+sin(a)*dist,176+cos(a)*80,96+sin(a)*80,j%5?dusk:honey,2);
-        }
-        const k=mode==='hood'?0:mode==='mask'?age:1;
-        for(let i=0;i<80;i++){
-          const a=i*1.3+k*1.8,v=(t*5+i*16)%70;
-          r(176+cos(a)*(v+100*k),96+sin(a)*(v+100*k),2,2,i%5?bronze:white);
-        }
-        if(k<1){
-          d.save();d.globalAlpha=1-k;d.translate(176,116+sin(t*2)*2);d.scale(2,2);
-          if(unmasked)FarmSixVisitor.early(d,0,6,1,true,t);
-          else d.drawImage(FarmNameless.frame('down',0,'Male'),-12,-31);
-          d.restore();
-        }else{
-          d.fillStyle=white;d.textAlign='center';d.font='22px "Ancestral Pixel",monospace';
-          d.fillText('BENJAMIN NETANYAHU',176,102,250);
-        }
-        for(const [i,id] of ['jarrod','jason','mei','ramya','luna','gpt','yhwh'].entries())
-          drawHero(d,id,50+i*42,189+round(sin(i*PI/6)*13),t,{face:'up',look:id==='yhwh'?'cloud':'plain'});
       }
       d.restore();
     }
@@ -480,7 +489,7 @@ window.FarmSixNameless=(()=>{
     else if(!s.intro&&s.step===0){
       score.cue('hall');say(intro,()=>{s.intro=true;checkpoint();resume();});
     }else resume();
-    return {draw,input,idle,stop,tap(x,y){if(mode==='walk')walk.tap(x,y);else if(next)next();},
+    return {draw,input,idle,stop,tap(x,y){if(mode==='walk')walk.tap(x,y);else if(battle)battle.skipShot();else if(next)next();},
       snapshot(){if(walk)s.xy=walk.position();},
       up(source){if(keys.delete(source))dir();}};
   }

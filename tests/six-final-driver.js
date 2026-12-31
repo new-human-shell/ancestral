@@ -8,13 +8,14 @@ window.sixFinalPilot=()=>{
     b.click();return true;
   };
   const stage=panel.dataset.finalStage;
-  if(['action','fade'].includes(stage))return false;
+  if(stage==='action'){panel.querySelector('[data-skip-invocation]')?.click();return false;}
+  if(stage==='fade')return false;
   if(stage==='choice'){
     const [hp,bond]=[...panel.querySelectorAll('.sb-team b')].map(b=>Number(b.textContent));
     const info=panel.querySelector('.sb-threat').textContent;
     if(info.includes('counter'))return pick('brace');
     if(hp<207&&bond>=2&&!info.includes('Repeat mend'))return pick('mend');
-    if(bond>=3&&!info.includes('Repeat double'))return pick('double');
+    if(bond>=3&&panel.querySelector('[data-final=double]:enabled')&&!info.includes('Repeat double'))return pick('double');
     if(info.includes('Repeat strike')||hp<75||info.includes('Lose 1 Bond'))return pick('brace');
     return pick('strike');
   }

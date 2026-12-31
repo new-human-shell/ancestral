@@ -1,4 +1,4 @@
-"""The clock, three interrupted calls, a live answer, and the whole party."""
+"""The ninth track, three interrupted calls, a live answer, and the whole party."""
 from pathlib import Path
 import os
 import runpy
@@ -7,7 +7,13 @@ from playwright.sync_api import sync_playwright
 day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
 
+local_assets=runpy.run_path(str(Path(__file__).with_name('local-assets.py')))['local_assets']
+
 def run(browser):
+    with local_assets(browser,day) as local:
+        exercise(local)
+
+def exercise(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
     p.context.set_offline(True)
     ev=p.evaluate
@@ -58,12 +64,12 @@ def run(browser):
     busy=ev("inspect()")
     ev("tick(20,false)")
     assert busy==ev("inspect()") and busy['stage']=='action' and busy['bond']==4
-    ev("tick(20)")
+    ev("tick(42)")
     assert ev("inspect().turn===1&&inspect().hp===337")
     ev("""()=>{
         size(680,216,31);
         for(let i=0;i<28&&inspect().stage!=='lost';i++){
-            modal.querySelector('[data-final=strike]').click();tick(19);
+            modal.querySelector('[data-final=strike]').click();tick(7);sixFinalPilot();tick(6);
         }
         if(inspect().stage!=='lost')throw Error('Striking won');
         sixFinalPilot();begin();size(352,216,0);
@@ -84,7 +90,7 @@ def run(browser):
             size(352,470,0);
           }
           if(s.stage==='won'){sixFinalPilot();break;}
-          sixFinalPilot();tick(20);
+          sixFinalPilot();tick(8);
         }
     }""")
     assert ev('met')==['jarrod','mei','jason'],(ev('met'),ev('inspect()'))

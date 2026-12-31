@@ -307,6 +307,14 @@ window.FarmSixSynth=(()=>{
           dust(out,at+delay,.043,i%2?1540:3430,.52);
         }
         dust(out,at,.46,230,.61);fx('bass',41,.77,.2,29);break;
+      case "impact":
+        dust(out,at,.32,450,.55);fx("bass",54,.78,.29,22);
+        fx("brass",42,.41,.18,28);fx("bell",69,1.1,.11,68,.05);break;
+      case "toll":
+        for(const n of [35,47,54,59,66])fx("bell",n,2.35,.105,n-.22);
+        fx("sine",30,1.37,.15,26);break;
+      case "receiver":
+        dust(out,at,.035,1400,.21);fx("sine",69,.61,.105);fx("sine",65.42,.61,.10);break;
       case 'project':
         for(const [i,n] of [38,45,51,57].entries()){
           fx('horn',n,1.63-i*.2,.23,n,i*.2);

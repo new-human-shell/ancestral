@@ -1,0 +1,32 @@
+/* Use the phone's display resolution only while the last track is playing. */
+#modal .six-display .six-cinema {
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto;
+}
+#modal #farm-game.cartridge:has(.six-cinema) .six-head,
+#modal #farm-game.cartridge:has(.six-cinema) .six-controls:not([data-story-dialogue]) {
+  background:linear-gradient(#201b48,#0c0b20);box-shadow:inset 0 1px #9594b7;
+}
+#modal #farm-game.cartridge:has(.six-cinema) .six-head button {
+  background:#27244d;box-shadow:inset 0 1px #9897bf,0 2px #08051e;border-color:#0b061a
+}
+#modal .sb-panel[data-final-stage] {--sb-sky:#8ddfe6;--sb-paper:#fff1c2;gap:3px}
+#modal .sb-panel[data-final-stage] .sb-team>div {background:#211c40;box-shadow:inset 0 0 0 1px #5a5885}
+#modal .sb-panel[data-final-stage] .sb-team>div:nth-child(3) em{background:#ff9e77}
+#modal .sb-panel[data-final-stage] .sb-team>div:nth-child(2) em{background:#ffda76}
+#modal .sb-panel[data-final-stage] .sb-threat {background:#452447;color:#ffe3cc}
+#modal .sb-panel[data-final-stage] button {
+  border:1px solid #8686bb;background:linear-gradient(#373681,#1c1d50);box-shadow:inset 0 -3px #101033;
+}
+#modal .sb-panel[data-final-stage] .sb-focus:enabled {background:linear-gradient(#5b4d94,#272262);border-color:#ffdc92}
+#modal .sb-panel[data-final-stage] .sb-passage,
+#modal .sb-panel[data-final-stage] .sf-quote {
+  background:#14122e;border-top:1px solid #daa361;font:clamp(17px,5.6cqi,21px)/1.07 var(--farm-pixel);
+  padding:5px 7px;min-height:0;overflow:auto;color:#ffedcf;
+}
+#modal .sb-panel[data-final-stage] .sf-quote {display:grid;align-items:center}
+#modal .sb-panel[data-final-stage] .sb-tip {color:#e0dff7}
+#modal .sb-panel[data-final-stage] button[data-skip-invocation] {height:44px;font-size:18px}
+#modal .six-ntn{font:18px/1 'Side B Hebrew';white-space:nowrap}
+@font-face{font-family:'Side B Hebrew';src:url('six-finale/ntn.woff') format('woff');font-display:swap;unicode-range:U+05DF-05E0,U+05EA}
+#modal #farm-game.cartridge .six-controls[data-ending=hood] .six-speech:not(:has(canvas)){display:block;text-align:left}
+#modal #farm-game.cartridge .six-controls[data-ending=mask]{justify-content:center;text-align:center}

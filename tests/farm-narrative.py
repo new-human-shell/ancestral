@@ -13,12 +13,12 @@ with sync_playwright() as w:
     p.set_content("""<style>body{background:#161930;color:#fff1ce;margin:10px;--farm-pixel:monospace} #st{height:750px} #st .st-list{max-height:645px;overflow:auto}</style><div id="st" data-panel="narrative"><div class="st-tabs"></div><input type="search"><div class="st-list"></div></div>""")
     p.add_style_tag(path=str(src/'farm-spacetime.css'))
     p.evaluate("""()=>{window.FarmAge={};window.FarmGame={isOpen:()=>true};window.FarmSpaceTime={allowed:()=>true,page:v=>(window.view=v,true)};}""")
-    for name in ['farm-art','farm-places-art','farm-people','farm-six-guests','farm-six-college','farm-six-college-grid','farm-six-quest','farm-six-places','farm-campus-north-art','farm-carolina','farm-six-college-art','farm-six-void-art','farm-six-visitor','farm-six-mall','farm-space-icons','farm-narrative']:
+    for name in ['farm-art','farm-places-art','farm-people','farm-six-guests','farm-six-deans','farm-six-final','farm-six-college','farm-six-college-grid','farm-six-quest','farm-six-places','farm-campus-north-art','farm-carolina','farm-six-college-art','farm-six-void-art','farm-six-visitor','farm-six-mall','farm-space-icons','farm-narrative']:
         p.add_script_tag(path=str(src/(name+'.js')))
     p.evaluate("""()=>{FarmNarrative.open();const icon=FarmSpaceIcons.create(),tabs=document.querySelector('.st-tabs');for(const [id,name] of [['space','Space'],['clock','Time'],['people','People'],['skills','Skills'],['book','Narrative']]){const el=document.createElement('button');el.append(icon(id));let s=document.createElement('span');s.innerText=name;el.append(s);tabs.append(el)};const list=document.querySelector('.st-list');let section='';for(const row of view.rows){if(row.section!==section){section=row.section;let h=document.createElement('h3');h.textContent=section;list.append(h)}let b=document.createElement('button'),l=document.createElement('span'),s=document.createElement('small');b.append(icon(row.icon));l.textContent=row.name;s.textContent=row.hint;l.append(s);b.append(l);list.append(b);b.dataset.destination=row.id;}document.querySelector('[type=search]').placeholder=view.placeholder;}""")
     rows=p.evaluate("""()=>view.rows.map(({id,name,hint,section})=>({id,name,hint,section}))""")
     assert len(rows)==len({r['id'] for r in rows})==len({r['name'].split(' · ')[0] for r in rows})
-    actual=p.evaluate("""()=>FarmSixQuest.chapters.filter(([name])=>name!=='Recordings').flatMap(([,items])=>items.filter(([key])=>key!=='encore').map(([key])=>'story-'+key))""")
+    actual=p.evaluate("""()=>FarmSixQuest.chapters.filter(([name])=>!['Recordings','Campus bosses','Attacks'].includes(name)).flatMap(([,items])=>items.filter(([key])=>!['encore','netanyahu'].includes(key)).map(([key])=>'story-'+key))""")
     assert set(actual).issubset({r['id'] for r in rows})
     # Match the playable path, including bosses interleaved with field scenes.
     chapters=[
