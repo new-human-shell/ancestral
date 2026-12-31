@@ -42,7 +42,7 @@ def replace(name,old,new):
 
 replace("ChatAssistant","activity.startActivity(browser)","SignInFixture.open(activity,url)")
 replace("MainActivity",'web.loadUrl(LocalAssets.HOME);',
-        'web.addJavascriptInterface(new SignInFixture(), "Fixture"); web.loadUrl(LocalAssets.HOME);')
+        'web.addJavascriptInterface(new SignInFixture(web), "Fixture"); web.loadUrl(LocalAssets.HOME);')
 # Never send the synthetic household to the real family service.
 replace("PorchNative","try{workers.execute(()->post(id,raw));}",
         'try{workers.execute(()->reply(id,0,FAILURE));}')
@@ -97,11 +97,10 @@ cat > app/src/main/assets/fixture.js <<'JS'
       Fixture.report('passed-player-vault');
     }else{
       if(!PorchNative.playerWrite('legacy',sample)||PorchNative.playerRead('legacy')!==sample)throw Error('Write failed');
-      // The controller may still be paused during first paint on a cold
-      // emulator. Wait for foreground focus before querying the native bridge.
+      // Wait for layout. Focus arrives with the first tap on an emulator.
       stage='invite-visible';
-      await until(()=>document.readyState==='complete'&&!document.hidden&&document.hasFocus());
-      await sleep(450);
+      await until(()=>document.readyState!=='loading');
+      await sleep(500);
       const transport=FarmTogether.transport;
       FarmTogether.transport=async req=>req.op==='identity-list'?{code:200,body:{assignments:[]}}:{code:403,body:{}};
       stage='invite-phone';
@@ -119,8 +118,10 @@ cat > app/src/main/assets/fixture.js <<'JS'
       const receive=FarmInvites.contactResults;
       let status;
       FarmInvites.contactResults=(id,rows,result)=>{status=result;receive(id,rows,result);};
-      mobile.focus();
-      mobile.dispatchEvent(new Event('input',{bubbles:true}));
+      mobile.scrollIntoView({block:'center'});
+      await sleep(350);
+      const rect=mobile.getBoundingClientRect();
+      Fixture.tapField((rect.left+rect.width/2)/innerWidth,(rect.top+rect.height/2)/innerHeight);
       await until(()=>document.activeElement===mobile);
       // A fresh emulator has no READ_CONTACTS permission. Verify the actual
       // Java callback without prompting for permission or reading any data.
@@ -130,6 +131,8 @@ cat > app/src/main/assets/fixture.js <<'JS'
       stage='invite-permission';
       if(status!=='permission')throw Error('Missing permission response');
       await find('#invite-phone-results button');
+      mobile.blur();
+      await sleep(500);
       stage='invite-back';
       if(!handleBack()||(await find('.invite-picker input')).value!=='Luna')throw Error('Back lost query');
       stage='invite-launcher';

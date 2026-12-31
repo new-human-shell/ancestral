@@ -6,6 +6,8 @@ import android.net.Uri;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.MotionEvent;
+import android.webkit.WebView;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.StringReader;
@@ -23,6 +25,26 @@ import static org.rootenterprise.ancestral.PlanProtocol.*;
 
 /** Compiled into the disposable emulator copy only. All identities are synthetic. */
 public final class SignInFixture {
+    private final WebView web;
+    SignInFixture(WebView web) { this.web = web; }
+
+    // An untouched Android WebView can display the game without owning
+    // input focus. Drive a real field tap in the disposable emulator app.
+    @android.webkit.JavascriptInterface public void tapField(double x, double y) {
+        if (!(x > 0 && x < 1 && y > 0 && y < 1)) return;
+        web.post(() -> {
+            web.requestFocusFromTouch();
+            long down = SystemClock.uptimeMillis();
+            float px = (float)(x * web.getWidth()), py = (float)(y * web.getHeight());
+            for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+                MotionEvent tap = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, px, py, 0);
+                tap.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                web.dispatchTouchEvent(tap);
+                tap.recycle();
+            }
+        });
+    }
+
     @android.webkit.JavascriptInterface public void report(String stage){
         if(stage!=null && stage.matches("(failed|passed)-[a-z-]{1,32}")) Log.i(TAG,stage);
     }
