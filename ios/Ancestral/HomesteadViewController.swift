@@ -509,17 +509,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             }
         case "porchEmail" where args.count == 2 && message.webView === web:
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
-            guard args[0].utf8.count <= 254,
-                  args[0].range(of:#"\A[A-Za-z0-9_.+'-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}\z"#,options:.regularExpression) != nil,
-                  !args[1].isEmpty, args[1].utf16.count <= 512,
-                  let body = args[1].addingPercentEncoding(withAllowedCharacters: .alphanumerics),
-                  let address = args[0].addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "@.-_"))),
-                  let url = URL(string: "mailto:\(address)?subject=Ancestral&body=\(body)") else {
-                toast("Check the address and message."); return
-            }
-            UIApplication.shared.open(url, options: [:]) { [weak self] opened in
-                if !opened { self?.offerDraft("Couldn’t open email", recipient:args[0], text:args[1]) }
-            }
+            openEmail(to:args[0], text:args[1])
         case "phonePrompt" where args.count == 1 && message.webView === web:
             let number = args[0]
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil,
@@ -537,12 +527,13 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             present(prompt,animated:true)
         case "porchDraft" where args.count == 2 && message.webView === web:
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
+            let draft: String? = args[0].isEmpty ? Self.publicDraft(args[1]) : args[1]
             guard args[0].utf8.count <= 16,
-                  args[0].range(of:#"\A[+][1-9][0-9]{6,14}\z"#,options:.regularExpression) != nil,
-                  !args[1].isEmpty, args[1].utf16.count <= 512 else {
+                  args[0].isEmpty || args[0].range(of:#"\A[+][1-9][0-9]{6,14}\z"#,options:.regularExpression) != nil,
+                  let draft, !draft.isEmpty, draft.utf16.count <= 512 else {
                 toast("Check the phone number and message."); return
             }
-            compose(to:args[0],body:args[1],invitation:true)
+            compose(to:args[0],body:draft,invitation:true)
         case "appPermissions" where args.count == 1 && message.webView === web:
             let key = args[0]
             if key == "settings" {
@@ -1061,14 +1052,45 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier:text]],
             options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(900)])
     }
+    // A parent can supply the address in Mail or Messages. Copy only the
+    // public URL into that draft, never a sign-in link or device key.
+    static func publicDraft(_ text:String) -> String? {
+        guard text.utf16.count <= 512,
+              let range = text.range(of:#"(?:^|\s)https://ld0\.org/(?:ancestral/approve/#[0-9]{8}|yhwh/ios/ancestral/#come=[0-9a-f]{32})\z"#,options:.regularExpression)
+        else { return nil }
+        let link = String(text[range]).trimmingCharacters(in:.whitespacesAndNewlines)
+        if link.contains("#come=") { return "Come play Ancestral with me! Open this link and tap Join. " + link }
+        return "Open Ancestral → Invite → Help sign in, or use this link. Approve only if the numbers match. " + link
+    }
+    private func openEmail(to recipient:String, text:String) {
+        let message: String? = recipient.isEmpty ? Self.publicDraft(text) : text
+        guard UIApplication.shared.applicationState == .active, recipient.utf8.count <= 254,
+              recipient.isEmpty || recipient.range(of:#"\A[A-Za-z0-9_.+'-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}\z"#,options:.regularExpression) != nil,
+              let message, !message.isEmpty, message.utf16.count <= 512,
+              let body = message.addingPercentEncoding(withAllowedCharacters:.alphanumerics),
+              let address = recipient.addingPercentEncoding(withAllowedCharacters:CharacterSet.alphanumerics.union(CharacterSet(charactersIn:"@.-_"))),
+              let url = URL(string:"mailto:\(address)?subject=Ancestral&body=\(body)") else {
+            toast("Check the address and message."); return
+        }
+        UIApplication.shared.open(url, options:[:]) { [weak self] opened in
+            if !opened { self?.offerDraft("Couldn’t open email", recipient:recipient.isEmpty ? nil : recipient, text:message) }
+        }
+    }
     // Keep the draft private until the player explicitly chooses to copy.
-    // nil is only for a public request URL, never a verification link.
+    // nil is only for a public URL, never a verification link.
     private func offerDraft(_ title:String, recipient:String?, text:String) {
         guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
         let message = recipient.map { "Copy the message and send it privately to \($0)." }
-            ?? "Copy the request and open it in a browser where you already play."
+            ?? "Copy the message and paste it into another app."
         let alert = UIAlertController(title:title, message:message, preferredStyle:.alert)
-        alert.addAction(UIAlertAction(title:recipient == nil ? "Copy request" : "Copy message",style:.default) { [weak self] _ in
+        if let recipient, recipient.isEmpty || recipient.hasPrefix("+"), let request = Self.publicDraft(text) {
+            alert.message = request.contains("#come=") ? "Send the invitation by email instead." :
+                "Email the request to someone who can approve this device."
+            alert.addAction(UIAlertAction(title:"Open Mail",style:.default) { [weak self] _ in
+                self?.openEmail(to:"", text:request)
+            })
+        }
+        alert.addAction(UIAlertAction(title:"Copy message",style:.default) { [weak self] _ in
             self?.copyPrivate(text)
         })
         alert.addAction(UIAlertAction(title:"Cancel",style:.cancel))
@@ -1084,7 +1106,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         }
         let composer=MFMessageComposeViewController()
         invitationDraft = invitation ? (phone, body) : nil
-        composer.messageComposeDelegate=self;composer.recipients=[phone];composer.body=body
+        composer.messageComposeDelegate=self
+        if !phone.isEmpty { composer.recipients=[phone] }
+        composer.body=body
         present(composer,animated:true)
     }
     func messageComposeViewController(_ controller:MFMessageComposeViewController,didFinishWith result:MessageComposeResult) {

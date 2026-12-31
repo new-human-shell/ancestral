@@ -8,7 +8,12 @@ A = '{http://schemas.android.com/apk/res/android}'
 
 
 def manifest():
-    app = ElementTree.parse(MAIN / 'AndroidManifest.xml').find('application')
+    document = ElementTree.parse(MAIN / 'AndroidManifest.xml')
+    app = document.find('application')
+    assert document.find('uses-feature[@'+A+'name="android.hardware.telephony"]').get(A+'required') == 'false'
+    queries = document.findall('queries/intent')
+    assert {'sms','smsto'} <= {q.find('data').get(A+'scheme') for q in queries
+                             if q.find('action').get(A+'name') == 'android.intent.action.SENDTO'}
     activity = app.find(f'activity[@{A}name=".MainActivity"]')
     assert activity.get(A+'launchMode') == 'singleTask'
     actions = {node.get(A+'name') for node in activity.findall('intent-filter/action')}
@@ -24,8 +29,11 @@ def manifest():
     transport = (JAVA / 'PorchNative.java').read_text()
     assert 'LocalAssets.HOME.equals(view.getUrl())' in transport
     assert 'view.hasWindowFocus()' in transport
-    assert 'host.openOtherSms(phone,text)' in transport
+    assert 'host.openOtherSms(phone,body)' in transport
+    assert '"".equals(phone)?publicDraft(text):text' in transport
+    assert '"".equals(address)?publicDraft(text):text' in transport
     assert 'Intent.ACTION_SENDTO,mail' in transport
+    assert 'Intent.ACTION_VIEW,mail' in transport
     assert 'c.setInstanceFollowRedirects(false)' in transport
 
 

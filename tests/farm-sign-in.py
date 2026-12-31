@@ -176,6 +176,10 @@ def run(browser,server):
     ios.fill('.invite-entry','rk@example.org')
     tap(ios,'keys-read')
     expect(ios.locator(".sign-in-number")).to_have_count(0)
+    tap(ios,'identity-mail')
+    action,to,msg=ios.evaluate('window.lastDraft')
+    assert (action,to)==('porchEmail','rk@example.org')
+    assert '/approve/' in msg and 'verify/' not in msg and not re.search(r'[a-f0-9]{64}',msg)
     tap(ios,"identity-alternative")
     expect(ios.locator('.sign-in-help')).to_be_visible()
     number=ios.inner_text('.sign-in-number').replace(' ','')
@@ -231,6 +235,12 @@ def run(browser,server):
     new=device('ios')
     new.fill('.invite-entry','1 (202) 555-0132')
     tap(new,'keys-read')
+    tap(new,'identity-mail')
+    action,to,msg=new.evaluate('window.lastDraft')
+    assert (action,to)==('porchEmail','') and '/approve/' in msg
+    tap(new,'identity-sms')
+    action,to,msg=new.evaluate('window.lastDraft')
+    assert (action,to)==('porchDraft','+12025550132') and 'verify/' not in msg
     tap(new,"identity-alternative")
     new.tap('.more-invite summary')
     tap(new,'identity-compose')

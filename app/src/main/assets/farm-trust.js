@@ -53,8 +53,8 @@ window.FarmTrust=(()=>{
     const src=AvatarMaker.image(AvatarMaker.normalize(profile.appearance),'portrait');
     return '<div class="porch-pair"><img alt="" class="life-portrait" src="'+src+'"></div>';
   }
-  function compose(contact,line){
-    if(contact.includes('@')){
+  function compose(contact,line,channel){
+    if(contact.includes('@')||!contact&&channel==='email'){
       if(window.PorchNative?.email)PorchNative.email(contact,line);
       else location.href='mailto:'+encodeURIComponent(contact).replace('%40','@')+'?subject=Ancestral&body='+encodeURIComponent(line);
     }else if(window.PorchNative?.draft)PorchNative.draft(contact,line);

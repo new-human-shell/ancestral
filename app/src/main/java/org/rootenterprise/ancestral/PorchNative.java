@@ -251,33 +251,55 @@ final class PorchNative {
         });
     }
 
+    // Rebuild public drafts from the final URL so a verification link or
+    // device key can never follow an invitation into an unaddressed draft.
+    static String publicDraft(String text) {
+        if(text==null||text.length()>512)return null;
+        java.util.regex.Matcher request=java.util.regex.Pattern.compile(
+            "(?:^|\\s)(https://ld0\\.org/(?:ancestral/approve/#[0-9]{8}|yhwh/ios/ancestral/#come=[0-9a-f]{32}))\\z").matcher(text);
+        if(!request.find())return null;
+        String link=request.group(1);
+        if(link.contains("#come="))return "Come play Ancestral with me! Open this link and tap Join. "+link;
+        return "Open Ancestral → Invite → Help sign in, or use this link. Approve only if the numbers match. "+link;
+    }
+
     @JavascriptInterface public void email(String address,String text) {
         host.runOnUiThread(()->{
             if(!active()||!view.hasWindowFocus())return;
-            if(address==null||address.length()>254||
-                    !address.matches("[A-Za-z0-9_.+'-]{1,64}@[A-Za-z0-9.-]+[.][A-Za-z]{2,63}")||
-                    text==null||text.isEmpty()||text.length()>512){
+            String body="".equals(address)?publicDraft(text):text;
+            if(address==null||address.length()>254||(!address.isEmpty()&&
+                    !address.matches("[A-Za-z0-9_.+'-]{1,64}@[A-Za-z0-9.-]+[.][A-Za-z]{2,63}"))||
+                    body==null||body.isEmpty()||body.length()>512){
                 Toast.makeText(host,"Check the address and message.",Toast.LENGTH_SHORT).show();
                 return;
             }
-            Uri mail=Uri.parse("mailto:"+Uri.encode(address,"@")+"?subject=Ancestral&body="+Uri.encode(text));
-            try{host.startActivity(new Intent(Intent.ACTION_SENDTO,mail));}
-            catch(RuntimeException unavailable){
-                offerDraft("Couldn’t open email",address,text);
-            }
+            openEmail(address,body);
         });
+    }
+
+    private void openEmail(String address,String body) {
+        if(!active())return;
+        Uri mail=Uri.parse("mailto:"+Uri.encode(address,"@")+"?subject=Ancestral&body="+Uri.encode(body));
+        try{host.startActivity(new Intent(Intent.ACTION_SENDTO,mail));}
+        catch(RuntimeException unavailable){
+            // Some tablet mail clients only register for mailto links.
+            try{host.startActivity(new Intent(Intent.ACTION_VIEW,mail));}
+            catch(RuntimeException noMail){offerDraft("Couldn’t open email",address.isEmpty()?null:address,body);}
+        }
     }
 
     @JavascriptInterface public void draft(String phone,String text) {
         host.runOnUiThread(()->{
             if(!active()||!view.hasWindowFocus())return;
-            if(phone==null||!phone.matches("[+][1-9][0-9]{6,14}")||text==null||text.isEmpty()||text.length()>512){
+            String body="".equals(phone)?publicDraft(text):text;
+            if(phone==null||(!phone.isEmpty()&&!phone.matches("[+][1-9][0-9]{6,14}"))||
+                    body==null||body.isEmpty()||body.length()>512){
                 Toast.makeText(host,"Check the phone number and message.",Toast.LENGTH_SHORT).show();
                 return;
             }
             // The user reviews and sends in another SMS app, even if
             // Ancestral is currently the default SMS handler.
-            if(!host.openOtherSms(phone,text))offerDraft("Couldn’t open Messages",phone,text);
+            if(!host.openOtherSms(phone,body))offerDraft("Couldn’t open Messages",phone,body);
         });
     }
 
@@ -285,11 +307,18 @@ final class PorchNative {
     // sheet. Keep the intended recipient in view and let the sender choose.
     private void offerDraft(String title,String recipient,String text) {
         if(!active()||!view.hasWindowFocus())return;
-        new AlertDialog.Builder(host).setTitle(title)
-            .setMessage(recipient==null?"Copy the message and paste it into another app.":
+        AlertDialog.Builder dialog=new AlertDialog.Builder(host).setTitle(title)
+            .setMessage(recipient==null||recipient.isEmpty()?"Copy the message and paste it into another app.":
                     "Copy the message and send it privately to "+recipient+".")
-            .setPositiveButton("Copy message",(dialog,which)->copy(text))
-            .setNegativeButton("Cancel",null).show();
+            .setPositiveButton("Copy message",(d,which)->copy(text))
+            .setNegativeButton("Cancel",null);
+        String request=publicDraft(text);
+        if(request!=null&&recipient!=null&&(recipient.isEmpty()||recipient.startsWith("+"))){
+            dialog.setMessage(request.contains("#come=")?"Send the invitation by email instead.":
+                    "Email the request to someone who can approve this device.")
+                  .setNeutralButton("Open Mail",(d,which)->view.post(()->openEmail("",request)));
+        }
+        dialog.show();
     }
 
     @JavascriptInterface public void share(String message) {

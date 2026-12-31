@@ -113,7 +113,7 @@ window.FarmInvites=(()=>{
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting)return;
     const root=track(sheet('Invite',
-      '<div class="invite-help"></div>'+
+      '<div class="invite-help"></div><div class="invite-handoff"></div>'+
       '<div class="invite-picker">'+
         '<div class="invite-source" hidden><span>Choose from contacts</span><div></div></div>'+
         '<div class="invite-entry-fields">'+
@@ -300,7 +300,7 @@ window.FarmInvites=(()=>{
     input.value=search;address.value=restore.address||'';
     filter(restore);
     function refresh(){
-      listAccess(true).then(({assignments,pending})=>{
+      listAccess(true).then(({assignments,pending,contactRevision})=>{
         if(!root.isConnected||slot!==mapKey())return;
         const help=root.querySelector('[data-choice=identity-help]');
         help.textContent='Help sign in';
@@ -309,6 +309,10 @@ window.FarmInvites=(()=>{
           count.textContent=pending.length+' waiting';
           help.append(count);
         }
+        const handoffs=root.querySelector('.invite-handoff');
+        handoffs.replaceChildren();
+        actions(assignments.filter(a=>a.canHandoff).map(a=>['Play as '+a.name+' here',
+          ()=>FarmJoin.handoff(a,contactRevision,again()),'identity-handoff']),handoffs);
         records=assignments;
         if(people){sync();filter({scroll:list.scrollTop});}
       }).catch(()=>{if(root.isConnected&&!hint.textContent)hint.textContent='Couldn’t check access. Try again when connected.';});
@@ -513,7 +517,7 @@ window.FarmInvites=(()=>{
     const root=track(sheet(existing?'Manage access':'Invite '+name,
       '<div class="invite-profile">'+(face||'')+'<div><strong>'+esc(name)+'</strong>'+
       '<small role="status" class="invite-state">'+esc(summary)+'</small></div></div>'+
-      (shared?fine('Shared sign-in. Choose '+name+' when you open the link.'):'')+
+      (shared?fine('Shared sign-in. Choose '+name+' when approving a device or opening the link.'):'')+
       '<div class="trust-form invite-form">'+field('email','Email','email',254)+field('phone','Mobile','tel',80)+'</div>'+
       '<div class="invite-next" hidden><div class="invite-share"></div>'+
         fine('If they have Ancestral, skip the invite message. Ask them to tap Show a code, then tap Help sign in here.')+

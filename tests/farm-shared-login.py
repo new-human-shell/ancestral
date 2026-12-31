@@ -1,4 +1,4 @@
-"""Three isolated devices, a real local hub and its verification page. No external delivery."""
+"""Shared sign-in by link and code on isolated devices with a local hub. No external delivery."""
 import hashlib
 import json
 import os
@@ -119,9 +119,11 @@ def run(browser, server, assets):
         tap(jason, 'invite-' + role)
         expect(jason.locator('[name=phone]')).to_be_visible()
 
-    def save(number, shared):
+    def save(number, shared, email=None):
         if jason.locator('[data-choice=identity-edit]').is_visible():
             tap(jason, 'identity-edit')
+        if email is not None:
+            jason.fill('[name=email]', email)
         jason.fill('[name=phone]', number)
         tap(jason, 'keys-prepare')
         expect(jason.locator('.invite-state')).to_contain_text('Saved')
@@ -129,6 +131,45 @@ def run(browser, server, assets):
         expect(jason.locator('[data-choice=identity-remove]')).to_be_enabled()
         if shared:
             expect(jason.locator('#modal')).to_contain_text('Shared sign-in')
+        assert json.loads(command('outbox')) == []
+
+    def pair(page, address, role):
+        # An organizer approving their own contact must still choose who plays.
+        start = len(requests)
+        signed_out(page)
+        page.fill('.invite-entry', address)
+        tap(page, 'identity-pair')
+        code = page.inner_text('strong.sign-in-number')
+        assert re.fullmatch(r'\d{4} \d{4}', code)
+        profile('luna')
+        tap(jason, 'identity-help')
+        if role == 'luna':
+            tap(jason, 'identity-pending')
+        else:
+            jason.fill('#request-number', code)
+            tap(jason, 'identity-review')
+        expect(jason.locator('strong.sign-in-number')).to_have_text(code)
+        buttons = jason.locator('[data-choice=identity-decide]')
+        expect(buttons).to_have_count(2)
+        child = buttons.filter(has_text='Approve Luna')
+        organizer = buttons.filter(has_text='Approve Jason · Organizer')
+        expect(child).to_be_visible()
+        expect(organizer).to_be_visible()
+        assert not page.evaluate('FarmFamilyKeys.authorized() || FarmJoin.current()')
+        (child if role == 'luna' else organizer).tap()
+        expect(jason.locator('[data-choice=identity-done]')).to_be_visible()
+        active(page, role)
+        if role == 'jason':
+            # Wait for the old controller to see the transfer before clearing
+            # the hub's in-memory presence on restart.
+            jason.wait_for_function('()=>FarmJoin.current()?.paused && !FarmTogether.familyActive()')
+        assert command('restart') == 'ok'
+        page.reload()
+        active(page, role)
+        assert page.evaluate("FarmJoin.identity('identity-list').then(r=>!!r.devices)") == (role == 'jason')
+        operations = requests[start:]
+        assert operations.count('identity-pair') == operations.count('identity-approve') == 1
+        assert not {'identity-request', 'identity-forward', 'identity-confirm'}.intersection(operations)
         assert json.loads(command('outbox')) == []
 
     jason = device()
@@ -173,6 +214,39 @@ def run(browser, server, assets):
     assert requests.count('identity-request') == before
     assert not errors, errors
     print('PASS revoking Luna leaves Jason and Mei signed in', flush=True)
+    mei.close()
+
+    profile('luna')
+    save(JASON, True, 'Owner@Example.org')
+    pair(luna, 'owner@example.org', 'luna')
+    active(jason, 'jason')
+    assert jason.evaluate('FarmTogether.worldId()') == luna.evaluate('FarmTogether.worldId()')
+    print('PASS shared email pairing signs the tablet in as Luna and keeps Jason on the original device', flush=True)
+    luna.close()
+    tablet = device()
+    pair(tablet, '(202) 555-0101', 'jason')
+    print('PASS shared phone pairing grants organizer access only when Jason is chosen', flush=True)
+
+    # Correct a tablet already playing as Jason without sending another code or link.
+    start = len(requests)
+    tablet.tap('#farm-telephone')
+    tablet.tap('[data-shortcut=invite]')
+    handoff = tablet.locator('[data-choice=identity-handoff]')
+    expect(handoff).to_have_text('Play as Luna here')
+    handoff.tap()
+    expect(tablet.locator('[data-choice=identity-handoff-confirm]')).to_have_text('Play as Luna')
+    active(tablet, 'jason')
+    tap(tablet, 'identity-handoff-confirm')
+    active(tablet, 'luna')
+    assert command('restart') == 'ok'
+    tablet.reload()
+    active(tablet, 'luna')
+    assert not tablet.evaluate("FarmJoin.identity('identity-list').then(r=>!!r.devices)")
+    assert jason.evaluate("FarmJoin.identity('identity-list').then(r=>!!r.devices)")
+    assert requests[start:].count('identity-handoff') == 1
+    assert not {'identity-pair', 'identity-request', 'identity-forward', 'identity-confirm'}.intersection(requests[start:])
+    assert json.loads(command('outbox')) == []
+    print('PASS handoff remembers Luna without retaining organizer privileges or requesting another sign-in', flush=True)
 
 
 if __name__ == '__main__':

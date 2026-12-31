@@ -44,6 +44,7 @@ window.FarmJoin=(()=>{
   };
   const save=c=>write(slot,c);
   const waiting=()=>valid(read(pending));
+  const freshKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
   const senderKey=()=>current()?.key||FarmTrust.device();
   const shown=root=>root?.isConnected&&modal.open;
   let cards={},opening=false,retry,poll,panel;
@@ -95,6 +96,23 @@ window.FarmJoin=(()=>{
         try{await identity('identity-logout');}catch(e){if(![403,410].includes(e.code))throw e;}
         forget();
       }),'identity-logout'],['Stay signed in',()=>FarmFamilyKeys.open(),'identity-back']]);
+  }
+  function handoff(row,revision,back){
+    const c=current();
+    if(c?.role!=='jason'||!row.canHandoff)return;
+    const root=FarmInvites.track(sheet('Play as '+row.name+' here?',
+      text('This device will remember '+row.name+'. To play as Jason here again, you’ll need to sign in again.')+
+      fine('Your other devices stay signed in.'),[
+        ['Play as '+row.name,()=>act(root,async()=>{
+          if(current()?.key!==c.key)throw Error('Reopen Invite.');
+          const changed=await identity('identity-handoff',{role:row.role,ifContactRevision:revision});
+          if(changed.role!==row.role)throw Error('Reopen Invite.');
+          FarmTogether.forgetFamily();
+          save({key:c.key,role:row.role,group:'home',identity:true});
+          localStorage.setItem(Homestead.storyKey,'file:'+row.role);
+          write(pending,{key:c.key,handoff:true,until:Date.now()+900000});
+          FarmFamilyKeys.signedOut(true);
+        }),'identity-handoff-confirm'],['Cancel',()=>FarmNavigation.pop()||back(),'identity-back']]),back);
   }
   async function enter(c,fresh=false,take=false){
     if(opening)throw Error('Already connecting. Try again in a moment.');
@@ -225,17 +243,18 @@ window.FarmJoin=(()=>{
         if(!active())return;
         const own=info.action==='approve',email=info.contact?.includes('@');
         if(!own&&(info.action!=='forward'||!FarmTrust.contact(info.contact)))throw Error('Request unavailable.');
-        const choices=own?[]:(info.pairChoices||[]).filter(q=>q.name&&/^[a-f0-9]{32}$/.test(q.id));
+        const choices=(info.pairChoices||[]).filter(q=>q.name&&/^[a-f0-9]{32}$/.test(q.id));
         const linkOnly=!own&&info.linkChannel===(email?'email':'sms');
         const page=FarmInvites.track(sheet(linkOnly?'Send a sign-in link':'Check the number',
           '<div class="sign-in-help">'+text(info.name+' · '+deviceName(info.platform))+(linkOnly?'':codeBox(code))+
           text(linkOnly?'Send the link only if they asked you to sign them in. They can tap it to finish.':
+            choices.length>1?'If the numbers match, choose who will play on the new device.':
             own?'Approve only if you started this sign-in and both numbers match.':
             choices.length?'If the numbers match, approve this device. It will sign in right away.':
             'Send a one-time link to the saved address.')+'</div>'+
           '<div class="sign-in-options pair-actions"></div>'+
           (!own?'<div class="sign-in-options link-actions"></div>':'')),()=>help(back));
-        if(!linkOnly)FarmPage.actions(own?[['Approve sign-in',()=>decide(true),'identity-decide']]:
+        if(!linkOnly)FarmPage.actions(own&&!choices.length?[['Approve sign-in',()=>decide(true),'identity-decide']]:
           choices.map(q=>['Approve '+q.name,()=>decide(true,q.id),'identity-decide']),
           page.querySelector('.pair-actions'));
         if(!own)FarmPage.actions([[(email?'Email':'Text')+' a link'+(linkOnly?'':' instead'),()=>decide(false),
@@ -287,6 +306,7 @@ window.FarmJoin=(()=>{
       fine('US numbers work with or without +1.'),[
         ['Show a code',()=>submit(true),'identity-pair','For a player who can approve you'],
         ['Send me a link',()=>submit(false),'keys-read','By text or email'],
+        first&&['Join with Come',()=>FarmCome.join(),'come-enter','Use a friend’s number or link'],
         first&&FarmFamilyKeys.testBack?.(),
         !first&&['Back',()=>FarmInvites.picker(),'keys-back']]);
     if(first)modal.querySelector('.close').hidden=true;
@@ -296,7 +316,7 @@ window.FarmJoin=(()=>{
         const contact=FarmTrust.contact(field.value);
         if(!contact)throw Error('Enter an email or phone number. Outside the US, add the country code.');
         field.blur();
-        const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+        const key=freshKey();
         await send(root,key,contact,false,pairOnly);
       });
     }
@@ -365,6 +385,11 @@ window.FarmJoin=(()=>{
       signIn();
     });
   }
+  // Share only the public request locator. A trusted player must still decide.
+  function draftRequest(c,contact,channel){
+    if(read(pending)?.code!==c.code||!codeValid(c.code))return;
+    FarmTrust.compose(contact||'','Please open Ancestral → Invite → Help sign in and review my request. Only approve if you recognize it. '+reviewLink(c.code),channel);
+  }
   function assist(c,contact){
     const link=reviewLink(c.code);
     const validRequest=()=>read(pending)?.code===c.code&&shown(root);
@@ -398,7 +423,9 @@ window.FarmJoin=(()=>{
         c.pairOnly&&contact&&!c.forwarded&&['Send me a link instead',()=>act(root,()=>send(root,c.key,contact,true)),'identity-link'],
         c.sent&&['Back to link',()=>wait(contact),'identity-to-link'],
         ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);
-    FarmPage.actions([[share?'Share request':'Copy request',shareRequest,'identity-share']],root.querySelector('.request-share'));
+    FarmPage.actions([[share?'Share request':'Copy request',shareRequest,'identity-share'],
+      ['Open Mail',()=>draftRequest(c,c.email?contact:'','email'),'identity-mail'],
+      !c.email&&contact&&['Open Messages',()=>draftRequest(c,contact,'sms'),'identity-sms']],root.querySelector('.request-share'));
     FarmPage.actions([
       !window.AncestralNative?.linux&&['Use signed-in browser',()=>review(c.code),'identity-browser'],
       contact&&[c.email?'Email request to myself':'Text request to myself',sendRequest,'identity-compose']
@@ -411,16 +438,45 @@ window.FarmJoin=(()=>{
   // The inviter can use their system composer if the provider is offline.
   // This request is already on their list. No code needs to change hands.
   function manualLink(c,contact){
-    const channel=c.email?'email':'text';
-    const root=panel=sheet(c.forwarded?(c.email?'Check your email':'Check your messages'):'Link requested',
-      '<div class="sign-in-help">'+
-      (c.forwarded?'':text('Ask the player who invited you to open Invite → Help sign in, tap your name and '+
-        channel+' you a link.'))+
-      text('When the '+channel+' arrives, tap the link and return to Ancestral.')+'</div>'+
-      fine('The request lasts 15 minutes.'),[
+    const root=panel=sheet(c.forwarded?(c.email?'Check your email':'Check your messages'):'Ask for approval',
+      '<div class="sign-in-help">'+(c.forwarded?
+        text('Tap the link when it arrives, then return here.'):
+        text('Your request is in Invite → Help sign in on the other device.')+
+        fine('You can also send the request to the person helping you. Tap Send in the app that opens.'))+'</div>'+
+      '<div class="sign-in-options request-share"></div>'+fine('Valid for 15 minutes.'),[
         contact&&['Show a code instead',()=>act(root,()=>send(root,c.key,contact,true,true)),'identity-alternative'],
         ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);
+    if(!c.forwarded)FarmPage.actions([
+      !c.email&&contact&&['Open Messages',()=>draftRequest(c,contact,'sms'),'identity-sms'],
+      [c.email?'Open Mail':'Email instead',()=>draftRequest(c,c.email?contact:'','email'),'identity-mail'],
+      !window.AncestralNative?.linux&&['Use signed-in browser',()=>review(c.code),'identity-browser']
+    ],root.querySelector('.request-share'));
     root.signInContact=contact;
+    modal.querySelector('.close').hidden=true;
+    check(root);
+    return root;
+  }
+  async function meet(root,ticket){
+    if(waiting()||current()||FarmFamilyKeys.authorized())throw Error('Finish the current sign-in first.');
+    const c={key:freshKey(),come:true,until:Date.now()+900000};
+    write(pending,c);
+    try{
+      const result=await request('identity-come-join',c.key,{ticket,platform:platform()});
+      if(read(pending)?.key!==c.key)return;
+      if(!result.waiting||!result.match)throw Object.assign(Error('Check the invitation and try again.'),{code:410});
+      write(pending,{...c,match:result.match,until:result.until});
+    }catch(e){
+      if(read(pending)?.key!==c.key)return;
+      if(e.code){write(pending,null);throw e;}
+      // A dropped response can leave a valid request on the host.
+    }
+    if(shown(root))wait();
+  }
+  function meeting(c){
+    const root=panel=sheet('Waiting for your host',
+      '<div class="come-match">'+(c.match?'<strong>'+esc(c.match)+'</strong>'+
+        text('Show or tell them these two words. You’ll join as soon as they approve.'):text('Checking the invitation…'))+'</div>',[
+      ['Cancel',()=>cancel(root,c),'identity-change']]);
     modal.querySelector('.close').hidden=true;
     check(root);
     return root;
@@ -428,6 +484,13 @@ window.FarmJoin=(()=>{
   function wait(contact,again=false){
     const c=read(pending);
     if(!valid(c))return signIn();
+    if(c.come)return meeting(c);
+    if(c.handoff){
+      const root=panel=sheet('Switching players',text('Opening your character…'));
+      modal.querySelector('.close').hidden=true;
+      check(root);
+      return root;
+    }
     // Requests from previous installs had no link preference. Keep their number visible.
     if(c.assist&&codeValid(c.code))return c.preferLink||c.forwarded?manualLink(c,contact):assist(c,contact);
     const root=panel=sheet('Checking your link',
@@ -465,6 +528,13 @@ window.FarmJoin=(()=>{
       if(result.done){
         if(result.group!=='home'||!/^(jason|mei|ramya|luna|p[a-f0-9]{12})$/.test(result.role))throw Error('Check your invitation.');
         await act(root,()=>enter({key:c.key,group:result.group,role:result.role,identity:true},true));
+      }else if(c.come){
+        if(!result.waiting||!result.match)throw Object.assign(Error('Invitation ended.'),{code:410});
+        if(result.match!==c.match){
+          write(pending,{...c,match:result.match,until:result.until});
+          return wait();
+        }
+        status.textContent='';
       }else{
         if(manual(result)||c.relay||!result.waiting)return failed(c,unavailable(c.email));
         const next=progress(c,result);
@@ -476,7 +546,11 @@ window.FarmJoin=(()=>{
       }
     }catch(e){
       if(!active())return;
-      if(c.relay||!c.code&&(e.code===503||!c.sent&&e.code===410))return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
+      if(c.come&&e.code===410){
+        write(pending,null);panel=null;
+        return FarmCome.join('', 'This invitation ended. Ask for a new one.');
+      }
+      if(c.relay||!c.come&&!c.handoff&&!c.code&&(e.code===503||!c.sent&&e.code===410))return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
       expired=e.code===410;
       status.textContent=e.message||'Please try again.';
     }finally{delete root.dataset.checking;}
@@ -499,5 +573,5 @@ window.FarmJoin=(()=>{
   window.addEventListener('online',resume);
   window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',resume);
-  return {identity,signIn,help,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
+  return {identity,signIn,help,handoff,meet,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
 })();
