@@ -1,0 +1,57 @@
+"""Render an existing chat on the smallest phone. Use only local fixtures."""
+import os
+from pathlib import Path
+import runpy
+from playwright.sync_api import sync_playwright
+
+farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+def run(browser):
+    p,errors=farm['household'](browser,12,0)
+    p.context.set_offline(True)
+    p.set_viewport_size({'width':320,'height':568})
+    p.set_default_timeout(4000)
+    p.evaluate("""()=>{
+      const message={id:1,room:'chat',sender:'peer',body:'Meet at the library?',at:Date.now()};
+      const history=[message];
+      window.actions=[];
+      FarmTogether.familyCacheId=()=>'isolated-test';
+      FarmTogether.what=async(op,payload)=>{
+        actions.push({op,payload});
+        if(op==='what-list')return {self:'self',people:[{id:'peer',name:'Test person'}],pending:[message],receipts:true,
+          threads:[{id:'chat',sender:'peer',preview:message.body,at:message.at,latest:1,unread:1,ids:['peer','self']}]};
+        if(op==='what-ack')return {ok:true};
+        if(op==='what-thread')return {room:'chat',ids:['peer','self'],typing:[],messages:history,more:false};
+        if(op==='what-send'){
+          history.push({id:2,sender:'self',body:payload.body,at:Date.now(),status:1});
+          return {room:'chat',id:2};
+        }
+        throw Error(op);
+      };
+    }""")
+    def tap(selector):
+        p.locator(selector).first.tap()
+        p.clock.run_for(160)
+        assert not errors,errors
+    tap('#farm-telephone')
+    tap('[data-app=what]')
+    assert p.evaluate("actions.some(x=>x.op==='what-ack'&&!x.payload.read)&&!actions.some(x=>x.payload?.read)")
+    assert p.evaluate("document.querySelector('#wt-new').getBoundingClientRect().bottom<=document.querySelector('#wt input').getBoundingClientRect().top")
+    tap('.wt-row')
+    assert p.evaluate("actions.some(x=>x.payload?.read&&x.payload.ids[0]===1)")
+    p.fill('#wt textarea','See you at 5!')
+    tap('#wt-send')
+    assert p.locator('#wt article.mine [aria-label=Sent]').count()==1
+    assert p.evaluate("actions.filter(x=>x.op==='what-send'&&x.payload.room==='chat').length===1")
+    assert p.evaluate("modal.scrollWidth<=modal.clientWidth+1")
+    tap('.game-return')
+    assert p.locator('.wt-row').count()==1
+    tap('.game-return')
+    assert p.locator('[data-app=what]').count()==1
+    p.close()
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as b:
+            run(b)
+    print('PASS What? list, delivery before read, visible read, reply, narrow layout and Back')

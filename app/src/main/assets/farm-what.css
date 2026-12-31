@@ -34,3 +34,21 @@ body.farm-active #wt .wt-check.c3,#wt .c3 i{color:#0987d4}
 #wt .wt-quote,#wt blockquote{border-left:4px solid #109468;padding:6px;margin:0;background:#ffffff96;color:#31534c;overflow-wrap:anywhere}
 #wt .wt-warn{color:#a22922;background:white;padding:5px}
 @media(max-width:410px){#wt button{padding:7px}#wt{padding:8px}#wt header{gap:3px}}
+/* The game also styles every header, including those inside a phone. */
+#modal[data-kind=life-what]{width:min(97vw,520px);max-height:97dvh;border:2px solid #064e42;background:white;color:#152922;box-shadow:0 4px #102b25;overflow:hidden}
+#modal[data-kind=life-what] .dialog-inner{padding:0}
+#modal[data-kind=life-what] .dialog-head{padding:7px 10px;margin:0;background:#076754;border:0;box-shadow:none;color:white}
+#modal[data-kind=life-what] #modal-title{color:white;font:600 19px/1.25 system-ui,sans-serif;letter-spacing:normal;text-shadow:none;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#modal[data-kind=life-what] .dialog-head :is(.close,.game-return){color:white;background:transparent;border:0;box-shadow:none}
+#modal[data-kind=life-what] .little-life{margin:0;padding:0}
+#modal[data-kind=life-what] #wt{min-height:0;max-height:calc(95dvh - 63px);height:min(690px,calc(95dvh - 63px));border-radius:0}
+#wt header{height:auto;flex-shrink:0;justify-content:flex-start;background:none;box-shadow:none;border:none;padding:0}
+#wt .wt-row{padding-block:11px}
+#wt .wt-row>small{font-size:11px;flex-shrink:0}
+#wt .wt-quote{cursor:pointer}
+#wt article{user-select:text;-webkit-user-select:text}
+#wt .wt-warn{flex-shrink:0}
+#wt .wt-compose{padding-bottom:2px}
+#wt .wt-compose button{min-height:40px}
+#wt .wt-compose #wt-photo{font-size:19px}
+#wt .wt-list>p{margin:24px auto;text-align:center}
