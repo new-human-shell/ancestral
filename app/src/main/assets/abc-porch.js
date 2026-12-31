@@ -298,6 +298,7 @@ window.ABCPorch=(()=>{
         b.querySelector('b').textContent=band?'Hangul':'ABC';
       }
       d.querySelector('[data-room=puppies] span').innerHTML=icon('puppies');
+      d.querySelector('[data-room=count] span').innerHTML=band?icon('count'):ABCPlay.art('carrot').outerHTML;
       deck=four?missions:starters;
       if(window.ABCHouse.bts()){
         // Use a name the child can choose for the clapping game.

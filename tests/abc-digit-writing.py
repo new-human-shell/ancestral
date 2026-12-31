@@ -15,7 +15,12 @@ def practice(browser, edition):
     page.emulate_media(reduced_motion='reduce')
     page.set_viewport_size(dict(width=320, height=568))
     page.evaluate('edition => ABCHouse.open(edition)', edition)
-    page.tap('[data-visit=count]')
+    if edition == 'abcHouse':
+        page.tap('[data-visit=trace]')
+        page.tap('[data-room=count]')
+        page.tap('[data-game=count] [data-math=write]')
+    else:
+        page.tap('[data-visit=count]')
     room = page.locator('#abc-math')
     ink = room.locator('[data-ink]')
     more = room.locator('[data-more]')

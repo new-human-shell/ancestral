@@ -48,10 +48,11 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.tap('#abc-submit')
     p.tap('#abc-exit')
     for room in ['garden','picnic','dress','music','count','find','twins','build','puppies']:
-        p.tap(f'[data-visit={room}]')
         if room == 'count':
-            p.tap('#abc-math [data-math=more]')
-            p.tap('#abc-math [data-math=carrots]')
+            p.tap('[data-visit=trace]')
+            p.tap('[data-room=count]')
+        else:
+            p.tap(f'[data-visit={room}]')
         p.tap('#abc-helper')
         expect(p.locator('#abc-family .af-big svg')).to_be_visible()
         p.tap('[data-family=hint]')
@@ -60,6 +61,9 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
         p.tap('#abc-helper')
         p.tap('[data-family=turns]')
         p.tap('#abc-exit')
+        if room == 'count':
+            expect(p.locator('#abc-ink')).to_be_visible()
+            p.tap('#abc-exit')
         expect(p.locator('#abc-yard')).to_be_visible()
     assert not errors, errors
     print('PASS family portraits, hints, turns, first ABC tile, recognition, ticket count')

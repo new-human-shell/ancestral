@@ -30,15 +30,15 @@ def run(browser):
 
     def carrots():
         before = tickets()
-        page.tap('[data-visit=count]')
-        page.tap('#abc-math [data-math=more]')
-        page.tap('#abc-math [data-math=carrots]')
+        page.tap('[data-visit=trace]')
+        page.tap('[data-room=count]')
         assert tickets() == before
 
     assert page.evaluate('ABCHouse.age()') == 3
     carrots()
     page.tap('.abc-patch button')
     assert tickets() == 3
+    page.tap('#abc-exit')
     page.tap('#abc-exit')
     page.tap('#abc-ages [data-age="4"]')
     assert page.evaluate('ABCHouse.age()') == 4
@@ -134,9 +134,13 @@ def run(browser):
     # only in the concert edition, even if this page opened ABC House first.
     page.tap('#abc-exit')
     page.tap('#abc-exit')
+    page.tap('#abc-exit')
     page.evaluate("ABCHouse.open('btsHouse')")
     page.tap('#abc-ages [data-age="4"]')
-    carrots()
+    page.tap('[data-visit=count]')
+    page.tap('#abc-math [data-math=more]')
+    page.tap('#abc-math [data-math=carrots]')
+    assert tickets() == 0
     assert page.inner_text('.abc-bubble [lang=ko]') == '셋'
     assert page.inner_text('[data-room=trace] b') == 'Hangul'
     page.tap('[data-room=find]')

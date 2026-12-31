@@ -103,21 +103,28 @@ def exercise(p):
     expect(p.locator('.pup-tried')).to_have_attribute('aria-label', 'Duck')
     home()
 
-    # A direct visit starts with writing. Back should restore the yard
-    # without opening the carrot board or changing its round.
+    # Numbers opens the quiz directly. Both exit paths return to the yard
+    # without opening the carrot board or advancing either round.
     before = saved()
-    room('count')
-    expect(p.locator('#abc-math')).to_have_attribute('data-mode', 'write')
+    for escape in (False, True):
+        room('count')
+        expect(p.locator('#abc-math')).to_have_attribute('data-mode', 'quiz')
+        expect(p.locator('#abc-math [data-choice]')).to_have_count(2)
+        expect(p.locator('#abc-math [data-math]')).to_have_count(0)
+        if escape:
+            p.keyboard.press('Escape')
+        else:
+            p.tap('#abc-math [aria-label=Back]')
+        expect(p.locator('#abc-math')).to_have_count(0)
+        expect(p.locator('#abc-yard')).to_be_visible()
+        assert saved()['rounds'] == before['rounds'] and saved()['tickets'] == before['tickets']
+    room('trace')
+    p.tap('[data-room=count]')
+    p.tap('[data-game=count] [data-math=write]')
     p.tap('#abc-math [data-math=more]')
     p.tap('#abc-math [aria-label=Back]')
     expect(p.locator('#abc-math')).to_have_attribute('data-mode', 'write')
     p.keyboard.press('Escape')
-    expect(p.locator('#abc-math')).to_have_count(0)
-    expect(p.locator('#abc-yard')).to_be_visible()
-    assert saved()['rounds'] == before['rounds'] and saved()['tickets'] == before['tickets']
-    room('count')
-    p.tap('#abc-math [data-math=more]')
-    p.tap('#abc-math [data-math=carrots]')
     p.tap('.abc-patch button')
     skip()
     p.tap('#abc-helper')
@@ -130,6 +137,8 @@ def exercise(p):
     expect(p.locator('.abc-patch button:disabled')).to_have_count(1)
     p.tap('.abc-patch button:enabled')
     assert saved()['tickets'] == 9
+    p.tap('#abc-exit')
+    expect(p.locator('#abc-ink')).to_be_visible()
     home()
 
     room('garden')

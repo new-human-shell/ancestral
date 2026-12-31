@@ -452,7 +452,8 @@ window.ABCPlay=(()=>{
       head.className='an-head';room.append(head);
       const exit=button(head,'Back',mathBack);
       exit.innerHTML='<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M13 6 4 15l9 9M5 15h21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      toolbar(head,switchMode,mode);
+      // The ABC House Numbers tile goes straight into a single activity.
+      if(initial!=='quiz')toolbar(head,switchMode,mode);
       const stage=document.createElement('div');
       stage.className='an-stage';stage.setAttribute('aria-live','polite');
       room.append(stage);
@@ -462,7 +463,8 @@ window.ABCPlay=(()=>{
       else if(mode==='more')more(stage);
       else if(mode==='meet'){meet(stage);hear(friend);}
       else arithmetic(stage);
-      const selected=stage.querySelector('.an-picking [aria-pressed=true]')||head.querySelector('[aria-pressed=true]')||exit;
+      const selected=stage.querySelector('.an-picking [aria-pressed=true]')||head.querySelector('[aria-pressed=true]')||
+        stage.querySelector(result?'[data-more]':'.an-question')||exit;
       selected.focus({preventScroll:true});
     }
     function write(stage){

@@ -26,13 +26,11 @@ def play(browser):
             p.tap('[data-choice=luna-play]')
         p.tap('#abc-shortcut')
 
-    def count(mode):
+    def quiz():
         p.tap('[data-visit=count]')
-        expect(room.locator('[data-ink]')).to_be_visible()
-        if mode in ('meet','quiz'):
-            tap('[data-math=more]')
-        tap(f'[data-math={mode}]')
-        expect(room).to_have_attribute('data-mode', mode)
+        expect(room).to_have_attribute('data-mode', 'quiz')
+        expect(room.locator('.an-question')).to_be_visible()
+        expect(room.locator('[data-ink],[data-math],.an-menu')).to_have_count(0)
 
     def tap(selector):
         room.locator(selector).tap()
@@ -60,6 +58,7 @@ def play(browser):
         return int(p.text_content('#abc-total'))
 
     def challenge(op, choices):
+        expect(room.locator('[data-math]')).to_have_count(0)
         # Work out the answer from the two visible operands, independently of the grid.
         if op == '+':
             expect(room.locator('.an-eq > b')).to_have_text(op)
@@ -88,12 +87,17 @@ def play(browser):
         p.emulate_media(reduced_motion='no-preference')
         correct.evaluate('button=>{button.click();button.click()}')
         expect(room.locator(f'[data-result="{answer}"]')).to_be_visible()
+        expect(room.locator('[data-math]')).to_have_count(0)
         p.emulate_media(reduced_motion='reduce')
         tap('[data-result]')
         assert tickets() == before + 3
 
     enter()
-    count('meet')
+    # The separate Count activity on the game strip still has its practice tools.
+    p.tap('[data-visit=trace]')
+    p.tap('[data-room=count]')
+    p.tap('[data-game=count] [data-math=more]')
+    tap('[data-math=meet]')
     # Observe the keys of the real bundled clips going to the offline decoder.
     p.evaluate("""() => {
         const decode=window.atob;
@@ -137,32 +141,35 @@ def play(browser):
     change(1, 10)
     join(100, [10] * 10, '一百')
     assert tickets() == 0
-    tap('[data-math=more]')
-    tap('[data-math=quiz]')
+    for mode in ['more', 'sum', 'more', 'meet', 'more']:
+        assert p.evaluate('ABCHouse.back()')
+        expect(room).to_have_attribute('data-mode', mode)
+    for _ in range(3):
+        assert p.evaluate('ABCHouse.back()')
+    expect(p.locator('#abc-yard')).to_be_visible()
+
+    quiz()
     for i, op in enumerate('++++×'):
         if i:
             tap('[data-more]')
         challenge(op, 2)
-    for mode in ['more', 'groups', 'more', 'sum', 'more', 'meet', 'more', 'write']:
-        assert p.evaluate('ABCHouse.back()')
-        expect(room).to_have_attribute('data-mode', mode)
-        assert tickets() == 15
-    p.evaluate('ABCHouse.back()')
+    assert tickets() == 15
+    assert p.evaluate('ABCHouse.back()')
     expect(room).to_be_hidden()
     expect(p.locator('#abc-yard')).to_be_visible()
 
     p.tap('#abc-ages [data-age="4"]')
-    count('quiz')
+    quiz()
     assert tickets() == 0
     challenge('+', 3)
-    for _ in range(3):
-        tap('[aria-label=Back]')
+    tap('[aria-label=Back]')
+    expect(p.locator('#abc-yard')).to_be_visible()
     p.tap('#abc-ages [data-age="3"]')
     enter()
-    count('quiz')
+    quiz()
     assert tickets() == 15
-    tap('[data-math=more]')
-    expect(room.locator('[data-voice=mandarin]')).to_have_attribute('aria-pressed', 'true')
+    assert room.locator('[data-operand] > b').all_text_contents() == ['3', '1']
+    assert p.evaluate('FarmLife.get("abcHouse",{}).mathVoice') == 'mandarin'
     assert p.evaluate('FarmLife.get("abcHouse",{}).rounds.numbers') == 5
     assert p.evaluate('FarmLife.get("abcHouseFour",{}).rounds.numbers') == 1
     assert not errors, errors

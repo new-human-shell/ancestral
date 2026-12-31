@@ -49,7 +49,8 @@ Tap a picture to play. You can switch games using the smaller pictures and retur
 
 - **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Choose **Simplified** or **Traditional** above the tracing paper. Tap **First words** to browse decks. Age 4 opens with **Word families**. Choose **Sound** for letter names and shapes. Each section remembers your place.
 - **Puppies** asks a question out loud. Touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. Then try twelve comparisons with new combinations. Count sheep or paw prints before you choose.
-- **Numbers** opens a writing pad. Tap **••• → Count carrots** to visit the bunny. The game starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. After five, fill two rows of five. Count how many you added, double a number or find out how many make ten. Tap the bunny for its name or the big block friend for its number.
+- **Numbers** opens the mixed quiz. Count the blocks and tap the answer.
+- **Count** is the carrot button in the strip of games beside the alphabet pad. Tap a carrot to feed the bunny and grow a numbered flower. After five, fill two rows of five. Count how many you added, double a number or find out how many make ten.
 - **Listen** plays one instruction at a time. Tap the picture or tap the yellow speaker to hear the same prompt again. Choose **English**, **中文** or **Mix** to practice both languages one turn at a time. Age 3 starts with a single tap and three choices. Age 4 starts with four choices and adds clues like “Who swims with fins?” A miss gives the name. Two misses or three replays bring up a pointing hand. All 24 pictures have offline English and Mandarin prompts.
 - **Twins** hides pairs of pictures behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. After three wins at a size the board grows by one pair, from four doors up to twelve. Skipping reshuffles the board without increasing the difficulty. At twelve doors the mix keeps changing. Count, Twins and Listen offer a practice replay with no extra tickets.
 
@@ -59,7 +60,11 @@ Tap a picture to play. You can switch games using the smaller pictures and retur
 
 ### Numbers
 
-Tap rainbow Seven in ABC House or BTS House. The yellow button repeats the question. Each completed writing or arithmetic question earns three tickets. The two ages and houses save their progress separately.
+Tap rainbow Seven in ABC House to start with small sums. After four answers, the quiz alternates between rows of squares and addition. Tap the question to hear it again. Each correct answer earns three tickets. Tap **Next** for another question or **Back** to return to the yard. Each age and house saves its own progress.
+
+### Number practice
+
+The **Count** game and the **Numbers** tile in BTS House also offer practice tools.
 
 - **123** asks for a number from 0 to 10. Draw with a finger, following the yellow dot. **Guide** switches between tracing and blank paper. Try **Undo** for a single stroke or **Erase** to start over. Tap the number below the prompt to choose another friend.
 - **中文** keeps the same friend and asks for the Chinese numeral. Try writing 7, then 七. The page checks the strokes when you lift your finger. Tap **Next** after a correct answer.

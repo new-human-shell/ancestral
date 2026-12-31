@@ -707,7 +707,7 @@ window.ABCHouse=(()=>{
       book.tickets+=3;save();celebrate(words,cheer);
     }
     porch=ABCPorch.attach(dialog,{save,say,speak,stop,numbers(){
-      ABCPlay.numberRoom('write',1,book,save,award,say);
+      ABCPlay.numberRoom(bts()?'write':'quiz',1,book,save,award,say);
     }});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,

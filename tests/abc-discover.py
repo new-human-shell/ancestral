@@ -22,9 +22,8 @@ def run(browser):
     p.tap('[data-choice=luna-play]')
     p.evaluate("FarmLife.set('abcHouse',{rounds:{count:5,find:12}})")
     p.tap('#abc-shortcut')
-    p.tap('[data-visit=count]')
-    p.tap('#abc-math [data-math=more]')
-    p.tap('#abc-math [data-math=carrots]')
+    p.tap('[data-visit=trace]')
+    p.tap('[data-room=count]')
 
     active = p.locator('#abc-play [data-game]:visible')
     next_round = active.locator('.abc-finish button').first
@@ -150,6 +149,8 @@ def run(browser):
     for previous in ('find', 'count'):
         p.tap('#abc-exit')
         assert active.get_attribute('data-game') == previous
+    p.tap('#abc-exit')
+    assert p.locator('#abc-ink').is_visible()
     p.tap('#abc-exit')
     p.tap('#abc-exit')
     p.evaluate("() => {const b=FarmLife.get('abcHouse',{});b.rounds.find=24;b.rounds.count=15;FarmLife.set('abcHouse',b)}")
