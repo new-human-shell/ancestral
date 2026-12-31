@@ -87,6 +87,41 @@ def run(browser):
     p.close()
 
 
+def christmas_lights(browser):
+    p, errors = farm.household(browser, 20, 15, vacation=True, day=31)
+    p.context.set_offline(True)
+    p.evaluate("FarmTowns.walk('wilmington')")
+    # Inspect the finished maps, including their night shading. The gable
+    # should have red lights and the right palm should have green ones.
+    for date, lit in [([2026, 11, 31, 12], False), ([2026, 11, 31, 20], True),
+                      ([2027, 0, 3, 20], True), ([2027, 0, 4, 20], False)]:
+        colors = p.evaluate("""date=>{
+          const t=FarmDay.time(new Date(...date));
+          function check(map,door){
+            const c=Object.assign(document.createElement('canvas'),{width:map.w,height:map.h});
+            const d=c.getContext('2d');
+            map.paint(d,FarmArt.brush(d),0,t,[]);
+            const {x,y}=map.targets.find(s=>s.id===door);
+            function lamps(rect,channel){
+              const {data}=d.getImageData(...rect);
+              let n=0;
+              for(let i=0;i<data.length;i+=4)
+                if(data[i+channel]>235&&data[i+1-channel]<150)n++;
+              return n>=3;
+            }
+            const yard=door==='front',base=y-(door==='family-nc'?8:0);
+            return [lamps(yard?[365,338,84,40]:[x-14,base-65,29,15],0),
+                    lamps(yard?[558,432,48,40]:[x+24,base-34,19,13],1)];
+          }
+          return [check(FarmTowns.make('crossroads',t),'parents'),
+                  check(FarmNeighbors.make('neighbor-street',t),'family-nc'),
+                  check(FarmHouses.make('parents-yard',t),'front')];
+        }""", date)
+        assert colors == [[lit, lit]]*3, (date, colors)
+    assert not errors, errors
+    p.close()
+
+
 def grounds(browser):
     p, errors = farm.household(browser, 12, 30, vacation=True)
     p.context.set_offline(True)
@@ -238,5 +273,6 @@ if __name__ == '__main__':
             puppy_love(browser)
             ramya_at_desk(browser)
             run(browser)
+            christmas_lights(browser)
             grounds(browser)
     print('PASS Wilmington loop, separate loft, both backyard doors, full exterior circuit, bedroom laptop and holiday beds')

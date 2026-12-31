@@ -744,6 +744,7 @@ window.FarmJunction=(()=>{
     }
     if(night){
       r(0,73,w,h-73,'#24234d72');r(0,27,w,46,'#23234030');
+      if(t.christmas)for(const {kind,x,y} of sites)if(kind==='parents')FarmWilmingtonLights.street(a,x,y);
       for(const [x,y] of lamps){e(x,y,13,12,'#ffc45031');e(x,y,7,7,'#ffd77045');r(x-1,y-2,3,5,milk);}
     }
     airportSign(airport);

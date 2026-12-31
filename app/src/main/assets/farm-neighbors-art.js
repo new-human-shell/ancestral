@@ -219,9 +219,10 @@ window.FarmNeighborsArt=(()=>{
         if(i%3===1)for(let j=2+(i%2)*3;j<w-10;j+=7)r(u+j,vv,1,2,'#7a6253');
       }
       r(l+4,v+h,w-4,2,white);
-      if(t.christmas)for(let i=6;i<w-2;i+=3){
+      if(t.night&&t.christmas)f([[l,v],[l+w-6,v],[l+w,v+h],[l+4,v+h]],'#0d1029b0');
+      if(t.christmas&&!t.night)for(let i=6;i<w-2;i+=3){
         const z=1+FarmArt.noise(i,w)%3;
-        r(l+i,v+h+2,1,z,shade);r(l+i,v+h+z+1,1,1,t.night?'#fffacc':white);
+        r(l+i,v+h+2,1,z,shade);r(l+i,v+h+z+1,1,1,white);
       }
     }
     // Right wing and inset chimney.
@@ -242,6 +243,7 @@ window.FarmNeighborsArt=(()=>{
       r(x+d*7-1,y-45,3,8,glass);
     }
     arch(x,y-44);
+    if(t.night&&t.christmas)r(x-24,y-50,61,16,'#11102983');
     // Low attached garage, one projecting dormer casting a long shadow.
     box(x-51,y-33,28,31,wall,ink,white);
     for(let i=0;i<9;i++)r(x-50,y-31+3*i,26,1,'#7e9490');
@@ -751,6 +753,9 @@ window.FarmNeighborsArt=(()=>{
     a.sign(w/2,h-20,street?'BACK':place==='campbell'?'KITCHEN':'OUT');
     if(old)r(0,0,w,h,'#ce884744');
     if(night&&outdoor)r(0,0,w,h,'#15214766');
+    if(street&&night&&t.christmas){
+      for(const [key,x] of doors)if(key==='family-nc')FarmWilmingtonLights.street(a,x,111);
+    }
     const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     return (d,p,clock)=>{
       d.drawImage(floor,0,0);
