@@ -182,3 +182,47 @@
   #abc-duel .race-pictures .ah-guest{height:17dvh}
   #abc-duel .race-score span{min-height:38px;padding:1px}
 }
+/* The yard is the family's Texas porch. Leave its roof, windows and path in
+   the open, with all four hosts together on the lawn in either orientation. */
+#abc-house[data-page=yard]::before{
+  background:radial-gradient(ellipse at 90% 10%,#e6f8cf66,transparent 45%),linear-gradient(#7ed1ed 0%,#c8eef2 28%,#eaf2c2 48%,#badd81 65%,#80c575);
+}
+#abc-house[data-page=yard]::after{display:none}
+.ah-front{background:linear-gradient(transparent 88%,#aecd68),url(art/abc-yard.webp) center center/100% 100% no-repeat}
+.ah-sign{top:5%;font-size:min(13cqw,16cqh)}
+.ah-cast{display:flex;align-items:end;bottom:3%;left:1%;right:1%;height:min(42%,37cqw)}
+#abc-house .ah-cast button>b{font-size:clamp(12px,3.8cqw,24px);padding:.38em .44em;letter-spacing:-.03em}
+#abc-house .ah-cast button>b svg{display:none}
+#abc-house .ah-cast button>span{filter:drop-shadow(0 3px 0 #fffde8) drop-shadow(1px -2px 0 #fffde8) drop-shadow(-2px 0 0 #fffde8) drop-shadow(0 4px 4px #522c1899)}
+@media(max-aspect-ratio:11/10){
+  #abc-house[data-page=yard]::before{background:linear-gradient(#8ed9ef,#aece68 43%,#d8e47f 61%,#86cb70)}
+  #abc-choices{justify-self:center}
+}
+@media(min-aspect-ratio:11/10){
+  #abc-house[data-page=yard]::before{background:linear-gradient(#7ed1ed,#d0eced 36%,#dbefbb 49%,#b6db7d 60%,#92c569)}
+  .ah-front{background:linear-gradient(transparent 84%,#92c569 94%),url(art/abc-yard.webp) 50% 0/100% 92% no-repeat;mask-image:linear-gradient(to left,transparent,#000 6%)}
+  .ah-sign{top:5%;left:54%;font-size:min(14cqw,14cqh)}
+  .ah-cast{height:38%;bottom:5%;left:1%;right:4%}
+}
+@media(min-aspect-ratio:16/10){
+  .ah-sign{top:6%;left:56%;font-size:min(13cqw,13cqh)}
+}
+@media(max-height:440px) and (min-aspect-ratio:11/10){
+  .ah-sign{left:58%;top:6%;font-size:min(12cqw,11cqh)}
+  .ah-cast{left:0;right:3%;height:41%}
+  #abc-house .ah-cast button>b{font-size:clamp(10px,3.7cqw,14px);padding:.42em .29em}
+}
+.ah-flight{position:absolute;width:7%;left:13%;top:31%;transform:rotate(-18deg);pointer-events:none;filter:drop-shadow(0 1px 1px #ffffe6)}
+.ah-flight svg{width:100%;display:block}
+@media(prefers-reduced-motion:no-preference){
+  .ah-flight{animation:ah-path 11s ease-in-out 2 both}
+  .ah-flight svg{animation:ah-flutter .68s ease-in-out 32 alternate}
+  @keyframes ah-flutter{0%,100%{transform:scaleX(.92)}50%{transform:scaleX(.43)}}
+  @keyframes ah-path{
+    0%,100%{transform:translate(-94%,30%) rotate(-15deg)}
+    22%{transform:translate(110%,-112%) rotate(17deg)}
+    38%{transform:translate(250%,-70%) rotate(22deg)}
+    62%{transform:translate(145%,42%) rotate(-22deg)}
+    80%{transform:translate(60%,-20%) rotate(-8deg)}
+  }
+}

@@ -294,12 +294,21 @@ window.ABCMusic=(()=>{
         listen(1450);
       }
     }
+    host.pauseForHelp=()=>{stop();fingers.clear();paint();};
+    host.hint=()=>{
+      if(making()){
+        if(data.song.length)listen();
+        else{sing(demo[0]);ABCFamily.point(band[demo[0]]);}
+      }else if(!won){show();sing(prompt[cue()]);}
+      else ABCFamily.point(action('next'));
+    };
     function write(n){
       if(undo.length===32)undo.shift();
       undo.push({song:data.song.slice(),cursor});
       while(data.song.length<cursor)data.song.push(null);
       data.song[cursor]=n;
       cursor=(cursor+1)%8;
+      if(cursor%2===0)api.pass();
       api.save();paint();
     }
     function choose(n){
@@ -312,6 +321,7 @@ window.ABCMusic=(()=>{
         api.speak('Try the '+birds[prompt[cue()]][0].toLowerCase()+'.');
         return;
       }
+      api.pass();
       if(!echo()||++answer===prompt.length){
         won=true;
         data[mode]=Math.min(999,data[mode]+1);

@@ -32,6 +32,7 @@ window.ABCHouse=(()=>{
     stop();
     if(!dialog?.open||document.hidden||!text)return;
     const line=String(text).slice(0,500);
+    if(line==='How many carrots did you add?')return say(['family-voice','added']);
     if(everly.has(line))return say(['everly',everly.get(line)]);
     try{
       if(window.AncestralNative?.speakQuest){
@@ -178,6 +179,7 @@ window.ABCHouse=(()=>{
   }
   function begin(e){
     if(won||down!==null||e.button!==0||!mask)return;
+    hideCue();
     beforeStroke={ink:pen.getImageData(0,0,side,side),travel};
     down=e.pointerId;e.currentTarget.setPointerCapture(down);last=null;
     draw(e);
@@ -186,9 +188,36 @@ window.ABCHouse=(()=>{
     pen.putImageData(beforeStroke.ink,0,0);
     travel=beforeStroke.travel;
   }
+  function hideCue(){
+    $('cue')?.remove();
+  }
+  // Mark the middle of a substantial uncovered patch. Never paint the ink,
+  // change the scoring bitmap, or take the next stroke for the player.
+  function traceHint(){
+    hideCue();
+    if(won){$('recall')?.click();return;}
+    if(!mask||down!==null)return;
+    const filled=spread(pixels(pen),5);
+    let best=-1,spot=-1;
+    for(let i=0;i<mask.length;i++){
+      if(!mask[i]||filled[i])continue;
+      let density=0;
+      for(let y=-5;y<=5;y+=2)for(let x=-5;x<=5;x+=2){
+        const j=i+x+y*side;
+        if(mask[j]&&!filled[j])density++;
+      }
+      if(density>best){best=density;spot=i;}
+    }
+    if(spot<0){$('erase').classList.add('suggest');return;}
+    const dot=document.createElement('i');
+    dot.id='abc-cue';dot.setAttribute('aria-hidden','true');
+    dot.style.left=(spot%side+.5)/side*100+'%';
+    dot.style.top=(Math.floor(spot/side)+.5)/side*100+'%';
+    $('ink').after(dot);
+  }
   function reward(){
     if(won)return;
-    won=true;
+    hideCue();won=true;
     book.tickets+=3;
     if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
     save();
@@ -197,6 +226,17 @@ window.ABCHouse=(()=>{
     $('again').textContent='Again';
     $('submit').disabled=true;
     $('progress').value=1;
+    $('submit').hidden=true;
+    const recall=document.createElement('button');
+    recall.id='abc-recall';recall.textContent='Find it';
+    recall.onclick=()=>{
+      const answer=glyph(current()[0]);
+      const options=Array.from(new Set(decks[deck][1].map(([c])=>glyph(c)))).filter(c=>c!==answer);
+      ABCFamily.match(answer,ABCPlay.shuffle(options).slice(0,2),font(deck),lang(deck),()=>{
+        recall.textContent='Found it!';
+      });
+    };
+    $('submit').after(recall);
     celebrate();
   }
   function submit(){
@@ -206,6 +246,7 @@ window.ABCHouse=(()=>{
     const retry=score.reset&&score.coverage>0;
     $('message').textContent=retry?'Tap Erase to try again':'Keep tracing the gray lines';
     $('erase').classList.toggle('suggest',retry);
+    if(!retry)traceHint();
     say(['english',retry?'Try again!':'Keep going!']);
   }
   function finish(e){
@@ -215,6 +256,7 @@ window.ABCHouse=(()=>{
     if(e.type!=='pointerup')return undoStroke();
     const score=result();
     if(score.complete)return reward();
+    const earlier=$('progress').value;
     if(onTrack&&(score.reset||score.accuracy<minAccuracy)){
       // A stray swipe should not spoil the work already on the page.
       // Keep the good strokes and their progress, including after a turn.
@@ -223,6 +265,8 @@ window.ABCHouse=(()=>{
       onTrack=score.coverage>0&&score.accuracy>=minAccuracy&&!score.reset;
       $('progress').value=Math.min(.94,score.coverage*score.accuracy);
     }
+    if($('progress').value>earlier+.005)ABCFamily.pass();
+    else traceHint();
     $('message').textContent='Trace the gray lines';
     $('erase').classList.remove('suggest');
   }
@@ -241,6 +285,9 @@ window.ABCHouse=(()=>{
   }
   function clear(){
     down=null;travel=0;last=null;won=false;onTrack=false;
+    hideCue();
+    $('recall')?.remove();
+    $('submit').hidden=false;
     pen.clearRect(0,0,side,side);pen.lineCap='round';pen.lineJoin='round';
     pen.lineWidth=7.8;pen.strokeStyle='#177b86';
     dialog.classList.remove('won');
@@ -290,7 +337,7 @@ window.ABCHouse=(()=>{
     $('listen-label').textContent=sound()?'Hear name':'Hear both';
     $('number').textContent=(card+1)+' / '+len;
     $('lesson').textContent=decks[deck][0];
-    clear();guide();save();
+    clear();guide();save();ABCFamily.newCard();
     if(speak)listen('both',true);
   }
   function library(which=deck){
@@ -339,7 +386,7 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(window.ABCCats?.back()||window.ABCDuel?.back())return true;
+    if(window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
@@ -404,6 +451,7 @@ window.ABCHouse=(()=>{
       </div>
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
+    ABCFamily.attach(dialog,{say,speak,stop,traceHint});
     porch=ABCPorch.attach(dialog,{save,say,speak,stop});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,

@@ -79,5 +79,9 @@
   .abc-bin{grid-template-columns:repeat(2,minmax(0,1fr))}
   .abc-bin[data-pieces="3"]{grid-template-rows:repeat(2,minmax(0,1fr))}
   .abc-bin[data-pieces="3"] button:first-child{grid-column:span 2}
-  .abc-bin[data-pieces="5"]{grid-template-rows:repeat(3,minmax(0,1fr))}
+  .abc-bin[data-pieces="5"],.abc-bin[data-pieces="6"]{grid-template-rows:repeat(3,minmax(0,1fr))}
 }
+.abc-postcard.abc-austin{font-size:clamp(10px,14cqmin,31px);line-height:1.06;text-align:center}
+.abc-postcard.abc-austin span{max-width:6.2em}
+.abc-postcard.abc-austin .abc-dots{gap:4%}
+.abc-postcard.abc-austin .abc-dots i{width:12%}

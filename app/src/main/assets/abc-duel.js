@@ -56,7 +56,7 @@ window.ABCDuel=(()=>{
     }
     const linked=FarmTogether.active()&&FarmTogether.members().length;
     if(!offer&&linked)button(root,'players','Invite a player',players);
-    else message(root,offer?'Finish your other game first.':'Connect to family play to invite someone.');
+    else if(!window.ABCStandalone)message(root,offer?'Finish your other game first.':'Connect to family play to invite someone.');
     if(linked)button(root,'alerts','Phone notifications',()=>{
       back();while(ABCHouse.back()){}FarmFoosball.settings();
     });

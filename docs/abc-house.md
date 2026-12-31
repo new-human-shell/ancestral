@@ -2,6 +2,14 @@
 
 Open **Phone → ABC House** or tap the yellow ABC tablet. Luna also has one in the farm header. The preschool welcomes visitors year-round, including after class. The normal school calendar still controls attendance.
 
+The [standalone ABC House](https://ld0.org/abc-house/) opens straight to the yard. Add it to your home screen to give it an icon. Let it finish loading online once before playing offline. It keeps a separate local save. In-person turn taking and practice with Everly or Mena work in both versions. Use Ancestral for invitations between phones.
+
+## One more hand
+
+Tap the family face inside a game. Daddy, Mommy, Ramya, Grandma or Grandpa can show a clue or suggest a game to try on the same screen. Tap **Hint** for a nudge or **Take turns** to play with someone beside you. Tap the face again to switch back to **Play solo**. The original host still repeats the basic directions. Finishing a round never requires a grown-up.
+
+In ABC, a gold dot shows a bit of the line that's still gray. Trace it yourself or trade strokes. After a finished letter, **Find it** lets you pick it out of a group of three. The first miss puts a model back on screen. **Next** still goes directly to the next card.
+
 ## From the front yard
 
 Tap the waving dog for **Puppies**, the player for **Dress up** or the pig for **Ideas**. The pig suggests things to try together in the room, from making a letter in the air to finding two things that roll. Tap a little host inside a game to hear how to play. The house button takes you back to the yard.
@@ -16,12 +24,12 @@ Tap the waving dog for **Puppies**, the player for **Dress up** or the pig for *
 Tap a picture to play. You can switch games using the smaller pictures and return to a round in progress. Tap **Next** when you’re ready.
 
 - **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Tap **First words** to choose a deck or switch between Simplified and Traditional. Choose **Sound** for letter names and shapes. Each section remembers your place.
-- **Puppies** asks a question out loud. Touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. The pictures change places when the game repeats.
-- **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. Tap the bunny or its speech bubble to hear the animal's name or the number in English and Mandarin.
-- **Listen** asks the child to find a picture out of three. The speaker repeats the word. Tap another picture to hear its name and then the original word again. There are twelve words. Pick **English**, **Both** or **中文** for the prompts.
-- **Twins** hides pairs of pictures behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. After three wins at a size the board grows by one pair, from four doors up to twelve. Skipping reshuffles the board without increasing the difficulty. At twelve doors the mix keeps changing.
+- **Puppies** asks a question out loud. Touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. Then try twelve comparisons with new combinations. Count sheep or paw prints before you choose.
+- **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. After five, fill two rows of five. Count how many you added, double a number or find out how many make ten. Tap the bunny or its speech bubble to hear the animal's name or the number in English and Mandarin.
+- **Listen** asks the child to find a picture out of three. The speaker repeats the word. Tap another picture to hear its name and then the original word again. The twelve words come back in sequences of two and then three. Pick **English**, **Both** or **中文** for the prompts.
+- **Twins** hides pairs of pictures behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. After three wins at a size the board grows by one pair, from four doors up to twelve. Skipping reshuffles the board without increasing the difficulty. At twelve doors the mix keeps changing. Count, Twins and Listen offer a practice replay with no extra tickets.
 
-- **Build** gives you a picture and a tray of blocks. Drag blocks into the outline or tap a block and then its destination. Try the boat, house, truck and rocket.
+- **Build** gives you a picture and a tray of blocks. Drag blocks into the outline or tap a block and then its destination. Try the boat, little house, truck, rocket and Yay Yay Yay House. On the next pass, match the silhouettes.
 
 - **Cats** opens Cat Sort. Tap the left red cats, then the red cats on the right. Each group jumps together. Gather six of a color and they jump into their basket. An empty perch accepts any color. Later puzzles hide some colors until the cats in front move.
 
@@ -49,7 +57,7 @@ The 36 starter words come from the two larger decks. The Kangxi set uses the reg
 
 The local practice font is an outline subset of Noto Sans CJK SC. See [the font license](../app/src/main/assets/fonts/OFL-Ancestral-Scripts.txt).
 
-Everly’s greeting, the room directions, the play ideas, the puppy questions and answers, ticket cheer and kitten sound were synthesized with OpenAI Sound. English vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
+The family game prompts, Everly’s greeting, the room directions, the play ideas, the puppy questions and answers, ticket cheer and kitten sound were synthesized with OpenAI Sound. English vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
 
 Changing prompts can also use a local English voice on the device. The short directions, ideas and greeting have their own bundled audio.
 
@@ -70,6 +78,8 @@ python3 tests/abc-yard.py
 python3 tests/abc-house.py
 python3 tests/abc-alphabet-fonts.py
 python3 tests/abc-play.py
+python3 tests/abc-discover.py
+python3 tests/abc-family.py
 python3 tests/abc-puppies.py
 node --test tests/abc-cats-engine.mjs
 python3 tests/abc-cats.py

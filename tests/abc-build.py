@@ -68,7 +68,7 @@ def run(browser):
         event('touchCancel' if cancel else 'touchEnd', x, y)
         assert not p.locator('.abc-floating').count()
 
-    for n, (name, count) in enumerate([('Boat', 3), ('House', 4), ('Truck', 5), ('Rocket', 5)]):
+    for n, (name, count) in enumerate([('Boat', 3), ('House', 4), ('Truck', 5), ('Rocket', 5), ('Yay Yay Yay House', 6)]):
         assert p.inner_text('.abc-postcard span') == name
         assert p.locator('.abc-postcard canvas').is_visible()
         assert slots.count() == blocks.count() == count
@@ -110,8 +110,19 @@ def run(browser):
                 slots.nth(j).tap()
                 assert blocks.nth(i).is_disabled() and slots.nth(j).is_disabled()
         else:
+            if n == 4:
+                p.tap('#abc-helper')
+                p.tap('[data-family=turns]')
+                p.tap('#abc-helper')
+                p.tap('[data-family=hint]')
+                assert p.locator('.abc-bin [aria-pressed=true]').count() == 1
+                assert p.locator('.abc-fit').count() == 1
+                slots.nth(1).tap()
+                assert p.locator('#abc-helper.af-child').count() == 1 and tickets() == 12
             for i in reversed(range(count)):
                 drag(i, i)
+                if n == 4:
+                    assert p.locator('#abc-helper.af-child').count() == 1-(i%2)
         assert p.locator('.abc-mat button:disabled').count() == count
         assert p.locator('.abc-bin button:disabled').count() == count
         assert p.locator('.abc-filled').count() == count
@@ -127,10 +138,14 @@ def run(browser):
         else:
             finish.tap()
     assert p.inner_text('.abc-postcard span') == 'Boat'
-    assert tickets() == 12
+    assert tickets() == 15
+    blocks.first.tap()
+    assert not p.locator('.abc-fit').count()
+    slots.nth(1).tap()
+    assert p.locator('.abc-fit').count() == 1 and tickets() == 15
     finish.tap()
     assert p.inner_text('.abc-postcard span') == 'House'
-    assert tickets() == 12 and not errors, errors
+    assert tickets() == 15 and not errors, errors
     p.close()
 
 

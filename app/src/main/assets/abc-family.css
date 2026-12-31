@@ -1,0 +1,70 @@
+/* The helper always lives in the same spot. Short displays keep the bank in the yard. */
+#abc-house #abc-helper{padding:0 9px 0 2px;gap:.35em;color:#69385a;background:#ffe2ec;box-shadow:0 3px #d5829b}
+#abc-helper[hidden],#abc-submit[hidden],#abc-five[hidden],#abc-house[data-page=yard] #abc-helper{display:none!important}
+#abc-helper span{position:relative;display:block;aspect-ratio:1;height:clamp(40px,7.5vmin,68px)}
+#abc-helper svg,#abc-family svg,#abc-five svg{display:block;width:100%;height:100%;pointer-events:none}
+#abc-helper span:after{content:"♥";position:absolute;right:-2px;bottom:-1px;font:900 16px/1 var(--round);color:#dc325b;paint-order:stroke fill;-webkit-text-stroke:3px white}
+#abc-house #abc-helper.af-team{background:#ffe59e;color:#794018;box-shadow:0 3px #d98449}
+#abc-house #abc-helper.af-child{background:#a7edd7;color:#105767;box-shadow:0 3px #4fa889}
+#abc-helper.af-team span:after{content:'⇄';color:#096b66;background:white;border-radius:99px;padding:1px}
+#abc-house .abc-top #abc-together{order:1}
+#abc-house .abc-bank{order:2}
+@media(max-width:840px){
+  #abc-house:not([data-page=yard]) .abc-bank{display:none}
+  #abc-house .abc-top #abc-together b{display:none}
+}
+@media(max-width:410px){
+  #abc-helper b{display:none}
+  #abc-house #abc-helper{padding:0 3px}
+  #abc-house #abc-host{min-width:0}
+  #abc-house .abc-top{gap:3px}
+}
+@media(max-height:485px){#abc-helper span{height:38px}}
+#abc-five{position:absolute;top:calc(env(safe-area-inset-top) + 8%);right:4%;width:clamp(96px,28vmin,220px);z-index:8;pointer-events:none;filter:drop-shadow(0 3px 0 #fff9ea) drop-shadow(0 6px 8px #57361240)}
+#abc-five b,#abc-family .af-big b{position:absolute;bottom:-2%;left:50%;transform:translateX(-50%) rotate(-4deg);font:900 clamp(15px,3vmin,25px)/1.1 "House Round",sans-serif;color:#823749;background:#fff4e0;border:2px solid white;box-shadow:0 3px #dc814a;border-radius:30px;padding:.2em .67em;white-space:nowrap}
+#abc-house #abc-recall{background:#adede1;color:#155458}
+#abc-cue{position:absolute;display:block;width:9%;aspect-ratio:1;border-radius:50%;border:3px solid #fffece;outline:2px solid #924205;box-shadow:0 0 0 6px #ffdd4bb3;background:#ffab18;z-index:3;pointer-events:none;transform:translate(-50%,-50%)}
+#abc-house .af-point{outline:4px solid #ffb30d;outline-offset:-3px;filter:drop-shadow(0 0 4px #fff3aa)}
+#abc-family{--round:"House Round",ui-rounded,system-ui,sans-serif;--af:clamp(10px,2.4vmin,22px);font:800 clamp(16px,3vmin,28px)/1.18 var(--round);color:#23445c;position:fixed;inset:0;width:min(95vw,640px);height:max-content;max-width:none;max-height:94dvh;padding:0;margin:auto;overflow:auto;border:4px solid #fffef3;border-radius:clamp(22px,5vmin,42px);background:#fff7da;box-shadow:0 6px #dfa362,0 16px 54px #33221655;overscroll-behavior:contain}
+#abc-family::backdrop{background:#152c46a1}
+#abc-family *{box-sizing:border-box}
+#abc-family section{display:grid;gap:var(--af);position:relative;background:linear-gradient(165deg,#b8f1fb,#dcf8ff 46%,#fff9e2 46.3%);padding:var(--af) var(--af) calc(var(--af) + 4px)}
+#abc-family button{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:6px;font:inherit;color:inherit;letter-spacing:normal;background:#fffdf0;border:2px solid white;border-radius:22px;box-shadow:0 3px #eab674;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+#abc-family button:active{transform:translateY(2px);box-shadow:none}
+#abc-family button:focus-visible{outline:3px solid #1470c7;outline-offset:-2px}
+#abc-family .af-close{position:absolute;right:6px;top:6px;width:44px;z-index:2;border-radius:50%;font:800 32px/1 var(--round);padding:0}
+#abc-family .af-hello{display:grid;align-items:center;grid-template-columns:40% 1fr;gap:2%;padding:12px 0 8px}
+#abc-family .af-big{position:relative;aspect-ratio:1}
+#abc-family .af-words{margin-top:26px;text-align:left;display:block;line-height:1.26;font-size:clamp(16px,3.6vmin,25px);color:#204863;background:white;box-shadow:0 4px #abdaca;padding:.65em;border-radius:1em}
+#abc-family .abc-speaker{display:inline-block;vertical-align:middle;margin-right:.16em;color:#007873}
+#abc-family .af-faces,#abc-family .af-match,#abc-family .af-actions{display:flex;gap:clamp(4px,1.3vmin,12px);justify-content:center}
+#abc-family .af-faces button{display:grid;justify-items:center;align-content:center;font-size:clamp(11px,2.8vmin,19px);border-radius:16px;padding:3px 0;flex:1;gap:2px;background:#ffecc7;box-shadow:none;border:2px solid transparent}
+#abc-family .af-faces svg{width:min(100%,10vmin,78px);height:min(14vw,10vmin,78px)}
+#abc-family .af-faces [aria-pressed=true]{background:#ffceda;color:#802345;border-color:#c7446f}
+#abc-family .af-actions button{flex:1;font-size:clamp(15px,3.8vmin,24px);min-height:clamp(48px,9vmin,70px);gap:.3em;background:#ffdd80;color:#683913;border-radius:3em}
+#abc-family .af-actions button:last-child{background:#96ecd2;color:#145156;box-shadow:0 3px #4caa90}
+#abc-family .af-actions span{font-size:1.35em}
+#abc-family .af-match button{width:30%;aspect-ratio:1;color:#3a485c;font:400 clamp(32px,min(17vw,14vh),108px)/1 sans-serif;background:white}
+#abc-family .af-match button:disabled{opacity:.4}
+#abc-family .af-match .af-found{background:#85e9bc;box-shadow:0 4px #2e8b6c}
+@media(max-height:510px) and (orientation:landscape){
+  #abc-family{width:min(94vw,700px)}
+  #abc-family section{grid-template-columns:39% 1fr;grid-template-rows:auto auto;align-items:center}
+  #abc-family .af-hello{display:flex;flex-direction:column;grid-row:1/3;padding:0}
+  #abc-family .af-big{width:min(32vh,95%);max-height:119px}
+  #abc-family .af-faces{align-self:end;padding-top:33px}
+  #abc-family .af-words{font-size:clamp(13px,4.4vh,17px);margin-top:10px;padding:.4em}
+  #abc-family .af-match{grid-row:1/3}
+  #abc-family .af-actions button{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #abc-five{animation:af-visit 2.15s ease-in-out both}
+  #abc-cue{animation:af-cue 1s ease-out 3}
+  #abc-house .af-point{animation:af-glow .85s ease-out 3}
+  @keyframes af-visit{0%,100%{opacity:0;transform:translateX(55%) rotate(12deg)}12%,84%{opacity:1;transform:translateX(0) rotate(-5deg)}}
+  @keyframes af-cue{50%{box-shadow:0 0 0 13px #ffcf58a3}}
+  @keyframes af-glow{50%{filter:drop-shadow(0 0 12px #ffc62a) brightness(1.08)}}
+}
+#abc-cats .cs-paper .cs-box{transform:translateX(-48px)}
+#abc-cats .cs-box .af-sort{position:absolute;left:91%;bottom:2%;width:108px;pointer-events:none}
+#abc-cats .cs-box .af-sort svg{display:block;width:100%;height:auto}

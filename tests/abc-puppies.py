@@ -8,6 +8,8 @@ URL = (Path(__file__).resolve().parents[1] / 'app/src/main/assets/index.html').a
 ANSWERS = ('Cow|Red heeler|Baby puppy|Dalmatian|Three sheep|Border collie|Jumping kelpie|'
            'Dachshund|Small poodle|Tall poodle|Swimming Labrador|Pomeranian|Jack Russell|'
            'Two puppies|Four paw prints|Duck|Sleeping puppy').split('|')
+TRAIL = ('Three sheep|Two puppies|Cow and sheep|Small poodle|Four paw prints|Red heeler|'
+         'Jumping kelpie|Duck and sheep|Dachshund|Tall poodle|Jack Russell|Sleeping puppy').split('|')
 
 
 def run(browser, width, height):
@@ -81,7 +83,7 @@ def run(browser, width, height):
     prompt = enter()
     first = prompt
     heard = set()
-    for i, name in enumerate(ANSWERS):
+    for i, name in enumerate(ANSWERS + TRAIL):
         if i:
             prompt = hear(game.locator('.abc-finish button'))
         if i == 4:
@@ -98,11 +100,30 @@ def run(browser, width, height):
           return images.length>0 && images.every(im=>im.naturalWidth && im.width && im.height);
         })).then(results=>results.every(Boolean))"""), name
         layout()
+        if i == len(ANSWERS):
+            p.tap('#abc-helper')
+            p.tap('[data-family=turns]')
+            p.tap('#abc-helper')
+            p.tap('[data-family=hint]')
+            assert game.locator('.pup-tally [data-count]').count() == 3
+            assert not game.locator('.pup-guide').count()
+            p.tap('#abc-helper')
+            p.tap('[data-family=hint]')
+            assert game.locator('.pup-guide').get_attribute('aria-label') == name
+            layout()
         buttons.nth(next(k for k, label in enumerate(labels) if label != name)).tap()
         assert total() == 3*i and not game.locator('.abc-match').count()
+        if i >= len(ANSWERS):
+            assert len(labels) == 3
+            assert p.locator('#abc-helper.af-child').count() == i%2
         correct = game.locator(f'.pup-choices > button[aria-label="{name}"]')
         fact = hear(correct)
-        assert fact != prompt and not heard.intersection((prompt, fact)), name
+        assert fact != prompt, name
+        if i < len(ANSWERS):
+            assert not heard.intersection((prompt, fact)), name
+        else:
+            assert prompt in heard and fact in heard, name
+            assert p.locator('#abc-helper.af-child').count() == (i+1)%2
         heard.update((prompt, fact))
         assert p.locator('[data-game=puppies].abc-happy').is_visible()
         assert game.locator('.abc-match').get_attribute('aria-label') == name
@@ -110,6 +131,7 @@ def run(browser, width, height):
         assert hear(correct) == fact
         assert total() == 3*(i+1)
         layout()
+    assert hear(game.locator('.abc-finish button')) == first
     p.tap('#abc-exit')
     p.tap('#abc-exit')
     p.evaluate("FarmKin.start('jason'); ABCHouse.open()")

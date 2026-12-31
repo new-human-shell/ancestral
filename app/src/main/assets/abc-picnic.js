@@ -299,6 +299,7 @@ window.ABCPicnic=(()=>{
           }[key];
           break;
       }
+      api.pass();
       if(state.page!==4)save();
       paint();
       if(to)fly(drop||from,$(to));
@@ -365,6 +366,14 @@ window.ABCPicnic=(()=>{
       if(target&&root.contains(target))choose(target,e.detail===0);
     };
     paint();tell(instruction);
+    host.hint=()=>{
+      if(ready()&&state.page!==4){ABCFamily.point(next);return;}
+      const pick=i=>scene.querySelector('[data-pick="'+i+'"]');
+      const targets=[()=>scene.querySelector('[data-pick]'),()=>pick(plan.hide),
+        ()=>pick(plan.pattern.at(-1)),()=>pick(state.plates.indexOf(Math.min(...state.plates))),()=>pick('poopsie')];
+      ABCFamily.point(targets[state.page]());
+      tell(instruction);
+    };
     return ()=>{root.onclick=null;root.remove();api.stop();};
   }
   return {mount};

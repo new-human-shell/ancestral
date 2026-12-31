@@ -7,6 +7,9 @@ window.ABCBuild=(()=>{
     blue:['#359ee8','#2559a4','#86e1ff','#cbe8f8'],
     gold:['#ffca39','#da7823','#fff394','#ffebad'],
     green:['#56ce86','#157e6a','#b0f48a','#ccf1d5'],
+    amber:['#efad50','#aa6031','#ffdf8b','#ffe193'],
+    oak:['#b76331','#73382b','#e89756','#eab88f'],
+    brick:['#c75d3e','#823e33','#ed9970','#ffbca4'],
     plum:['#a584e5','#634595','#e6b6ff','#e9ddff']
   };
   const block=(name,color,shape,x,y,w,h,detail)=>({name,color,shape,x,y,w,h,detail});
@@ -19,8 +22,8 @@ window.ABCBuild=(()=>{
     ]],
     ['House',[
       block('Red roof','red','peak',1,3,110,45,'round'),
-      block('Green window','green','box',5,48,34,45,'pane'),
-      block('Blue door','blue','box',39,48,34,45,'door'),
+      block('Gold window','gold','box',5,48,34,45,'pane'),
+      block('Brown door','oak','box',39,48,34,45,'door'),
       block('Gold window','gold','box',73,48,34,45,'pane')
     ]],
     ['Truck',[
@@ -36,6 +39,14 @@ window.ABCBuild=(()=>{
       block('Gold flame','gold','flame',37,68,38,27,'fire'),
       block('Purple body','plum','box',36,31,40,37,'round'),
       block('Green fin','green','left',2,35,34,42)
+    ]],
+    ['Yay Yay Yay House',[
+      block('Three upstairs windows','brick','upstairs',1,9,41,39,'upstairs'),
+      block('Red brick garage','brick','box',74,52,37,41,'garage'),
+      block('Gold stone gable','amber','peak',42,6,32,29,'stone'),
+      block('Front porch','amber','box',1,48,41,45,'porch'),
+      block('Red brick gable','brick','peak',74,23,37,29,'gable'),
+      block('Arched window','amber','box',42,35,32,58,'arch')
     ]]
   ];
   function canvas(w,h){
@@ -43,14 +54,15 @@ window.ABCBuild=(()=>{
     c.width=w;c.height=h;c.setAttribute('aria-hidden','true');
     return c;
   }
-  function paint(piece,guide=false){
+  function paint(piece,guide=false,plain=false){
     const {shape,w,h,color,detail}=piece;
     const c=canvas(w,h),d=c.getContext('2d'),{rect:r,ellipse:e,poly:p}=FarmArt.brush(d);
     const [face,side,shine,tint]=colors[color],cx=w>>1,cy=h>>1;
     // Inset the bevel pixel by pixel so the dark rim stays the same thickness
     // on a sloped sail, a wheel and a flat face, even in the small picture card.
     const rim=guide?'#537080':ink;
-    if(shape==='disc')e(cx,cy,cx-1,cy-1,rim);
+    if(shape==='upstairs')p([[0,11],[10,0],[w,0],[w,h],[0,h]],rim);
+    else if(shape==='disc')e(cx,cy,cx-1,cy-1,rim);
     else if(shape==='peak')p([[0,h-5],[cx-3,0],[cx+3,0],[w,h-5],[w-2,h],[2,h]],rim);
     else if(shape==='left')p([[0,h-5],[w-5,0],[w,2],[w,h-2],[w-2,h],[1,h]],rim);
     else if(shape==='right')p([[0,2],[5,0],[w,h-5],[w-1,h],[2,h],[0,h-2]],rim);
@@ -63,10 +75,64 @@ window.ABCBuild=(()=>{
     for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
       if(!inside(x-2,y)||!inside(x+2,y)||!inside(x,y-2)||!inside(x,y+2))continue;
       const high=!inside(x,y-4)||!inside(x-3,y),low=!inside(x,y+5)||!inside(x+4,y);
-      const tone=guide?(high?'#96afb5':tint):low?side:high?shine:face;
+      const tone=guide?(high?'#96afb5':plain?'#cae5e9':tint):low?side:high?shine:face;
       r(x,y,1,1,tone);
     }
     if(guide)return c;
+    if(color==='amber'||color==='brick'){
+      // Warm limestone, running-bond brick, three upstairs windows and a
+      // tall arch. Keep every mark inside the piece's beveled silhouette.
+      const stone=color==='amber',dark='#583338',roof='#62516b';
+      const pitch=stone?6:4;
+      for(let y=4;y<h-4;y++)for(let x=3;x<w-3;x++){
+        if(!inside(x-3,y)||!inside(x+3,y))continue;
+        const row=Math.floor(y/pitch),width=stone?9:7;
+        if(y%pitch===0||(x+row*4)%width===0)r(x,y,1,1,shine);
+        else if(stone&&((x+row*4)/width|0)%3===1)r(x,y,1,1,'#ffca69');
+      }
+      function arch(x,y,a,base){
+        for(const [inset,col] of [[0,dark],[1,cream],[2,'#245678']]){
+          const s=a-inset;
+          e(x,y,s,s,col);r(x-s,y,s*2+1,base-y-inset,col);
+        }
+        r(x-a+2,y,a*2-3,3,'#51b5d0');
+        r(x,y-a+1,1,base-y+a-2,cream);
+        for(let bar=y+3;bar<base-2;bar+=7)r(x-a+1,bar,2*a-1,1,cream);
+      }
+      if(detail==='upstairs'){
+        p([[2,12],[11,2],[w-2,2],[w-2,12]],roof);
+        for(let y=4;y<12;y+=4)r(14-y,y,w-16+y,2,'#bfaaa3');
+        r(2,12,w-4,2,cream);
+        for(const x of [9,20,31])arch(x,23,5,34);
+      }
+      if(detail==='arch')arch(cx,15,11,49);
+      if(detail==='gable')arch(cx,15,5,24);
+      if(shape==='peak'){
+        for(let x=2;x<w-2;x++){
+          const y=3+Math.floor(Math.abs(x-cx)*(h-7)/cx);
+          r(x,y,1,2,cream);
+        }
+      }
+      if(detail==='garage'){
+        r(4,8,w-8,h-10,dark);r(5,10,w-10,h-13,cream);
+        for(let y=12;y<36;y+=6)for(let x=6;x<31;x+=5){
+          r(x,y,4,5,'#dda070');r(x,y,4,4,'#ffe0b7');
+        }
+      }
+      if(detail==='porch'){
+        r(2,2,w-4,7,roof);r(2,5,w-4,1,'#c49e85');r(2,8,w-4,2,cream);
+        for(const x of [3,19,36]){r(x,10,3,h-12,dark);r(x,10,1,h-12,'#984d2a');}
+        arch(12,20,5,34);
+        r(23,15,12,27,dark);r(24,17,10,24,'#914422');
+        e(29,25,3,6,cream);e(29,25,2,5,'#378b9b');r(31,33,2,2,'#ffd259');
+        r(21,40,16,2,cream);
+      }
+      if(detail==='arch'||detail==='porch'){
+        for(const [x,y] of [[6,h-6],[11,h-5],[w-6,h-5]]){
+          e(x,y,4,3,'#326347');e(x-1,y-2,3,2,'#68a848');r(x-1,y-3,2,2,'#ffd850');
+        }
+      }
+    }
     if(detail==='star'){
       const x=w-16,y=h-19;
       p([[x,y-10],[x+3,y-4],[x+10,y-3],[x+5,y+2],[x+6,y+9],[x,y+5],[x-6,y+9],[x-5,y+2],[x-10,y-3],[x-3,y-4]],cream);
@@ -88,7 +154,8 @@ window.ABCBuild=(()=>{
     }
     if(detail==='door'){
       e(cx,17,11,11,side);r(cx-11,17,23,24,side);
-      e(cx,17,9,9,'#23638b');r(cx-9,17,19,24,'#23638b');
+      e(cx,17,9,9,'#884225');r(cx-9,17,19,24,'#884225');
+      r(cx-6,28,5,10,face);r(cx+1,28,5,10,face);
       e(cx,16,6,6,'#8ef4ea');r(cx-5,16,11,6,'#8ef4ea');
       r(cx-1,9,2,14,cream);r(cx-6,15,13,2,cream);
       e(cx+5,29,3,3,'#ffcd42');r(cx+4,27,2,2,cream);
@@ -123,6 +190,7 @@ window.ABCBuild=(()=>{
   }
   function play(board,n,say,win,hint,book,save){
     const [name,pieces]=models[n%models.length];
+    const shapeOnly=n>=models.length;
     board.innerHTML=`
       <div class="abc-build">
         <div class="abc-kit">
@@ -136,6 +204,7 @@ window.ABCBuild=(()=>{
     const mat=kit.querySelector('.abc-mat'),bin=kit.querySelector('.abc-bin');
     const picture=canvas(W,H),image=picture.getContext('2d');
     card.firstElementChild.textContent=name;
+    if(name==='Yay Yay Yay House')card.classList.add('abc-austin');
     card.setAttribute('aria-label','Build a '+name.toLowerCase());
     dots.before(picture);
     mat.setAttribute('aria-label',name+' outlines');
@@ -149,11 +218,17 @@ window.ABCBuild=(()=>{
       el.type='button';el.setAttribute('aria-label',label);el.dataset.piece=String(i);
       parent.append(el);return el;
     }
-    function select(i){
+    function select(i,guided=false){
       selected=i;
       buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-      for(const slot of slots)slot.classList.toggle('abc-fit',!slot.disabled&&matches(slot));
+      for(const slot of slots)slot.classList.toggle('abc-fit',!slot.disabled&&matches(slot)&&(!shapeOnly||guided));
     }
+    function help(){
+      if(drag||count===pieces.length)return;
+      select(selected??buttons.findIndex(b=>!b.disabled),true);
+      hint('Tap the bright shape!');
+    }
+    board.parentElement.hint=help;
     function matches(slot){
       return selected!==null&&pieces[selected].name===pieces[slot.dataset.piece].name;
     }
@@ -161,6 +236,7 @@ window.ABCBuild=(()=>{
       if(selected===null){hint('Pick a block first');return;}
       if(!slot||slot.disabled||!matches(slot)){
         if(slot&&motion())slot.animate([{translate:'-3px'},{translate:'3px'},{translate:'0px'}],{duration:150});
+        select(selected,true);
         hint('Try the bright shape');
         return;
       }
@@ -170,6 +246,7 @@ window.ABCBuild=(()=>{
       slot.setAttribute('aria-label',pieces[selected].name+' in place');
       select(null);
       dots.children[count++].classList.add('abc-filled');
+      window.ABCFamily?.pass?.();
       if(motion())sprite.animate([{transform:'scale(1.10)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:210});
       if(count===pieces.length){
         win();
@@ -218,7 +295,7 @@ window.ABCBuild=(()=>{
       const slot=button(mat,'Place '+piece.name.toLowerCase(),i);
       slot.style.left=piece.x*100/W+'%';slot.style.top=piece.y*100/H+'%';
       slot.style.width=piece.w*100/W+'%';slot.style.height=piece.h*100/H+'%';
-      slot.append(paint(piece,true));slots.push(slot);
+      slot.append(paint(piece,true,shapeOnly));slots.push(slot);
       slot.onclick=e=>{if(!drag)attempt(slot,e.detail===0);};
       const b=button(bin,piece.name,i);b.append(sprite);buttons.push(b);
       let moved=false;
@@ -236,7 +313,7 @@ window.ABCBuild=(()=>{
       };
     });
     select(null);
-    return {prompt:()=>{},hint:startHint};
+    return {prompt:()=>{},help,hint:shapeOnly?'Match the shapes!':startHint};
   }
   return {play,icon};
 })();

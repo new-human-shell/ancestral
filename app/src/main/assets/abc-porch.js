@@ -81,8 +81,9 @@ window.ABCPorch=(()=>{
     const cast=porch.querySelector('.ah-cast');
     yard.append(porch,board);
     const doll=cast.querySelector('[data-visit=dress] span');
-    for(const [key,[label]] of Object.entries(rooms)){
-      if(key==='dress'||key==='puppies')continue;
+    // Stable reading and keyboard order, with ABC as the first activity.
+    for(const key of ['trace','music','cats','picnic','count','build','twins','garden','find']){
+      const [label]=rooms[key];
       const b=document.createElement('button');
       b.dataset.visit=key;b.type='button';b.setAttribute('aria-label',titles[key]||label);
       const art=icon(key);
@@ -109,7 +110,7 @@ window.ABCPorch=(()=>{
     const pig=cast.querySelector('[data-host=pig]');
     pig.onclick=()=>{bounce(pig);tip(...ideas[idea++%ideas.length]);};
     function leave(){
-      clearTip();clearTimeout(restoreHost);tools.stop();
+      ABCFamily.leave();clearTip();clearTimeout(restoreHost);tools.stop();
       cleanup?.();cleanup=null;
       newGame.replaceChildren();
     }
@@ -136,10 +137,12 @@ window.ABCPorch=(()=>{
       guide.innerHTML='<span>'+sprite(host)+'</span><b>'+rooms[key][0]+'</b><i class="abc-speaker"></i>';
       guide.setAttribute('aria-label','Hear how to play '+rooms[key][0]);
       guide.onclick=()=>{bounce(guide.firstChild);tip(rooms[key][3]);};
+      ABCFamily.enter(key);
     }
     function home(){setPage('yard');}
     function cheer(){
       if(where==='yard')return;
+      ABCFamily.cheer();
       clearTimeout(restoreHost);
       guide.firstChild.innerHTML=sprite('hop');bounce(guide.firstChild);
       restoreHost=setTimeout(()=>{guide.firstChild.innerHTML=sprite(host);},2200);
@@ -149,7 +152,7 @@ window.ABCPorch=(()=>{
       if(['dress','picnic','music','garden'].includes(key)){
         setPage(key);
         const game={dress:window.ABCDressing,picnic:window.ABCPicnic,music:window.ABCMusic,garden:window.ABCGarden}[key];
-        cleanup=game.mount(newGame,{...tools,home,book,friend:sprite,refresh,reward(){
+        cleanup=game.mount(newGame,{...tools,home,book,friend:sprite,refresh,pass:ABCFamily.pass,reward(){
           book.tickets+=3;tools.save();cheer();
         }});
       }else{

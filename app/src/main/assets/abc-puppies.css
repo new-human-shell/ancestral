@@ -62,3 +62,24 @@
   #abc-play [data-game=puppies] .abc-finish{font-size:20px;gap:8px}
   #abc-play [data-game=puppies] .abc-finish span{padding:6px}
 }
+/* The second trail narrows the gaps. Keep the same floor under all poodles. */
+.pup-trail .pup-size.small img{width:62%;height:62%}
+.pup-trail .pup-size.medium img{width:81%;height:81%}
+.pup-trail .pup-size:before{content:'';position:absolute;bottom:7%;left:10%;right:10%;border-bottom:3px dotted #77adbc;z-index:-1}
+.pup-trail [data-count] .pup-row img{max-width:31%}
+#abc-play .pup-choices.pup-tally button[data-count]:before{
+  content:attr(data-count);position:absolute;top:6%;left:min(6%,.65em);
+  display:grid;place-items:center;background:#1a6275;color:white;
+  width:1.56em;height:1.56em;border-radius:50%;font:900 clamp(14px,14cqmin,32px)/1 var(--round);
+  box-shadow:0 2px white;z-index:1;
+}
+#abc-play .pup-choices button.pup-guide{
+  --rim:#f4ab27;box-shadow:inset 0 0 0 var(--edge) var(--rim),0 0 0 3px #ca601d,0 5px #763d1e;
+}
+@media(prefers-reduced-motion:no-preference){
+  #abc-play .pup-choices button.pup-guide{animation:abc-glow .85s ease-in-out 3}
+  .pup-tally .pup-row>*{animation:abc-bounce .43s ease-out}
+  .pup-tally .pup-row>:nth-child(2){animation-delay:.43s}
+  .pup-tally .pup-row>:nth-child(3){animation-delay:.86s}
+  .pup-tally .pup-row>:nth-child(4){animation-delay:1.29s}
+}

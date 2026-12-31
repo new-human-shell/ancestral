@@ -248,7 +248,7 @@ window.ABCDressing=(()=>{
       book.look=next;
       doll.innerHTML=portrait();
       wave();markSelection();
-      api.save();api.refresh();
+      api.save();api.refresh();api.pass();
       if(line)api.speak(line);
     }
     const icons=[item('clothes',0),item('extra',5),item('style',0),
@@ -266,6 +266,11 @@ window.ABCDressing=(()=>{
     };
     finish.onclick=()=>api.home();
     doll.onclick=()=>{wave();api.speak('Hello!');};
+    host.hint=()=>{
+      const next=(choices()[current]+1)%options[current].length;
+      ABCFamily.point(items.children[next]);
+      api.speak('Can you try '+options[current][next]+'?');
+    };
     doll.innerHTML=portrait();show(current);
     return ()=>root.remove();
   }

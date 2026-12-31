@@ -109,24 +109,24 @@ window.ABCGarden=(()=>{
       height=task.start.map((n,i)=>n+fresh[i]);
       const values=task.growth?fresh:height;
       answer=values[0]>values[1]?0:1;
-      paint();sprinkle(0);sprinkle(1);save();say(ask());
+      paint();sprinkle(0);sprinkle(1);save();say(ask());api.pass();
     }
     function finish(s){
-      won=true;round++;paint();save();api.reward();say(s);
+      won=true;round++;paint();save();api.reward();say(s);api.pass();
     }
     function choose(i){
       if(won)return api.speak(line);
       if(free){
         height[i]=height[i]%8+1;
         fresh=[0,0];fresh[i]=1;
-        paint();sprinkle(i);save();
+        paint();sprinkle(i);save();api.pass();
         return say(height[i]===1?'A new little sprout!':names[i]+' is '+steps(height[i])+' tall.');
       }
       if(task.match){
         if(height[i]>=height[1-i])return say('That one is taller. Give the little one some rain.');
         again.push(i);height[i]++;fresh=[0,0];fresh[i]=1;
         if(height[0]===height[1])finish('They match! Both are '+steps(height[i])+' tall.');
-        else{paint();say(steps(height[1-i]-height[i])+' to go!');save();}
+        else{api.pass();paint();say(steps(height[1-i]-height[i])+' to go!');save();}
         sprinkle(i);return;
       }
       if(!rained)return shower();
@@ -148,6 +148,22 @@ window.ABCGarden=(()=>{
         case 'reset':plot.fill(1);return begin();
         case 'undo':if(again.length)height[again.pop()]--;fresh=[0,0];paint();save();say(ask());
       }
+    };
+    el.hint=()=>{
+      if(won)return ABCFamily.point(go);
+      if(free||task.match){
+        const smaller=height[0]<=height[1]?0:1;
+        ABCFamily.point(plants[smaller].querySelector('.ag-head'));
+        const gap=Math.abs(height[1]-height[0]);
+        return say(gap?steps(gap)+' to make them match!':'They match! What if we add one?');
+      }
+      if(!rained)return ABCFamily.point(go);
+      // Compare the change, not the old counts on the pots.
+      for(const p of plants){
+        if(task.growth)p.querySelectorAll('.ag-new').forEach(ABCFamily.point);
+        else ABCFamily.point(p.querySelector('.ag-head'));
+      }
+      say(task.growth?'Count only the new leaves on each flower.':'Look at the two faces. Which one is higher?');
     };
     begin(true);
     return ()=>{garden.remove();api.stop();};

@@ -186,7 +186,11 @@ window.ABCCats=(()=>{
         paper.innerHTML='<div class="cs-box"><i></i></div><strong>'+t('All home!')+'</strong>'+
           '<span>'+level(s.level)+' · '+s.moves+' '+t('moves')+'</span><b>+3 '+t('tickets')+'</b>'+
           (room>0?'<span>★ '+t(rooms[room])+'</span>':'')+button('next','Next level',t('Next level')+svg('next'));
-        paper.querySelector('.cs-box').prepend(kitten(s.level%10));
+        const family=['jason','mei','ramya','susie','mark'];
+        const helper=document.createElement('span');
+        helper.className='af-sort';
+        helper.innerHTML=ABCFamilyArt.portrait(family[(s.level-1)%family.length],'cheer');
+        paper.querySelector('.cs-box').prepend(kitten(s.level%10),helper);
       }
       paper.querySelectorAll('details').forEach((d,i)=>{d.open=!!expanded[i];});
       paper.scrollTop=scroll;

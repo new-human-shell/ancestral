@@ -1,0 +1,133 @@
+/* Keep the first three games one tap away. Extra controls appear after a
+   win or when a grown-up joins a round from the family menu. */
+#abc-house #abc-play .abc-finish .ad-again{
+  flex:none;background:#fff8e5;color:#1a6370;min-width:48px;
+  box-shadow:0 3px #b8845b;padding-inline:clamp(8px,2vmin,20px)
+}
+#abc-play .ad-again svg{width:1.45em;height:1.45em}
+#abc-house #abc-play section:not(.abc-happy) .ad-again{display:none}
+#abc-play .ad-turn{
+  display:flex;align-items:center;gap:.35em;background:#ffdc89;color:#673d22;
+  border:2px solid #fff8d3;border-radius:38px;box-shadow:0 3px #a96548;
+  padding:1px .7em 1px 4px;font:900 clamp(15px,2.6vmin,24px)/1 var(--round)
+}
+#abc-play .ad-turn[hidden],#abc-play .abc-happy .ad-turn{display:none}
+#abc-play .ad-turn.ad-adult{background:#bdf1ff;color:#20566f;box-shadow:0 3px #397894}
+#abc-play .ad-turn svg{width:clamp(31px,6.3vmin,61px);height:clamp(36px,7.2vmin,67px)}
+#abc-play .ad-hand{
+  position:absolute;width:min(48%,13vmin);height:48%;bottom:4%;right:1%;
+  z-index:3;pointer-events:none;filter:drop-shadow(1px 2px 1px #60381d55)
+}
+#abc-house #abc-play .abc-playboard button[data-help]{
+  border-color:#fff9ce;
+  box-shadow:inset 0 0 0 clamp(3px,1vmin,8px) #f5ac1b,0 0 0 3px #e07a16,0 6px 10px #713c1844
+}
+#abc-play .abc-doors button svg.ad-peek{
+  position:absolute;top:13%;left:50%;translate:-50% 0;aspect-ratio:1;width:auto;height:min(58%,12vw);padding:1%;
+  background:#fff9e2;border-radius:50%;box-shadow:0 2px 1px #37304844
+}
+@media(prefers-reduced-motion:no-preference){
+  #abc-play .ad-hand{animation:ad-point .65s ease-in-out 4}
+  @keyframes ad-point{45%{translate:-13% -12%;rotate:-8deg}}
+}
+@media(max-width:485px),(max-height:385px){
+  #abc-play .ad-again b{display:none}
+  #abc-play .ad-turn{font-size:13px}
+  #abc-play .ad-turn svg{height:32px;width:27px}
+}
+
+/* The first five are one handful. The next five go directly below. */
+#abc-play .ad-ten{
+  container:carrots/size;
+  grid-template-rows:minmax(0,1fr) minmax(96px,1.18fr);
+  gap:clamp(7px,1.6vmin,16px)
+}
+#abc-play .ad-ten .abc-rabbit{align-self:end;height:100%;gap:5%}
+#abc-house #abc-play .ad-ten .abc-bubble{
+  gap:1px 4px;padding:.16em .23em;
+  font-size:clamp(21px,min(8.6cqw,14cqh),70px);width:min(36%,4.5em);
+  align-self:center;border-radius:.6em
+}
+#abc-play .ad-ten .abc-bubble[data-sum]:after{
+  content:attr(data-sum);grid-column:1/-1;padding:.2em .4em;
+  white-space:nowrap;border-radius:1em;
+  font:900 .5em/1.1 var(--round);background:#ffd55c;color:#6f431d
+}
+#abc-play .ad-ten .abc-bubble b{line-height:1}
+#abc-play .ad-ten .abc-patch{
+  --space:clamp(5px,1.45cqh,15px);
+  justify-self:center;align-self:start;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--space);
+  width:min(100%,180cqh);height:min(100%,51cqw);
+  border-radius:clamp(12px,4.2cqh,38px);
+  background:#b46837;box-shadow:inset 0 3px #f8c172,0 4px #85452a;
+  padding:var(--space)
+}
+#abc-house #abc-play .ad-ten .abc-patch button,#abc-play .ad-ten .abc-patch>i{
+  border-radius:clamp(8px,2.7cqh,25px);
+  width:100%;height:100%;max-height:none;min-height:0;min-width:0;
+  padding:0;box-shadow:inset 0 -3px #97632930
+}
+#abc-play .ad-ten .abc-patch>i{
+  background:#985028;display:block;border:2px dashed #eaab67
+}
+#abc-house #abc-play .ad-ten .abc-patch button[data-new]{background:#ffe2ec;border-color:#ffedf1}
+#abc-play .ad-ten .abc-patch button[data-picked]:after{
+  font:900 clamp(14px,7.5cqh,34px)/1.2 var(--round);
+  bottom:2%;left:4%;box-shadow:0 1px #fff8;
+  background:#246357;width:1.3em;height:1.3em
+}
+#abc-play .ad-ten .abc-patch button[data-new]:after{background:#993359}
+#abc-play .ad-answers{
+  display:flex;width:56%;justify-content:space-between;align-items:stretch;
+  height:min(87%,28cqw,190px);gap:clamp(4px,1.1cqw,12px)
+}
+#abc-house #abc-play .ad-answers button{
+  flex:1;flex-direction:column;gap:.17em;min-width:0;
+  background:#fff8ed;color:#923755;border:2px solid #fff;
+  border-radius:clamp(11px,3.8cqh,24px);box-shadow:0 4px #b66079;
+  font:900 clamp(23px,min(8.4cqw,14cqh),72px)/1 var(--round);padding:2px
+}
+#abc-house #abc-play .ad-answers button.ad-tried{background:#ffe3e1}
+#abc-play .ad-answers button>i{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:.08em;
+  color:#f16483;font-size:.92em
+}
+#abc-play .ad-answers i i{width:.28em;height:.28em;background:currentColor;border-radius:50%}
+#abc-play .ad-answers i i:nth-child(4){grid-column:1}
+#abc-play .ad-answers i i:only-child{grid-column:2}
+@container carrots (max-height:225px){
+  #abc-play .ad-ten .abc-patch{--space:4px}
+  #abc-house #abc-play .ad-ten .abc-bubble{font-size:min(12.7cqh,25px);padding:.12em}
+}
+@container carrots (min-aspect-ratio:3/1){
+  #abc-play .ad-ten .abc-patch{width:min(100%,200cqh)}
+}
+
+/* A short, visible trail mirrors the sequence in both voice tracks. */
+#abc-play .ad-series{display:flex;gap:.3em;font:900 .65em/1 var(--round);color:#614019}
+#abc-play .ad-series b{
+  display:grid;place-items:center;width:1.48em;aspect-ratio:1;
+  background:#fff8d1;border-radius:50%
+}
+#abc-play .ad-series .ad-current{color:#fff;background:#275678}
+#abc-play .ad-series .ad-check{color:#fff;background:#1a795d}
+#abc-play .abc-pictures button[data-order]:after{
+  content:attr(data-order);border-radius:50%;width:1.36em;
+  background:#197458;color:white;font:900 clamp(16px,4.7vmin,34px)/1.36 var(--round);
+  text-shadow:none
+}
+#abc-play .abc-pictures.ad-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-aspect-ratio:11/10){
+  #abc-play .abc-pictures.ad-four{
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+    height:min(100%,88vw)
+  }
+}
+@media(max-width:450px){
+  #abc-house #abc-play .abc-question button:has(.ad-series){gap:.25em;font-size:clamp(17px,5.65vw,24px)}
+}
+#abc-play .abc-question [lang=zh-Hant]{font:400 1em/1 "Ancestral Traditional",sans-serif}
+#abc-play .ad-answers button .ad-hand{height:38%;bottom:59%;right:0}
+#abc-play .ad-answers [data-answer="2"]>i,#abc-play .ad-answers [data-answer="4"]>i{grid-template-columns:repeat(2,1fr)}
+#abc-play .ad-answers [data-answer="4"] i i:nth-child(4){grid-column:auto}
