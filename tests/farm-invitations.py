@@ -63,11 +63,11 @@ def run(browser):
         assert p.inner_text('#modal-title') == 'Invite ' + name
         assert p.locator('#modal [name=email]').is_visible()
         assert p.locator('#modal [name=phone]').is_visible()
-        assert choice('identity-edit').is_visible() and choice('identity-remove').is_disabled()
+        assert choice('keys-prepare').is_visible() and not choice('identity-remove').count()
         assert not p.locator('[data-walk-code],.join-grid,[data-choice=invite-receive]').count()
         fit()
 
-    search = p.get_by_role('searchbox', name='Find a character')
+    search = p.get_by_role('searchbox', name='Name')
     picker()
     for w, h in [(320, 568), (740, 360), (768, 1024), (390, 844)]:
         p.set_viewport_size({'width': w, 'height': h})
@@ -88,7 +88,7 @@ def run(browser):
     # should be together below the search field, even on a short screen.
     search.fill('M')
     search.press('Enter')
-    assert search.is_visible() and not choice('invite-requests').is_visible()
+    assert search.is_visible() and not choice('keys-prepare').count()
     for name in ('Mei','Mark'):
         assert invite(name).bounding_box()['y'] >= search.bounding_box()['y'] + search.bounding_box()['height']
     search.fill('    mE ')
@@ -104,11 +104,10 @@ def run(browser):
     search.fill('Arkerly')
     assert not p.locator('.invite-picker button[aria-label^="Invite "]:visible').count()
     choice('invite-new').tap()
-    assert p.input_value('[data-kin-name]')=='Arkerly'
-    p.set_viewport_size({'width':740,'height':360})
-    assert choice('kin-save').bounding_box()['y'] + choice('kin-save').bounding_box()['height'] <= 360
+    assert search.input_value()=='Arkerly'
+    assert 'valid mobile number or email' in p.inner_text('.porch-hint')
+    assert ev("document.activeElement.id==='invite-to'")
     fit()
-    choice('kin-back').tap()
     p.set_viewport_size({'width':390,'height':844})
     search.fill('paR')
     assert invite('Parker').is_visible() and invite('Jo Parker').is_visible()
@@ -139,7 +138,6 @@ def run(browser):
     offer('Parker')
     assert p.input_value('#modal [name=phone]') == '+12025550118'
     assert 'private note' not in p.inner_text('#modal')
-    choice('identity-edit').tap()
     choice('keys-prepare').tap()
     profile = ev("requests.filter(r=>r.op==='identity-assign').at(-1).profile")
     assert set(profile) <= {'name','sex','appearance','castId'} and profile['name']=='Parker' and 'phone' not in profile
@@ -162,6 +160,47 @@ def run(browser):
     assert p.inner_text('#modal-title') == 'Sign-in requests'
     choice('invite-back').tap()
     assert search.is_visible()
+    fit()
+
+    # The first screen asks for one contact, without reading the phone book.
+    ev("""() => {
+      window.picks=[];
+      AncestralNative.inviteContacts=(...args)=>picks.push(args);
+      FarmInvites.picker();
+    }""")
+    assert not p.locator('.invite-list button').count()
+    assert not ev('picks.length')
+    before=ev("requests.filter(r=>r.op==='identity-assign').length")
+    choice('pick-phone').tap()
+    assert ev('picks[0].slice(1)')==['phone','','pick']
+    ev("FarmInvites.contactResults(picks[0][0],[{name:'Pat Example',value:'(202) 555-0129'}],'ok')")
+    assert search.input_value()=='Pat Example' and p.input_value('#invite-to')=='(202) 555-0129'
+    choice('pick-email').tap()
+    ev("FarmInvites.contactResults(picks[1][0],[],'cancel')")
+    assert search.input_value()=='Pat Example' and p.input_value('#invite-to')=='(202) 555-0129'
+    assert ev("requests.filter(r=>r.op==='identity-assign').length")==before
+    choice('invite-new').tap()
+    choice('share-phone').wait_for()
+    saved=ev("requests.filter(r=>r.op==='identity-assign').at(-1)")
+    assert saved['phone']=='+12025550129' and saved['profile']['name']=='Pat Example'
+    assert not saved['role'] and not saved['profile'].get('castId')
+    assert not ev("drafts.length||FarmLife.get('kinBook',[]).some(c=>c.name==='Pat Example')")
+    choice('share-phone').tap()
+    [(to,body)]=ev("drafts")
+    assert to=='+12025550129' and 'https://ld0.org/ancestral/download' in body and 'verify/' not in body
+    choice('invite-back').tap()
+    assert not search.input_value() and not p.input_value('#invite-to')
+    choice('pick-email').tap()
+    search.fill('Typed Friend')
+    ev("FarmInvites.contactResults(picks[2][0],[{name:'Too Late',value:'late@example.org'}],'ok')")
+    assert search.input_value()=='Typed Friend' and not p.input_value('#invite-to')
+    p.fill('#invite-to','friend@example.org')
+    choice('invite-new').tap()
+    choice('share-email').wait_for()
+    assert ev('drafts.length')==1
+    choice('share-email').tap()
+    assert ev('drafts[1][0]')=='friend@example.org'
+    assert ev("requests.filter(r=>r.op==='identity-assign').length")==before+2
     fit()
     p.close()
 

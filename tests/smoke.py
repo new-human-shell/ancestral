@@ -79,7 +79,7 @@ with sync_playwright() as p:
     assert page.locator('#modal-title').inner_text()=='Invite Aunt Caroline'
     assert page.locator('#modal [name=phone]').input_value()=='+15550101010'
     assert page.locator('#modal [name=email]').is_visible()
-    assert page.locator('[data-choice=identity-edit]').is_visible()
+    assert page.locator('[data-choice=keys-prepare]').inner_text()=='Create invite'
     assert not page.locator('[data-walk-code],[data-choice=join-copy]').count()
     page.locator('#modal .close').click()
     page.locator('[data-act=add-private-note]').first.click()

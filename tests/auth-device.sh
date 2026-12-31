@@ -111,8 +111,8 @@ cat > app/src/main/assets/fixture.js <<'JS'
       input.value='Luna';input.dispatchEvent(new Event('input'));
       (await find('[data-choice=invite-luna]')).click();
       stage='invite-profile';
-      await find('[data-choice=identity-edit]');
-      if(!document.querySelector('[data-choice=identity-remove]:disabled'))throw Error('Missing revoke');
+      await find('[data-choice=keys-prepare]');
+      if(document.querySelector('[data-choice=identity-remove]'))throw Error('Revoke before an invitation');
       stage='invite-focus';
       const mobile=await find('#invite-phone');
       const receive=FarmInvites.contactResults;

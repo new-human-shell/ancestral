@@ -50,6 +50,7 @@ def run(browser,server):
           key:'ally-'+i,name:'Friend '+String.fromCharCode(65+i),year:2019,place:'Town'
         }));
         cast[2]={key:'mei',name:'Mei'};cast[3]={key:'luna',name:'Luna'};cast[4]={key:'gage',name:'Gage'};
+        FarmLife.set('kinBook',cast.filter(c=>c.key.startsWith('ally-')).map(c=>({id:c.key,name:c.name,created:true})));
         FarmLife.set('exchanges',cast);
         const book=cast.map((c,i)=>({
           name:c.name,phone:'+120255501'+String(i).padStart(2,'0'),email:''

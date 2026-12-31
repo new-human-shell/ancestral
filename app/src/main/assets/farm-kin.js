@@ -153,7 +153,7 @@ window.FarmKin=(()=>{
     const outing=c.id==='ramya'&&!FarmTogether.peerRole()?.split(',').includes(c.id)&&FarmWalkies.schedule(t);
     const local=c.local&&state.members.find(p=>p.id===c.local);
     const person=local||identity(c,t,entry);
-    const canInvite=!FarmLife.visiting&&c.id!==key()&&c.id!=='solomon'&&!c.id.startsWith('dog:')&&!person?.pet&&!local?.pet;
+    const canInvite=!FarmLife.visiting&&FarmInvites.knownPerson(c)&&c.id!==key()&&c.id!=='solomon'&&!c.id.startsWith('dog:')&&!person?.pet&&!local?.pet;
     const picture=entry===null||person.pet?'':face(person);
     show(c.name,(picture?'<div class="porch-pair">'+picture+'</div>':'')+fine([c.relation,library?'Pine Valley Library · Wilmington':holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[

@@ -125,9 +125,10 @@ window.FarmCards=(()=>{
     if(FarmLife.role!=='jason'||FarmLife.visiting||FarmPocket.date()<'2022-03-16')return;
     exchange({id:'story:kite',name:FarmPeople.profile('kite').first,age:FarmPeople.age('kite',FarmDay.time())},null,FarmDay.time());
   }
-  function card(c){
+  function card(c,gameOnly=false){
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.card();
     const actions=FarmPocket.contactActions(c);
+    const person=!gameOnly&&FarmInvites.roster().find(item=>item.ids.has(character(c.key)));
     const name=cardNames[c.key]||c.name;
     const about=FarmPeople.card(c.key,FarmDay.time());
     const info=text(name===c.name?(c.cast?'Game character':'Saved in Contacts'):name)+fine([c.place,c.year].filter(Boolean).join(' · '))+
@@ -135,16 +136,8 @@ window.FarmCards=(()=>{
     const note=actions.length?'Calls and messages stay in the game.':'You can’t call or message '+c.name+' at this point in the story.';
     const root=show(c.name,'<div class="calling">'+face(c)+'<div>'+info+'</div></div>'+fine(note),[
       ...actions,['Contacts',()=>book('game',c.key),'contacts'],
-      [links().has(c.key)||details(c).phone?'Edit real number':'Add real number',()=>link(c),'link']
+      person&&[links().has(c.key)||details(c).phone?'Edit real number':'Add real number',()=>link(c),'link']
     ],'cards');
-    const invite=document.createElement('div');
-    FarmPage.actions([['Invite',()=>{
-        const person=FarmInvites.roster().find(item=>item.ids.has(character(c.key)));
-        const back=()=>card(c);
-        if(person)FarmInvites.select(person.role||'',person.resolve(),'',back);
-        else FarmInvites.forStory(c.key,back);
-      },'invite-character']],invite);
-    root.querySelector('.life-actions').append(invite.firstChild);
     root.classList.add('game-contact');
     // Use the phone’s own icons. Static images keep the gamepad controls.
     for(const [,,key] of actions){
@@ -269,7 +262,7 @@ window.FarmCards=(()=>{
   // destination and never change the player roster. No raw phonebook rows
   // become game people. Old private cards remain in Saved numbers.
   function classify(roster,focus,phoneBook=[]){
-    const cast=FarmInvites.roster(),source=list(true),localCards=new Map();
+    const cast=FarmInvites.directoryRoster(),source=list(true),localCards=new Map();
     const known=new Map();
     for(const entry of cast)for(const id of entry.ids)known.set(id,entry);
     for(const c of source){
@@ -301,7 +294,9 @@ window.FarmCards=(()=>{
     for(const c of phoneBook){
       const key=FarmInvites.matchName(c?.name);
       const entry=exact.has(key)?exact.get(key):other.get(key);
-      if(!entry)continue;
+      // A namesake on the device cannot turn a fictional character into
+      // an invitation target. The person can still be picked in Invite.
+      if(!entry||!FarmInvites.knownPerson(entry))continue;
       const matches=names.get(entry)||[];
       if(!matches.length)names.set(entry,matches);
       matches.push(c);
@@ -325,13 +320,13 @@ window.FarmCards=(()=>{
       const meet=()=>knownCard||{...entry.resolve(),name,key:id,cast:true};
       const invite=goBack=>FarmInvites.select(entry.role||'',
         {...entry.resolve(),name,storyKey:id,phone:contact.phone||'',email:contact.email||''},'',goBack);
-      const row={key:id,name,aliases:[...aliases,...(entry.searchTerms||[])],character:id,thumbnail:entry.thumbnail,invite};
+      const row={key:id,name,aliases:[...aliases,...(entry.searchTerms||[])],character:id,thumbnail:entry.thumbnail};
       if(matches.length){
         const detail=matches.length>1?'Choose a contact':contact.phone||contact.email||'Add email or mobile';
-        potential.push({...row,contact,choice:'potential-'+id,detail});
+        potential.push({...row,contact,invite,choice:'potential-'+id,detail});
         if(selected)target='potential';
       }else{
-        game.push({...row,choice:'card-'+id,action:()=>card(meet()),
+        game.push({...row,choice:'card-'+id,action:()=>card(meet(),true),
           detail:[knownCard?.place,knownCard?.year].filter(Boolean).join(' · ')||entry.place||'Game character'});
         if(selected)target='game';
       }

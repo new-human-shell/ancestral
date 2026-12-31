@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         if p.evaluate('modal.open'):p.evaluate('closeModal()')
         p.tap('#farm-telephone')
         p.tap('[data-shortcut=invite]')
-        p.fill('[aria-label="Find a character"]',name[0])
+        p.fill('#invite-name',name[0])
         p.get_by_role('button',name='Invite '+name,exact=True).tap()
         p.fill('[name=email]',email)
         p.fill('[name=phone]',phone)

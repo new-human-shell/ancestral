@@ -23,6 +23,7 @@ def run(browser):
           {name:'Mei',phone:'+12025550105'},
           {name:'Bibi',phone:'+12025550106'},
           {name:'Modernity',phone:'+12025550107'},
+          {name:'June',phone:'+12025550110'},
           {name:'Panera',phone:'+12025550108'},
           {name:'Not in this world',phone:'+12025550109'}
         ];
@@ -62,16 +63,19 @@ def run(browser):
     assert page.input_value('.directory-search input') == 'ave'
     assert choices() == ['potential-avery']
     tab('game')
+    assert not page.locator('[data-choice=invite], [data-choice=links], [data-choice=send-invites]').count()
     rows = choices()
     assert 'card-june' in rows and 'card-netanyahu' not in rows
     assert not {'card-avery','card-mark','card-luna','card-mei','card-jason'} & set(rows)
     assert len(rows) == len(set(rows))
     assert ev("""() => {
-      const cast=FarmInvites.roster();
+      const cast=FarmInvites.directoryRoster();
       return FarmCast.roster().every(c=>c.id==='jason'||cast.filter(r=>r.ids.has(c.id)).length===1);
     }""")
     page.fill('.directory-search input','panera')
     assert 'card-june' in choices()
+    page.tap('[data-choice=card-june]')
+    assert not page.locator('[data-choice=invite-character], [data-choice=link]').count()
     assert not ev("JSON.stringify(calls).includes('20255501')||calls.some(r=>r.op==='identity-assign')")
     assert not errors, errors
     print('PASS full cast partition, solo roster, device permission, aliases, uniform rows and return to search')

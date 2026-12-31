@@ -186,7 +186,9 @@ window.FarmDirectory=(()=>{
         b.dataset.shelf=k;b.setAttribute('aria-pressed',String(k===tab));
       }
       const toolsRow=root.querySelector('.directory-tools');
-      links([!FarmLife.visiting&&['Invite',()=>FarmInvites.picker('',goBack()),'invite'],...tools],toolsRow);
+      const gameOnly=contacts&&tab==='game';
+      links(gameOnly?tools.filter(t=>t[2]==='phone'):
+        [!FarmLife.visiting&&['Invite',()=>FarmInvites.picker('',goBack()),'invite'],...tools],toolsRow);
       if(!saved&&contacts&&potential&&(canChoose&&!canRead||['permission','denied','error','limited'].includes(status))){
         const label=canRead?(status==='limited'?'Update contacts':status==='denied'?'Enable contacts':'Allow contacts'):'Choose contacts';
         button(root.querySelector('.directory-extra'),label,()=>readContacts(true),'match-contacts');
@@ -213,6 +215,8 @@ window.FarmDirectory=(()=>{
         search=root.querySelector('input');
         search.value=query;
         search.oninput=()=>{query=search.value;arrange();};
+      }
+      if(contacts&&!gameOnly){
         if(saved)button(search.parentNode,'+ Add',()=>FarmContactImport.open(FarmCards.savedContacts),'import');
         batch=document.createElement('div');
         batch.className='directory-batch';
@@ -234,7 +238,7 @@ window.FarmDirectory=(()=>{
       // Selection belongs to the directory, independent of filtering and
       // scrolling. Neither tapping a name nor opening the import tool sends.
       function toolbar(){
-        if(!contacts)return;
+        if(!batch)return;
         toolsRow.hidden=!!selected.size;batch.hidden=!selected.size;
         send.textContent='Allow sign-in ('+selected.size+')';
       }

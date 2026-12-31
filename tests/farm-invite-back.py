@@ -43,19 +43,22 @@ def run(browser):
         assert p.url == initial_url
         assert p.locator('.pocket-return').get_attribute('aria-label') == 'Back to my phone'
         assert not errors, errors
-    # Typing b must still be possible, including in the character form.
+    # Typing b must still be possible. Revisiting the editor or account
+    # controls must preserve both the name and the destination.
     p.fill(find, 'New rain')
     p.keyboard.press('b')
     assert p.input_value(find) == 'New rainb'
-    tap('[data-choice=invite-new]')
-    assert p.input_value('[data-kin-name]') == 'New rainb'
+    p.fill('#invite-to','new@example.org')
+    tap('[data-choice=invite-requests]')
     assert ev('handleBack()')
     assert p.input_value(find) == 'New rainb'
+    assert p.input_value('#invite-to') == 'new@example.org'
+    p.fill(find,'Mei')
     tap('[data-choice=invite-new]')
-    tap('[data-choice=kin-save]')
-    assert p.inner_text('#modal-title') == 'Invite New rainb'
+    assert p.inner_text('#modal-title') == 'Who is this?'
     tap('#modal .close')
-    assert p.input_value(find) == 'New rainb'
+    assert p.input_value(find) == 'Mei'
+    assert p.input_value('#invite-to') == 'new@example.org'
     # Only the root returns to the launcher, preserving the original icon.
     ev('history.back()')
     p.locator('[data-app=invite]').wait_for()

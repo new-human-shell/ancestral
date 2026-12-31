@@ -71,13 +71,31 @@ def run(browser):
     }""")
     p.tap('#farm-telephone')
     p.tap('[data-app=invite]')
-    for query, label in [('Avery','Avery'), ('June','June'), ('Modernity','Benjamin Netanyahu'),
-                         ('Netanyahu','Benjamin Netanyahu'), ('Leda Cosmides','Leda'),
-                         ('Auntie Luo','Auntie Luo'), ('Anika','Anika'), ('Rawls','Miss Rawls')]:
-        p.fill('.invite-picker input',query)
-        assert p.locator(f'.invite-list [aria-label="Invite {label}"]').count() == 1, (query, p.inner_text('#modal')[:500])
+    assert not p.locator('.invite-list button').count()
+    assert ev("""() => {
+      const contacts=FarmInvites.directoryRoster(), invite=FarmInvites.roster();
+      return contacts.length>800 && invite.length<contacts.length &&
+        invite.every(c=>FarmInvites.knownPerson(c)||c.localPerson);
+    }""")
+    # Neither an old game card nor a stale assignment puts an NPC in search.
+    ev("""()=>{
+        FarmLife.set('exchanges',[{key:'conductor',name:'Conductor'},{key:'old-shop',name:'Old vendor'}]);
+        FarmTogether.transport=async()=>({code:200,body:{assignments:[
+          {role:'p123456789abc',name:'Conductor',castId:'conductor',requests:[]},
+          {role:'p123456789abd',name:'Real Friend',requests:[]}
+        ]}});
+        FarmInvites.picker();
+    }""")
+    for query in ('A bookseller','A grandfather','A mover','Modernity','Conductor','Old vendor',
+                  'Mathematics','Yahweh','GPT','Panera','Abigail · Charlotte'):
+        p.fill('#invite-name',query)
+        assert not p.locator('.invite-list button').count(), (query,p.inner_text('#modal')[:500])
+    for query, label in [('Drobot','Jarrod Drobot'),('梅玫','Mei'),('Real Friend','Real Friend'),
+                         ('Kottapalli','Ramya'),('Leda Cosmides','Leda')]:
+        p.fill('#invite-name',query)
+        assert p.locator(f'.invite-list [aria-label="Invite {label}"]').count() == 1, (query,p.inner_text('#modal')[:500])
     assert not errors, errors
-    print(f'PASS {len(cast)} named cast members, per-city classrooms, aliases and Invite search')
+    print(f'PASS {len(cast)} named cast members kept separate from personal invite search')
 
 
 if __name__ == '__main__':

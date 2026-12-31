@@ -118,3 +118,5 @@
 #modal:has(.directory-contacts) .directory-tools:has(.pocket-return),#modal:has(.pocket-return) .directory-contacts .directory-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 .directory-entry b.life-portrait{display:grid;place-items:center}
+
+.directory-tools button:only-child,.game-contact [data-choice=contacts]:last-child{grid-column:1/-1}

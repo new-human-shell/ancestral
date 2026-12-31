@@ -99,6 +99,7 @@ def run(browser):
 
     # Denial leaves typing available. The single-value OS picker may still
     # supply a replacement, and cancellation must leave the existing text intact.
+    tap('[data-choice=identity-edit]')
     email.fill('manual@example.org')
     advance()
     reply(query('email', 'manual@example.org'), status='denied')

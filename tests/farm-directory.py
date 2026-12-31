@@ -69,6 +69,8 @@ def run(browser):
     p.fill('.directory-search input','')
     choice("card-avery")
     assert "Avery on my phone" not in p.locator("#modal").inner_text()
+    assert not p.locator('[data-choice=link],[data-choice=invite-character]').count()
+    ev("FarmCards.exchange(FarmIV.actor('avery'),'iv-houses',FarmDay.time())")
     choice("link")
     assert p.locator('[name=fullname]').input_value() == "Avery on my phone"
     assert p.locator('[name=number]').input_value() == "+12025550119"
@@ -83,7 +85,7 @@ def run(browser):
     tap('[data-shelf="joined"]')
     assert 'Invite' in p.inner_text('.directory-hint')
     choice('invite')
-    assert p.get_by_role('searchbox',name='Find a character').is_visible()
+    assert p.get_by_role('searchbox',name='Name').is_visible()
     ev("closeModal()")
     farm["preview_date"](p, "2026-12-28")
     # A mock transport roster is the only source of joined players.

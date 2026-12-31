@@ -48,6 +48,7 @@ def run(browser):
         FarmTogether.peerRole=()=>'ramya';
         FarmInvites.contacts=(list,back)=>{handoffs.push(list.map(c=>c.name));back()};
         const extras=Array.from({length:40},(_,i)=>({name:'Pat '+i,key:'friend'+i,year:2019,place:'Home'}));
+        FarmLife.set('kinBook',extras.map(c=>({id:c.key,name:c.name,created:true})));
         FarmLife.set('exchanges',[...extras,...['Luna','Dale','Mei','Ramya','Pam'].map(name=>({
           key:name.toLowerCase(),name,year:2019,place:'Home'
         }))]);
@@ -119,9 +120,10 @@ def run(browser):
         assert rows() == ['potential-friend2']
         bar(2)
         shelf('game')
+        assert not p.locator('[data-choice=invite],[data-choice=send-invites]').count()
+        shelf('potential')
         bar(2)
         choose('cancel-invites')
-        shelf('potential')
         bar(0)
         assert not p.locator('.directory-row[data-selected]').count() and not ev('handoffs.length')
 
