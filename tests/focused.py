@@ -22,6 +22,8 @@ CASES = {
     'six-real-ui': 'farm-six-world.js farm-six-quest.js farm-six-story.js',
     'six-deans': 'farm-six-deans.js farm-six-guests.js farm-six-college.js',
     'six-void': 'farm-six-void.js farm-six-college.js',
+    # Only opt into the real-time download when the live test itself changes.
+    'six-live': '',
     'six-admin': 'farm-six-deans.js farm-six-quest.js',
     'farm-update-position': 'farm-updates.js',
     'six-pause': 'farm-six-battle.js',

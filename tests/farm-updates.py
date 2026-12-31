@@ -97,6 +97,9 @@ def refresh(browser, directory):
             page.evaluate("""()=>{
                 document.querySelector('[data-choice=apply-update]').click();
                 closeModal();
+                // Reopening before the download completes does not restore
+                // permission to refresh from the previous visit.
+                FarmUpdates.open();
             }""")
             # Playwright's string polling calls eval on each frame. Poll
             # the same readiness predicate without weakening the app CSP.
@@ -107,6 +110,8 @@ def refresh(browser, directory):
                 return FarmUpdates.ready();
             }"""), 'Returning to the game lost the waiting update'
             expect(version).to_have_attribute('content','1.1.0')
+            expect(page.locator('[data-choice=apply-update]')).to_be_visible()
+            page.evaluate('closeModal()')
             publish('1.2.2')
             page.evaluate('''async () => {
                 const reg=await navigator.serviceWorker.getRegistration();
