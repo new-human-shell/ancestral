@@ -97,9 +97,50 @@ def exercise(browser):
     assert p.locator('.six-pct b').inner_text() == 'TEST'
     assert p.locator('.six-controls[data-story-dialogue]').count() == 1
     assert 'Sorry' in p.locator('.six-speech p').inner_text()
+
+    # Observe the actual sprite sheet crops in a rehearsal. Skipping the
+    # entrance must never skip Jarrod's demand or show the second frame.
+    p.evaluate("""() => {
+        window.parkaFrames = new Set();
+        const paint=CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+          if(image.src?.endsWith('/art/six-parka.webp')){
+            parkaFrames.add(args[0]<image.naturalWidth/2?'hood':'face');
+          }
+          return paint.call(this,image,...args);
+        };
+        window.nextUntil=words=>{
+          for(let i=0;i<100&&modal.querySelector('[data-six=say]');i++){
+            if(words&&modal.querySelector('.six-speech p')?.textContent.includes(words))break;
+            modal.querySelector('.six-next').click();
+          }
+        };
+        FarmSixQuest.open('final');
+    }""")
+    p.clock.run_for(3400)
+    p.evaluate('nextUntil()')
+    p.get_by_role('button', name='Face the man in the hood').click()
+    p.get_by_role('button', name='Skip entrance').click()
+    p.evaluate("nextUntil('Take the hood off')")
+    p.clock.run_for(160)
+    assert 'Take the hood off' in p.locator('.six-speech p').inner_text()
+    assert p.evaluate('[...parkaFrames]') == ['hood']
+    p.evaluate('nextUntil()')
+    p.clock.run_for(1200)
+    assert p.evaluate('parkaFrames.has("face")')
+    assert not p.locator('.six-speech').count()
+    p.clock.run_for(900)
+    assert 'Jeffrey Epstein?' in p.locator('.six-speech p').inner_text()
+    p.evaluate("nextUntil('Ghislaine Maxwell')")
+    p.clock.run_for(750)
+    assert 'Ghislaine Maxwell?' in p.locator('.six-speech p').inner_text()
+    p.evaluate('nextUntil(); parkaFrames.clear()')
+    p.clock.run_for(400)
+    assert p.locator('[data-six=battle]').count()
+    assert p.evaluate('[...parkaFrames]') == ['face']
     assert p.evaluate("JSON.stringify(FarmSixProgress.entries())") == history
     assert not errors, errors
-    print('PASS full app: paced COVID opening, explicit thumbnail save and load, campus/school shared deck, final rehearsal, no save leaks')
+    print('PASS full app: paced opening, thumbnail saves, campus deck, hood timing, first boss and final rehearsal, no save leaks')
     p.close()
 
 if __name__ == '__main__':

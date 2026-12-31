@@ -350,7 +350,7 @@ window.FarmSixQuest=(()=>{
     }
     meter();
     if(!rehearsal&&!picking)FarmLife.set(take,true);
-    let frame=0,closed=false,scene='room',speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
+    let frame=0,closed=false,scene='room',clerkShot=0,speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
       waiting=null,beat=null,call='',family=false,costume=false,field=null,caption='',lockScreen=false;
     const watcher=new MutationObserver(()=>{if(!modal.open||!root.isConnected)close();});
     watcher.observe(modal,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
@@ -806,6 +806,7 @@ window.FarmSixQuest=(()=>{
         name.textContent=actor==='clock'?(caption||'The clock'):names[actor];words.textContent=entry.slice(cut+1);
         copy.append(name,words);pane.append(copy);controls.append(pane);
         function speak(){
+          if(!field&&actor==='je')clerkShot=scene==='badge'?Math.min(2,clerkShot+1):3;
           beat=null;speaker=actor;lineAt=now;lockScreen=phonePhoto;pane.style.visibility='';
         }
         if(pause){
@@ -859,7 +860,8 @@ window.FarmSixQuest=(()=>{
       pixel(-side,-pad,canvas.width,canvas.height,'#201b32');
       if(scene==='leaving')return departure(t);
       if(scene==='shop'||scene==='badge'){
-        FarmSixPlaces.wings(d,t,1);return FarmSixMall.shop(d,scene==='badge');
+        FarmSixPlaces.wings(d,t,1);
+        return FarmSixMall.shop(d,scene==='badge',clerkShot,speaker==='je'&&!motion.matches?t-lineAt:Infinity);
       }
       const {ellipse}=FarmArt.brush(d);
       d.save();
@@ -1000,12 +1002,13 @@ window.FarmSixQuest=(()=>{
       });
     }
     function mall(){
+      FarmSixMall.preload();
       s.phase='mall';save();family=true;costume=false;scene='shop';fx('warp');
       heading('Les Bien','Independence Mall  ·  Friday');
       caption='Les Bien';
       const clues=new Set();
       function inspect(){
-        scene='shop';
+        scene='shop';clerkShot=0;
         if(clues.size===2)return say(story.back,()=>{
           fx('warp');scene='room';stageAt=now-3;caption='';
           heading('Six Feet Apart','Jarrod’s room  ·  Dec 2026');

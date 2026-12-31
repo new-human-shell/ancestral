@@ -1,5 +1,5 @@
-/* Still illustrations in the Christmas cartridge. Each plate is inked once,
-   independently of player motion and of the battle clock. */
+/* Les Bien. Keep the original shop and badge illustrations as prints;
+   the talking cutouts use the same stage without changing a saved print. */
 'use strict';
 window.FarmSixMall=(()=>{
   const ink='#171328',night='#0c0b19',plum='#482844',rose='#a93f56',red='#e6515c',
@@ -8,7 +8,7 @@ window.FarmSixMall=(()=>{
     skin='#e8a078',tan='#b96952',lit='#ffd3a1',brown='#69363a';
   const chestnut={shade:'#3e2222',base:'#683721',glint:'#9b5630',light:'#ca864c'};
   const plates=new Map();
-  function paint(d,key,draw){
+  function plate(key,draw){
     if(!plates.has(key)){
       const c=Object.assign(document.createElement('canvas'),{width:352,height:216});
       const a=FarmPlacesArt.kit(c);
@@ -23,7 +23,7 @@ window.FarmSixMall=(()=>{
       a.spark=(x,y,n,col)=>{a.r(x-n,y,n*2+1,1,col);a.r(x,y-n,1,n*2+1,col);a.r(x,y,1,1,white);};
       draw(a);plates.set(key,c);
     }
-    d.drawImage(plates.get(key),0,0);
+    return plates.get(key);
   }
   function rack({r,e,l,p,box},x){
     const wool=[rose,'#d57660','#dca158','#4b9491','#556697','#956189'];
@@ -159,108 +159,57 @@ window.FarmSixMall=(()=>{
     l(blue,3,17,-13,10,-7,10,-4);l(blue,3,7,1,1,8,4,12);
     d.restore();
   }
-  function portrait({p,r,l,e},woman){
-    // The faces share the same side light. In the first plate the black
-    // cowl has fallen behind the ears. In the second the wig is gone.
-    const hair=woman?chestnut.base:'#878597',glint=woman?chestnut.glint:'#d7d4c8';
+  function partner({p,r,l,e}){
+    const hair=chestnut.base,glint=chestnut.glint;
     p(night,4,214,10,183,49,161,66,143,135,144,145,161,185,180,199,214);
-    if(!woman){
-      p(night,52,176,22,148,17,111,32,83,49,64,122,65,165,78,181,120,173,160,144,177);
-      p('#27203b',41,162,21,125,33,93,49,76,36,119,76,176);
-      p('#30223d',133,167,165,90,177,125,169,148);
-    }
     p(brown,78,124,124,120,129,165,148,180,103,211,56,171,75,156);
     p(tan,80,141,119,128,124,165,133,172,100,201,65,168,78,158);
     p(skin,88,153,112,143,115,166,126,178,99,192,74,170);
-    if(woman){
-      p('#ebe4cf',49,167,75,153,101,195,127,157,149,170,118,216,79,216);
-      p(ink,1,216,8,186,64,155,98,216);p(ink,103,216,133,154,186,182,200,216);
-      l(blue,3,55,166,42,179,61,182,52,188,86,216);
-      l(blue,3,136,161,156,181,141,182,146,191,116,214);
-      l(gold,1,75,160,90,177,104,181,124,161);e(103,182,3,4,ivory);
-    }else{
-      p(ink,2,216,10,181,31,164,65,154,97,188,120,194,154,164,187,183,204,216);
-      p(night,10,141,65,158,99,184,136,150,175,128,158,174,116,216,76,216,34,183);
-      l('#352c48',6,23,152,59,180,98,196,156,155);
-      l(blue,2,23,152,62,178,100,193,163,149);l('#46314d',3,92,213,116,190,158,170);
-    }
-    if(woman)p(night,53,130,35,103,36,68,31,60,38,36,59,20,80,14,113,17,148,34,166,59,158,106,141,127,121,130);
+    p('#ebe4cf',49,167,75,153,101,195,127,157,149,170,118,216,79,216);
+    p(ink,1,216,8,186,64,155,98,216);p(ink,103,216,133,154,186,182,200,216);
+    l(blue,3,55,166,42,179,61,182,52,188,86,216);
+    l(blue,3,136,161,156,181,141,182,146,191,116,214);
+    l(gold,1,75,160,90,177,104,181,124,161);e(103,182,3,4,ivory);
+    p(night,53,130,35,103,36,68,31,60,38,36,59,20,80,14,113,17,148,34,166,59,158,106,141,127,121,130);
     for(const x of [52,144]){
       e(x,97,10,18,brown);e(x,96,8,16,skin);e(x,95,5,10,tan);r(x-2,99,4,7,brown);
-      if(woman){e(x,113,4,5,honey);e(x-1,111,3,3,white);}
+      e(x,113,4,5,honey);e(x-1,111,3,3,white);
     }
-    if(woman){
-      p(brown,50,63,95,32,148,65,142,109,121,134,103,146,89,146,70,133,54,107);
-      p(tan,52,63,95,33,145,66,139,108,120,132,103,145,90,145,71,131,56,105);
-      p(skin,54,65,99,36,139,71,133,104,123,115,118,129,102,142,89,142,75,129,60,103);
-    }else{
-      p(brown,49,64,62,38,125,34,147,62,141,113,132,135,110,154,92,157,77,151,57,131,51,109);
-      p(tan,52,63,70,41,120,36,144,63,139,112,130,133,108,152,92,155,78,148,59,128,53,107);
-      p(skin,53,69,66,47,119,41,136,61,133,82,129,96,135,109,126,122,120,139,104,151,91,151,79,144,65,126,58,102);
-    }
+    p(brown,50,63,95,32,148,65,142,109,121,134,103,146,89,146,70,133,54,107);
+    p(tan,52,63,95,33,145,66,139,108,120,132,103,145,90,145,71,131,56,105);
+    p(skin,54,65,99,36,139,71,133,104,123,115,118,129,102,142,89,142,75,129,60,103);
     p(lit,57,65,81,46,114,48,129,66,117,73,88,74,74,70,60,78);
     p(lit,58,96,77,101,86,107,74,116,62,110);p(lit,106,107,117,101,129,96,123,108,116,113);
-    if(woman){
-      p(hair,42,102,35,69,37,47,54,27,82,16,104,20,119,18,145,34,161,57,155,75,146,96,140,85,120,66,106,42,99,59,80,72,62,74,77,61,56,75,51,94);
-      p(glint,39,64,48,40,72,26,91,24,72,33,58,47,75,38,94,33,76,51,54,63,61,52);
-      p(glint,116,25,136,32,153,54,130,39,141,57,125,46);
-      l(chestnut.shade,3,40,82,67,64,100,38,81,61,63,73);
-      l(chestnut.light,1,44,54,66,36,79,33);l(glint,2,117,46,126,61,148,78);
-    }else{
-      p(hair,52,101,42,79,46,73,39,56,45,56,46,39,54,40,58,27,68,29,82,18,91,22,115,15,113,21,134,19,130,27,149,30,145,37,155,51,151,57,156,68,146,96,137,78,134,58,121,45,98,49,79,43,64,52,57,75);
-      p(glint,44,64,50,41,53,48,64,31,66,36,87,22,85,29,113,20,109,25,127,24,122,30,143,32,126,37,106,43,82,38,64,45,55,62,53,80);
-      p(white,53,45,67,33,65,39,86,25,79,34,105,25,95,32,119,27,102,38,78,35);
-      p(glint,138,43,149,50,145,52,151,65,146,80,140,60);
-      l('#77788d',2,57,52,69,40,90,44,114,40,127,35);
-      l('#ca7f63',1,73,59,86,57,103,59,121,55);l('#d68c70',1,72,65,91,63,116,65);
-      l(tan,1,91,67,95,75,99,68);l(tan,1,69,112,75,118,79,134);l(tan,1,118,114,124,126,121,136);
-    }
+    p(hair,42,102,35,69,37,47,54,27,82,16,104,20,119,18,145,34,161,57,155,75,146,96,140,85,120,66,106,42,99,59,80,72,62,74,77,61,56,75,51,94);
+    p(glint,39,64,48,40,72,26,91,24,72,33,58,47,75,38,94,33,76,51,54,63,61,52);
+    p(glint,116,25,136,32,153,54,130,39,141,57,125,46);
+    l(chestnut.shade,3,40,82,67,64,100,38,81,61,63,73);
+    l(chestnut.light,1,44,54,66,36,79,33);l(glint,2,117,46,126,61,148,78);
     for(const side of [-1,1]){
       const x=n=>96+n*side;
-      if(woman){
-        p(tan,x(7),83,x(16),75,x(34),77,x(29),92,x(16),96);
-        p(white,x(8),87,x(18),82,x(32),84,x(23),91,x(13),90);
-        e(x(20),86,5,5,brown);e(x(20),86,3,5,night);r(x(19)-1,84,2,2,white);
-        l(ink,2,x(8),87,x(17),82,x(24),82,x(29),84,x(35),81);
-        l(brown,1,x(14),91,x(22),92,x(30),87);
-        l(hair,2,x(6),78,x(23),70,x(35),75);
-        continue;
-      }
-      p(tan,x(4),80,x(18),74,x(36),78,x(29),95,x(15),100,x(6),93);
-      p(white,x(9),88,x(18),84,x(31),86,x(24),90,x(14),90);
-      e(x(19),87,4,4,woman?brown:blue);e(x(19),87,2,3,night);r(x(19)-1,85,2,1,white);
-      l(ink,1,x(9),88,x(16),84,x(24),84,x(31),86,x(33),84);
-      l(brown,1,x(12),92,x(22),93,x(29),90);
-      l('#554244',4,x(5),77,x(19),73,x(32),76);l(silver,1,x(6),76,x(20),73,x(31),75);
-      l(tan,1,x(8),94,x(17),98,x(28),96);l(tan,1,x(33),90,x(39),92);
+      p(tan,x(7),83,x(16),75,x(34),77,x(29),92,x(16),96);
+      p(white,x(8),87,x(18),82,x(32),84,x(23),91,x(13),90);
+      e(x(20),86,5,5,brown);e(x(20),86,3,5,night);r(x(19)-1,84,2,2,white);
+      l(ink,2,x(8),87,x(17),82,x(24),82,x(29),84,x(35),81);
+      l(brown,1,x(14),91,x(22),92,x(30),87);
+      l(hair,2,x(6),78,x(23),70,x(35),75);
     }
-    if(woman){
-      p(tan,97,82,101,87,102,99,106,105,97,109,91,106);
-      p(lit,95,82,99,102,91,105);
-      l(brown,1,87,105,91,105,96,108,101,105,104,105);
-      l(tan,1,84,107,75,113,71,120);l(tan,1,106,108,116,113,120,120);
-      p(rose,73,118,90,114,96,116,102,114,119,118,105,126,95,128,83,125);
-      p(white,77,118,96,119,113,118,103,122,91,122);
-      l(plum,1,74,117,90,118,99,118,117,117);l(lit,1,91,125,101,125);
-      l(tan,1,89,130,100,131);p(lit,83,134,104,132,107,135,99,139,90,138);
-      return;
-    }
-    p(tan,94,78,102,84,104,101,110,108,104,113,93,114,85,110);
-    p(lit,94,78,98,89,99,101,102,108,91,109,87,106);
-    l(brown,2,86,109,90,110,95,113,102,110,106,110);
-    l(tan,1,84,110,77,119,75,126);l(tan,1,109,110,117,119,119,126);
-    p('#b86356',76,124,91,119,97,121,103,119,117,123,106,131,94,133,84,130);
-    l(plum,2,76,123,87,124,98,124,106,124,116,122);
-    l(lit,1,87,128,94,129,104,128);l(tan,2,88,135,97,136,106,135);
-    p(lit,86,141,103,139,111,141,102,146,91,146);
+    p(tan,97,82,101,87,102,99,106,105,97,109,91,106);
+    p(lit,95,82,99,102,91,105);
+    l(brown,1,87,105,91,105,96,108,101,105,104,105);
+    l(tan,1,84,107,75,113,71,120);l(tan,1,106,108,116,113,120,120);
+    p(rose,73,118,90,114,96,116,102,114,119,118,105,126,95,128,83,125);
+    p(white,77,118,96,119,113,118,103,122,91,122);
+    l(plum,1,74,117,90,118,99,118,117,117);l(lit,1,91,125,101,125);
+    l(tan,1,89,130,100,131);p(lit,83,134,104,132,107,135,99,139,90,138);
   }
-  function card(a,woman){
+  function card(a,woman,fallback){
     const {r,e,l,box,text,spark}=a;
     const wash=woman?['#28132d','#552042','#973454','#db6055']:['#15203d','#24365b','#285879','#388c93'];
     r(0,0,352,216,night);box(5,5,342,206,wash[0],plum);
     for(let i=1;i<4;i++)e(100,102,99-i*6,102-i*6,wash[i]);
     for(let i=0;i<24;i++)spark(24+i*77%166,14+i*31%178,1+i%3,i%2?ivory:gold);
-    portrait(a,woman);
+    if(fallback)partner(a);
     r(190,14,1,188,honey);r(193,14,1,188,plum);
     const x=266;
     for(const y of [51,155]){r(211,y,110,1,honey);spark(x,y,5,gold);}
@@ -274,11 +223,101 @@ window.FarmSixMall=(()=>{
     for(const y of [5,210])r(5,y,342,1,honey);
     for(const x of [8,343])for(const y of [8,207])spark(x,y,5,gold);
   }
-  function shop(d,badge=false){
-    paint(d,badge?'pin':'shop',a=>{
+  const photos={};
+  function preload(){
+    for(const name of ['cutouts','snapshot']){
+      if(photos[name])continue;
+      const image=photos[name]=new Image();
+      image.src='art/six-'+name+'.webp';
+      image.decode?.().catch(()=>{});
+    }
+  }
+  const ready=name=>photos[name]?.complete&&photos[name].naturalWidth;
+  // The three paper heads share a 160 by 224 cell. Each has its own
+  // hinge, lip line, speaking rhythm and camera distance.
+  const cuts=[
+    {lip:181,x:51,height:140,center:160,beats:[1,0,3,0,1,2,0,3,1,0,2,0,1,0,3,1,0,1]},
+    {lip:172,x:85,height:180,center:198,beats:[2,3,0,2,0,3,1,0,2,1,0,3]},
+    {lip:159,x:115,height:158,center:115,beats:[1,3,1,0,3,0,1,2,0,2,3,0,1,0,2]}
+  ];
+  function clerk(d,index,age){
+    const {lip,x,height,center,beats}=cuts[index];
+    const open=beats[Math.floor(age*9)]||0,offset=index*160;
+    const {rect:r,poly:f}=FarmArt.brush(d);
+    const mouth=lip-4;
+    d.save();d.translate(center,161-height);d.scale(height/224,height/224);
+    // The clerk's teal uniform, collar and pin stay put when he talks.
+    f([[-128,305],[-122,222],[-48,193],[40,189],[120,227],[130,305]],ink);
+    f([[-122,305],[-117,226],[-48,197],[41,193],[115,231],[123,305]],lake);
+    f([[-64,198],[-27,178],[34,182],[58,199],[0,253]],mint);
+    f([[-47,190],[-25,170],[30,180],[45,191],[0,229]],plum);
+    r(44,231,52,30,ink);r(46,233,48,26,ivory);
+    d.font='17px "Ancestral Pixel",monospace';d.textAlign='center';d.fillStyle=ink;d.fillText('J.E.',70,254);
+    d.translate(-80,0);
+    if(open){
+      r(x-27,mouth-19,56,25,night);r(x-15,mouth-6,33,8,'#a32249');
+      r(x-21,mouth-open*5,42,4,ivory);
+    }
+    // Pivot the entire upper piece of paper. The jaw is a separate cut.
+    d.drawImage(photos.cutouts,offset,lip,160,224-lip,0,lip,160,224-lip);
+    d.translate(80,lip-5*open);d.rotate((index===0?1:-1)*open*.029);d.translate(-80,-lip);
+    d.drawImage(photos.cutouts,offset,0,160,lip,0,0,160,lip);
+    d.translate(x,mouth-5);
+    for(const side of [-1,1]){
+      d.save();d.scale(side,1);d.rotate(.025*open);
+      f([[-3,1],[3,-9],[12,-13],[29,-9],[48,0],[57,-1],[63,-12],[64,0],[57,10],[43,14],[16,8],[2,4]],'#0e0814');
+      f([[5,-5],[14,-10],[28,-7],[49,3],[31,0]],'#372337');
+      d.restore();
+    }
+    d.restore();
+  }
+  function shop(d,badge=false,shot=0,age=Infinity){
+    const image=plate(badge?'pin':'shop',a=>{
       interior(a);shopper(a);sweeper(a);if(badge)closeup(a);
     });
+    const close=shot&&ready('cutouts');
+    d.save();d.imageSmoothingEnabled=false;
+    d.fillStyle='#26182b';d.fillRect(0,0,352,216);
+    for(let i=0;i<13;i++){
+      d.fillStyle=i%3?'#321d31':'#51283e';d.fillRect(0,5+i*17,352,2);
+    }
+    d.fillStyle='#130f21';d.fillRect(26,10,309,205);
+    d.fillStyle='#fff2d5';d.fillRect(21,4,310,206);
+    d.fillStyle='#a46243';d.fillRect(28,11,296,170);
+    d.save();d.beginPath();d.rect(29,12,294,168);d.clip();
+    if(close){
+      const sx=[22,46,10][shot-1],sw=[174,139,214][shot-1];
+      d.drawImage(plate('racks',interior),sx,44,sw,Math.round(sw*4/7),29,12,294,168);
+      d.fillStyle='#35132a60';d.fillRect(29,12,294,168);
+      clerk(d,shot-1,age);
+    }else d.drawImage(image,0,3,352,201,29,12,294,168);
+    d.restore();
+    d.fillStyle=ink;d.font='13px "Ancestral Pixel",monospace';d.textAlign='center';d.textBaseline='middle';
+    d.fillText(close?['J.E.    /    LES BIEN','J.E.    /    DETAIL','GIFT WRAP    /    COUNTER'][shot-1]:'INDEPENDENCE MALL    /    6:24 PM',176,195);
+    d.restore();
   }
-  function reveal(d,who){paint(d,who,a=>card(a,who==='girlfriend'));}
-  return {shop,reveal};
+  function reveal(d,who){
+    const woman=who==='girlfriend',fallback=woman&&!ready('cutouts');
+    d.drawImage(plate(fallback?'stand-in':who,a=>card(a,woman,fallback)),0,0);
+    if(fallback)return;
+    d.save();d.beginPath();d.rect(6,6,184,204);d.clip();
+    if(woman)d.drawImage(photos.cutouts,480,0,192,224,8,9,180,210);
+    else FarmSixReveal.sprite(d,false,98,230,220);
+    d.restore();
+  }
+  function together(d,age){
+    if(!ready('snapshot'))return reveal(d,'girlfriend');
+    const v=Math.min(1,age/.38),drop=Math.round(32*(1-v)**2);
+    d.save();
+    d.drawImage(plate('shop',a=>{interior(a);shopper(a);sweeper(a);}),0,0);
+    d.fillStyle='#1b1128cb';d.fillRect(0,0,352,216);
+    d.translate(176,108-drop);d.rotate(-.04+.125*(1-v)**2);
+    d.fillStyle=night;d.fillRect(-98,-98,207,207);
+    d.fillStyle='#fff2da';d.fillRect(-103,-102,206,204);
+    d.drawImage(photos.snapshot,0,0,340,310,-96,-95,192,175);
+    d.fillStyle=ink;d.textAlign='center';d.textBaseline='middle';d.font='12px "Ancestral Pixel",monospace';
+    d.fillText('LES BIEN    /    STAFF PARTY',0,91);
+    d.restore();
+  }
+  return {preload,shop,reveal,together};
 })();

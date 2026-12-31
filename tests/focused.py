@@ -29,7 +29,8 @@ CASES = {
     'farm-contact-import': 'farm-contact-import.js',
     'farm-gpt': 'farm-gpt.*',
     'abc-yard': 'abc-yard.* abc-everly.js abc-dress.* abc-garden.* abc-music.* abc-picnic.*',
-    'six-real-ui': 'farm-six-world.js farm-six-quest.js farm-six-story.js',
+    'six-real-ui': 'farm-six-world.js farm-six-quest.js farm-six-story.js farm-six-reveal.js farm-six-mall.js art/six-*.webp',
+    'six-philes': 'farm-six-philes.js farm-six-battle.js',
     'six-deans': 'farm-six-deans.js farm-six-guests.js farm-six-college.js',
     'six-void': 'farm-six-void.js farm-six-college.js',
     # Only opt into the real-time download when the live test itself changes.

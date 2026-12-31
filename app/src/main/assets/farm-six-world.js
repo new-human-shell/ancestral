@@ -519,6 +519,7 @@ window.FarmSixWorld=(()=>{
       if(s.map===4&&s.wins.includes(10)&&!s.callPending)return travel(5);
       // Old saves may have just stepped through the gate before the next map loaded.
       if(s.map<4&&has(9))return travel(s.map+1);
+      if(s.map===4){FarmSixReveal.preload();FarmSixMall.preload();}
       const [x,y]=s.xy||FarmSixPlaces.get(s.map).spawn;
       walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,roam:()=>!s.express});
       lights=s.map===4?(s.stretched?12:0):0;
@@ -654,24 +655,31 @@ window.FarmSixWorld=(()=>{
     function approach(begin){
       function reveal(){
         menu('reveal');setCaption('The mirror');score.cue('hood');
-        cinema={kind:'reveal',at:clock};
+        const entrance=cinema={kind:'reveal',at:clock};
         hint('The torches go out. A voice carries across the room.');
         const start=()=>{
-          if(mode!=='reveal')return;
+          if(cinema!==entrance||mode!=='reveal')return;
           cinema.frozen=true;mode='boss';
           const still=(kind,lines,next)=>{
             cinema={kind,at:clock};
             say(lines,next);
           };
+          const identifications=()=>{
+            mode='boss';
+            const finish=()=>{cinema=null;setCaption();s.revealed=true;save();begin();};
+            const challenge=()=>still('modernity',scenes.final,finish);
+            const party=()=>{fx('click');still('snapshot',scenes.accomplices,challenge);};
+            const partner=()=>still('girlfriend',scenes.partner,party);
+            still('modernity',scenes.unmasked,partner);
+          };
           say(scenes.hood,()=>{
             fx('warp');
-            still('modernity',scenes.unmasked,()=>{
-              still('girlfriend',scenes.partner,()=>{
-                still('modernity',scenes.final,()=>{
-                  cinema=null;setCaption();s.revealed=true;save();begin();
-                });
-              });
-            });
+            if(matchMedia('(prefers-reduced-motion: reduce)').matches)return identifications();
+            menu('reveal');
+            const film=cinema={kind:'unmask',at:clock,end(){
+              if(cinema===film&&mode==='reveal')identifications();
+            }};
+            button(controls,'Skip reveal',film.end);
           });
         };
         cinema.end=start;
@@ -705,7 +713,7 @@ window.FarmSixWorld=(()=>{
     function fight(i,n,after,route=false,patrol=null){
       checkpoint();menu('battle');cinema=null;setCaption();
       const skirmish=i===null&&!route;
-      const title=i===null?FarmSixBattle.name(n):n===10?'Modernity · First face':n===11?'YHWH':place()[2][i];
+      const title=i===null?FarmSixBattle.name(n):n===10?'Epstein':n===11?'YHWH':place()[2][i];
       const number=s.wins.length+(s.fights||0)+1;
       heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   Battle '+number);
       score.cue(bosses[n]||'battle');
@@ -886,13 +894,23 @@ window.FarmSixWorld=(()=>{
         }
         return;
       }
+      if(film?.kind==='snapshot'){
+        FarmSixMall.together(d,matchMedia('(prefers-reduced-motion: reduce)').matches?1:age);
+        return;
+      }
       if(film?.kind==='modernity'||film?.kind==='girlfriend'){
         FarmSixMall.reveal(d,film.kind);
         return;
       }
       if(film?.kind==='reveal'){
-        FarmSixReveal.draw(d,film.frozen?5.1:Math.min(age,5.1));
-        if(!film.frozen&&age>=5.1)film.end();
+        const end=FarmSixReveal.entrance;
+        FarmSixReveal.draw(d,film.frozen?end:Math.min(age,end));
+        if(!film.frozen&&age>=end)film.end();
+        return;
+      }
+      if(film?.kind==='unmask'){
+        FarmSixReveal.draw(d,FarmSixReveal.entrance+age);
+        if(age>=FarmSixReveal.unmask)film.end();
         return;
       }
       if(film?.kind==='stretch')walk.moveTo(256,Math.round(film.from+Math.min(1,age/3)*(380-film.from)));

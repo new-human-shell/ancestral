@@ -39,6 +39,15 @@ window.FarmSixBattle=(()=>{
     love:['I love you, I love you','One shot',3]
   };
   // Each plan lists [preview label, damage scale, target, turn delay].
+  // The first face gets one continuous opening, even when a Double
+  // pushes him through a phase boundary in the middle of the routine.
+  const papers='Epstein-Philes',shoe='Pedo-Philes',triangle='Trilateral Commission',
+    mirror='A Good Mirror',island='Island Time',plane='Lolita Express';
+  const firstFace=[
+    ['Rain Check',.55,'all'],[papers,.82,'all'],[mirror,0],['Stolen Call',0],
+    [shoe,.52,'adult'],[triangle,.52],[island,.65,'all',22],[plane,.58,'adult',42],
+    ['Next Year',.9,'all',26],['Snooze',.9,'one',42],['Lost Time']
+  ];
   const foes={
     librarian:['Library Teacher',85,[['Overdue',1],['Quiet Please',.55,'all']]],
     gym:['Gym Teacher',73,[['On the Line',.9,'one',28],['Whistle',1.3],['Wind Sprints',.6,'all']]],
@@ -65,11 +74,12 @@ window.FarmSixBattle=(()=>{
     earth:['Geology Teacher',61,[['Erosion',.69,'all'],['Mudslide',1.16,'one',30]]],
     botany:['Botany Teacher',55,[['Thorns',1.36],['Overgrowth',.62,'all',12]]],
     cloud:['YHWH',40,[['Plant Seed',.94],['April Showers',.68,'all',18],['Harvest',2.55],['Thunderhead',1.13,'all']]],
-    boss:['Modernity',39,[['Rain Check',.55,'all'],['Next Year',.78,'all',23],['Lost Time'],['Missed Call',1.4]]]
+    boss:['Modernity',39,firstFace]
   };
   const overtime=[
-    [['Snooze',.9,'one',42],['Call Dropped',1.05,'all'],['Next Year',.9,'all',26],['Lost Time']],
-    [['On Hold',1.2],['Lost Time'],['Next Year',1,'all',29],['Out of Time',1.52,'all']]
+    [['Missed Call',1.4],[papers,.82,'all'],[mirror,0],[shoe,.52,'adult']],
+    [['Call Dropped',1.05,'all'],[triangle,.58],[island,.75,'all',26],[mirror,0]],
+    [['On Hold',1.2],[mirror,0],['Out of Time',1.52,'all'],[plane,.82,'adult',42]]
   ];
   // Wave order also determines which miniature is visible on the map.
   const waves=[
@@ -250,9 +260,11 @@ window.FarmSixBattle=(()=>{
       const storm=u.seniors?seniorStorm:tempest;
       return storm[(u.casts-4)%storm.length];
     }
-    const moves=u.phase&&u.id==='boss'?overtime[u.phase-1]:foes[u.id][2];
-    // Rain Check opens the fight. The other moves repeat.
-    if(u.id==='boss'&&!u.phase&&u.turns)return moves[1+(u.turns-1)%(moves.length-1)];
+    if(u.id==='boss'){
+      const cast=u.casts||0,repeat=overtime[u.phase];
+      return firstFace[cast]||repeat[(cast-firstFace.length)%repeat.length];
+    }
+    const moves=foes[u.id][2];
     return moves[((u.offset||0)+u.turns)%moves.length];
   }
   function partnerFor(s,u){
@@ -283,11 +295,16 @@ window.FarmSixBattle=(()=>{
       // No garden left to reap. The cloud sulks, but still has weather.
       return {name:'Dry Spell',targets:[low(heroes)],amount:boost(u,1.1)};
     }
-    // Count the boss's casts across all three phases, even if one of
-    // the two friends is down. The player can still pick up the phone.
-    if(u.id==='boss'&&u.casts===3)return {name:'Stolen Call',targets:[],amount:0};
+    if(name==='Stolen Call'||name===mirror)return {name,targets:[],amount:0};
+    if(target==='adult'){
+      // Both the shoe gag and the rescue dispatch are for adult travellers.
+      // With no one eligible the cast misses, even in a custom party.
+      const adults=heroes.filter(h=>['jason','jarrod','mei','ramya'].includes(h.id));
+      return {name,targets:adults.length?[adults[u.casts%adults.length]]:[],amount:boost(u,factor),delay};
+    }
     const victim=heroes[(u.slot+2*u.turns+s.index)%heroes.length];
     const amount=name==='Lost Time'?Math.floor(victim.hp*.94):boost(u,factor);
+    if(name===triangle)return {name,targets:[victim],amount,hits:3};
     if(target==='pals'||target==='two'){
       const targets=target==='pals'?heroes.filter(h=>h.id==='jason'||h.id==='jarrod'):
         [victim,...heroes.filter(h=>h!==victim).slice(0,1)];
@@ -420,7 +437,7 @@ window.FarmSixBattle=(()=>{
         child.at=Math.max(s.now,child.at);event.freed=child.name;
       }
     }
-    function hit(u,n,lag=0){
+    function hit(u,n,lag=0,tick=false){
       if(u.enemy&&s.peace){
         event.halted=true;event.effects.push({u,n:0});return;
       }
@@ -431,7 +448,12 @@ window.FarmSixBattle=(()=>{
       if(u.enemy&&u.sealed&&action!=='pair')n=Math.ceil(n*.38);
       if(u.enemy&&a.illness)n=Math.ceil(n*.75);
       if(u.enemy&&a.flustered&&action!=='pair')n=Math.ceil(n*.5);
-      if(!u.enemy){
+      // Intercept the boss's share of a hit here so every damaging skill,
+      // including a Double or a sweep, follows the same rule. Healing and
+      // damage to the operator still resolve on their original recipients.
+      if(u.mirror&&n>0&&!a.enemy){
+        event.mirrored=u;u.mirror=0;u=a;lag=0;event.sound='hurt';
+      }else if(!u.enemy&&!tick){
         n=partyDamage(u,n,s.guard);
         if(s.guard||u.accessory==='ribbon')lag=0;
       }
@@ -440,6 +462,7 @@ window.FarmSixBattle=(()=>{
       u.hp=Math.max(0,u.hp-n);
       if(u.id==='trainer'&&n)silence(u,n,ms);
       if(!alive(u)){
+        if(u.stink)u.stink=0;
         u.ipaTurns=0;u.delayed=false;u.sown=false;u.flustered=false;u.bowed=0;
         if(u.role)release(u);
         if(u.held)u.held=null;
@@ -452,7 +475,11 @@ window.FarmSixBattle=(()=>{
       }
       event.effects.push({u,n:-n,lag});
     }
+    function wash(u){
+      if(u.stink){u.stink=0;event.washed=u;}
+    }
     function mend(u,fraction){
+      wash(u);
       if(!alive(u)){u.at=s.now+Math.round(u.interval*.55);u.lastTurn=s.now;}
       const n=restoredHP(u,u.max*fraction);
       u.hp+=n;
@@ -530,10 +557,14 @@ window.FarmSixBattle=(()=>{
       }else if(attack.name==='Jacob'){
         event.arrival=summon(s,'ally','jacob',184,16);
         event.sound='warp';
+      }else if(attack.name===mirror){
+        a.mirror=3;event.sound='cast';
+      }else if(!attack.targets.length&&(attack.name===shoe||attack.name===plane)){
+        event.missed=true;event.sound='click';
       }else if(attack.name==='Stolen Call'){
         // Picking up is a free action. Keep any shield for the next hit.
         event.stage='vortex';event.sound='cast';
-        event.jason=team.find(u=>u.id==='jason');
+        event.jason=team.find(u=>u.id==='jason')||team.find(present);
       }else{
         event.blocked=s.guard;
         if(gods[attack.name])event.god=gods[attack.name];
@@ -550,7 +581,10 @@ window.FarmSixBattle=(()=>{
           if(s.guard){a.exposed=true;event.reflected=true;}
           else s.bond=Math.max(0,s.bond-2);
         }
-        for(const u of attack.targets)hit(u,attack.amount,attack.delay);
+        for(const u of attack.targets){
+          for(let i=0;i<(attack.hits||1)&&alive(u);i++)hit(u,attack.amount,attack.delay);
+          if(attack.name===shoe&&!s.guard&&alive(u))u.stink=3;
+        }
         if(s.guard&&attack.name==='Rubber Stamp'){
           // A successful appeal hits the issuing office, even on a solo route.
           event.returned=true;
@@ -576,11 +610,15 @@ window.FarmSixBattle=(()=>{
         gain(1);hit(t,a.power);
         if(a.id==='yhwh'){
           event.name='Plant Seed';
-          if(alive(t))t.sown=true;
+          if(alive(t)&&!event.mirrored)t.sown=true;
         }
       }
     }else if(action==='guard'){
       gain(2);shield();event.name='Brace';event.sound='guard';
+      if(s.index===10){
+        team.forEach(wash);
+        if(s.enemies[0].mirror){s.enemies[0].mirror=0;event.shattered=true;}
+      }
     }else if(action==='snack'){
       event.name='Snack Run';event.sound='heal';s.snacks--;
       mend(helper,.75);
@@ -639,6 +677,14 @@ window.FarmSixBattle=(()=>{
       for(const u of team)if(u.illness){u.illness=null;event.cured=true;}
       if(event.cured&&action==='solo')event.name='White Magic';
     }
+    if(!a.enemy&&s.index===10){
+      const boss=s.enemies[0];
+      if(boss.mirror){boss.mirror--;event.expired=!boss.mirror;}
+      if(a.stink&&s.enemies.some(alive)){
+        a.stink--;event.sting=Math.min(a.hp,8);
+        hit(a,event.sting,0,true);
+      }
+    }
     a.flustered=false;
     a.lastTurn=s.now;a.at=s.now+a.interval;a.turns++;
     if(!a.enemy){
@@ -682,11 +728,11 @@ window.FarmSixBattle=(()=>{
   const star=({r},x,y,c,n=2)=>{
     r(x-n,y,n*2+1,1,c);r(x,y-n,1,n*2+1,c);r(x,y,1,1,white);
   };
-  function wizard(a,t,phase,sealed,hooded){
-    const {r,e,line,f,box,text}=a;
-    const cold=['#73d8ff','#c389ff','#ff837d'][phase],dark=['#323267','#61286b','#8c2a50'][phase];
+  function modernity(a,t,phase,sealed,hooded,change){
+    const {d,r,line,f,box,text}=a;
+    const cold=['#73d8ff','#c389ff','#ff837d'][phase],dark='#8e0b29';
     const sway=round(3*sin(2*t));
-    // Reuse the exact cowl, face and shoulder plates from the reveal.
+    // Leave the previous outfit in place until the blow lands.
     for(let j=0;j<2+phase;j++){
       const k=1.7*t+j*2;
       for(let i=0;i<15;i++){
@@ -694,27 +740,55 @@ window.FarmSixBattle=(()=>{
         r(cos(angle)*radius,-61+sin(angle)*radius,2,2,i>10?cream:cold);
       }
     }
+    if(!phase){
+      coat(a,t,sway,cold,dark,hooded);
+    }else{
+      const lock=Math.min(1,change*2.8);
+      FarmSixReveal.form(d,phase,t,lock);
+      if(change<1){
+        // Two sleeves fall away. The last suit locks in from the sides.
+        if(phase===1){
+          for(const side of [-1,1]){
+            d.save();d.translate(side*round(change*33),round(121*change*change));
+            d.globalAlpha*=1-change;
+            d.beginPath();d.rect(side<0?-48:0,-73,48,68);d.clip();
+            coat(a,t,sway,cold,dark,false);d.restore();
+          }
+        }
+        const y=-8-change*121;
+        line(-48,y,48,y,cold,2);star(a,round(change*96)-48,y,white,5);
+      }
+    }
+    if(sealed){
+      for(const k of [-1,1]){
+        line(0,-127,k*65,-70,gold,2);line(k*65,-70,0,0,gold,2);
+        star(a,k*65,-70,white,4);
+      }
+      box(-20,-28,41,12,ink,gold);text(1,-24,'SEALED',gold);
+    }
+  }
+  function coat(a,t,sway,cold,dark,hooded){
+    const {r,line,f,box,text}=a;
     const cloak=[[-25,-84],[-44,-73],[-39,-53],[-55,-3],[-36,-15],[-39,-3],[-10,-9],
       [sway,0],[21,-8],[42,-3],[37,-15],[55,-4],[39,-57],[44,-73],[25,-84]];
     f(cloak,ink);
     for(const k of [-1,1]){
-      f([[0,-88],[k*41,-72],[k*25,-55],[k*48,-10],[k*24,-21],[k*14,-12],[0,-26]],dark);
-      f([[k*19,-76],[k*25,-66],[k*32,-46],[k*34,-15],[sway,-13]],ink);
-      line(k*20,-83,k*41,-73,cold,2);
-      line(k*18,-73,0,-54,gold,2);
-      line(k*8,-53,k*27,-16,cold);
-      f([[k*9,-68],[k*32,-73],[k*18,-63]],gold);
-      for(let i=0;i<=phase;i++){
-        const u=k*(28+i*9),v=-91+5*i+2*sin(i+t*3);
-        f([[u-4,v],[u,v-10],[u+4,v],[u,v+9]],cold);
-        line(u,v-6,u,v+4,ink);
-      }
+      f([[0,-68],[k*40,-61],[k*49,-11],[k*31,-18],[k*36,-7],[k*15,-14],[sway,-8]],dark);
+      f([[k*3,-48],[k*32,-50],[k*41,-17],[k*30,-25],[k*16,-19],[k*4,-20]],'#c40b28');
+      line(k*23,-47,k*30,-16,ink,4);
+      line(k*26,-33,k*36,-26,gold);
+      line(k*5,-27,k*23,-29,'#700c26',2);
+      const u=k*44,v=-101+2*sin(t*3);
+      f([[u-4,v],[u,v-10],[u+4,v],[u,v+9]],cold);
+      line(u,v-6,u,v+4,ink);
     }
-    for(let i=0;i<70;i++){
-      const x=(i*23)%61-30,y=-72+(i*13+round(t*10))%55;
-      if(i%13===0)star(a,x,y,cold);else r(x,y,1,1,i%3?white:cold);
+    line(4,-46,sway,-10,ink,4);
+    line(5,-46,sway+1,-11,rust);
+    for(let i=0;i<22;i++){
+      const x=(i%2?1:-1)*(37+i*17%24),y=-89+(i*13+round(t*10))%75;
+      if(i%7===0)star(a,x,y,cold);else r(x,y,1,1,i%3?white:cold);
     }
-    FarmSixReveal.sprite(a.d,hooded?'hooded':'modernity',0,-47,t,91);
+    FarmSixReveal.sprite(a.d,hooded,0,-45,94);
     // The ruler extends between two detached, gloved hands.
     const half=43+sway;
     box(-half,-48,half*2+1,11,gold,ink,white);
@@ -723,14 +797,7 @@ window.FarmSixBattle=(()=>{
     for(const k of [-1,1]){
       const x=k*half;
       box(x-6,-51,14,19,dark,ink,cold);
-      for(let j=0;j<3;j++)box(x-6,-50+j*5,12-j,6,gray,ink,white);
-    }
-    if(sealed){
-      for(const k of [-1,1]){
-        line(0,-127,k*65,-70,gold,2);line(k*65,-70,0,0,gold,2);
-        star(a,k*65,-70,white,4);
-      }
-      box(-20,-28,41,12,ink,gold);text(1,-24,'SEALED',gold);
+      for(let j=0;j<3;j++)box(x-6,-50+j*5,12-j,6,'#df903d',ink,cream);
     }
   }
   // Use the editor's regular feet, faces and hair at the field scale. An
@@ -822,7 +889,8 @@ window.FarmSixBattle=(()=>{
     const {d,r}=a,bob=round(2*sin(4*t));
     d.save();d.translate(0,bob-3);
     if(id==='boss'){
-      wizard(a,t,phase,sealed,hooded);
+      const change=cue?.change??1;
+      modernity(a,t,change<0?phase-1:phase,sealed&&change>=.35,hooded,change<0?1:change);
     }else if(id==='cloud'){
       for(let i=0;i<24;i++){
         const q=t*.7+i*PI/12;
@@ -995,7 +1063,8 @@ window.FarmSixBattle=(()=>{
           const q=Math.min(1,p*3);
           reveal=u.mist?1-q:q;
         }
-        const cue=u.id==='cloud'?sowerCue(t,actor&&event.name,p):undefined;
+        const cue=u.id==='cloud'?sowerCue(t,actor&&event.name,p):
+          u.id==='boss'&&event?.phase?{change:Math.min(1,(p-.42)/.44)}:undefined;
         creature(a,u.id,t+u.slot,u.phase,u.sealed,false,reveal,actor,cue);
       }
       d.restore();
@@ -1055,8 +1124,8 @@ window.FarmSixBattle=(()=>{
         const v=y-59+round(2*sin(t*5));
         label(a,x+15,v,'?',rose);
       }
-      if(!dead&&(u.held||u.illness)){
-        const tag=u.held?'HELD':u.illness==='HIV'?'HIV':'HEP B';
+      if(!dead&&(u.held||u.illness||u.stink)){
+        const tag=u.stink?'PU '+u.stink:u.held?'HELD':u.illness==='HIV'?'HIV':'HEP B';
         box(x-14,y-62,29,10,ink,u.held?gold:rose);a.text(x,y-60,tag,white);
       }
       if(active){
@@ -1348,6 +1417,7 @@ window.FarmSixBattle=(()=>{
   function effect(a,event,p,t,reduced){
     const {r,e,line,box,text}=a;
     const {action,helper,tone,effects}=event;
+    if(window.FarmSixPhiles?.draw(a,event,p,t,reduced))return;
     if(action==='ipa')return pocket(a,event,p);
     const spell=guestSpell(a,event,p)||schoolSpell(a,event,p,t);
     if(event.name==='Black Wind'||event.name==='Pillar of Cloud'){
@@ -1556,15 +1626,18 @@ window.FarmSixBattle=(()=>{
       }
     }else{
       const phase=target.phase?' P'+(target.phase+1):'';
-      const title=target.name.toUpperCase().replace('&','AND').replace('’','')+phase+' '+target.hp+' HP';
+      const title=target.id==='boss'?['EPSTEIN   PARKA','EPSTEIN   SUIT','MECHA EPSTEIN'][target.phase]+' '+target.hp+' HP':
+        target.name.toUpperCase().replace('&','AND').replace('’','')+phase+' '+target.hp+' HP';
       label(a,228,6,title,gold);
       d.restore();
     }
     let note=done?s.turns+' TURNS':event?event.name.toUpperCase():s.actor.name.toUpperCase()+'     YOUR TURN';
     if(!event&&!done){
-      if(mode==='pair')note='CHOOSE A PARTNER';
+      if(lead.mirror)note='MIRROR  '+lead.mirror+'    BRACE TO SHATTER';
+      else if(mode==='pair')note='CHOOSE A PARTNER';
       else if(mode==='arts')note='MANDI    CHOOSE A TECHNIQUE';
       else if(mode==='snack')note='WHO NEEDS A SNACK?';
+      else if(s.index===10&&s.heroes.some(u=>u.stink))note='STINK    BRACE OR HEAL TO CURE';
       else if(s.peace)note='NO DAMAGE FOR '+s.peace+' TURNS    HEAL OR BRACE';
       else if(s.heroes.some(u=>u.held))note='BEAT THE DATE TO FREE '+s.heroes.find(u=>u.held).name.toUpperCase();
       else if(s.heroes.some(u=>u.chosen))note='DEFEAT CHOSEN TO BRING JUDY BACK';
@@ -1595,7 +1668,9 @@ window.FarmSixBattle=(()=>{
       else if(!s.turns)note=s.actor.name.toUpperCase()+'     STRIKE TO BUILD BOND';
     }
     if(event){
-      if(event.fall)note='THE BRACKET GIVES WAY';
+      if(event.mirrored)note='REFLECTED    '+note;
+      else if(event.shattered)note='MIRROR SHATTERED';
+      else if(event.fall)note='THE BRACKET GIVES WAY';
       else if(event.stage==='vortex')note='MODERNITY INTERCEPTS A CALL';
       else if(event.stage==='phone')note='PICK UP?';
       else if(event.stage==='return')note=event.pickedUp?'JASON    YEAH. HANG ON.':'MISSED CALL';
@@ -1611,7 +1686,7 @@ window.FarmSixBattle=(()=>{
       else if(event.name==='Lost Time')note='LOST TIME';
       else if(event.uprooted)note='VINES UPROOTED    '+note;
       else if(event.ripe)note='RIPE CROP    '+note;
-      else if(event.phase)note='PHASE '+(event.phase+1)+'    A SEAL APPEARS';
+      else if(event.phase)note=event.phase===1?'PARKA OFF    A SEAL APPEARS':'MECHA EPSTEIN    A SEAL APPEARS';
       else if(event.broken)note='SEAL BROKEN    '+note;
       else if(event.returned)note='RETURN TO SENDER';
       else if(event.blocked)note='BLOCKED    '+note;
@@ -1639,7 +1714,8 @@ window.FarmSixBattle=(()=>{
       yhwh:s.target.sown?'Ripe + heal':'Hit + heal'};
     return [
       lookingDown(a)?row('hit','Distracted','½ hit · +2'):row('hit',a.id==='yhwh'?'Plant Seed':'Strike','+1 Bond'),
-      row('guard','Brace',s.guard?'Shield up':'Shield +2',s.guard),
+      row('guard','Brace',s.enemies[0].mirror?'Shatter mirror':s.heroes.some(u=>u.stink)?'Clear stink':s.guard?'Shield up':'Shield +2',
+        s.guard&&!s.enemies[0].mirror&&!s.heroes.some(u=>u.stink)),
       s.skirmish?row('run','Run','Get away'):
         row('target','Target',s.enemies.filter(alive).length>1?'Switch foe':'Last foe',s.enemies.filter(alive).length===1),
       canRevive(s)?row('ipa','India Pale Ale','Revive · 1 MP',a.mp<1):
@@ -1655,12 +1731,17 @@ window.FarmSixBattle=(()=>{
     const due=s.heroes.filter(u=>ready(u)&&u!==s.actor&&u.at<=threat.at).length;
     if(name==='J-Date'||name==='Arranged Marriage'||name==='Birthright')
       return (due?'In '+(due+1):'Next')+' · '+name+' → '+targets[0].name;
+    if(name===mirror)return (due?'In '+(due+1):'Next')+' · A Good Mirror · Reflects one hit';
+    if(name===shoe||name===plane){
+      const how=name===shoe?'−'+amount+' + stink':'−'+amount+' + lag';
+      return (due?'In '+(due+1):'Next')+' · '+name+' → '+(targets.length?targets[0].name+' · '+(s.guard?'shield':how):'miss');
+    }
     if(!targets.length)return (due?'In '+(due+1):'Next')+' · '+(name==='Jacob'?'Jacob joins YHWH':name);
     const who=targets.length===1?targets[0].name:name==='Plant Seed'||name==='Harvest'?'Ramya + Mei':
       targets.length===2?targets.map(u=>u.name).join(' + '):'All';
     const effect=name==='Black Wind'?' · −2 Bond':flusters(name)?' · ½ power':drains(name)?' · −'+drains(name)+' Bond':delay?' + lag':'';
     return (due?'In '+(due+1):'Next')+' · '+(helper?'★ ':'')+name+' → '+who+' '+
-      (s.guard?'(shield)':'−'+amount+effect);
+      (s.guard?'(shield)':'−'+amount+(next.hits?' ×'+next.hits:'')+effect);
   }
   // Both arenas stop their clock while choosing. Interpolate from the
   // committed action to the next real initiative timestamp while it plays.
@@ -1678,7 +1759,7 @@ window.FarmSixBattle=(()=>{
   function status(u,active,now,loss){
     const hp=round(u.hp*100/u.max),atb=readiness(u,now);
     const state=active?'sb-now':!alive(u)?'sb-down':hp<30?'sb-low':'';
-    const condition=u.chosen?'Chosen':u.held?'Held':u.illness||'';
+    const condition=u.chosen?'Chosen':u.held?'Held':u.stink?'Stink, '+u.stink+' turns':u.illness||'';
     const label=u.name+', '+u.hp+' of '+u.max+' HP, '+u.mp+' of '+u.maxMP+' MP'+
       (condition?', '+condition:'')+(u.delayed?', delayed':'')+(u.sown?', vines':'')+
       (u.flustered?', flustered':'')+(u.bowed?', kneeling '+u.bowed+' turns':'');
@@ -1746,6 +1827,7 @@ window.FarmSixBattle=(()=>{
       s.bond=Math.max(0,Math.min(6,before+(pickUp?2:-1)));
       if(pickUp){
         const friend=low(s.heroes.filter(alive));
+        if(friend.stink)friend.stink=0;
         friend.hp=Math.min(friend.max,friend.hp+round(friend.max*.2));
       }
       startTime=clock();endTime=startTime+1550;
@@ -1762,10 +1844,24 @@ window.FarmSixBattle=(()=>{
       const acting=!event&&!done;
       const next=acting?incoming(s):null;
       const team=cards(s.heroes,acting?s.actor:null,s.now,u=>
-        next?.targets.includes(u)?Math.min(u.hp,partyDamage(u,next.amount,s.guard)):0);
+        next?.targets.includes(u)?Math.min(u.hp,partyDamage(u,next.amount,s.guard)*(next.hits||1)):0);
       let notice;
       if(done&&FarmSixDeans.isDean(s.target.id))notice=s.outcome==='win'?'The line is open.':'Brace to send Rubber Stamp back.';
       else if(done)notice=s.outcome==='win'?'Everyone catches their breath.':'Brace before a big hit. Try a Double.';
+      else if(event?.phase)notice=(event.phase===1?'Parka off':'Mecha Epstein')+' · Double breaks the seal.';
+      else if(event?.mirrored)notice=event.a.name+' · “Is that what guilt feels like?”';
+      else if(event?.shattered)notice='Brace · The mirror shatters.';
+      else if(event?.expired)notice='The mirror clouds over. Strike now.';
+      else if(event?.washed)notice=event.washed.name+' · The air clears.';
+      else if(event?.sting)notice=event.a.name+' · Stink −'+event.sting+' HP · Brace or heal';
+      else if(event?.name===mirror)notice='Next hit bounces back. Brace to break it.';
+      else if(event?.name===papers)notice=event.blocked?'Paper cuts · Shielded':'Redacted. All except the paper cuts.';
+      else if(event?.name===shoe)notice=event.missed?'The shoe misses.':event.blocked?'The shoe hits the shield.':
+        event.effects[0].u.stink?event.effects[0].u.name+' · Stink −8 HP for 3 turns. Brace or heal.':'The shoe knocks them out.';
+      else if(event?.name===triangle)notice='“Three sides. I get a cut of each.”';
+      else if(event?.name===island)notice=event.blocked?'Everyone stays on schedule.':'Island Time · Everyone acts later.';
+      else if(event?.name===plane)notice=event.missed?'The flight diverts.':event.blocked?'Ground crew takes the call.':
+        event.effects[0].u.name+' diverts to help a lost child.';
       else if(event?.returned)notice='Return to sender · Stamp reversed!';
       else if(event?.stage==='vortex')notice='Your phone’s ringing.';
       else if(event?.stage==='return')notice=event.pickedUp?'Jarrod · “You still coming?”':'Jarrod · “Guess I’ll see you next time.”';
@@ -1811,7 +1907,7 @@ window.FarmSixBattle=(()=>{
       else if(event)notice=event.name==='Next Year'?'“You two can always do this next year.”':event.name;
       else if(mode==='arts')notice='<button type="button" data-cancel>‹ Back</button>Mandi · '+s.actor.mp+' MP';
       else if(mode!=='main')notice='<button type="button" data-cancel>‹ Back</button>'+(mode==='pair'?'Double · 3 Bond':'Snack · HP preview');
-      else notice=preview(s,next);
+      else notice=(s.enemies[0].mirror?'Next hit on boss reflects · ':'')+preview(s,next);
       // Keep the buttons in place during animation. Ignore late taps from
       // the previous turn until the next friend is ready.
       if(acting)buttons=options(s,mode);
@@ -1834,7 +1930,7 @@ window.FarmSixBattle=(()=>{
       const animation=event.a.id==='horticulture'||event.a.id==='rawls'||event.a.id==='french'?1100:
         event.storm||event.name==='Black Wind'?1550:event.helper?.enemy?1130:skirmish?(action==='pair'?890:560):
         event.phase?1570:action==='pair'?1250:action==='hit'?790:970;
-      endTime=startTime+(dialogue||(reduced?460:animation));
+      endTime=startTime+(window.FarmSixPhiles?.duration(event)||dialogue||(reduced?460:animation));
       sound(event.sound);refresh();
     }
     function reset(next='main'){
