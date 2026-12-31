@@ -22,7 +22,7 @@ def run(browser):
             assert target,(start,dest,stop,steps)
             steps.append(target['id'])
             ev("t=>FarmGame.walkTo({id:t.id,kind:t.kind})",target)
-            for _ in range(40):
+            for _ in range(90):
                 p.clock.run_for(350)
                 assert not errors,errors
                 if start!=at():break
@@ -36,6 +36,11 @@ def run(browser):
     trace('escondido','safari-park')
     trace('sandiego','san-diego-friends')
     trace('sandiego','san-diego-city')
+    trace('lajolla','la-jolla-aventine')
+    trace('lajolla','la-jolla-market')
+    trace('lajolla','la-jolla-aicadium')
+    trace('carlsbad','carlsbad-patio')
+    trace('carlsbad','carlsbad-trails')
     trace('escondido','cherokee-lane')
     trace('austin','bbq')
     trace('boone','boone-walker')

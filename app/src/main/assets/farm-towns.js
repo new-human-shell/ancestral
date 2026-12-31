@@ -23,6 +23,8 @@ window.FarmTowns=(()=>{
     ['fujian','Fujian','XMN',24.479,118.089,'Xiamen, Fujian','fujian-coast','XIAMEN','fujian-village','VILLAGE'],
     ['yunnan','Yunnan','KMG',25.038,102.718,'Kunming, Yunnan','yunnan-city','KUNMING','yunnan-hills','YUANYANG'],
     ['beijing','Beijing','PEK',39.904,116.407,'Beijing, China','beijing-square','TIANANMEN','beijing-lobby','APARTMENT'],
+    ['carlsbad','Carlsbad','SAN',33.158,-117.351,'Carlsbad, CA','carlsbad-street','YOUNG HOUSE','carlsbad-trails','SAGE LOOP'],
+    ['lajolla','La Jolla','SAN',32.84,-117.274,'La Jolla, San Diego, CA','la-jolla-nobel','NOBEL DR','la-jolla-bluff','HIGH BLUFF'],
     ['sandiego','San Diego','SAN',32.716,-117.161,'San Diego, CA','san-diego-city','WATERFRONT','san-diego-zoo','ZOO'],
     ['saltlake','Salt Lake City','SLC',40.761,-111.891,'Salt Lake City, UT','saltlake-street','WASATCH WALK','saltlake-home',"JUDY'S"],
     ['pasadena','Pasadena','BUR',34.148,-118.145,'Pasadena, CA','pasadena-street','ARROYO','pasadena-home','PIANO ROOM'],
@@ -41,6 +43,7 @@ window.FarmTowns=(()=>{
   // are clockwise from north on a local equirectangular projection.
   const links=[
     ['edmonton','santabarbara'],['santabarbara','losangeles'],['losangeles','escondido'],
+    ['escondido','carlsbad'],['carlsbad','lajolla'],['lajolla','sandiego'],
     ['escondido','sandiego'],['escondido','austin'],['austin','edmonton'],
     ['austin','boone'],['boone','charlotte'],['charlotte','wilmington'],
     ['seattle','saltlake'],['saltlake','pasadena'],['pasadena','losangeles'],
@@ -92,6 +95,7 @@ window.FarmTowns=(()=>{
     seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^san-diego-/,
+    carlsbad:/^carlsbad-/,lajolla:/^la-jolla-/,
     saltlake:/^saltlake-/,pasadena:/^pasadena-/,woodstock:/^woodstock-/,rockyriver:/^rockyriver-/,
     chapel:/^chapel-/,greenville:/^greenville-/
   };
@@ -168,6 +172,10 @@ window.FarmTowns=(()=>{
   paths('cherokee-lane','cherokee-house cherokee-up cherokee-plaza safari-park');
   paths('cherokee-up','cherokee-top');
   paths('cherokee-plaza','cherokee-lisa cherokee-bar');
+  paths('carlsbad-street','carlsbad-home');
+  paths('carlsbad-home','carlsbad-patio');
+  paths('la-jolla-nobel','la-jolla-aventine la-jolla-market');
+  paths('la-jolla-bluff','la-jolla-aicadium');
   paths('san-diego-zoo','san-diego-friends');
   paths('escondido','escondido-house');
   paths('escondido-house','escondido-low');

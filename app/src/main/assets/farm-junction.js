@@ -14,6 +14,8 @@ window.FarmJunction=(()=>{
     rockyriver:['market','lodge','#247585','oak','pool'],
     chapel:['cafe','college','#4c91bc','oak','field'],
     greenville:['porch','college','#794c92','oak','field'],
+    carlsbad:['mission','lodge','#c97046','palm','dust'],
+    lajolla:['dome','deco','#20899a','palm','pool'],
     sandiego:['mission','lodge','#20837b','palm','pool'],
     escondido:['mission','mercado','#bf502c','palm','dust'],
     santabarbara:['mercado','mission','#287d81','palm','pool'],
@@ -50,7 +52,7 @@ window.FarmJunction=(()=>{
     // street into a skyline. Distant buildings break up the outer edges.
     for(const [src,x] of [[0,0],[279,mid+280]]){
       d.drawImage(horizon,src,0,1,84,x,0,mid,86);
-      const rolling=['boone','escondido','santabarbara','fujian','yunnan','losangeles','sandiego','woodstock','pasadena','saltlake'].includes(c.id);
+      const rolling=['boone','escondido','santabarbara','fujian','yunnan','losangeles','sandiego','lajolla','carlsbad','woodstock','pasadena','saltlake'].includes(c.id);
       for(let j=0;j<mid;j++){
         const top=rolling?31+Math.round(10*Math.sin(j*.04)+5*Math.sin(j*.1)):44+Math.round(3*Math.sin(j*.1));
         r(x+j,top,1,86-top,night?'#263152':ice?'#95afb4':'#658e78');

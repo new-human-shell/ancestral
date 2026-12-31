@@ -30,6 +30,8 @@ window.FarmWeDoors=(()=>{
     ['rockyriver','rockyriver-street',436,155,'cellar','Riverside · cellar','below the oar shop on Riverside'],
     ['chapel','chapel-street',436,155,'cellar','Franklin Street · cellar','below the bookshop on Franklin Street'],
     ['greenville','greenville-street',436,155,'cellar','Uptown · cellar','under the bookshop on Fifth Street'],
+    ['carlsbad','carlsbad-street',49,202,'cellar','Sage Loop · a cellar door','under the pavement near the Young house'],
+    ['lajolla','la-jolla-nobel',384,169,'cellar','Nobel Drive · a cellar door','below Nobel Drive by the round tower'],
     ['sandiego','san-diego-city',65,204,'cellar','Pier · boathouse hatch','beneath the boathouse on the pier']
   ].map(([id,area,x,y,style,label,detail])=>({id,area,x,y,style,label,detail}));
   const door=id=>addresses.find(a=>a.id===id);
@@ -263,7 +265,7 @@ window.FarmWeDoors=(()=>{
   }
   // At the old addresses the doors stay nailed shut. These fronts are part
   // of the approach from the airport, well away from the working doors.
-  const lots={austin:216,edmonton:207,santabarbara:217,escondido:60,sandiego:234,boone:49,
+  const lots={austin:216,edmonton:207,santabarbara:217,escondido:60,sandiego:234,carlsbad:228,lajolla:47,boone:49,
     charlotte:101,wilmington:76,losangeles:47,seattle:54,waterloo:215,newyork:38,
     london:240,paris:241,seoul:207,hyderabad:39,changchun:68,shanghai:49,fujian:244,
     yunnan:198,beijing:68,saltlake:49,pasadena:42,woodstock:50,rockyriver:45,chapel:49,greenville:50};
@@ -274,7 +276,7 @@ window.FarmWeDoors=(()=>{
     const snow=['edmonton','boone','changchun'].includes(id);
     const tiles=['seoul','beijing','changchun','shanghai','fujian','yunnan'].includes(id);
     const brick=['newyork','charlotte','london','paris','hyderabad'].includes(id);
-    const coast=['wilmington','seattle','waterloo','santabarbara','sandiego'].includes(id);
+    const coast=['wilmington','seattle','waterloo','santabarbara','sandiego','carlsbad','lajolla'].includes(id);
     const iron=['austin','edmonton','losangeles','charlotte','seattle'].includes(id);
     const facade={
       seattle:'#4c7473',santabarbara:'#a16e3b',wilmington:'#9f8a62',waterloo:'#686638',

@@ -73,6 +73,35 @@ window.FarmPeople=(()=>{
   // Album-only records are deliberately separate from the college roster and
   // access/identity tables. The Faces directory does not grant player seats.
   const album={
+    'robert-young':{
+      first:'Robert',family:'Young',aliases:['Bobby'],pronouns:'He/Him',
+      home:{city:'carlsbad',place:'Carlsbad, California, United States'},
+      portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,expression:2,
+        faceShape:2,brows:6,eyeShape:2,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
+        shirt:5,shirtColor:'#253e61',pants:6,pantsColor:'#253e61',shoes:2,shoeColor:'#35252a',
+        bandSuit:true,background:'#97b5cc'},
+      headline:'Medical and Industrial AI Solutions Leader',
+      affiliation:['Aicadium','Polytechnic University'],
+      about:'I focus on making advanced technologies work on the real world. Whether it be molecular diagnostics, data management, or AI/ML/LLMs, I endeavor to lead organizations adopt new technologies, deliver technical implementations and build business value.',
+      services:['Information Management','Custom Software Development','Business Analytics','Database Development','Strategic Planning'],
+      jobs:[
+        ['Vice President of Strategic Innovation','Aicadium · Full-time','Mar 2022 – Present · San Diego Metropolitan Area','Technological Innovation'],
+        ['Owner Principal','Lab Insights, LLC','Nov 2013 – Present · Carlsbad, CA',
+          'Consulting in clinical laboratory quality management systems, molecular diagnostics assay development, quality systems automation, laboratory informatics analysis, implementation and validation, CLIA technical and general consulting, strategic laboratory operations, data science, data engineering and machine learning for healthcare. Subcontracting services available.','Technological Innovation'],
+        ['UI/UX and technical Expert','SimpleLims','Oct 2012 – Jul 2014 · 1 yr 10 mos',
+          'User interface and user experience design. Laboratory technical expert and clinical laboratory liaison. On-site training and implementation.'],
+        ['Informatics Consultant','LabAnswer','Mar 2013 – Nov 2013 · 9 mos',
+          'Led business analysis, LIMS development and data flow architecture for clinical research and diagnostics projects. Identified gaps in proposed systems against HIPAA, CLIA, GxP and other requirements. Served as a molecular diagnostics LIMS subject matter expert in both the science and the software, with a focus on data flow, user experience and compliance.'],
+        ['Director of Compliance and Quality Control','VantagePoint Laboratory Partners, Inc.','Sep 2011 – Oct 2012 · 1 yr 2 mos · San Diego County, California, United States',
+          'Quality systems development and management. Regulatory compliance implementation.']
+      ],
+      education:[
+        ['New York University – Polytechnic School of Engineering','M.S., Bioinformatics','2007 – 2009','Focus on microarray probe design.','Technological Innovation'],
+        ['Bucknell University','B.S., Cell Biology / Biochemistry','1998 – 2002',
+          'Minor in French. Bucknell en France, spring 2001. Four years of NCAA Division I-AA varsity football.']
+      ],
+      volunteering:[['Volunteer','Habitat for Humanity Greater San Francisco','Sep 2008 – Dec 2008 · 4 mos']]
+    },
     gage:{first:'Gage',family:'Tillotson',born:19950901,school:'UNC Chapel Hill',portraitSex:'Male',status:'Single'},
     campbell:{first:'Campbell',family:'Tillotson',portraitSex:'Male'},
     nash:{first:'Nash',family:'Tillotson',partners:['taylor'],portraitSex:'Male'},

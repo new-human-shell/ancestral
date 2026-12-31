@@ -10,8 +10,10 @@ def run(browser):
     ev = page.evaluate
     cities = {c['id']: c for c in ev("FarmTowns.all")}
     expected = {'edmonton': {'S': 'santabarbara', 'SE': 'austin', 'SW': 'seattle'},
-                'sandiego': {'N': 'escondido'},
-                'escondido': {'NW': 'losangeles', 'E': 'austin', 'S': 'sandiego'},
+                'sandiego': {'N': 'escondido', 'NW': 'lajolla'},
+                'lajolla': {'SE': 'sandiego', 'N': 'carlsbad'},
+                'carlsbad': {'S': 'lajolla', 'E': 'escondido'},
+                'escondido': {'NW': 'losangeles', 'E': 'austin', 'S': 'sandiego', 'W': 'carlsbad'},
                 'austin': {'NW': 'edmonton', 'W': 'escondido', 'NE': 'boone'}}
     trails = {}
     for start, city in cities.items():

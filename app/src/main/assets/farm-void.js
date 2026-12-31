@@ -132,7 +132,7 @@ window.FarmVoid=(()=>{
     for(const c of FarmTowns.all){
       const aliases=[c.id,c.name.toLowerCase()];
       // Shared airport codes go to their home cities, Charlotte and San Diego.
-      if(c.id!=='boone'&&c.id!=='escondido')aliases.push(c.code.toLowerCase());
+      if(!['boone','escondido','carlsbad','lajolla'].includes(c.id))aliases.push(c.code.toLowerCase());
       const match=aliases.find(k=>input.endsWith(' '+k));
       if(match){city=c.id;destination=input.slice(0,-match.length-1);break;}
     }

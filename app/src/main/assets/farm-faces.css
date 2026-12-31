@@ -60,5 +60,28 @@ body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
 .faces-app article .faces-fact button.faces-ink:focus-visible {outline:3px solid #377dca}
 
 #modal .faces-pages{display:flex;gap:6px;padding:3px 9px 9px;background:#e8f3fc}
-#modal .faces-pages button{flex:1;justify-content:center;white-space:nowrap}
+#modal .faces-pages button{flex:1;justify-content:center;white-space:nowrap;padding-inline:2px}
 #modal .faces-pages button[aria-pressed=true]{color:white;background:#286597;border-color:#1e4e78}
+#modal .faces-playing{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:1px 9px 7px;padding:7px 9px;border-radius:7px;background:#e6e0fb;color:#3e2867;font-size:15px;overflow-wrap:anywhere}
+#modal .faces-playing strong{display:block}
+#modal .faces-playing button{flex-shrink:0;color:#563290;border-color:#b5a5da;font-size:14px}
+#modal .faces-list button[aria-current=true]{background:#f0ebff;color:#472877;border-color:#654599;box-shadow:inset 0 0 0 2px #654599}
+#modal .faces-app :is(.faces-banner,.faces-intro) button[data-switch-to]{display:block;width:calc(100% - 28px);margin:12px 14px 0;background:#6743a2;color:white;border:1px solid #4f3285;box-shadow:0 2px #402969}
+#modal .faces-app :is(.faces-banner,.faces-intro) button[data-switch-to]:focus-visible{outline-color:white;outline-offset:-4px}
+#modal .faces-app :is(.faces-banner,.faces-intro) button[data-switch-to]:disabled{background:#e6e0fb;color:#3e2867;border-color:#d3c9ec;opacity:1;box-shadow:none}
+
+#modal .faces-app .faces-intro{padding:0 15px 13px;background:white;font-weight:600;line-height:1.38}
+#modal .faces-app .faces-intro small{font-size:14px;font-weight:400}
+#modal .faces-app .faces-intro button{display:flex;justify-content:center;margin-top:9px;background:#eff7fe}
+#modal .faces-app .faces-intro summary{padding:13px 0 7px;cursor:pointer;color:var(--face-blue);font-size:15px}
+#modal .faces-app .faces-intro img{height:auto;width:100%;border-radius:0;image-rendering:auto;margin-top:6px}
+#modal .faces-app .faces-services{display:flex;flex-wrap:wrap;gap:5px}
+#modal .faces-app .faces-services span{background:#ebf3f9;padding:5px 9px;font-size:14px;border-radius:6px}
+#modal .faces-app .faces-position strong{display:block;margin-bottom:3px;line-height:1.32}
+#modal .faces-app .faces-position p{margin:7px 0 1px;color:#34526c;font:14px/1.45 system-ui,sans-serif}
+
+#modal .faces-app .faces-intro button[data-switch-to]{width:100%;margin:12px 0 0}
+#modal .faces-app .faces-banner .faces-source-portrait{
+  display:block;position:relative;width:92px;height:92px;margin:-50px 0 10px 18px;border-radius:50%;
+  background-size:400% auto;background-position:7% 8%;box-shadow:0 0 0 4px #fff,0 0 0 5px #bcd5e7;
+}

@@ -24,7 +24,7 @@ window.FarmWeNotices=(()=>{
     "Nothing happens in order."
 ];
   const zones={
-    edmonton:'MST',santabarbara:'PST',escondido:'PST',sandiego:'PST',losangeles:'PST',seattle:'PST',austin:'CST',
+    edmonton:'MST',santabarbara:'PST',escondido:'PST',sandiego:'PST',carlsbad:'PST',lajolla:'PST',losangeles:'PST',seattle:'PST',austin:'CST',
     saltlake:'MST',pasadena:'PST',woodstock:'EST',rockyriver:'EST',chapel:'EST',greenville:'EST',
     boone:'EST',charlotte:'EST',wilmington:'EST',waterloo:'EST',newyork:'EST',london:'GMT',
     paris:'CET',seoul:'KST',hyderabad:'IST',changchun:'CST',shanghai:'CST',fujian:'CST',yunnan:'CST',beijing:'CST'

@@ -15,7 +15,7 @@
 window.FarmFlightTimes=(()=>{
   const ports={
     wilmington:'ILM',charlotte:'CLT',boone:'CLT',austin:'AUS',edmonton:'YEG',waterloo:'YKF',
-    santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',sandiego:'SAN',seattle:'SEA',newyork:'JFK',
+    santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',sandiego:'SAN',carlsbad:'SAN',lajolla:'SAN',seattle:'SEA',newyork:'JFK',
     saltlake:'SLC',pasadena:'BUR',woodstock:'IAD',rockyriver:'CLE',chapel:'RDU',greenville:'PGV',
     seoul:'ICN',london:'LHR',paris:'CDG',hyderabad:'HYD',beijing:'PEK',changchun:'CGQ',
     shanghai:'PVG',fujian:'XMN',yunnan:'KMG'

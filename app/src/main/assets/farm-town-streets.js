@@ -34,6 +34,7 @@ window.FarmTownStreets=(()=>{
     beijing:[['beijing-palace','PALACE','gate'],['beijing-park','TEMPLE OF HEAVEN','park']]
   };
   const openAir={
+    'carlsbad-trails':'park','la-jolla-nobel':'walk','la-jolla-bluff':'walk',
     town:'walk','family-nc':'walk','food-row':'walk','cherokee-lane':'walk','iv-street':'walk',
     'san-diego-city':'water','san-diego-zoo':'park','london-river':'water','paris-river':'water',
     'shanghai-bund':'water','shanghai-garden':'park','fujian-coast':'water','yunnan-hills':'park',

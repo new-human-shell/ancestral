@@ -17,7 +17,7 @@ window.FarmCityIcons=(()=>{
   };
   const badges={
     edmonton:'ca',waterloo:'ca',austin:'tx',boone:'nc',charlotte:'nc',wilmington:'nc',
-    santabarbara:'cal',escondido:'cal',sandiego:'cal',losangeles:'cal',newyork:'us',seattle:'us',
+    santabarbara:'cal',escondido:'cal',sandiego:'cal',lajolla:'cal',carlsbad:'cal',losangeles:'cal',newyork:'us',seattle:'us',
     saltlake:'us',pasadena:'cal',woodstock:'us',rockyriver:'us',chapel:'nc',greenville:'nc',
     seoul:'kr',london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
   };
@@ -461,6 +461,37 @@ window.FarmCityIcons=(()=>{
         for(const x of [26,43])r(x,32,2,10,'#efb25b');
         for(let i=0;i<3;i++)r(23-i*2,42+i*2,25+i*4,2,i%2?ochre:coral);
         palm(6,47,27);palm(66,47,20);palm(77,45,16);
+        break;
+      case 'lajolla':
+        sky('dawn',13,15);ridge(29,slate,12);ridge(33,fir,6);
+        r(16,26,41,14,ice);r(19,25,32,13,snow);
+        for(const [x,h] of [[18,17],[54,17],[35,22],[26,6],[46,6]]){
+          f([[x-6,33],[x,4+h],[x+6,33]],snow);
+          r(x-4,24,9,13,ice);r(x-3,22,5,15,snow);r(x,27,1,8,slate);
+          for(let j=-1;j<=1;j++){
+            const u=x+4*j,y=h+5*Math.abs(j);
+            f([[u-3,25],[u,y],[u+3,25]],j===1?ice:snow);
+            r(u,y-2,1,5,ivory);
+          }
+          dot(x,h-3,gold);
+        }
+        for(const x of [23,31,40,49])arch(x,32,1,37,sea);
+        for(let i=0;i<3;i++)r(13-i*2,37+2*i,47+4*i,2,i%2?ice:ivory);
+        palm(6,47,24);palm(67,45,21);r(0,43,80,6,pine);
+        for(let i=0;i<18;i++)r(noise(i,6)%80,43+i%4,2,1,i%3?lime:coral);
+        break;
+      case 'carlsbad':
+        sky('peach',48,12);water(22);ridge(30,pine,6);ridge(33,leaf,4);
+        // Ranunculus rows above the Pacific, a windmill behind the fields.
+        for(let j=0;j<10;j++)f([[20+j*4,32],[-25+j*15,48],[-17+j*15,48]],[lemon,red,coral,ivory][j%4]);
+        f([[14,35],[18,16],[25,16],[30,35]],ivory);
+        r(24,22,2,12,ochre);arch(20,31,2,35,walnut);
+        f([[14,20],[21,11],[29,20]],brick);
+        for(const [u,v] of [[11,7],[33,9],[32,31],[10,29]]){
+          line(21,19,u,v,ink);line(22,19,u+1,v,ink);
+          line((21+u)/2,(19+v)/2,u,v,ivory);
+        }
+        e(21,19,2,2,gold);palm(72,43,21);
         break;
       case 'sandiego':
         sky('noon',22,10,7);city(29,9,sea,slate,ice);water(29);

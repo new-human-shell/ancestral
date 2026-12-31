@@ -27,6 +27,7 @@ window.FarmFlights=(()=>{
     saltlake:'Wasatch Walk · Judy’s',pasadena:'Burbank to the Arroyo · Piano room',
     woodstock:'Dulles to Main Street · Samia’s',rockyriver:'Cleveland to Riverside · Yoga studio',
     chapel:'Franklin Street · UNC',greenville:'Uptown · ECU',
+    carlsbad:'Young house · Sage Loop',lajolla:'Nobel Drive · Aicadium at High Bluff',
     escondido:'Cherokee Lane · Zoo Safari Park',sandiego:'Waterfront · San Diego Zoo'
   };
   function family(){
@@ -81,7 +82,7 @@ window.FarmFlights=(()=>{
     const choices=[
       FarmPage.group('North America',[
         region('Carolina',['charlotte','wilmington','boone','chapel','greenville']),
-        FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido','sandiego','pasadena']),region('Northwest',['seattle'])].filter(Boolean)),
+        FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido','carlsbad','lajolla','sandiego','pasadena']),region('Northwest',['seattle'])].filter(Boolean)),
         FarmPage.group('Central & Northeast',[region('Inland',['austin','edmonton','saltlake']),region('Great Lakes & Atlantic',['waterloo','newyork','rockyriver','woodstock'])])
       ],'US & Canada'),
       region('Europe',['london','paris']),FarmPage.group('Asia',[region('South Korea',['seoul']),region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))

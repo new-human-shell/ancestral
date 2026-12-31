@@ -63,6 +63,13 @@ window.FarmFamilyKeys=(()=>{
     const view=localStorage.getItem('ancestral.family-view.v1')||'';
     return /^family\.[a-f0-9]{32}\.(jason|mei|ramya)\.(?:jason|legacy-mei|legacy-ramya|[a-f0-9]{32})\.[a-f0-9]{64}$/.exec(view)?.[1]||'';
   }
+  // Local journals can use the same names as the three adult seats. Only
+  // the signed-in player can make that journal eligible for Switch.
+  function switchAdmin(){
+    if(!admitted||FarmTogether.tabletActive()||FarmLife.profile?.invited)return false;
+    const player=FarmJoin.current()?.role||savedPlayer(localStorage.getItem(deviceSlot));
+    return player?Object.hasOwn(names,player):FarmAccess.status()==='developer'&&FarmAccess.allowed();
+  }
   function paired(){
     if(FarmJoin.current())return true;
     try{
@@ -248,5 +255,5 @@ window.FarmFamilyKeys=(()=>{
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {start,authorized,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
+  return {start,authorized,switchAdmin,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
 })();

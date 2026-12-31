@@ -8,7 +8,7 @@ window.FarmSixChurch=(()=>{
     'Joshua','Judges','Samuel','Kings','Dudetheyreontome'];
   const editions=[
     ['austin','waterloo','hyderabad'],['edmonton','beijing','saltlake'],['santabarbara','shanghai','pasadena'],
-    ['escondido','sandiego'],['boone','changchun','woodstock'],['charlotte','paris','chapel'],
+    ['escondido','sandiego','carlsbad','lajolla'],['boone','changchun','woodstock'],['charlotte','paris','chapel'],
     ['wilmington','yunnan','greenville'],['losangeles','london','fujian'],['seattle','newyork','rockyriver']
   ];
   const key='weVolumes';
@@ -27,18 +27,19 @@ window.FarmSixChurch=(()=>{
   const tally=()=>copies().length;
   // A purchased travel pass and a public demo walk are not developer seats.
   // The alternative player is local art only. No change of identity or role.
-  const admin=()=>!FarmLife.visiting&&!FarmNameless.active&&(
-    FarmLife.household&&FarmFamilyKeys.authorized()||FarmAccess.status()==='developer'&&FarmAccess.allowed());
+  const admin=()=>!FarmLife.visiting&&!FarmNameless.active&&FarmLife.household&&
+    ['jason','mei','ramya'].includes(FarmLife.role)&&FarmFamilyKeys.switchAdmin();
+  const faces=()=>window.FarmFaces?.ids||FarmPeople.facesIds;
   const canPlay=()=>!!admin()||tally()===titles.length;
   // Forms are costumes on this save only. Never swap accounts, relationship
   // roles, keys, access gates, position, or a live player's presence.
   const form=()=>{
     if(FarmLife.get('weCloud')===true&&canPlay())return 'yhwh';
     const id=FarmLife.get('weForm');
-    return id&&admin()&&FarmPeople.profile(id)?id:null;
+    return id&&faces().includes(id)&&admin()?id:null;
   };
   const active=()=>form()==='yhwh';
-  const forms=()=>admin()?FarmPeople.facesIds.filter(id=>id!==FarmLife.role):canPlay()?['yhwh']:[];
+  const forms=()=>admin()?faces().filter(id=>id!==FarmLife.role):canPlay()?['yhwh']:[];
   const formName=id=>{
     const p=FarmPeople.profile(id);
     return [p?.first,p?.family].filter(Boolean).join(' ')||id;
@@ -49,7 +50,7 @@ window.FarmSixChurch=(()=>{
     if(!FarmLife.merge({weCloud:false,weForm:null})){
       FarmLife.set('weCloud',false);FarmLife.set('weForm',null);
     }
-    sprites.clear();
+    body=null;
     if(typeof modal!=='undefined'&&modal.open)closeModal();
     toast('Back in your own shoes');return true;
   }
@@ -57,25 +58,36 @@ window.FarmSixChurch=(()=>{
     if(!id||id===FarmLife.role)return restoreSelf();
     if(!forms().includes(id))return false;
     if(!FarmLife.merge({weCloud:id==='yhwh',weForm:id==='yhwh'?null:id}))return false;
-    sprites.clear();
+    body=null;
     if(typeof modal!=='undefined'&&modal.open)closeModal();
     toast('Playing as '+formName(id));return true;
   }
   function switchPlayer(){
     return active()?restoreSelf():selectForm('yhwh');
   }
-  const sprites=new Map();
-  function appearance(id){
+  let body=null;
+  function actor(id,t){
+    if(id==='robert-young'){
+      t??=FarmDay.time();
+      const key='form:'+id+':'+t.dayOfWeek;
+      if(body?.id!==key)body={id:key,sex:'Male',appearance:FarmRobert.actor(t).appearance};
+      return body;
+    }
+    if(body?.id==='form:'+id)return body;
     const p=FarmPeople.profile(id);
     if(!p)return;
     const sex=p.portraitSex||(['jason','mark','scott','jarrod','brian','jim','chris','jeff-keller','mullis','nash','campbell','rob','pearson'].includes(id)?'Male':'Female');
     const preset=id==='susie'?'susie-older':id;
     let age=p.born?Math.max(0,Math.floor((20261230-p.born)/10000)):null;
     if(id==='kite')age=FarmPeople.age(id,20261230);
-    const known=Object.hasOwn(FarmLife.names,id)?FarmLife.storyActor(id):FarmSixGuests.look(id,true);
+    const known=window.FarmFaces?.castForInvites()(id)||
+      (Object.hasOwn(FarmLife.names,id)?FarmLife.storyActor(id):FarmSixGuests.look(id,true));
     const base=p.portraitLook?{...AvatarMaker.preset(5,sex),hat:0,glasses:0,...p.portraitLook}:
-      known?.appearance||(AvatarMaker.namedPresets.some(x=>x.id===preset)?AvatarMaker.namedPreset(preset,sex):AvatarMaker.preset(5,sex));
-    return {appearance:base,age:known?.age??age,avatar:known?.avatar??0};
+      window.FarmAlbumPortraits?.appearance(id)||known?.appearance||
+      (AvatarMaker.namedPresets.some(x=>x.id===preset)?AvatarMaker.namedPreset(preset,sex):AvatarMaker.preset(5,sex));
+    // Never copy a contact, guest identity or story role into the player.
+    body={id:'form:'+id,sex:base.sex||sex,appearance:base,age:known?.age??age,avatar:known?.avatar??0};
+    return body;
   }
   function head(canvas,profile){
     // The preview is cut out of the real 24px walking sheet, not the
@@ -211,17 +223,7 @@ window.FarmSixChurch=(()=>{
       FarmSixArt.draw(d,id,actor.x,actor.y,t,{face:actor.face||'down',look:'plain',pose:actor.walking?'walk':'idle',scale:.84});
       return;
     }
-    if(id!=='yhwh'){
-      let sheet=sprites.get(id);
-      if(!sheet){
-        const p=appearance(id);
-        if(!p)return;
-        sheet=FarmSprites.create(p.appearance,p.avatar,p.age);sprites.set(id,sheet);
-      }
-      const pose=actor.walking?1+Math.floor(actor.stride/6)%4:0,x=Math.round(actor.x),y=Math.round(actor.y);
-      d.save();d.imageSmoothingEnabled=false;d.fillStyle='#21153555';d.fillRect(x-6,y-1,12,2);
-      d.drawImage(sheet.frame(actor.face||'down',pose),x-12,y-31);d.restore();return;
-    }
+    if(id!=='yhwh')return;
     // Walking uses the embodied figure and the same gait as everyone else.
     // At rest, briefly drift into the familiar seed-cloud; return to the
     // embodied form as soon as the player moves. A quiet hover otherwise.
@@ -229,6 +231,6 @@ window.FarmSixChurch=(()=>{
     FarmSixArt.draw(d,'yhwh',actor.x,actor.y,t,{face:actor.face||'down',
       look:cloud?'cloud':'quest',pose:actor.walking?'walk':'idle',scale:cloud?1:.84});
   }
-  return {tally,canPlay,active,form,forms,formName,selectForm,restoreSelf,head,open,meet,keeper,player};
+  return {tally,canPlay,admin,active,form,forms,formName,selectForm,restoreSelf,actor,head,open,meet,keeper,player};
 })();
 

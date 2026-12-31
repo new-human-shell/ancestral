@@ -1049,7 +1049,7 @@ window.FarmGame=(()=>{
       .filter(d=>d.index===0||d.home!=='parents').map((d,i)=>({...d,x:-i*spacing}));
     signs=doors.map(door=>({kind:'sign',id:'post:'+door.id,label:'Porch sign',door,
       x:door.x-26,y:125,hitbox:{x:door.x-38,y:104,w:24,h:25}}));
-    blocks=[];solidColumns.clear();actors=[];residentsByWing=[];phone=null;exitPoint=null;yardMap=null;
+    blocks=[];solidColumns.clear();actors=[];hasSwitchable=false;residentsByWing=[];phone=null;exitPoint=null;yardMap=null;
     if(scene==='outside'){
       bounds={x:-(doors.length-1)*spacing-119,y:43,w:(model.houses.length-1)*spacing+374,h:204};
       if(!model.visiting&&window.FarmYard&&window.FarmYardMap&&window.FarmYardArt)yardMap=FarmYardMap.make(addProp);
@@ -1080,6 +1080,7 @@ window.FarmGame=(()=>{
       phone=map.targets.find(t=>t.kind==='phone')||null;
       exitPoint=map.targets.find(t=>t.id==='exit')||null;
       addActors(previous);
+      hasSwitchable=actors.some(a=>a.person.switchId);
       if(area==='parents')window.FarmWilmingtonVisit?.prepare(localActors(),time,passable);
       window.FarmChildWorld?.prepare?.({area,map,time,actors,clock,player,makeActor,passable,previous});
       window.FarmLater?.prepare?.({area,map,time,actors,player,passable});
@@ -1461,13 +1462,16 @@ window.FarmGame=(()=>{
   // A local routine keeps its place offstage while the other player is
   // online. Reactions, conversations and collision checks only see the
   // active cast. Keep the array stable for scenes that run over many frames.
-  let castSource,castRole,castList,castCount,shownPeer='';
+  let castSource,castRole,castList,castCount,shownPeer='',castForm,hasSwitchable=false;
   function localActors(who=window.FarmTogether?.peerRole()){
-    if(!who){castSource=castList=null;return actors;}
-    if(castSource!==actors||castRole!==who||castCount!==actors.length){
-      castSource=actors;castRole=who;castCount=actors.length;
-      const live=who.split(',');
-      castList=actors.filter(a=>!live.includes(a.role));
+    // A form can change while already in the room. Keep its stand-in on
+    // schedule, but out of the drawing, collisions and interaction targets.
+    const form=hasSwitchable&&window.FarmSixChurch?.form();
+    if(!who&&!form){castSource=castList=null;return actors;}
+    if(castSource!==actors||castRole!==who||castCount!==actors.length||castForm!==form){
+      castSource=actors;castRole=who;castCount=actors.length;castForm=form;
+      const live=who?who.split(','):[];
+      castList=actors.filter(a=>!live.includes(a.role)&&(!form||a.person.switchId!==form));
     }
     return castList;
   }
@@ -1821,7 +1825,14 @@ window.FarmGame=(()=>{
     if(who!==player&&overlaps(player))return false;
     if(who===player&&actors.some(a=>youngerSelf(a)&&Math.hypot(a.x-x,a.y-y)<23))return false;
     if(who!==player&&youngerSelf(who)&&actors.includes(who)&&Math.hypot(player.x-x,player.y-y)<23)return false;
-    if(map)return !actors.some(a=>overlaps(a)&&(!a.role||!window.FarmTogether?.peerRole()?.split(',').includes(a.role)));
+    if(map)return !actors.some(a=>{
+      if(!overlaps(a))return false;
+      // Return to self can bring a stand-in back on the player's exact
+      // tile. Let the player take a step off that tile in any direction.
+      if(a.person.switchId&&(a.person.switchId===FarmSixChurch.form()||
+        who===player&&feetTouch(player.x,player.y,rx,a)))return false;
+      return !a.role||!window.FarmTogether?.peerRole()?.split(',').includes(a.role);
+    });
     const wing=Math.floor((x+roomW/2)/roomW);
     for(let i=Math.max(0,wing-1);i<=Math.min(residentsByWing.length-1,wing+1);i++){
       if(residentsByWing[i]?.some(overlaps))return false;
@@ -2510,8 +2521,10 @@ window.FarmGame=(()=>{
   function character(d,p,person,actor,self=false,animTime=clock){
     if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
     if(person.weKeeper)return FarmSixChurch.keeper(d,p,actor);
-    if(self&&!sitting&&!FarmHands.busy&&window.FarmSixChurch?.form())
-      return FarmSixChurch.player(d,actor,animTime);
+    const form=self&&window.FarmSixChurch?.form();
+    if(form==='yhwh'||form==='gpt'){
+      if(!sitting&&!FarmHands.busy)return FarmSixChurch.player(d,actor,animTime,form);
+    }else if(form)person=FarmSixChurch.actor(form,time);
     if(area==='rabbit'&&sitting?.kind==='bed'&&sitting.asleep)actor=FarmHearth.snuggle?.(actor,self,time,clock)||actor;
     // Household circuits have shorter, slower steps than the player's outdoor stride.
     const pixelsPerFrame=self?6:2.5;
@@ -2520,7 +2533,7 @@ window.FarmGame=(()=>{
     const still=!self&&!actor.online&&actor.anchor?.still?.(actor);
     if(still)person=still.person;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
-    if(self)person=FarmMallShops.outfit(FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time)));
+    if(self&&!form)person=FarmMallShops.outfit(FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time)));
     let src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending),self?FarmHands.side:0);
     if(!src)return;
     // visibleActors already swaps the local double for a live FarmTogether

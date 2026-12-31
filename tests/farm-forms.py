@@ -17,7 +17,7 @@ with sync_playwright() as w:
       window.FarmLife={visiting:false,household:true,role:'jason',profile:owner,names:{jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna',mark:'Mark',susie:'Susie'},
         storyActor:id=>({appearance:AvatarMaker.namedPreset(id==='susie'?'susie-older':id,id==='jason'||id==='mark'?'Male':'Female')}),
         get:(k,v)=>Object.hasOwn(book,k)?book[k]:v,merge:o=>(Object.assign(book,o),true),set:(k,v)=>(book[k]=v,true)};
-      window.FarmFamilyKeys={authorized:()=>admin};window.FarmAccess={status:()=>admin?'developer':'free',allowed:()=>admin};
+      window.FarmFamilyKeys={authorized:()=>admin,switchAdmin:()=>admin};window.FarmAccess={status:()=>admin?'developer':'free',allowed:()=>admin};
       window.FarmNameless={active:false};window.FarmWeDoors={door:()=>false};
       window.FarmSixGuests={look:()=>null};window.toast=()=>{};
       window.FarmGame={};window.FarmSixArt={draw:()=>{}};
@@ -34,7 +34,12 @@ with sync_playwright() as w:
     assert p.evaluate("FarmSixChurch.forms().includes('mei')&&FarmSixChurch.forms().includes('gpt')")
     assert p.evaluate("FarmSixChurch.selectForm('mei')")
     assert p.evaluate("FarmSixChurch.form()") == 'mei'
-    p.evaluate("""()=>FarmSixChurch.player(document.querySelector('#world').getContext('2d'),{x:40,y:54,walking:true,stride:14,face:'down'},.75)""")
+    assert p.evaluate("""()=>{
+        const p=FarmSixChurch.actor('mei'),sheet=FarmSprites.create(p.appearance,p.avatar,p.age);
+        const d=document.querySelector('#world').getContext('2d');
+        d.drawImage(sheet.frame('down',3),28,23);
+        return d.getImageData(0,0,80,80).data.some(x=>x);
+    }""")
     assert p.evaluate("FarmSixChurch.restoreSelf()")
     assert p.evaluate("FarmSixChurch.form()") is None
     p.evaluate("admin=false")

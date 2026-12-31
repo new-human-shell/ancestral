@@ -355,6 +355,32 @@ window.FarmWeHall=(()=>{
       ['Grace','We could tell the machine to cut the number in half. What about tricycles?'],
       ['David','I’m building a rocket with three wheels. Just for the ride home.']
     ],
+    carlsbad:[
+      ['Sofia','I gave my bird two tail feathers so you can tell which way the wind blew it.'],
+      ['Mateo','My dove landed on a flower. Can I leave it there?'],
+      ['Liv','Hold your paper still. I want the stamp to land right at the end of the trail.'],
+      ['Luis','The little curl on the head tells you it’s a quail. All that information in one stroke.'],
+      ['Ruby','I used orange tiles for the poppies. We’re going to need another box.'],
+      ['Noah','I made a bridge wide enough for two quail to go past each other.'],
+      ['Pearl','Roll the hills flat for a second. How much longer did the trail get?'],
+      ['Hugo','Two sets of tracks on the way out, three on the way back. Who joined us?'],
+      ['Hope','These are the footprints. The long straight line is where I dragged my stick.'],
+      ['Faye','My program counts all the flowers in a row. Except that one bee. It keeps moving.'],
+      ['Max','I packed a flower in my rocket for the first person we meet.']
+    ],
+    lajolla:[
+      ['June','When my paper gull gets to the cliff, the air coming up the face lifts it.'],
+      ['Leo','I drew the ocean on both wings so you can still see it when I fold them.'],
+      ['Nina','I printed the two towers in white ink. Watch them appear on blue paper.'],
+      ['Ray','Try stamping the other end of that tube. See the circle the rim makes?'],
+      ['Stella','One more blue tile and we’ll have a window on every floor.'],
+      ['Jesse','I can make a round building if you let me borrow all your corners.'],
+      ['Rosa','How much of the tower can you hide behind your thumb from here?'],
+      ['Ira','Turn the disk one quarter turn. Where did the missing screw go?'],
+      ['Ana','I counted four screws but that last one turned out to be a shadow.'],
+      ['Jo','I took the same picture at sunset. Now my little program thinks the building is pink.'],
+      ['Theo','I’m aiming for the gap between those two spires. Stand back!']
+    ],
     seoul:[
       ['Hana','I bent the left wing. Now my bird circles the tower and comes back.'],
       ['Minho','Will a paper dove float? My boat needs a captain.'],

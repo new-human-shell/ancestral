@@ -3,7 +3,7 @@
 'use strict';
 window.FarmCartography=(()=>{
   const countries=[
-    ['us','USA','United States',-129,51,-64,23,'seattle santabarbara losangeles escondido sandiego pasadena saltlake austin boone charlotte wilmington chapel greenville woodstock rockyriver newyork'],
+    ['us','USA','United States',-129,51,-64,23,'seattle santabarbara losangeles escondido carlsbad lajolla sandiego pasadena saltlake austin boone charlotte wilmington chapel greenville woodstock rockyriver newyork'],
     ['ca','Canada','Canada',-142,74,-49,40,'edmonton waterloo'],
     ['gb','UK','United Kingdom',-12,60,5,48,'london'],
     ['fr','France','France',-7,52,11,40,'paris'],

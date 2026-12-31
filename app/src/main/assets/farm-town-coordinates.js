@@ -39,5 +39,7 @@ window.FarmTownCoordinates={
   rockyriver:{airport:[41.412,-81.850],'rockyriver-street':[41.480,-81.825]},
   chapel:{airport:[35.878,-78.787],'chapel-street':[35.914,-79.056],'chapel-campus':[35.910,-79.048]},
   greenville:{airport:[35.635,-77.385],'greenville-street':[35.613,-77.371],'greenville-campus':[35.607,-77.365]},
+  carlsbad:{airport:[32.734,-117.190]},
+  lajolla:{airport:[32.734,-117.190],'la-jolla-nobel':[32.868,-117.231],'la-jolla-bluff':[32.946,-117.240]},
   sandiego:{airport:[32.734,-117.190],'san-diego-city':[32.721,-117.173],'san-diego-zoo':[32.736,-117.151]}
 };

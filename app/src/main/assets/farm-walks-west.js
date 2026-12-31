@@ -672,6 +672,37 @@ window.FarmWalksWest=(()=>{
       if(id==='pasadena')rect((18*c)%300-12,25,6,2,foam);
     }};
   }
-  return {santabarbara,losangeles,escondido,sandiego,seattle,edmonton,
+  function lajolla(a,t){
+    const {r}=a;
+    sky(a,t,103,78);
+    ridge(a,t,63,7,21,['#899eb3','#757e946a','#414468']);
+    for(let x=0;x<280;x+=18){
+      const h=9+n(x,7)%17;
+      a.box(x,82-h,19,h,'#52778f',slate,'#b5dae2');
+      for(let v=85-h;v<80;v+=5)r(x+2,v,14,2,t.night?honey:'#91c6d5');
+    }
+    FarmLaJollaArt.temple(a,181,82,.57);
+    ridge(a,t,81,4,18,['#487955','#143c3f55','#233553']);
+    water(a,t,88,37,'#56bed0','#277998');
+    sail(a,82,108,22,honey);
+    brick(a,120,76,['#b76b45','#e8a364','#edb476','#e29961']);
+    rail(a,120,true);
+    for(const [x,h,dx] of [[9,59,7],[259,70,-7],[276,53,-4]])palm(a,x,121,h,dx);
+    grass(a,193,['#92bd53','#79a74a','#adcc54',leaf,lime]);
+    for(let x=-3;x<300;x+=23)shrub(a,x,221+n(x,9)%15,20,[fir,jade,lime],x%2?coral:honey);
+    for(let x=-8;x<290;x+=30)shrub(a,x,251,19,[fir,leaf,lime],cream);
+    // The west-facing bench frames the spires across the lagoon.
+    for(const x of [127,154])r(x,112,3,15,ink);
+    for(const y of [107,112,120])a.box(122,y,39,5,cedar,ink,ochre);
+    dusk(a,t,88);
+    return {name:'Across the lagoon',look:{x:141,y:132,label:'The white spires',
+      line:'A strip of fog erases the bottom of the temple. For a minute the whole thing hangs in the air.',
+      night:'A car passes. For a second there are two temples. One on the hill and one in the glass.'},
+      animate(p,time){
+        wink(p.rect,time,92,15,0,278);
+        if(!t.night)gull(p.rect,Math.floor(time*11)%300-10,34+Math.round(3*Math.sin(time)),time);
+      }};
+  }
+  return {carlsbad:(a,t)=>FarmCarlsbad.walk(a,t),lajolla,santabarbara,losangeles,escondido,sandiego,seattle,edmonton,
     ...Object.fromEntries(Object.keys(views).map(id=>[id,(a,t)=>approach(id,a,t)]))};
 })();
