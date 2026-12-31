@@ -960,7 +960,13 @@ window.ABCHouse=(()=>{
       }
       if(missing>stroke.length*.6)return {hint:stroke[0]};
     }
-    return {hint,pass:hits>=target.length*.74&&marks.filter(p=>near(p,target)).length>=marks.length*.78};
+    // Also check the reverse: a long extra curve could close a 3 into an 8.
+    let good=0,stray=0;
+    for(const p of marks){
+      if(near(p,target)){good++;stray=0;}
+      else if(++stray>5)return {hint};
+    }
+    return {hint,pass:hits>=target.length*.74&&good>=marks.length*.78};
   }
   function writeNumber(stage,{n,chinese,english,art,hear,done,next,change,guide,setGuide,finished,draft}){
     const prompt=chinese?'Write '+english+' in Chinese.':'Write the number '+english+'.';

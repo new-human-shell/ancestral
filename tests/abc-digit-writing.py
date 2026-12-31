@@ -30,7 +30,7 @@ def practice(browser, edition):
         r = ink.bounding_box()
         for i, (x, y) in enumerate(points):
             page.mouse.move(r['x'] + x * r['width'] / 100, r['y'] + y * r['height'] / 100,
-                            steps=6 if i else 1)
+                            steps=6 if i and len(points)<20 else 1)
             if not i:
                 page.mouse.down()
         page.mouse.up()
@@ -42,6 +42,18 @@ def practice(browser, edition):
         assert before == ink.evaluate('c => c.toDataURL()')
         assert not errors, errors
 
+    # Three shares the right side of Eight. The two extra curves matter.
+    tap('[data-select-number]')
+    tap('[data-pick="8"]')
+    eight = room.locator('[data-model] path').evaluate("""p=>Array.from({length:61},(_,i)=>{
+        const point=p.getPointAtLength(p.getTotalLength()*i/60);
+        return [point.x,point.y];
+    })""")
+    tap('[data-select-number]')
+    tap('[data-pick="3"]')
+    draw(*eight)
+    expect(more).to_be_hidden()
+    assert tickets() == 0
     tap('[data-select-number]')
     tap('[data-pick="7"]')
     expect(room.locator('[data-hear]')).to_have_text('Write the number seven.')
