@@ -703,7 +703,12 @@ window.ABCHouse=(()=>{
       traceHint();
     }});
     shop=ABCTicketShop.attach(dialog,{save,speak,stop,current:()=>owner===player()});
-    porch=ABCPorch.attach(dialog,{save,say,speak,stop});
+    function award(words,cheer){
+      book.tickets+=3;save();celebrate(words,cheer);
+    }
+    porch=ABCPorch.attach(dialog,{save,say,speak,stop,numbers(){
+      ABCPlay.numberRoom('write',1,book,save,award,say);
+    }});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
       cats(){
@@ -723,9 +728,7 @@ window.ABCHouse=(()=>{
         $('practice').hidden=id!=='trace';
         if(id==='trace')listen('both',true);
       },
-      award(words,cheer){
-        book.tickets+=3;save();celebrate(words,cheer);
-      }
+      award
     });
     pen=$('ink').getContext('2d',{willReadFrequently:true});
     const canvas=$('ink');
@@ -830,13 +833,14 @@ window.ABCHouse=(()=>{
     book.kittens=saved?.kittens;
     for(const part of ['look','music','picnic','garden','idea','costume'])book[part]=saved?.[part];
     book.rounds={};
-    const rounds=['count','find','twins','build','puppies','numbers'];
+    const rounds=['count','find','twins','build','puppies','numbers','write','hanzi','plus','times'];
     for(const id of rounds){
       const value=saved?.rounds?.[id];
       if(Number.isSafeInteger(value)&&value>=0)book.rounds[id]=value;
     }
     book.language=['english',bts()?'korean':'mandarin'].includes(saved?.language)?saved.language:'both';
-    if(!bts())book.mathVoice=['both','english','mandarin'].includes(saved?.mathVoice)?saved.mathVoice:book.language;
+    book.numberGuide=saved?.numberGuide!==false;
+    book.mathVoice=['both','english',bts()?'korean':'mandarin'].includes(saved?.mathVoice)?saved.mathVoice:book.language;
     // A second tap on Home can close the house. Reuse the board callbacks
     // only if we're reopening the same player's unchanged lessons.
     if(previous&&previous.tickets===book.tickets&&rounds.every(id=>previous.rounds[id]===book.rounds[id])){
@@ -881,5 +885,213 @@ window.ABCHouse=(()=>{
     if(button)button.hidden=!luna;
     brand.classList.toggle('abc-player',luna);
   }
-  return {open,back,close,alerts,shortcut,say,stop,speak,age:()=>level,bts,traditional:()=>!!book?.traditional};
+  // Each M starts a pen stroke. Use the same centerlines for the visible
+  // guide and the check, independent of the fonts available on this device.
+  const numerals=[
+    'M50 14C17 14 17 86 50 86S83 14 50 14',
+    'M50 14V86',
+    'M25 32C30 4 82 8 72 39Q69 50 24 85H77',
+    'M26 24C51 1 96 26 48 48C92 45 76 104 24 78',
+    'M61 14L20 63H81M61 14V86',
+    'M72 15H33L29 46C88 21 90 105 26 80',
+    'M67 15Q25 40 27 65C30 95 76 93 74 63C73 38 38 38 27 59',
+    'M22 15H78L40 86',
+    'M50 49C-14 4 114 4 50 49C-26 98 126 98 50 49',
+    'M73 39C73 6 26 6 26 37C26 67 69 64 73 39Q71 65 35 86',
+    'M20 15V85M65 15C36 15 36 85 65 85S94 15 65 15'
+  ];
+  const chineseNumerals=[
+    'M23 11H77M13 22L11 38M13 22H89L85 36M50 11V42M24 30L34 32M24 39L34 41M64 30L74 32M64 39L74 41M50 44Q36 60 10 68M50 44Q68 61 90 67M46 57L53 62M29 70H71L51 82M39 78L62 91',
+    'M11 51H89',
+    'M23 28H77M11 73H89',
+    'M20 20H80M27 48H73M11 80H89',
+    'M13 21V82M13 21H87V82M41 21Q42 55 23 65M59 21V55Q59 61 66 61H78M13 79H87',
+    'M19 16H81M46 16L32 82M21 44H71L68 82M11 82H89',
+    'M44 13L55 26M11 36H89M39 51Q29 71 14 83M62 51Q79 67 86 82',
+    'M10 48L87 33M42 11V72Q42 83 54 83H78Q88 83 88 63',
+    'M37 32Q33 60 10 81M57 16Q64 63 90 81',
+    'M44 12Q44 68 10 85M14 37H70L61 73Q59 83 70 83H81Q90 83 90 66',
+    'M11 43H89M50 11V89'
+  ];
+  // Sample by distance, rather than touch event rate. A short lift or
+  // retracing a line in reverse is fine. A tap has no direction or length.
+  function numberSamples(points){
+    const marks=[];
+    let a=points[0];
+    for(const b of points){
+      const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+      if(d<1.6)continue;
+      const steps=Math.ceil(d/3);
+      for(let i=0;i<steps;i++){
+        const t=(i+.5)/steps;
+        marks.push({x:a.x+t*dx,y:a.y+t*dy,u:dx/d,v:dy/d});
+      }
+      a=b;
+    }
+    return marks;
+  }
+  function numberCheck(model,marks,free,tight){
+    const target=model.flat();
+    if(!marks.length||marks.length>target.length*3.5)return {hint:target[0]};
+    if(free){
+      // Center and resize a smaller handwritten answer when using blank paper.
+      const box=list=>{
+        const xs=list.map(p=>p.x),ys=list.map(p=>p.y);
+        const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
+        return {x:(l+r)/2,y:(t+b)/2,size:Math.max(r-l,b-t)};
+      };
+      const a=box(marks),b=box(target),scale=b.size/a.size;
+      if(scale>2.5)return {hint:target[0]};
+      marks=marks.map(p=>({...p,x:(p.x-a.x)*scale+b.x,y:(p.y-a.y)*scale+b.y}));
+    }
+    const radius=tight?5:7.5;
+    const near=(p,list)=>list.some(q=>Math.abs(p.u*q.u+p.v*q.v)>.65&&
+      (p.x-q.x)**2+(p.y-q.y)**2<radius*radius);
+    let hits=0,hint;
+    for(const stroke of model){
+      // A small break is fine. A long missing section can turn a 5 into
+      // a 3 even if the shared bottom curve was drawn perfectly.
+      let gap=0,missing=0;
+      for(const p of stroke){
+        if(near(p,marks)){gap=0;hits++;continue;}
+        missing++;
+        if(!hint)hint=p;
+        if(++gap>6)return {hint:p};
+      }
+      if(missing>stroke.length*.6)return {hint:stroke[0]};
+    }
+    return {hint,pass:hits>=target.length*.74&&marks.filter(p=>near(p,target)).length>=marks.length*.78};
+  }
+  function writeNumber(stage,{n,chinese,english,art,hear,done,next,change,guide,setGuide,finished,draft}){
+    const prompt=chinese?'Write '+english+' in Chinese.':'Write the number '+english+'.';
+    const paths=(chinese?chineseNumerals:numerals)[n].slice(1).split('M');
+    stage.classList.add('an-write');
+    stage.innerHTML=`
+      <div class="an-lesson">
+        ${art}
+        <button type="button" data-hear><i class="abc-speaker" aria-hidden="true"></i>${prompt}</button>
+        <button type="button" data-select-number aria-expanded="false" aria-label="Choose a number, now ${n}">${n} <i aria-hidden="true"></i></button>
+      </div>
+      <div class="an-pad">
+        <div class="an-sheet">
+          <svg data-model viewBox="0 0 100 100" aria-hidden="true">
+            ${paths.map(path=>'<path d="M'+path+'"/>').join('')}
+            <circle r="2.7" fill="#f7bf46" stroke="#8e561e" stroke-width=".7"/>
+          </svg>
+          <canvas data-ink width="600" height="600" aria-label="${prompt}"></canvas>
+        </div>
+        <div class="an-choices" hidden></div>
+      </div>
+      <div class="an-pens">
+        <button type="button" data-guide>Guide</button>
+        <button type="button" data-undo disabled>Undo</button>
+        <button type="button" data-erase disabled>Erase</button>
+      </div>`;
+    const find=s=>stage.querySelector(s);
+    const canvas=find('[data-ink]'),ctx=canvas.getContext('2d');
+    const paper=find('.an-sheet'),choices=find('.an-choices'),select=find('[data-select-number]');
+    const toggle=find('[data-guide]'),undo=find('[data-undo]'),erase=find('[data-erase]');
+    const model=Array.from(stage.querySelectorAll('[data-model] path'),path=>{
+      const length=path.getTotalLength(),steps=Math.ceil(length/3);
+      return numberSamples(Array.from({length:steps+1},(_,i)=>path.getPointAtLength(length*i/steps)));
+    });
+    // Tabs retain completed strokes in memory only. An interrupted pointer
+    // never becomes part of a draft or a completed answer.
+    const history=(finished||draft||[]).slice();
+    let active=null,complete=false,disposed=false;
+    ctx.scale(6,6);ctx.lineCap=ctx.lineJoin='round';
+    ctx.lineWidth=chinese&&n===0?4:6;ctx.strokeStyle='#146797';
+    function line(a,b){
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    function check(){
+      const score=numberCheck(model,history.flatMap(numberSamples),!guide,chinese&&n===0);
+      const cue=find('[data-model] circle');
+      cue.style.display=score.pass||!score.hint?'none':'';
+      if(score.hint){
+        cue.setAttribute('cx',score.hint.x);cue.setAttribute('cy',score.hint.y);
+      }
+      undo.disabled=erase.disabled=!history.length;
+      return score.pass;
+    }
+    function restore(){
+      ctx.clearRect(0,0,100,100);
+      for(const points of history)points.forEach((p,i)=>line(points[i-1]||p,p));
+      check();
+    }
+    function cancel(){
+      if(!active)return;
+      const {id}=active;
+      active=null;
+      if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+      restore();
+    }
+    function draw(e){
+      if(e.pointerId!==active?.id||disposed)return;
+      e.preventDefault();
+      const r=canvas.getBoundingClientRect(),points=active.points;
+      for(const sample of [...(e.getCoalescedEvents?.()||[]),e]){
+        const pt={x:100*(sample.clientX-r.left)/r.width,y:100*(sample.clientY-r.top)/r.height};
+        const prev=points[points.length-1];
+        if(prev&&Math.hypot(pt.x-prev.x,pt.y-prev.y)<.4)continue;
+        line(prev||pt,pt);points.push(pt);
+      }
+    }
+    canvas.onpointerdown=e=>{
+      if(active||complete||disposed||e.button!==0||paper.hidden)return;
+      canvas.setPointerCapture(e.pointerId);
+      active={id:e.pointerId,points:[]};
+      draw(e);
+    };
+    canvas.onpointermove=draw;
+    canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===active?.id)cancel();};
+    canvas.onpointerup=e=>{
+      if(e.pointerId!==active?.id||disposed||!stage.isConnected)return;
+      draw(e);
+      history.push(active.points);active=null;
+      if(!check())return;
+      success();
+      done(history.slice());
+    };
+    function success(){
+      complete=true;
+      stage.classList.add('an-written');
+      find('.an-pens').innerHTML='<span role="status">Great work!</span><button type="button" data-more>Next →</button>';
+      find('[data-more]').onclick=next;
+    }
+    function showGuide(){
+      toggle.setAttribute('aria-pressed',String(guide));
+      find('[data-model]').style.visibility=guide?'visible':'hidden';
+      check();
+    }
+    showGuide();
+    toggle.onclick=()=>{guide=!guide;showGuide();setGuide(guide);};
+    undo.onclick=()=>{cancel();history.pop();restore();};
+    erase.onclick=()=>{cancel();history.length=0;restore();};
+    find('[data-hear]').onclick=hear;
+    function picker(open){
+      cancel();paper.hidden=open;choices.hidden=!open;
+      select.setAttribute('aria-expanded',String(open));
+      if(open)find('[data-pick="'+n+'"]').focus({preventScroll:true});
+      else select.focus({preventScroll:true});
+    }
+    select.onclick=()=>picker(choices.hidden);
+    for(let i=0;i<=10;i++){
+      const b=document.createElement('button');
+      b.type='button';b.textContent=i;b.dataset.pick=i;
+      b.setAttribute('aria-pressed',String(i===n));
+      b.onclick=()=>i===n?picker(false):change(i);
+      choices.append(b);
+    }
+    if(history.length)restore();
+    if(finished)success();
+    const dispose=()=>{disposed=true;cancel();};
+    dispose.draft=()=>history.slice();
+    dispose.back=()=>{
+      if(choices.hidden)return false;
+      picker(false);return true;
+    };
+    return dispose;
+  }
+  return {open,back,close,alerts,shortcut,say,stop,speak,writeNumber,age:()=>level,bts,traditional:()=>!!book?.traditional};
 })();

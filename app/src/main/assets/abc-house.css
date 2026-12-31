@@ -317,3 +317,62 @@
   #abc-house .abc-top{padding-block:2px 5px}
   #abc-house #abc-rooms button{box-shadow:inset 0 -3px #4c244222,0 1px var(--o)}
 }
+
+/* The number guide and the ink share a square even after a screen rotation. */
+#abc-house #abc-math .an-write{
+  grid-template-rows:minmax(0,1fr) minmax(0,2.3fr) clamp(46px,8vmin,76px);
+  max-width:860px
+}
+#abc-house #abc-math .an-write [hidden]{display:none}
+#abc-math .an-lesson{
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+  grid-template-rows:minmax(44px,auto) minmax(44px,auto);align-content:center;align-items:center;
+  justify-items:center;gap:clamp(7px,2vmin,18px);min-height:0;min-width:0
+}
+#abc-math .an-lesson .an-friend{grid-row:1/-1;align-self:stretch}
+#abc-house #abc-math .an-write [data-hear]{
+  padding:.52em .55em;background:#ffe59a;color:#193f57;font-size:clamp(16px,4.8vmin,32px);
+  text-wrap:balance;min-height:44px;gap:.32em
+}
+#abc-house #abc-math .an-write [data-select-number]{
+  min-height:44px;padding:.1em .85em;font-size:1.26em;border-radius:2em;gap:.52em
+}
+#abc-math [data-select-number] i{border:.25em solid transparent;border-top:.3em solid;margin-bottom:-.29em}
+#abc-math [data-select-number][aria-expanded=true] i{transform:rotate(180deg);margin:-.29em 0 0}
+#abc-math .an-pad{
+  min-width:0;min-height:0;display:grid;place-items:center;container-type:size
+}
+#abc-math .an-write :is(.an-sheet,.an-choices){
+  background:#fffdfa;border:3px solid #387e8a;border-radius:clamp(20px,4vmin,38px);
+  box-shadow:0 4px #284a682e;overflow:hidden
+}
+#abc-math .an-sheet{position:relative;width:min(100cqw,100cqh);aspect-ratio:1}
+#abc-math .an-sheet :is(canvas,svg){position:absolute;inset:0;width:100%;height:100%}
+#abc-math .an-sheet canvas{touch-action:none;cursor:crosshair}
+#abc-math [data-model]{stroke:#c0d5dd;stroke-width:7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#abc-math [data-model]:has(path:nth-child(10)){stroke-width:4}
+#abc-math .an-choices{
+  display:grid;width:100%;height:100%;gap:3cqmin;padding:4cqmin;
+  grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(19px,8cqmin,40px)
+}
+#abc-math .an-choices button:last-child{grid-column:span 2}
+#abc-math .an-pens{display:flex;gap:clamp(6px,2vmin,17px);justify-content:center;align-items:stretch}
+#abc-house #abc-math .an-pens button{flex:1;max-width:190px}
+#abc-house #abc-math .an-pens button:disabled{color:#617586;background:#edf3f2;box-shadow:none;opacity:1}
+#abc-house #abc-math .an-write [aria-pressed=true],#abc-house #abc-math .an-pens [data-more]{
+  background:#14695e;color:white;border-color:#e2fff1
+}
+#abc-math .an-pens [data-guide][aria-pressed=true]:before{content:"✓";font-family:system-ui}
+#abc-math .an-written .an-sheet{border-color:#289664;background:#f2fff1}
+#abc-math .an-written .an-pens span{
+  display:flex;align-items:center;background:#fff8cf;border-radius:2em;padding:0 .85em;color:#15564c
+}
+@media(prefers-reduced-motion:no-preference){
+  #abc-math .an-written .an-friend{animation:abc-bounce .5s ease-out}
+}
+@container mat (min-aspect-ratio:1/1){
+  #abc-house #abc-math .an-write{
+    grid-template-rows:minmax(0,1fr) clamp(44px,8vmin,70px);grid-template-columns:minmax(0,1fr) minmax(0,1.14fr)
+  }
+  #abc-math .an-write .an-pad{grid-column:2;grid-row:1/-1}
+}

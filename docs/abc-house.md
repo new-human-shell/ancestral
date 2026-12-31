@@ -47,7 +47,7 @@ Tap a picture to play. You can switch games using the smaller pictures and retur
 
 - **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Choose **Simplified** or **Traditional** above the tracing paper. Tap **First words** to browse decks. Age 4 opens with **Word families**. Choose **Sound** for letter names and shapes. Each section remembers your place.
 - **Puppies** asks a question out loud. Touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. Then try twelve comparisons with new combinations. Count sheep or paw prints before you choose.
-- **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. After five, fill two rows of five. Count how many you added, double a number or find out how many make ten. Tap the bunny for its name or the big block friend for its number.
+- **Numbers** opens a writing pad. Tap **••• → Count carrots** to visit the bunny. The game starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. After five, fill two rows of five. Count how many you added, double a number or find out how many make ten. Tap the bunny for its name or the big block friend for its number.
 - **Listen** plays one instruction at a time. Tap the picture or tap the yellow speaker to hear the same prompt again. Choose **English**, **中文** or **Mix** to practice both languages one turn at a time. Age 3 starts with a single tap and three choices. Age 4 starts with four choices and adds clues like “Who swims with fins?” A miss gives the name. Two misses or three replays bring up a pointing hand. All 24 pictures have offline English and Mandarin prompts.
 - **Twins** hides pairs of pictures behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. After three wins at a size the board grows by one pair, from four doors up to twelve. Skipping reshuffles the board without increasing the difficulty. At twelve doors the mix keeps changing. Count, Twins and Listen offer a practice replay with no extra tickets.
 
@@ -55,13 +55,17 @@ Tap a picture to play. You can switch games using the smaller pictures and retur
 
 - **Cutie Sort** starts with two groups of red cats. Tap the ones on the left, then the ones on the right. Gather six of a color and watch them leap home. An empty perch accepts any color. Later puzzles hide some colors until the cats in front move.
 
-### Count with number friends
+### Numbers
 
-Tap **0–10** to meet a number. Tap a block to count up to it. Tap the speech bubble to hear the whole number. Choose **English**, **Both** or **中文** for the number recordings. The digits, English words, Chinese characters and pinyin stay together on screen.
+Tap rainbow Seven in ABC House or BTS House. The yellow button repeats the question. Each completed writing or arithmetic question earns three tickets. The two ages and houses save their progress separately.
 
-Tap **+** or **×**. Tap either friend to change it. Slide the friends together or tap **Join!**. Try 10 + 7 for 17 (十七, shí qī), then 10 × 7 for 70 (七十, qī shí). Count seven rainbow rows of ten. Touch a square to hear the running count. Try multiplying by Zero, too.
+- **123** asks for a number from 0 to 10. Draw with a finger, following the yellow dot. **Guide** switches between tracing and blank paper. Try **Undo** for a single stroke or **Erase** to start over. Tap the number below the prompt to choose another friend.
+- **中文** keeps the same friend and asks for the Chinese numeral. Try writing 7, then 七. The page checks the strokes when you lift your finger. Tap **Next** after a correct answer.
+- **+** shows two friends. Count their blocks and tap the total. **×** puts one friend down the side and the other across the top. Tap the empty squares to count them. With Six and Four, the grid has six rows of four. Tap 24 to fill it in. Age 3 has two choices and Age 4 has three.
 
-In **Quiz**, Age 3 starts with small sums and two equal groups. Age 4 gives three choices, larger sums and more rows, including tens. Count the blocks for help. Each correct round earns three tickets. The two ages remember their own progress. Back returns to the same carrot patch.
+Under **•••**, choose **Meet 0–10** to count each friend's blocks, **Mixed quiz** for small sums followed by equal groups, or **Make a sum** and **Make groups** to choose your own numbers. Slide those friends together or tap **Join!** to see the answer. Try 10 + 7 and 10 × 7.
+
+For number names, choose **English**, **Both** or **中文** in ABC House. BTS House offers **English**, **Both** or **한국어**. Spoken directions and Korean names use voices installed on the device. English and Mandarin numbers have offline recordings.
 
 ### Cutie Sort
 

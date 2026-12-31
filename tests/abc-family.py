@@ -49,6 +49,9 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.tap('#abc-exit')
     for room in ['garden','picnic','dress','music','count','find','twins','build','puppies']:
         p.tap(f'[data-visit={room}]')
+        if room == 'count':
+            p.tap('#abc-math [data-math=more]')
+            p.tap('#abc-math [data-math=carrots]')
         p.tap('#abc-helper')
         expect(p.locator('#abc-family .af-big svg')).to_be_visible()
         p.tap('[data-family=hint]')

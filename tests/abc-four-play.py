@@ -28,15 +28,22 @@ def run(browser):
     def next_round(name):
         page.locator(f'[data-game={name}] .abc-finish button:not(.ad-again,.ad-undo)').evaluate('b=>b.click()')
 
+    def carrots():
+        before = tickets()
+        page.tap('[data-visit=count]')
+        page.tap('#abc-math [data-math=more]')
+        page.tap('#abc-math [data-math=carrots]')
+        assert tickets() == before
+
     assert page.evaluate('ABCHouse.age()') == 3
-    page.tap('[data-visit=count]')
+    carrots()
     page.tap('.abc-patch button')
     assert tickets() == 3
     page.tap('#abc-exit')
     page.tap('#abc-ages [data-age="4"]')
     assert page.evaluate('ABCHouse.age()') == 4
     assert tickets() == 0
-    page.tap('[data-visit=count]')
+    carrots()
     sums = set()
     for i in range(20):
         start = page.locator('.abc-patch button:disabled').count()
@@ -120,7 +127,7 @@ def run(browser):
     assert page.evaluate('ABCHouse.age()') == 4 and tickets() == old
     page.tap('#abc-ages [data-age="3"]')
     assert tickets() == 3
-    page.tap('[data-visit=count]')
+    carrots()
     assert page.locator('.abc-patch button:enabled').count() == 2
 
     # The same picture IDs and linked race packets should yield Korean words
@@ -129,7 +136,7 @@ def run(browser):
     page.tap('#abc-exit')
     page.evaluate("ABCHouse.open('btsHouse')")
     page.tap('#abc-ages [data-age="4"]')
-    page.tap('[data-visit=count]')
+    carrots()
     assert page.inner_text('.abc-bubble [lang=ko]') == '셋'
     assert page.inner_text('[data-room=trace] b') == 'Hangul'
     page.tap('[data-room=find]')

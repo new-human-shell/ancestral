@@ -12,6 +12,8 @@ CASES = {
     'abc-back': 'abc-house.js',
     'abc-handwriting': 'abc-house.js abc-house.css abc-korean.js',
     'abc-korean': 'abc-korean.js',
+    'abc-numbers': 'abc-play.js abc-house.js abc-porch.js abc-korean.js abc-discover.css',
+    'abc-digit-writing': 'abc-play.js abc-house.* abc-discover.css',
     'release-sync': '',
     'farm-updates': 'farm-updates.js',
     'farm-nameless': 'farm-nameless.js farm-updates.js farm-devices.js farm-system.js',

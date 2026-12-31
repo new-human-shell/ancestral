@@ -28,7 +28,10 @@ def play(browser):
 
     def count(mode):
         p.tap('[data-visit=count]')
-        p.tap(f'[data-game=count] .an-tools [data-math={mode}]')
+        expect(room.locator('[data-ink]')).to_be_visible()
+        if mode in ('meet','quiz'):
+            tap('[data-math=more]')
+        tap(f'[data-math={mode}]')
         expect(room).to_have_attribute('data-mode', mode)
 
     def tap(selector):
@@ -45,8 +48,11 @@ def play(browser):
         assert room.locator('.an-array [data-group]').evaluate_all('rows=>rows.map(r=>r.children.length)') == groups
 
     def hear(voice, words):
-        p.evaluate('window.clips=[]')
+        tap('[data-math=more]')
         tap(f'[data-voice={voice}]')
+        tap('[aria-label=Back]')
+        p.evaluate('window.clips=[]')
+        tap('.an-name')
         p.wait_for_function('n=>clips.length>=n', arg=len(words))
         assert p.evaluate('clips') == words
 
@@ -55,12 +61,21 @@ def play(browser):
 
     def challenge(op, choices):
         # Work out the answer from the two visible operands, independently of the grid.
-        expect(room.locator('.an-eq > b')).to_have_text(op)
-        a, b = map(int, room.locator('[data-operand] .an-label b:first-child').all_text_contents())
+        if op == '+':
+            expect(room.locator('.an-eq > b')).to_have_text(op)
+            a, b = map(int, room.locator('[data-operand] > b').all_text_contents())
+            assert room.locator('.an-eq [data-unit]').count() == a + b
+        else:
+            a, b = (room.locator(f'[data-operand="{i}"] [data-axis-unit]').count() for i in range(2))
+            assert a and b
+            expect(room.locator('.an-product [data-group]')).to_have_count(a)
+            assert room.locator('.an-product [data-unit]').count() == a*b
+            tap(f'.an-product [data-unit="{a*b}"]')
+            expect(room.locator('.an-product text')).to_have_text(str(a*b))
         answer = a + b if op == '+' else a * b
         before = tickets()
         assert room.locator('[data-choice]').count() == choices
-        assert room.locator('.an-array [data-unit]').count() == answer
+        expect(room.locator('.an-cue')).to_have_text('Tap the answer')
         tap('[data-operand="0"]')
         assert not room.locator('[data-pick],[data-join],[data-result],[data-more]').count()
         wrong = room.locator(f'[data-choice]:not([data-choice="{answer}"])').first
@@ -74,7 +89,7 @@ def play(browser):
         correct.evaluate('button=>{button.click();button.click()}')
         expect(room.locator(f'[data-result="{answer}"]')).to_be_visible()
         p.emulate_media(reduced_motion='reduce')
-        tap('.an-name')
+        tap('[data-result]')
         assert tickets() == before + 3
 
     enter()
@@ -105,11 +120,13 @@ def play(browser):
     tap('.an-name')
     assert not room.locator('.an-hero .an-dim').count()
 
-    tap('[data-math=plus]')
+    tap('[data-math=more]')
+    tap('[data-math=sum]')
     join(17, [10, 7], '十七')
     hear('english', ['seventeen'])
     hear('mandarin', ['shí', 'qī'])
-    tap('[data-math=times]')
+    tap('[data-math=more]')
+    tap('[data-math=groups]')
     join(70, [10] * 7, '七十')
     hear('mandarin', ['qī', 'shí'])
     tap('[data-more]')
@@ -120,32 +137,119 @@ def play(browser):
     change(1, 10)
     join(100, [10] * 10, '一百')
     assert tickets() == 0
+    tap('[data-math=more]')
     tap('[data-math=quiz]')
-    challenge('+', 2)
-    tap('[data-more]')
-    challenge('×', 2)
-    for mode in ['times', 'plus', 'meet']:
+    for i, op in enumerate('++++×'):
+        if i:
+            tap('[data-more]')
+        challenge(op, 2)
+    for mode in ['more', 'groups', 'more', 'sum', 'more', 'meet', 'more', 'write']:
         assert p.evaluate('ABCHouse.back()')
         expect(room).to_have_attribute('data-mode', mode)
-        assert tickets() == 6
+        assert tickets() == 15
     p.evaluate('ABCHouse.back()')
     expect(room).to_be_hidden()
-    expect(p.locator('.abc-patch button:enabled')).to_have_count(1)
+    expect(p.locator('#abc-yard')).to_be_visible()
 
-    p.tap('#abc-exit')
     p.tap('#abc-ages [data-age="4"]')
     count('quiz')
     assert tickets() == 0
     challenge('+', 3)
-    tap('[aria-label=Back]')
-    p.tap('#abc-exit')
+    for _ in range(3):
+        tap('[aria-label=Back]')
     p.tap('#abc-ages [data-age="3"]')
     enter()
     count('quiz')
-    assert tickets() == 6
+    assert tickets() == 15
+    tap('[data-math=more]')
     expect(room.locator('[data-voice=mandarin]')).to_have_attribute('aria-pressed', 'true')
-    assert p.evaluate('FarmLife.get("abcHouse",{}).rounds.numbers') == 2
+    assert p.evaluate('FarmLife.get("abcHouse",{}).rounds.numbers') == 5
     assert p.evaluate('FarmLife.get("abcHouseFour",{}).rounds.numbers') == 1
+    assert not errors, errors
+    p.close()
+
+
+def bts(browser):
+    # Start with BTS so the launcher is built in Korean, with no earlier visit
+    # to ABC House to supply its icon or initialize a language preference.
+    import runpy
+    farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+    p, errors = farm['household'](browser, 10, 0)
+    p.context.set_offline(True)
+    p.clock.resume()
+    p.emulate_media(reduced_motion='reduce')
+    p.set_viewport_size(dict(width=320, height=568))
+    p.set_default_timeout(6500)
+    p.evaluate("""() => {
+        window.koreanClips=[];
+        ABCKorean.speak=async(word,locale)=>{koreanClips.push([word,locale]);return true;};
+        FarmLife.set('btsHouse',{language:'korean',rounds:{count:6,times:7}});
+        return ABCHouse.open('btsHouse');
+    }""")
+    room = p.locator('#abc-math')
+    def tap(selector):
+        room.locator(selector).tap()
+
+    def layout(label):
+        assert not errors, errors
+        if os.getenv('SNAPS'):
+            p.screenshot(path=Path(os.environ['SNAPS']) / ('bts-numbers-'+label+'.png'))
+        assert room.evaluate("""r=>r.scrollWidth<=r.clientWidth+1&&r.scrollHeight<=r.clientHeight+1""")
+
+    expect(p.locator('[data-visit=count] .an-friend [data-unit]')).to_have_count(7)
+    p.tap('[data-visit=count]')
+    tap('[data-math=more]')
+    tap('[data-math=carrots]')
+    expect(p.locator('.picnic-bunny .an-friend [data-unit]')).to_have_count(7)
+    expect(p.locator('.abc-bubble [lang=ko]')).to_have_text('일곱')
+    if os.getenv('SNAPS'):
+        p.screenshot(path=Path(os.environ['SNAPS']) / 'bts-numbers-count.png')
+    p.tap('[data-game=count] [data-math=more]')
+    expect(room.locator('[data-voice=korean]')).to_have_attribute('aria-pressed','true')
+    assert not room.locator('[lang=zh-CN],[data-voice=mandarin]').count()
+    tap('[data-math=meet]')
+    layout('meet')
+    for n, name in enumerate('영 하나 둘 셋 넷 다섯 여섯 일곱 여덟 아홉 열'.split()):
+        tap(f'[data-pick="{n}"]')
+        expect(room.locator('.an-name [lang=ko]')).to_have_text(name)
+        assert room.locator('.an-hero [data-unit]').count() == n
+    tap('[data-math=more]')
+    tap('[data-math=sum]')
+    tap('[data-join]')
+    expect(room.locator('[data-result="17"] [lang=ko]')).to_have_text('열일곱')
+    layout('plus')
+    tap('[data-math=more]')
+    tap('[data-math=groups]')
+    tap('[data-join]')
+    expect(room.locator('[data-result="70"] [lang=ko]')).to_have_text('일흔')
+    p.wait_for_function("koreanClips.some(([word,lang])=>word==='일흔' && lang==='ko-KR')")
+    p.set_viewport_size(dict(width=740, height=340))
+    layout('times')
+    tap('[data-more]')
+    tap('[data-operand="1"]')
+    tap('[data-pick="10"]')
+    tap('[data-join]')
+    expect(room.locator('[data-result="100"] [lang=ko]')).to_have_text('백')
+    layout('hundred')
+    tap('[data-math=times]')
+    expect(room.locator('.an-question')).to_contain_text('6 rows of 4')
+    expect(room.locator('[data-choice]')).to_have_count(2)
+    layout('question')
+    assert room.locator('[data-group]').evaluate_all('rows=>rows.map(r=>r.children.length)') == [4]*6
+    tap('.an-product [data-unit="15"]')
+    expect(room.locator('.an-product .an-counted')).to_have_count(15)
+    tap('[data-choice="24"]')
+    expect(room.locator('[data-result] [lang=ko]')).to_have_text('스물넷')
+    expect(room.locator('.an-filled .an-ink')).to_have_count(24)
+    tap('[data-math=more]')
+    tap('[data-voice=english]')
+    assert p.evaluate("FarmLife.get('btsHouse').mathVoice==='english' && FarmLife.get('btsHouse').tickets===3")
+    assert not p.evaluate("FarmLife.get('abcHouse',{}).tickets")
+    p.evaluate("ABCHouse.close();ABCHouse.open('btsHouse')")
+    p.tap('[data-visit=count]')
+    tap('[data-math=more]')
+    expect(room.locator('[data-voice=english]')).to_have_attribute('aria-pressed','true')
+    layout('landscape')
     assert not errors, errors
     p.close()
 
@@ -154,4 +258,5 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             play(browser)
+            bts(browser)
             print('PASS number friends, bilingual arithmetic, quizzes and age-specific rewards')

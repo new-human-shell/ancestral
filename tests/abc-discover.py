@@ -23,6 +23,8 @@ def run(browser):
     p.evaluate("FarmLife.set('abcHouse',{rounds:{count:5,find:12}})")
     p.tap('#abc-shortcut')
     p.tap('[data-visit=count]')
+    p.tap('#abc-math [data-math=more]')
+    p.tap('#abc-math [data-math=carrots]')
 
     active = p.locator('#abc-play [data-game]:visible')
     next_round = active.locator('.abc-finish button').first

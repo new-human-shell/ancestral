@@ -142,7 +142,7 @@ window.ABCPorch=(()=>{
   function icon(key){
     const index=rooms[key][1];
     if(key==='trace'&&window.ABCHouse?.bts())return BTSHouse.tile();
-    if(key==='count'&&!window.ABCHouse?.bts())return ABCPlay.numberFriend(7);
+    if(key==='count')return ABCPlay.numberFriend(7);
     if(key==='puppies')return sprite('wave');
     return index===null?sprite(key==='cats'?'poopsie':key):sheet('icons',index,3);
   }
@@ -165,7 +165,7 @@ window.ABCPorch=(()=>{
     const doll=cast.querySelector('[data-visit=dress] span');
     // Stable reading and keyboard order, with ABC as the first activity.
     for(const key of ['trace','music','cats','picnic','count','build','twins','garden','find']){
-      const [label]=rooms[key];
+      const label=key==='count'?'Numbers':rooms[key][0];
       const b=document.createElement('button');
       b.dataset.visit=key;b.type='button';b.setAttribute('aria-label',titles[key]||label);
       const art=icon(key);
@@ -271,6 +271,7 @@ window.ABCPorch=(()=>{
     }
     function visit(key){
       focus=yard.querySelector('[data-visit="'+key+'"]');
+      if(key==='count'){clearTip();tools.numbers();return;}
       if(['dress','picnic','music','garden'].includes(key)){
         setPage(key);
         const game={dress:window.ABCDressing,picnic:window.ABCPicnic,music:window.ABCMusic,garden:window.ABCGarden}[key];

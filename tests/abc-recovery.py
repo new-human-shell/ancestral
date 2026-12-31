@@ -103,7 +103,21 @@ def exercise(p):
     expect(p.locator('.pup-tried')).to_have_attribute('aria-label', 'Duck')
     home()
 
+    # A direct visit starts with writing. Back should restore the yard
+    # without opening the carrot board or changing its round.
+    before = saved()
     room('count')
+    expect(p.locator('#abc-math')).to_have_attribute('data-mode', 'write')
+    p.tap('#abc-math [data-math=more]')
+    p.tap('#abc-math [aria-label=Back]')
+    expect(p.locator('#abc-math')).to_have_attribute('data-mode', 'write')
+    p.keyboard.press('Escape')
+    expect(p.locator('#abc-math')).to_have_count(0)
+    expect(p.locator('#abc-yard')).to_be_visible()
+    assert saved()['rounds'] == before['rounds'] and saved()['tickets'] == before['tickets']
+    room('count')
+    p.tap('#abc-math [data-math=more]')
+    p.tap('#abc-math [data-math=carrots]')
     p.tap('.abc-patch button')
     skip()
     p.tap('#abc-helper')
