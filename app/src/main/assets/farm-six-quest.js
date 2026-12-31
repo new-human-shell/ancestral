@@ -48,7 +48,7 @@ window.FarmSixProgress=(()=>{
     }catch{return null;}
   }
   function sceneInfo(state){
-    const phase=({start:'Jarrod’s room',phone:'Phone calls',team:'At the door',mall:'Les Bien'})[state.phase];
+    const phase=({start:'Jarrod’s room',phone:'Phone calls',team:'Uncle Jarrod',mall:'Les Bien'})[state.phase];
     let name=phase||window.FarmSixStory?.places?.[state.map||0]?.[0]||'Story',sub=window.FarmSixStory?.places?.[state.map||0]?.[1]||'Dec 2026';
     let id,book,info,campus;
     if(state.atNameless){name='The Nameless';sub=['Line nine','Photo booth','Exchange','The last minute','The Nameless','After the last battle'][state.nameless?.step||0]||'After college';}
@@ -184,7 +184,7 @@ window.FarmSixQuest=(()=>{
   // Each preview runs on a disposable copy of the story.
   const deans=FarmSixCollege.deans||[],attacks=FarmSixFinal.previews||[];
   const chapters=[
-    ['Opening',[['calls','Phone calls'],['visit','At the door'],['shop','Les Bien'],['portal','The window']]],
+    ['Opening',[['calls','Phone calls'],['visit','Uncle Jarrod'],['shop','Les Bien'],['portal','The window']]],
     ['Roland Grise',[['school','Roland Grise'],['yard','Two-hand touch'],['concert','Mock trial'],['backstage','Backstage']]],
     ['Hoggard & home',[['high','Hoggard High'],['garden','The back way'],['post','The mail room'],['street','The street'],['hall','The long hall'],['exchange','The exchange'],
       ['home','Christmas break'],['label','The paradox']]],
@@ -225,7 +225,7 @@ window.FarmSixQuest=(()=>{
       (f.phase===2?'Call waiting':'The other Friday')+' · Turn '+(f.turn+1)):
       s.atNameless?'The Nameless':s.atCollege?s.college?.board?'College board':'College · '+(names[id]||id):
       s.ended?'Christmas':s.trailer&&!s.trailer.completed&&s.map===2?'Miss Trainer':
-      s.map?FarmSixStory.places[s.map]?.[0]||'Story':({mall:'Les Bien',phone:'Phone calls',team:'At the door'})[s.phase]||'Jarrod’s room';
+      s.map?FarmSixStory.places[s.map]?.[0]||'Story':({mall:'Les Bien',phone:'Phone calls',team:'Uncle Jarrod'})[s.phase]||'Jarrod’s room';
     return name+' · '+progress(s)+'%';
   }
   // Only an intentional load starts a saved chapter. Test runs have no write path.
@@ -243,6 +243,7 @@ window.FarmSixQuest=(()=>{
     // One lens from the first line to the last fight. The original 352 × 216
     // action frame sits inside the view. Expose more world on tall screens.
     let pad=0,side=0,admin=null,library=null,inspection=null,confirmation=null;
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const portrait=document.createElement('button');
     portrait.className='eric-target';portrait.type='button';portrait.hidden=true;
     portrait.setAttribute('aria-label','Look closer at Flat Eric in Blue');
@@ -255,10 +256,10 @@ window.FarmSixQuest=(()=>{
       inspection();inspection=null;portrait.focus({preventScroll:true});
     }
     function showPortrait(){
-      return window.FarmParisPortrait&&!field&&!call&&['room','costume','sandwich','nap'].includes(scene);
+      return window.FarmParisPortrait&&!field&&!call&&!lockScreen&&['room','costume','sandwich','nap'].includes(scene);
     }
     function positionPortrait(){
-      const view=canvas.width+':'+canvas.height+':'+side+':'+scene+':'+family;
+      const view=canvas.width+':'+canvas.height+':'+side+':'+scene+':'+family+':'+d.getTransform().e;
       if(!portrait.hidden&&portrait.dataset.view===view)return;
       portrait.dataset.view=view;portrait.hidden=false;
       const {x,y,size}=FarmSixPlaces.portrait;
@@ -349,7 +350,7 @@ window.FarmSixQuest=(()=>{
     meter();
     if(!rehearsal&&!picking)FarmLife.set(take,true);
     let frame=0,closed=false,scene='room',speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
-      waiting=null,beat=null,call='',family=false,costume=false,field=null,caption='';
+      waiting=null,beat=null,call='',family=false,costume=false,field=null,caption='',lockScreen=false;
     const watcher=new MutationObserver(()=>{if(!modal.open||!root.isConnected)close();});
     watcher.observe(modal,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
     const connected=()=>!closed&&root.isConnected&&modal.open;
@@ -767,7 +768,7 @@ window.FarmSixQuest=(()=>{
     }
     function blank(mode){
       root.querySelector('[data-resume]')?.remove();
-      speaker='';beat=next=null;root.dataset.six=mode;
+      speaker='';lockScreen=false;beat=next=null;root.dataset.six=mode;
       controls.replaceChildren();controls.scrollTop=0;
     }
     function choose(title,text,choices){
@@ -788,6 +789,8 @@ window.FarmSixQuest=(()=>{
         }
         const pause=entry.match(/^~(\d+) /);
         if(pause)entry=entry.slice(pause[0].length);
+        const phonePhoto=entry.startsWith('#lock ');
+        if(phonePhoto)entry=entry.slice(6);
         const cut=entry.indexOf(' '),actor=entry.slice(0,cut);
         const id=actor.replace('young',''),isActor=cast.includes(id);
         const pane=document.createElement('div');pane.className='six-speech';
@@ -801,7 +804,7 @@ window.FarmSixQuest=(()=>{
         name.textContent=actor==='clock'?(caption||'The clock'):names[actor];words.textContent=entry.slice(cut+1);
         copy.append(name,words);pane.append(copy);controls.append(pane);
         function speak(){
-          beat=null;speaker=actor;lineAt=now;pane.style.visibility='';
+          beat=null;speaker=actor;lineAt=now;lockScreen=phonePhoto;pane.style.visibility='';
         }
         if(pause){
           pane.style.visibility='hidden';
@@ -825,9 +828,13 @@ window.FarmSixQuest=(()=>{
       for(const q of campus.classmates)roomCast.draw(d,q.id,q.x,q.y,t,{face:q.face});
       d.restore();
     }
+    function easeInOut(f){
+      const k=Math.max(0,Math.min(1,f));
+      return k*k*(3-2*k);
+    }
     function departure(t){
       const elapsed=waiting.elapsed;
-      const k=Math.min(1,elapsed/3.2),progress=k*k*(3-2*k);
+      const progress=easeInOut(elapsed/3.2);
       d.save();d.scale(2,2);d.translate(-112,-Math.max(102,pad/2));FarmSixPlaces.get(0).draw(d,t);d.restore();
       pixel(-side,-pad,canvas.width,canvas.height,'#0c0d28a8');
       const width=28+Math.round(progress*(canvas.width-side-200)),height=42+Math.round(progress*(76+pad));
@@ -839,7 +846,7 @@ window.FarmSixQuest=(()=>{
       d.save();d.scale(scale,scale);
       const positions=Object.entries(FarmSixWalk.arrival).sort((a,b)=>a[1][1]-b[1][1]);
       for(const [i,[id,[dx,dy]]] of positions.entries()){
-        const f=Math.max(0,Math.min(1,(elapsed-.4-i*.28)/2.85));
+        const f=easeInOut((elapsed-.4-i*.28)/2.85);
         const dest=y+dy-top;
         roomCast.draw(d,id,x+dx-left,Math.round((147+pad/2)-f*(147+pad/2-dest)),t,
           {face:'up',pose:f>0&&f<1?'walk':'idle',look:'plain',sandwich:true});
@@ -855,20 +862,41 @@ window.FarmSixQuest=(()=>{
       const {ellipse}=FarmArt.brush(d);
       d.save();
       // Keep the actors at the field camera's two pixels per world pixel.
-      const cx=scene==='sandwich'?190:scene==='tear'?180:168;
+      const r=t-stageAt,pan=motion.matches?1:easeInOut(r/1.1);
+      const cx=scene==='sandwich'?180+Math.round(10*pan):scene==='tear'?168+Math.round(12*pan):168;
       d.translate(176-cx*2,Math.min(108-(family?132:116)*2,48-pad));
       d.scale(2,2);
       d.save();d.translate(-32,-24);FarmSixPlaces.get(0).draw(d,t,0);
       if(showPortrait())positionPortrait();
       d.restore();
-      const r=t-stageAt;
-      function person(id,x,y,face,enter=0){
-        const dy=enter&&(scene==='room'||id==='cindy')?Math.max(0,1-(r-enter)*(id==='cindy'?2.1:1.1))*95:0;
-        const talk=speaker===id;
-        const impatient=waiting&&scene==='nap'&&Math.floor(waiting.elapsed*2+(id==='jason'?0:1))%4===0;
-        roomCast.draw(d,id,x,Math.round(y+dy),impatient?t*6:t,{face:impatient?'up':face,
-          pose:talk?'talk':dy>0||impatient?'walk':id==='jarrod'&&t%4<.65?'cough':'idle',look:costume?'quest':'plain'});
-        if(talk){const u=y+dy-(id==='luna'?29:39)+Math.round(1.2*Math.sin(t*6));
+      function person(id,x,y,face,enter){
+        const talk=speaker===id,age=t-lineAt;
+        let pose='idle',step=t;
+        if(!motion.matches){
+          if(talk&&age<.48){pose='talk';step=age*.77;}
+          else if(!talk&&id==='jarrod'&&t%6.4>5.97)pose='cough';
+          // One doorway. Luna comes straight through, then the adults peel
+          // away to either side of the rug, turning to face the conversation.
+          if(enter!==undefined&&(scene==='room'||id==='cindy')){
+            if(r<enter)return;
+            const u=(r-enter)/(id==='luna'?1.29:id==='cindy'?1.87:1.62);
+            if(u<1){
+              const start=id==='mei'?174:id==='ramya'?156:166;
+              const across=easeInOut((u-.17)/.83),up=easeInOut(u/.94);
+              face=u>.45&&Math.abs(x-start)>20?(x<start?'left':'right'):'up';
+              x=Math.round(start+(x-start)*across);y=Math.round(252+(y-252)*up);
+              pose='walk';step=up*.9+across*.49;
+            }
+          }
+          if(scene==='nap'){
+            const sec=waiting.elapsed;
+            // One checks the clock. The other notices a moment later.
+            if(id==='jason'?sec<2.1||sec>6.6:sec>1.45&&sec<3.4||sec>8.3)face='up';
+          }else if(family&&scene==='room'&&['jarrod','jason'].includes(id)&&
+                   (speaker==='luna'||speaker==='mei'||speaker==='ramya'||r<1.65))face='down';
+        }
+        roomCast.draw(d,id,x,y,step,{face,pose,look:costume?'quest':'plain'});
+        if(talk){const u=y-(id==='luna'?29:39)+(motion.matches?0:Math.round(1.4*Math.sin(age*3.1)));
           pixel(x-3,u,7,2,'#ffe9a1');pixel(x-2,u+2,5,2,'#ffe9a1');pixel(x-1,u+4,3,1,'#ffe9a1');}
       }
       if(!family&&!call&&scene==='room'){
@@ -880,12 +908,20 @@ window.FarmSixQuest=(()=>{
       }
       person('jarrod',196,131,'left');
       person('jason',139,138,'right');
-      if(family){person('ramya',114,161,'right',.05);person('mei',218,163,'left',.28);person('luna',167,174,'up',.43);}
+      if(family){person('ramya',114,161,'right',.38);person('mei',218,163,'left',.66);person('luna',167,174,'up',0);}
       if(scene==='sandwich')person('cindy',258,162,'left',.01);
       if(scene==='costume'&&r<1.2){
         for(let j=0;j<64;j++)pixel(90+j*37%148,180-((j*11+r*85)%96),2,3,j%2?'#ffca69':'#66dfda');
       }
       d.restore();
+      if(lockScreen){
+        const open=motion.matches?1:easeInOut((t-lineAt)/.38);
+        d.save();d.globalAlpha=open;
+        pixel(-side,-pad,canvas.width,canvas.height,'#090a22a0');
+        d.translate(176,108+Math.round((1-open)*54));
+        const scale=canvas.height>=424?4:canvas.height>=320?3:2;
+        d.scale(scale,scale);roomCast.wallpaper(d);d.restore();
+      }
       if(scene==='gift')roomCast.gift(d,r);
       if(scene==='tear'){
         // The window looks directly onto the same yard we walk into.
@@ -904,10 +940,11 @@ window.FarmSixQuest=(()=>{
         pixel(-side,-pad,canvas.width,canvas.height,'#0f102590');pixel(102,10,148,196,'#0c0f1e');pixel(105,13,142,190,'#43647b');
         pixel(107,15,138,186,'#162139');pixel(159,18,34,3,'#0b1425');
         text(names[call],176,46,23);
-        text(speaker?'CONNECTED':'PHONE',176,64,12,'#82edcd');
+        const connected=root.dataset.six==='say';
+        text(connected?'CONNECTED':'PHONE',176,64,12,'#82edcd');
         ellipse(176,107,34,34,'#42677b');ellipse(176,107,32,32,'#132032');
         roomCast.portrait(d,call,152,83,t,{look:'plain'});
-        const color=speaker?'#cf6256':'#4bcea9';
+        const color=connected?'#cf6256':'#4bcea9';
         ellipse(176,169,15,15,color);
         for(let i=-7;i<=7;i++)pixel(176+i,165+i*i/12,2,Math.abs(i)>4?5:3,'#fff9dd');
       }
@@ -968,7 +1005,7 @@ window.FarmSixQuest=(()=>{
       function inspect(){
         scene='shop';
         if(clues.size===2)return say(story.back,()=>{
-          fx('warp');scene='room';stageAt=now-2;caption='';
+          fx('warp');scene='room';stageAt=now-3;caption='';
           heading('Six Feet Apart','Jarrod’s room  ·  Dec 2026');
           score.cue('silence');
           choose('Friday   ·   5:59 PM','What will you ask him?',[

@@ -13,18 +13,18 @@ window.FarmSixFinal=(()=>{
   // Each question asks for something that couldn't have been recorded
   // yesterday. The player can try either answer without losing a friend.
   const copies=[
-    {id:'jarrod',friend:'jason',loop:'I opened the door.',
-      hint:'Watch. I can make him yell at me.',
-      options:['Agree with him','Walk toward the door marked OUT'],answer:1,
-      reply:'Dude. That’s the exit. You’ve had twenty-five years.',after:'There you are.'},
+    {id:'jarrod',friend:'jason',loop:'It never rang.',
+      hint:'Hang on. I’ve got a picture he hasn’t seen.',
+      options:['Try again','Send the new squirrel photo'],answer:1,
+      reply:'Dude. Who’s that sitting next to him?',after:'There you are.'},
     {id:'mei',friend:'luna',loop:'Bunny, her hand.',
       hint:'Mommy? I’m right here. Can you feel this?',
       options:['Squeeze her hand twice','Ask the other Mei'],answer:0,
       reply:'Two squeezes. Here’s one back.',after:'That’s her.'},
     {id:'jason',friend:'jarrod',loop:'I said I’d call.',
-      hint:'His phone’s still ringing. I can hear it through the wall.',
-      options:['Wait for his call','Knock on the wall'],answer:1,
-      reply:'Dude, the door’s two feet to your left.',after:'Well, open it.'}
+      hint:'I know. Let me try something.',
+      options:['Wait for his call','Text him “Lunch?”'],answer:1,
+      reply:'Dude, are we talking today or when I get to the airport?',after:'I’m outside.'}
   ];
 
   // Two movements. The big tells occur even for a party dealing maximum damage.
@@ -119,13 +119,12 @@ window.FarmSixFinal=(()=>{
   }
   function start({d,controls,button,heading,fx,score,portrait,drawHero,party,tracks,recordingBooks,wear={},win,lose,preview,playback=false,resume,checkpoint,riff,rememberLine}){
     const team=[...new Set(party)].filter(id=>Object.hasOwn(names,id));
-    // The original five pad codes also identify the moves in The Door.
-    // A copy can reproduce the demonstration. Only Jarrod objects to a new one.
+    // A copy knows the five old pad codes from the trial, even in earlier saves.
     const movesAtTrial={52:['stepped forward','Step'],55:['ducked','Duck'],57:['jumped','Jump'],
       59:['backed up','Back up'],62:['waited','Wait']};
     const [first,again]=movesAtTrial[Number(riff?.[0])]||movesAtTrial[52];
     const calls=copies.filter(c=>team.includes(c.id)&&team.includes(c.friend)).map(c=>
-      c.id==='jarrod'?{...c,loop:'First you '+first+'. Then I opened the door.',
+      c.id==='jarrod'?{...c,loop:'First you '+first+'. It never rang.',
         options:[again+' again',c.options[1]]}:c);
     const voices=[...new Set([...(tracks||[]),...team])].filter(id=>team.includes(id)).slice(0,8);
     const stageArt=FarmSixAscension.stage(d,drawHero,voices),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

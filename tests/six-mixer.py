@@ -36,11 +36,11 @@ def start(page):
 def run(browser):
     page, errors = day['household'](browser, vacation=True)
     start(page)
-    left, right, door = ['step'], ['click'], ['rattle']
+    left, right, ringer = ['step'], ['click'], ['receiver']
     end = page.locator('[data-mix-done]')
     assert end.is_disabled()
-    assert page.evaluate('listen()') == sorted(left + right + door)
-    for i, track in enumerate([left, right, door], 1):
+    assert page.evaluate('listen()') == sorted(left + right + ringer)
+    for i, track in enumerate([left, right, ringer], 1):
         solo = page.locator(f'[data-solo="{i}"]')
         solo.tap()
         assert page.evaluate('listen()') == track

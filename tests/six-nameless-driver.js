@@ -10,7 +10,7 @@ window.sideB=()=>{
   if(mode==='mask')return;
   if(mode==='fight')return sixFinalPilot();
   const choices=[...tray.querySelectorAll('button')];
-  const action=mode==='quiz'?choices.find(b=>['The door','Jarrod and me','Daddy showed her pictures'].includes(b.textContent)):choices[0];
+  const action=mode==='quiz'?choices.find(b=>['The kitchen phone','Jarrod and me','Daddy showed her pictures'].includes(b.textContent)):choices[0];
   if(!action)throw Error('No action at '+mode+' '+modal.innerText);
   action.click();
 };

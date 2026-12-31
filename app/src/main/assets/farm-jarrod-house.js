@@ -620,12 +620,12 @@ window.FarmJarrodHouse=(()=>{
       case 'jarrod-console':FarmJarrodGames.show();break;
       case 'jarrod-tapes':
         if(FarmLife.get('jarrodTape',false)){
-          page('The case files','Somebody has added a note under the signatures. “In the event of a tie the door will have the deciding vote.”');break;
+          page('The case files','Under the signatures, in a third hand, “Boys, I need the phone back.”');break;
         }
         page('The case files','Three folders from middle school. A piece of paper has fallen out of the one marked JASON v. JARROD.',[
         ['Unfold the paper',()=>{
           FarmLife.set('jarrodTape',true);
-          page('Exhibit A','A drawing of the automatic door at the grocery store. In the reflection the artist has taken considerable trouble to make his best friend look like a butt. Both boys signed it.');
+          page('Exhibit A','A drawing of the kitchen phone in a little red tie. Two arrows point at the receiver. Both say “I CALLED HIM.” Both boys signed it.');
         },'wind']]);break;
       case 'jarrod-case':page('Band practice','A set list held down with electrical tape. Next to the last song somebody’s written “Watch Jarrod for the change.”',[
         ['Hear the guitar over the beat',()=>FarmJarrodStudio.tracker(true,true),'band'],play]);break;

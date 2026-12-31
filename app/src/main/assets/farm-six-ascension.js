@@ -197,6 +197,23 @@ window.FarmSixAscension=(()=>{
     }
     const events={pointerdown:grab,pointermove:spin,pointerup:release,pointercancel:release,click:tap};
     for(const [event,fn] of Object.entries(events))main.addEventListener(event,fn,true);
+    // The light stays on the moving tip of the diadem. As the camera
+    // retreats, the longest rays trace the twelve marks of the clock.
+    function corona(c,x,y,k,late,flare=0){
+      glow(c,x,y,128*k,late?'#ff8b33a0':'#ffc56890');star(c,x,y,24*k);
+      if(!flare)return;
+      c.save();c.translate(x,y);c.scale(k,k);c.globalAlpha*=flare;
+      glow(c,0,0,270,late?'#ff9049b3':'#ffcb5899');
+      for(let i=0;i<12;i++){
+        const len=(i%3?130:280)*(.4+.6*flare);
+        c.fillStyle=blend(c.createLinearGradient(0,0,0,-len),white,gold+'8a','#ffd98200');
+        c.beginPath();c.moveTo(-10,0);c.lineTo(0,-len);c.lineTo(10,0);c.fill();
+        c.rotate(PI/6);
+      }
+      star(c,0,0,62+34*flare);
+      const strip=blend(c.createLinearGradient(-650,0,650,0),'#ff914700',gold,white,gold,'#ff914700');
+      oval(c,0,0,650,4,strip);c.restore();
+    }
     function body(c,w,h,options,fade=0){
       if(!ready('regent'))return;
       const {late,t}=options;
@@ -204,9 +221,8 @@ window.FarmSixAscension=(()=>{
       const model=window.FarmSixRegent?.draw(c,w,h,options,art.regent);
       if(model){
         const {project}=model;
-        const [x,y,k]=project('crown',[0,-117,-206]);
         c.save();c.globalCompositeOperation='lighter';
-        glow(c,x,y,128*k,late?'#ff8b33a0':'#ffc56890');star(c,x,y,24*k);
+        corona(c,...project('crown',[0,-117,-206]),late,options.flare);
         const power=options.cast||0;
         for(const s of [-1,1]){
           const [ax,ay,scale]=project('hand'+s,[s*441,167,312]);
@@ -223,30 +239,48 @@ window.FarmSixAscension=(()=>{
       c.restore();return model;
     }
     function drawCast(c,w,h,key,p,scene){
-      const q=key==='samson'?sat((p-.68)/.07):sat(p/.23);
       const samson=key==='samson';
-      const close=reduced?.26:(samson?.19:0)+.49*ease(q);
-      const t=reduced?0:scene.time;
+      const q=samson?sat((p-.68)/.07):sat(p/.23);
       const direction=['mossad','theft','academic','bailiff','chains'].includes(key)?1:-1;
-      const turn=samson?-1.76+1.48*ease(q):direction*1.44*sin(PI*q);
-      const opts={t,close,cast:reduced?0:sin(q*PI*.82),late:scene.late||samson,
-        hp:scene.hp,total:scene.total,orbit:reduced?0:turn,tilt:reduced?0:-.14*sin(q*PI)};
-      if(!body(c,w,h,opts))paintedBoss(c,w,h,t,opts.late,opts.cast,0,close);
+      // On Samson, look through the rings from behind for one second.
+      // Cut on the raised hand. Other spells push in on the same axis
+      // as their token, leaving the opposite side clear for the face.
+      const push=samson?ease((p-.71)/.04):ease(q);
+      const opts={hp:scene.hp,total:scene.total,late:scene.late||samson,still:reduced,
+        t:reduced?0:scene.time,close:.26,cast:0};
+      if(!reduced){
+        opts.cast=ease(q/.68)*(1-.4*ease((q-.77)/.23));
+        opts.flare=ease((q-.33)/.4);
+        if(samson&&p<.71){
+          const reverse=ease((p-.68)/.03);
+          opts.close=.23-.12*reverse;
+          opts.orbit=PI+.36-.24*reverse;
+          opts.tilt=.21;
+        }else{
+          opts.close=samson?.35+.26*push:.39*push;
+          opts.orbit=samson?-.12*(1-push):direction*.49*push;
+          opts.tilt=-.12*push;
+        }
+      }
+      // Start on the exact idle framing, then keep the eyes below the
+      // invocation banner even in short landscape.
+      const headroom=sat((420-h)/200),frame=samson||reduced?1:ease(q/.38);
+      opts.focusY=100+(427-(182+164*headroom)*frame)/(1+4*opts.close);
+      if(!body(c,w,h,opts))paintedBoss(c,w,h,opts,opts.cast);
     }
-    function stageBoss(c,w,h,t,late,power,fade,close=0,scene){
+    function stageBoss(c,w,h,t,late,power,fade,scene){
       const unit=min(w*.92,h*.675),cx=w/2;
-      const shot=scene?.shot;
-      inspectable=scene?.stage==='choice'||scene?.stage==='title';
+      const shot=scene.shot;
+      inspectable=scene.stage==='choice'||scene.stage==='title';
       if(!inspectable){drag=null;if(reduced)orbit=tilt=0;}
       if(!drag&&t!==lastT){
         const decay=Math.exp(-max(0,t-lastT)*2.55);
         orbit=(orbit-TAU*round(orbit/TAU))*decay;tilt*=decay;
       }
       lastT=t;
-      const useClose=close/2.65;
       const cast=shot?.enemy&&!reduced?(shot.threat.kind==='physical'?0:shot.threat.kind?power:sin(PI*sat(shot.p/.16))):0;
-      const opts={t,late,hp:scene?.hp,total:scene?.total,shot,fall:scene?.fall,orbit,tilt,
-        close:useClose,cast,entrance:!!close,still:reduced};
+      const opts={t,late,hp:scene.hp,total:scene.total,shot,fall:scene.fall,orbit,tilt,
+        cast,still:reduced,...scene.camera};
       glow(c,cx,h*.29,unit*.55,late?'#ff824499':'#c294ef7e');
       glow(c,cx,h*.185,unit*.265,'#ffe39674');
       const model=body(c,w,h,opts,fade);
@@ -256,16 +290,17 @@ window.FarmSixAscension=(()=>{
         if(inspectable&&main.style.touchAction!=='none')main.style.touchAction='none';
         return model.project('body',[0,330,135]);
       }
-      return paintedBoss(c,w,h,t,late,power,fade,close);
+      return paintedBoss(c,w,h,opts,power,fade);
     }
     let lastT=0;
-    function paintedBoss(c,w,h,t,late,power,fade,close=0){
-      const unit=min(w*.92,h*.675),cx=w/2,cycle=TAU*t/1.96;
+    function paintedBoss(c,w,h,{t,late,close=0,focusY=527-427*close,flare},power,fade=0){
+      const unit=min(w*.92,h*.675),cx=w/2,cycle=TAU*t/4.96;
       // The whole focal plane rises against the near party. The two
       // celestial orbits lag by a quarter beat, like the hands of the clock.
-      const y=.154*h+unit*.020*sin(cycle)+h*.19*close/2.65,s=unit/288;
+      const s=unit/288*(1+4*close);
+      const y=h*(.405+.028*close)-unit*.044*sin(cycle)*(1-close)-s*(focusY*288/1448-26);
       c.save();c.globalAlpha=1-fade;
-      c.translate(cx,y+unit*.09);c.scale(s*(1+close),s*(1+close));
+      c.translate(cx,y);c.scale(s,s);
       glow(c,0,11,145,late?'#ff8447d9':'#cdadffef');
       wing(c,-43,34,1.16,t,power);
       c.save();c.translate(0,-18+sin(cycle-1.4)*2);
@@ -290,7 +325,8 @@ window.FarmSixAscension=(()=>{
         star(c,dir*94,4,3+power*5);
       }
       c.restore();
-      return [cx,y+unit*.32];
+      if(flare)corona(c,cx,y-43*s,s*288/1448,late,flare);
+      return [cx,y+unit*.23];
     }
     function curtain(c,w,h,t,progress){
       const u=min(w,h),x=w/2,y=h*.44;
@@ -355,14 +391,25 @@ window.FarmSixAscension=(()=>{
         }
         return;
       }
-      const open=ease((age-5.12)/2),pull=ease((age-6.12)/2.99);
+      // Track up the spreading fans. Hold on the eyes, then bring the
+      // party up into the frame on the return of the orchestra at 9.11.
+      const open=sat((age-5.12)/.97),rise=ease((age-5.34)/1.47);
+      const push=ease((age-6.46)/1.09),pull=ease((age-7.88)/1.23);
+      const lift=ease((age-5.35)/1.35)*(1-ease((age-7.95)/1.16));
+      const camera={
+        entrance:true,cast:lift,
+        tilt:-.23*(1-rise)-.04*lift,
+        close:(.09+.91*push)*(1-pull),
+        // Compensate for the changing magnification on the pullback.
+        focusY:1260-1158*rise+425*pull/(5-4*pull),
+        flare:ease((age-8.33)/.39)*(1-ease((age-8.72)/.39))
+      };
       sky(c,w,h,t,false);
-      // Begin on the two rings and an extreme low angle, then pull all
-      // the way back until the people in the foreground come into scale.
-      const zoom=1-pull;
-      c.save();
-      stageBoss(c,w,h,t,false,zoom,0,2.65*zoom);c.restore();
-      platform(c,w,h,t,false);
+      stageBoss(c,w,h,t,false,lift,0,{stage:'mask',camera});
+      if(pull>0){
+        c.save();c.translate(0,(1-pull)*h*.36);
+        platform(c,w,h,t,false);c.restore();
+      }
       if(open<1)curtain(c,w,h,t,open);
       if(age<8.25){
         c.save();c.translate(x,y);
@@ -408,7 +455,7 @@ window.FarmSixAscension=(()=>{
         if(mode==='mask'&&!reduced){
           entrance(c,w,h,t,age);
         }else if(mode==='title'||mode==='mask'){
-          sky(c,w,h,t,false);stageBoss(c,w,h,t,false,0,0,0,{stage:mode});
+          sky(c,w,h,t,false);stageBoss(c,w,h,t,false,0,0,{stage:mode});
           platform(c,w,h,t,false);
         }else{
           const k=clue||0,red=k>=5;
@@ -458,7 +505,7 @@ window.FarmSixAscension=(()=>{
           }
         }
         const ids=['yhwh','jarrod','mei','luna','jason','ramya','gpt'];
-        const near=mode==='mask'&&!reduced?ease((age-6.4)/2.71):1;
+        const near=mode==='mask'&&!reduced?ease((age-8.25)/.86):1;
         if(near>0)ids.forEach((id,i)=>{
           const x=cx+(i-3)*u*.136,y=h*.934-abs(i-3)*u*.02;
           if(mode==='hood'&&clue===0&&id==='jason'){
@@ -769,7 +816,7 @@ window.FarmSixAscension=(()=>{
         // While the sky dissolves the casting shot draws the only model.
         // Rendering both poses produces a second set of hands in the fade.
         const casting=spell&&!quick&&!samson&&p>0&&p<.08;
-        const [bx,by]=casting?[cx,h*.32]:stageBoss(c,w,h,t,late,power,sat(fall*3),0,scene);
+        const [bx,by]=casting?[cx,h*.32]:stageBoss(c,w,h,t,late,power,sat(fall*3),scene);
         const aim=hit?shot.target:scene.target,dir=aim==='bailiff'?-1:aim==='typesetter'?1:0;
         const {feet,high,offset}=reinforcement(w,h);
         const aimX=dir?cx+dir*offset:bx,aimY=dir?feet-high*.63:by;

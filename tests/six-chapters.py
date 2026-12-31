@@ -1,4 +1,4 @@
-"""Scene shortcuts and non-destructive party, door and school activities."""
+"""Scene shortcuts and non-destructive party, phone and school activities."""
 import os
 import runpy
 from pathlib import Path
@@ -96,12 +96,12 @@ def run(browser):
       sixPilot.stop();
       if(role()!=='say')throw Error('Sofa '+JSON.stringify(sixPilot.report()));
       for(let j=0;j<16&&role()==='say';j++)pick('.six-next');
-      label('Play The Door');tick();
+      label('Play Zero Rings');tick();
       for(let n=0;n<4;n++){
         pick('[data-door-move="0"]');
         for(let i=0;i<9;i++)tick();
       }
-      if(!modal.innerText.includes('closed on his ass'))throw Error(modal.innerText);
+      if(!modal.innerText.includes('Zero rings. I called you.'))throw Error(modal.innerText);
       pick('[data-door-done]');
       if(role()!=='say')throw Error('Failed to rejoin story');
       check();
@@ -114,4 +114,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS chapter replays, school activities, door and save isolation')
+    print('PASS chapter replays, school activities, phone and save isolation')

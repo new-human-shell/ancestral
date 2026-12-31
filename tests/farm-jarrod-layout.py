@@ -38,7 +38,7 @@ def run(browser):
         if key == "tapes":
             assert "The case files" in p.locator("#modal-title").inner_text()
             day["click"](p, "[data-choice=wind]")
-            assert "automatic door" in p.locator("#modal").inner_text()
+            assert "kitchen phone" in p.locator("#modal").inner_text()
             assert ev("FarmLife.get('jarrodTape', false)")
         if key in ("bed", "danielle", "carton"):
             label = next(t["label"] for t in day["data"](p)["targets"] if t["id"] == "jarrod-" + key)

@@ -43,6 +43,17 @@ def run(browser):
         const b=draw({t:2.1});
         check(delta(a,b,'head','body',[0,70,120])>1,'Head locked to chest');
         check(delta(a,b,'fan1.2','waist',[339,1000,30])>1,'Plumage locked');
+        // Sample a complete idle stroke. The face stays in the battle lane
+        // and above the party, with space for the target and HP bars.
+        const eyes=Array.from({length:11},(_,i)=>draw({t:i*.5}).project('head',[0,80,91]));
+        const span=i=>Math.max(...eyes.map(p=>p[i]))-Math.min(...eyes.map(p=>p[i]));
+        check(span(1)>32&&span(0)<9,'Idle must rise and fall without swiveling');
+        check(eyes.every(([,y])=>y>h*.14&&y<h*.30),'Eyes obscured by HUD');
+        check(draw({still:true,t:1}).hash===draw({still:true,t:3.7}).hash,'Reduced motion drift');
+        const close=draw({t:7.6,close:1,entrance:true,cast:1});
+        const [x,y,k]=close.project('head',[0,80,91]);
+        check(k>4*a.project('head',[0,80,91])[2]&&Math.abs(x-w/2)<w*.1&&
+              y>h*.29&&y<h*.61,'Entrance missed its close-up');
         const punch=draw({shot:{enemy:true,p:.64,threat:{kind:'physical'}}});
         check(delta(a,punch,'finger-1.3','hand-1',[-490,140,292])>2,'Fist did not close');
         const spell=draw({cast:.8});
@@ -64,7 +75,7 @@ def run(browser):
     page.add_script_tag(content=(ASSETS / 'farm-six-regent.js').read_text())
     assert page.evaluate("FarmSixRegent.draw(null,352,216,{},null)===null")
     page.close()
-    print('PASS 3D views, breathing, grasp, spell, phase II, resume and no WebGL:', *counts)
+    print('PASS 3D views, vertical hover, close-up, still, grasp, spell, phase II, resume and no WebGL:', *counts)
 
 
 if __name__ == '__main__':

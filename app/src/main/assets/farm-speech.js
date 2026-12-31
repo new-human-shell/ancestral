@@ -36,11 +36,12 @@ window.FarmSpeech=(()=>{
     finish();
     const speed=window.FarmKit?.option?.('text');
     if(motion.matches||speed==='instant'||!CSS.highlights||!window.Highlight)return;
-    const ranges=[],steps=[],pace=speed==='slow'?34:14;
+    const story=root.hasAttribute('data-story-dialogue');
+    const ranges=[],steps=[],pace=speed==='slow'?34:story?20:14;
     // Deliver mail immediately, without caching or animating its contents.
     const greeting=root.querySelector('#farm-speech-kind');
     if(greeting&&greeting.textContent!=='Farm greeting')return;
-    const lines=[...root.querySelectorAll(root.hasAttribute('data-story-dialogue')?
+    const lines=[...root.querySelectorAll(story?
       ':scope > p:not([role]),.six-speech p':':scope > p:not([role]),.life-speaker p,.farm-speaker p,.calling > p')];
     // Leave long reading pages and short status notices alone.
     const size=lines.reduce((n,p)=>n+p.textContent.length,0);
@@ -69,7 +70,7 @@ window.FarmSpeech=(()=>{
       }
     }
     if(!steps.length)return;
-    if(!root.hasAttribute('data-story-dialogue'))showSkip();
+    if(!story)showSkip();
     CSS.highlights.set(unread,new Highlight(...ranges));
     const rate=Math.max(1,at/(speed==='slow'?8800:3600));
     const start=performance.now();

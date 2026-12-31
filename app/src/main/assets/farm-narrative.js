@@ -7,7 +7,7 @@ window.FarmNarrative=(()=>{
   const rowspec={
     opening:['1.1','Dec 2026','Wilmington','Jarrod’s house · bedroom','Talk',0,1],
     calls:['1.2','Dec 2026','Wilmington','Jarrod’s house · bedroom','Phone calls',0,1],
-    visit:['1.3','Dec 2026','Wilmington','Jarrod’s house · bedroom','Visit',0,1],
+    visit:['1.3','Dec 2026','Wilmington','Jarrod’s house · bedroom','Uncle Jarrod',0,1],
     shop:['1.4','18 Dec 2026','Wilmington','Independence Mall · Les Bien','Shop',null,null],
     portal:['1.5','18 Dec 2026 → Oct 2000','Wilmington','Jarrod’s house · window','Portal',0,2],
     school:['2.1','Oct 2000','Wilmington','Roland Grise Middle School','Walk',1,9],
@@ -38,7 +38,7 @@ window.FarmNarrative=(()=>{
     wing:['6.3','30 Dec 2026','Wilmington · The Nameless','Final arena · One-Winged Angel','Benjamin Netanyahu · Modernity']
   };
   const aliases={opening:'jarrod jared jarred covid christmas six feet apart',calls:'ramya mei phone call',
-    school:'knights middle school roland grise',concert:'automatic door case files',trainer:'algebra torch',high:'vikings high school hoggard',
+    school:'knights middle school roland grise',concert:'zero rings kitchen phone case files',trainer:'algebra torch',high:'vikings high school hoggard',
     storm:'black cloud magus yahweh',final:'modernity les bien mall december 18',label:'paradox two fridays 5:59',
     wing:'ben gvir netanyahu ben giver of yahoo one winged angel sephiroth final boss',guest:'eighth caller'};
   const mains={boone:'jason',cfcc:'jarrod',waterloo:'ramya',elac:'mei',void:'luna',echo:'gpt',rain:'yhwh'};

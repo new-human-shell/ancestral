@@ -89,6 +89,62 @@ window.FarmSixRoomCast=(()=>{
     }
     for(const i of [-7,5]){r(i,2,2,7,rim);r(i,2,1,6,leaf);}
   }
+  // The photo Jason sent from the porch. Draw at the lock screen's native
+  // pixel size so the elbow is still legible on the smallest phones.
+  function wallpaper(d){
+    const ink='#322030',wood='#834631',rim='#e59c58',light='#ffd898',
+      fur='#c26935',belly='#ffe5ac',cream='#fff6d5';
+    const r=(x,y,w,h,color)=>{d.fillStyle=color;d.fillRect(x,y,w,h);};
+    const oval=(x,y,w,h,c)=>{
+      for(let i=-h;i<=h;i++){
+        const a=Math.round(w*Math.sqrt(1-i*i/((h+.3)**2)));
+        r(x-a,y+i,a*2+1,1,c);
+      }
+    };
+    d.save();d.translate(-32,-51);
+    r(3,0,58,102,'#101124');r(0,3,64,96,'#101124');r(2,2,60,98,'#555370');
+    d.beginPath();d.rect(3,3,58,96);d.clip();
+    r(3,3,58,96,'#234f65');r(3,17,58,52,'#499393');
+    for(let i=0;i<14;i++){
+      const x=7+i*4;
+      oval(x,26+i*7%9,4,8,'#68b491');oval(x,35+i*5%11,4,11,'#326e62');
+    }
+    r(3,46,58,52,'#bb744b');r(3,46,58,3,light);
+    for(let i=0;i<8;i++)r(3,53+i*6,58,1,'#974e3d');
+    // Slatted porch chair and its sunlit armrest.
+    for(let x=10;x<=45;x+=7){
+      const y=31+Math.round((x-30)**2/56);
+      r(x,y,6,50,wood);r(x,y,5,48,rim);r(x,y,5,2,light);
+    }
+    for(const x of [12,47])r(x,71,5,21,wood);
+    r(7,75,48,6,wood);r(7,75,48,2,light);r(4,59,20,5,wood);r(4,59,20,2,light);
+    // Plume, haunches, belly, and feet hanging over the edge of the seat.
+    for(const [x,y,w,h] of [[46,65,9,10],[51,53,7,13],[48,42,9,9],[42,42,6,6]]){
+      oval(x,y,w,h,ink);oval(x,y,w-1,h-1,wood);oval(x+1,y-2,w-2,h-3,rim);
+    }
+    oval(50,51,3,9,fur);oval(42,46,4,4,wood);
+    oval(32,61,13,15,ink);oval(32,61,12,14,fur);oval(30,61,8,13,belly);
+    for(const x of [21,40]){
+      oval(x,69,6,6,ink);oval(x,69,5,5,fur);
+      oval(x-2,76,4,7,ink);oval(x-2,76,3,6,rim);oval(x-2,76,2,4,wood);
+    }
+    oval(38,60,4,6,wood);oval(37,59,3,5,fur);oval(35,63,3,2,ink);
+    r(10,54,15,5,ink);r(12,54,12,4,fur);r(12,54,9,1,rim);
+    r(10,51,5,7,wood);r(11,50,3,6,rim);oval(12,49,3,3,ink);r(11,47,3,2,wood);
+    for(const x of [22,38]){
+      oval(x,35,4,6,ink);oval(x,35,3,5,fur);oval(x,36,1,4,'#f99c7c');
+    }
+    oval(30,43,12,10,ink);oval(30,43,11,9,fur);oval(29,45,13,6,wood);
+    for(const x of [23,35]){
+      oval(x,42,3,4,rim);oval(x,42,2,3,ink);r(x-1,40,2,2,cream);
+      oval(x,48,5,3,belly);
+    }
+    oval(29,48,6,4,belly);r(27,44,5,2,ink);r(28,46,3,1,ink);r(29,47,1,2,wood);
+    r(30,48,3,1,wood);r(33,47,1,1,wood);
+    r(24,3,16,2,'#101124');r(21,95,22,1,cream);
+    d.fillStyle=cream;d.font='13px "Ancestral Pixel",monospace';d.textAlign='center';
+    d.fillText('1:43',32,16);d.restore();
+  }
   // The tag is still legible underneath the two pen strokes.
   function gift(d,elapsed){
     const r=(x,y,w,h,color)=>{d.fillStyle=color;d.fillRect(x,y,w,h);};
@@ -216,7 +272,7 @@ window.FarmSixRoomCast=(()=>{
       clothes[id]=patch;
       for(const key of [id,'high'+id,'teen'+id])people.delete(key);
     }
-    return {draw,portrait,gift,dress,look:id=>member(id).look};
+    return {draw,portrait,wallpaper,gift,dress,look:id=>member(id).look};
   }
   return {create};
 })();

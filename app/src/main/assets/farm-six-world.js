@@ -484,7 +484,7 @@ window.FarmSixWorld=(()=>{
           else field();
         });
         if(id===51)return say(scenes.sofa,()=>choose('The white sofa','Jarrod hands you a controller.',[
-          ['Play The Door',()=>rematch(finish)],['Scoot over',finish]]));
+          ['Play Zero Rings',()=>rematch(finish)],['Scoot over',finish]]));
         return finish();
       }
       if(memories[id])score.cue(memories[id]);
@@ -687,7 +687,7 @@ window.FarmSixWorld=(()=>{
         say(scenes.stretch,()=>{
           s.stretched=true;checkpoint();setCaption();
           score.cue('silence');
-          choose('Jarrod','“So who opened it?”',[
+          choose('Jarrod','“Who called who?”',[
             ['Face the man in the hood',reveal],
             ['Check the party',()=>{cinema=null;bag(reveal);}]]);
         });
@@ -819,7 +819,7 @@ window.FarmSixWorld=(()=>{
           s.ended=false;s.atCollege=true;s.college??={lead:homeLead()};
           s.college.board=!!s.college.tracks?.length;s.college.completed=false;college();
         }]]:[]),
-        ['Go home',leave],['Play The Door',()=>rematch(credits)],['Jarrod’s studio',()=>tape(credits)],['Read the label again',readLabel],['Erase the local print and notes',()=>choose('Clear the notes and picture on this device?','The game save and music stay here.',[
+        ['Go home',leave],['Play Zero Rings',()=>rematch(credits)],['Jarrod’s studio',()=>tape(credits)],['Read the label again',readLabel],['Erase the local print and notes',()=>choose('Clear the notes and picture on this device?','The game save and music stay here.',[
           ['Keep them',credits],['Erase notes and photo',()=>{outside.erase();credits();}]])],['Play again',()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{

@@ -27,7 +27,7 @@ def run(browser):
     p.clock.run_for(200)
     lines=[]
     sides=set()
-    checked_next_time=False
+    checked_last_visit=False
     for i in range(240):
         text=p.locator('.six-controls').inner_text()
         lines.append(text)
@@ -49,13 +49,13 @@ def run(browser):
             name,separated,marker=placement
             assert separated and marker in (None,'none'),(text,placement)
             sides.add(name)
-            if 'Stood right here and said' in text:
+            if 'I really wanted to see you' in text:
                 assert name=='Jason' and marker=='none',placement
-                checked_next_time=True
+                checked_last_visit=True
         if 'Step through together' in text: break
-        if text.startswith('Jarrod') and 'Yeah.' in text and len(lines)<17:
+        if 'I wish I’d come over' in text:
             assert p.evaluate("modal.querySelector('audio').paused")
-        if 'No, I can do it.' in text:
+        if 'I can get back to Friday.' in text:
             assert p.evaluate("modal.querySelector('audio').dataset.track==='main'")
         if 'Call Ramya' in text:
             p.evaluate("""()=>{
@@ -83,12 +83,13 @@ def run(browser):
         p.clock.fast_forward(100)
     assert not errors,errors
     assert 'Step through together' in lines[-1],lines[-6:]
-    assert sides=={'Jason','Jarrod'} and checked_next_time,sides
-    for phrase in ['You walked up to it.', 'The mall, dude.','How the hell is the mall personal?', 'I said it was personal.', 'Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','French word for “I.”','Listen at the counter','Bunny','never call anybody','nap','Call Mei back',
+    assert sides=={'Jason','Jarrod'} and checked_last_visit,sides
+    for phrase in ['I hate making phone calls', 'I’ll call Jarrod after lunch.', 'lunch at the airport.',
+                   'You sent me a squirrel.', 'still my lock screen.', 'The mall, dude.','How the hell is the mall personal?', 'I said it was personal.', 'Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','French word for “I.”','Listen at the counter','Bunny','never call anybody','nap','Call Mei back',
                    'Daddy, I am inside a frog','Mrs. Drobot','It’s chicken.','triangles','Chrono Trigger',
                    'school in the window', 'That’s Roland Grise.', 'Eighth grade.', 'Step through together']:
         assert any(phrase in line for line in lines),phrase
-    assert not any(x in ' '.join(lines) for x in [' on the bus','Do I know you?', 'backpack', 'Visit completed on your behalf'])
+    assert not any(x in ' '.join(lines) for x in [' on the bus','Do I know you?', 'backpack', 'Visit completed on your behalf','I opened the door'])
     assert p.evaluate('spoken')==[]
     assert p.evaluate('played')==['marle','main','main','lucca-remastered','ayla','frog','main','silent','presentiment'],p.evaluate('played')
     p.evaluate("document.querySelector('.six-controls button').click()")

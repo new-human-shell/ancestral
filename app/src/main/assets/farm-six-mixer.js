@@ -1,10 +1,10 @@
 /* Stage lighting. The two witnesses need their spots. The red light
-   triggers the automatic door, so it has to stay off. */
+   triggers the ringer, so it has to stay off. */
 'use strict';
 window.FarmSixMixer=(()=>{
   const ink='#121827',panel='#324158',edge='#708aa2',black='#0d1521',steel='#a9c1c9',
     paper='#fff4cd',gold='#ffc669',red='#ff7666',mint='#8ef4be',ice='#87d7fa';
-  const tracks=['Jason','Jarrod','Door'],colors=[gold,ice,red];
+  const tracks=['Jason','Jarrod','Ringer'],colors=[gold,ice,red];
   const beat=.245,round=Math.round;
   const center=i=>68+108*i;
 
@@ -102,11 +102,11 @@ window.FarmSixMixer=(()=>{
       level[i]=volume;fx(effect,n);
     }
     function play(n){
-      // Each lamp has a separate test cue, including a door motor.
+      // Each lamp has a separate test cue, including the test tone on the phone.
       const i=n%12;
       if(i===0)strike(0,'step',0,.8);
       if(i===4)strike(1,'click',0,.85);
-      if(i===8)strike(2,'rattle',0,1);
+      if(i===8)strike(2,'receiver',0,1);
     }
 
     // The faders are two-position switches. Their full travel is usable
@@ -145,7 +145,7 @@ window.FarmSixMixer=(()=>{
       if(n!==step){step=n;play(n);}
       ctx.drawImage(base,0,0);
       const {r,box,text}=art;
-      const label=solo>=0?'TEST   '+tracks[solo].toUpperCase():ready()?'DOOR SENSOR CLEAR':'LEAVE THE DOOR DARK';
+      const label=solo>=0?'TEST   '+tracks[solo].toUpperCase():ready()?'RINGER OFF':'TURN OFF THE RINGER';
       text(157,12,label,ready()?mint:gold,2);
       for(let i=0;i<8;i++)r(277+i*7,13,5,7,n%8===i?gold:panel);
       for(let i=0;i<3;i++){
@@ -158,8 +158,8 @@ window.FarmSixMixer=(()=>{
         r(x-4,y-5,36,19,ink);box(x-6,y-9,37,19,'#7a92a5',black,steel);
         r(x-5,y-7,35,5,'#d2e3dd');r(x-5,y-1,35,3,ink);r(x-4,y,33,1,color);
         r(x-4,y+5,33,1,edge);
-        const status=solo===i?'TEST':!live(i)?'OFF':i===2&&peak>12?'OPEN':'ON';
-        const light=status==='TEST'?gold:status==='OFF'?steel:status==='OPEN'?red:mint;
+        const status=solo===i?'TEST':!live(i)?'OFF':i===2&&peak>12?'RING':'ON';
+        const light=status==='TEST'?gold:status==='OFF'?steel:status==='RING'?red:mint;
         box(x-43,168,87,17,black,ink);r(x-35,174,5,5,light);
         text(x+4,172,status,light,2);
       }

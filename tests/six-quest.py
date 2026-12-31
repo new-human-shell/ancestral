@@ -279,9 +279,10 @@ def exercise(browser):
     # opening move in this run is Step. It must survive the entire journey.
     transcript=' '.join(heard.casefold().split())
     start=0
-    for cue in ('Play The Door','His badge said Modernity.', 'It’s a title.',
+    for cue in ('Play Zero Rings','His badge said Modernity.', 'It’s a title.',
                 'You still think voting matters?', 'First you stepped forward.',
-                'Walk toward the door marked OUT', 'You’ve had twenty-five years.',
+                'Send the new squirrel photo', 'Who’s that sitting next to him?',
+                'Text him “Lunch?”', 'or when I get to the airport?',
                 'Can I come over tomorrow?'):
         pos=transcript.find(cue.casefold(),start)
         assert pos>=0, f'Missing or out of order after offset {start}: {cue}'
@@ -290,7 +291,7 @@ def exercise(browser):
     dialogue = heard.replace('Yuzheng Sun · Civil engineering','')
     assert all(name not in dialogue for name in ['Bryan Keller','Judy Staub','Jing Lin','Yuzheng Sun'])
     assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
-    for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Bryan','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play The Door', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'Permission to hit the witness.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
+    for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Bryan','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play Zero Rings', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'Permission to hit the witness.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
         assert phrase in heard,phrase
     result=ev("FarmLife.get('sixFeetApart')")
     saves=ev("FarmSixProgress.entries().map(e=>({kind:e.kind,at:e.at,thumb:e.thumb?.slice(0,23)}))")

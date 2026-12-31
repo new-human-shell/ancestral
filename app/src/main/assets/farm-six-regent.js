@@ -25,7 +25,7 @@ window.FarmSixRegent=(()=>{
 
   // RGB, metallic highlight, strength of the painted albedo.
   const material=(n,m=0,u=0)=>[(n>>16)/255,((n>>8)&255)/255,(n&255)/255,m,u];
-  const skin=material(0xc47660,.08),hair=material(0xc6bdcf,.23),
+  const skin=material(0xc47660,.08),hair=material(0xa69bb3,.12),
     brass=material(0xe8a148,.83),gold=material(0xffd681,.95),copper=material(0x9e522f,.58),
     ink=material(0x251c46,.18),suit=material(0x332649,.13),satin=material(0x4e3965,.22),
     azure=material(0x184cb9,.55),linen=material(0xf6e5ed,.16),
@@ -102,30 +102,45 @@ window.FarmSixRegent=(()=>{
     lathe([[128,69,66,-6],[185,70,67,-4],[229,74,73,0],[256,81,71,-3]],skin,24,
       (p,a)=>[p,painted(skin,smooth(cos(a)*2)),[p[0]*.93,min(214,p[1])]]);
     part('head');
-    const rows=[[2,5,9,-9],[7,24,38,-7],[14,46,61,-6],[20,59,70,-4],[28,68,77,-5],[38,77,82,-5],
+    const rows=[[1,0,0,-9],[2,10,15,-9],[7,29,41,-7],[14,46,61,-6],[20,59,70,-4],[28,68,77,-5],[38,77,82,-5],
       [50,83,85,-7],[61,84,89,-6],[67,84,90,-6],[74,83,87,-6],[81,82,85,-6],
       [88,81,86,-5],[94,80,86,-3],[101,79,87,-2],[108,78,88,-2],[114,77,87,-1],
       [122,78,88,0],[129,78,87,1],[136,77,87,1],[144,77,86,1],[151,76,84,4],
       [160,75,85,7],[170,71,82,10],[180,63,73,13],[190,48,56,17],[198,30,34,16],[203,6,9,13]];
     const gauss=(x,y,w,h)=>exp(-x*x/(w*w)-y*y/(h*h));
-    lathe(rows,skin,74,([x,y,z],a)=>{
+    // Subdivide through the eyes and lips so the lids can close and the jaw
+    // can move without dragging the cheeks or stretching the painted brows.
+    const sections=[];
+    for(let j=1;j<rows.length;j++){
+      const n=rows[j][0]>=56&&rows[j][0]<153?4:2;
+      for(let i=0;i<n;i++)sections.push(mix(rows[j-1],rows[j],i/n));
+    }
+    sections.push(rows[rows.length-1]);
+    lathe(sections,skin,128,([x,y,z],a)=>{
       const side=abs(x),front=smooth(cos(a)*3),k=smooth((cos(a)-.04)*2.6);
-      z+=front*(gauss(x,y-99,13,14)*26+gauss(x,y-84,10,24)*15+
-        gauss(side-13,y-104,7,6)*12-gauss(side-31,y-81,15,8)*9+
-        gauss(side-34,y-66,27,7)*8+gauss(side-45,y-104,22,14)*8+
-        gauss(x,y-132,31,9)*10+gauss(x,y-160,29,15)*9);
-      const grey=y<32+smooth((.45-cos(a))*1.5)*96+smooth((side-60)/25)*54;
-      return [[x,y,z],painted(grey?hair:skin,k),[x,min(y,184)]];
+      z+=front*(gauss(x,y-99,14,14)*18+gauss(x,y-85,10,26)*13+
+        gauss(side-13,y-105,8,6)*11-gauss(side-31,y-81,18,10)*10+
+        gauss(side-31,y-81,12,5)*4+gauss(side-34,y-66,27,8)*7+gauss(side-45,y-104,22,17)*11+
+        gauss(x,y-129,29,11)*8-gauss(x,y-143,21,6)*4+gauss(x,y-161,34,15)*11);
+      const grey=y<41+smooth((.58-cos(a))*1.3)*105+smooth((side-55)/26)*58;
+      // Keep the original silver part and temple highlights around the skull.
+      const temple=smooth((y-22)/27)*smooth((130-y)/27)*smooth((side-47)/33);
+      const silver=1-smooth((y-21)/33),tx=x*(1+.082*temple-.12*silver);
+      // Along the crest, sample inside the edge of the painted locks so
+      // the transparent sky between strands never shows up as a bald patch.
+      const ty=min(y,194)+silver*(6.4-.43*y+.0042*tx*tx+.07*tx);
+      return [[x*(1+.066*temple),y,z],painted(grey?hair:skin,k),[tx,ty]];
     });
     for(const s of [-1,1]){
-      ball([s*89,143,-3],[19,35,13],skin,16,12,(p,a)=>[p,painted(skin,smooth(2*cos(a))),[p[0]*.97,p[1]]]);
-      for(let i=0;i<14;i++){
-        // Sweep the grey hair from the temples over the ears.
-        patch(3,10,(u,v)=>{
-          const a=.72+v*1.36+i*.025,b=.52+i*.063+u*.083+v*.33;
-          const r=1.017+.018*sin(PI*u);
-          return [[s*86*r*sin(a)*sin(b),100-96*cos(b),-6+89*r*cos(a)*sin(b)],
-            material([0x938499,0xc2b5cf,0xafa2bc][i%3],.19)];
+      ball([s*87,139,-1],[19,34,13],skin,16,12,(p,a)=>[p,painted(skin,smooth(2*cos(a))),[p[0],p[1]+3]]);
+      for(let i=0;i<20;i++){
+        // Taper each lock into the painted silver temples, then sweep it back.
+        patch(4,14,(u,v)=>{
+          const a=.92+v*1.64+i*.017,b=.23+i*.058+u*.081+v*.55;
+          const r=.975+.015*sin(PI*u)+.05*sin(PI*v);
+          const p=[s*90*r*sin(a)*sin(b),99-99*cos(b),-6+91*r*cos(a)*sin(b)];
+          const strand=material([0xa99bb2,0xc7b8d0,0xb7a9c3,0xb1a4bb][i%4],.1);
+          return [p,painted(strand,1-smooth((a-1.1)*2.2)),[s*min(87,abs(p[0])),p[1]]];
         });
       }
     }
@@ -136,7 +151,7 @@ window.FarmSixRegent=(()=>{
         const b=(a+(u-.5)*.124)+.21*(1-v),q=.11+v*(1.96-abs(i)*.022);
         const shell=1.023+sin(u*PI)*.016;
         return [[shell*85*sin(b)*sin(q),3+tip*(1-cos(q))*.67,-10-shell*86*cos(b)*sin(q)],
-          i%3===0?material(0x8d829f,.25):hair];
+          i%3===0?material(0x9586a2,.16):hair];
       });
     }
     part('body');
@@ -372,10 +387,29 @@ window.FarmSixRegent=(()=>{
     uniform mat4 bone;
     uniform vec4 screen;
     uniform float distanceToEye;
+    uniform vec4 expression;
     varying vec3 rgb, N, eye;
     varying vec4 uv;
     void main(){
-      vec3 p=(bone*vec4(position,1.)).xyz;
+      vec3 point=position;
+      // Only the facial surface receives expression weights. Distances are
+      // measured on the bind mesh, so the expression survives a camera orbit.
+      if(expression!=vec4(0.) && point.z>30.){
+        float x=abs(point.x), y=point.y;
+        float blink=expression.x, scowl=expression.y, jaw=expression.z;
+        float lid=y-81.-.012*(x-31.)*(x-31.)+step(0.,point.x);
+        float shut=blink*(1.-smoothstep(9.,18.,abs(x-31.)))*
+                   (1.-smoothstep(6.,15.,abs(lid)));
+        float brow=(1.-smoothstep(8.,25.,abs(x-27.)))*(1.-smoothstep(4.,16.,abs(y-64.)));
+        float tension=brow*(scowl*(1.25-x*.023)+sign(point.x)*expression.w);
+        float hinge=smoothstep(119.,156.,y)*(1.-smoothstep(51.,80.,x));
+        float lip=(1.-smoothstep(1.,10.,abs(y-129.-.009*x*x)))*(1.-smoothstep(16.,37.,x));
+        point.y+=shut*(1.3-lid*.94)+tension*4.+jaw*hinge*6.+
+                 lip*(scowl*(x*.08-.9)+jaw*(y-129.)*.25);
+        point.x-=sign(point.x)*(tension*1.9+lip*scowl*1.3);
+        point.z+=2.*shut+2.*tension+lip*(jaw+scowl)-3.*hinge*jaw;
+      }
+      vec3 p=(bone*vec4(point,1.)).xyz;
       eye=vec3(0.,0.,distanceToEye)-p;
       float w=eye.z;
       gl_Position=vec4(p.xy*screen.xy*distanceToEye+screen.zw*w,1.16*w-1296.,w);
@@ -406,8 +440,11 @@ window.FarmSixRegent=(()=>{
       vec3 color=col*mix(fill,vec3(.97)+lambert*.13,ink*.85);
       vec3 ref=reflect(-v,n);
       float strip=pow(max(0.,1.-abs(ref.y+.24)*2.),9.);
-      color+=sun*uv.x*(gleam*.83+strip*.39)+rim*(moon*.49+sun*.26);
-      color+=sun*pulse*(.12+rim*.32+uv.x*.19);
+      color+=sun*uv.x*(gleam*.83+strip*.39)+rim*(moon*.49+sun*.26)*(1.-ink*.58);
+      color+=sun*pulse*(.12+rim*.32+uv.x*.19)*(1.-ink*.63);
+      // Preserve highlight detail on hair and linen under the crown flare.
+      vec3 bright=max(color-.79,vec3(0.));
+      color-=bright*bright/(bright+.21)*(1.-smoothstep(.18,.45,uv.x));
       gl_FragColor=vec4(color,1.);
     }`;
   function create(canvas,gl){
@@ -424,7 +461,7 @@ window.FarmSixRegent=(()=>{
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const loc=name=>gl.getUniformLocation(program,name);
-    const u=Object.fromEntries(['bone','screen','distanceToEye','heat','painted','light','pulse'].map(k=>[k,loc(k)]));
+    const u=Object.fromEntries(['bone','screen','distanceToEye','heat','painted','light','pulse','expression'].map(k=>[k,loc(k)]));
     const {vertices,indices,joints}=geometry();
     function buffer(type,data){
       gl.bindBuffer(type,gl.createBuffer());gl.bufferData(type,data,gl.STATIC_DRAW);
@@ -463,8 +500,10 @@ window.FarmSixRegent=(()=>{
       gl.uniform3fv(u.light,unit([-.48+.25*sin(t*1.1),-.77,.69]));
       for(const joint of joints){
         if(!pose[joint.id])continue;
+        if(joint.id==='head')gl.uniform4fv(u.expression,state.expression);
         gl.uniformMatrix4fv(u.bone,false,pose[joint.id]);
         gl.drawElements(gl.TRIANGLES,joint.count,gl.UNSIGNED_SHORT,joint.start*2);
+        if(joint.id==='head')gl.uniform4f(u.expression,0,0,0,0);
       }
       c.drawImage(canvas,0,0,w,h);
       return {triangles:indices.length/3,joints:joints.length};
@@ -475,7 +514,8 @@ window.FarmSixRegent=(()=>{
   // All motion is evaluated from the battle clock. A paused or replayed
   // attack always has the same camera, points of contact and lighting.
   function animate(w,h,{t=0,late=false,hp=1,total=1,shot,fall=0,orbit=0,tilt=0,
-                         close=0,cast=0,still=false,entrance=false}){
+                         close=0,focusY=527-427*close,cast=0,still=false,entrance=false}){
+    if(still)t=0;
     const q=shot?.p||0,foe=shot?.enemy,kind=foe?shot.threat?.kind:'';
     const cue=(a,b)=>smooth((q-a)/(b-a)),pulseAt=(a,b,d)=>cue(a,b)*(1-cue(b,d));
     const wind=still?0:pulseAt(0,.39,.64),strike=still?0:pulseAt(.38,.64,1);
@@ -484,55 +524,67 @@ window.FarmSixRegent=(()=>{
     const magic=kind==='magic'||kind==='status',spell=still?0:magic?wind+strike*.74:cast;
     const rage=late?smooth((.55-hp/max(1,total))/.42):0;
     const heat=(late?.52:0)+rage*.48;
-    const phase=TAU*t/3.92,breath=sin(phase),lift=sin(phase*2);
-    const zoom=1+close*2.21+blow*.21+spell*.04;
+    // A downstroke, a long suspended crest, then the weight comes back.
+    // Track the face during a push-in. Only an attack or a deliberate camera
+    // move takes him off axis.
+    const phase=TAU*t/4.96,breath=sin(phase-.56);
+    const lift=sin(phase)+.14*cos(2*phase);
+    const zoom=1+close*4+blow*.21+spell*.04;
     const scale=min(w*.95,h*.678)/1448*zoom;
-    const yaw=orbit+.16*sin(.71*t)+.075*sin(1.7*t)+draw*.46-blow*.16+
-      (entrance?-3.14*pow(close,2.7):0)+(!entrance&&close?close*.7:0);
-    const pitch=tilt-.077-.11*close+.05*sin(t*.6)-.084*blow;
-    const focus=[0,527-361*close,0],base=identity();
+    const yaw=orbit+.019*sin(.61*t)+draw*.46-blow*.16;
+    const pitch=tilt-.045+.013*sin(phase-.5)-.084*blow;
+    const focus=[0,focusY,0],base=identity();
     base[13]=-focus[1];
-    const root=rotate(base,focus,pitch,yaw,.024*sin(t*.79)+.055*draw-.04*recoil,
-      [blow*94,lift*16+blow*123-recoil*60+fall*220,blow*334-recoil*112]);
+    const heave=(13-lift*79)*(1-close)**2;
+    const root=rotate(base,focus,pitch,yaw,.006*sin(phase)+.055*draw-.04*recoil,
+      [blow*94,heave+blow*123-recoil*60+fall*220,blow*334-recoil*112]);
     const pose={};
     pose.waist=root;
-    const torso=pose.body=rotate(root,[0,536,0],.035*breath+.207*blow-.08*draw-.18*recoil+.1*heat,
-      -.109*sin(phase-.7)+.39*draw+.19*blow,.041*breath+.09*blow,[0,breath*9,10*sin(phase+.4)]);
+    const torso=pose.body=rotate(root,[0,536,0],.036*breath+.207*blow-.08*draw-.18*recoil+.065*heat,
+      -.024*sin(phase-.7)+.39*draw+.19*blow,.012*breath+.09*blow,[0,-breath*7,11*sin(phase+.4)]);
     pose.neck=torso;
-    pose.head=rotate(torso,[0,195,0],-.02-.071*sin(phase+.25)-.16*spell+.13*blow-.34*recoil,
-      .21*sin(t*.91)-.18*draw+.28*blow,.04*cos(t*1.37)-.08*spell);
+    const glare=entrance?smooth((close-.55)/.38):0;
+    const blinkAt=start=>{
+      const dt=t%11.7-start;
+      return smooth(dt/.072)*(1-smooth((dt-.085)/.135));
+    };
+    const blink=max(blinkAt(2.75),blinkAt(7.95),blinkAt(11.14));
+    const expression=[max(recoil,blink*(1-glare)),.09+.14*breath+.24*heat+.55*max(spell,glare)+.29*blow,
+      .16+.15*cos(phase)+.52*spell+.48*recoil-.31*glare,.115+.11*sin(t*1.29)];
+    pose.head=rotate(torso,[0,195,0],-.016+.087*sin(phase+.41)+.105*spell-.31*glare-.14*blow+.27*recoil,
+      .046*sin(t*.91)-.18*draw+.28*blow,.026*cos(t*1.37)-.046*spell);
     for(const s of [-1,1]){
       const lead=s<0?1:0;
-      const lag=phase-.7*s;
+      const lag=phase-.36*s;
       const shoulder=[s*206,311,4],elbow=[s*355,425,75],wrist=[s*461,285,241];
-      const sweep=lead*blow,ready=lead*draw;
+      const sweep=lead*blow,ready=lead*draw,raise=spell*(lead?.49:1);
       const arm=pose['arm'+s]=rotate(torso,shoulder,
-        .13*cos(lag)-ready*.6+sweep*.46+spell*.35,
+        .15*cos(lag)-ready*.6+sweep*.46+raise*.23,
         -s*(.11*sin(lag)+sweep*.95-ready*.44+.16*spell+.09*heat),
-        s*(.19*sin(lag-.62)+.09-spell*.57+ready*.54-sweep*.35-recoil*.22-heat*.2));
+        s*(-.17*sin(lag-.62)+.09+.085*lead-raise*.97+ready*.54-sweep*.35-recoil*.22-heat*.15));
       pose['plate'+s]=rotate(torso,shoulder,.07*cos(lag),-s*.13*sweep,s*(.091*sin(lag)-spell*.29-.2*sweep));
       const fore=pose['fore'+s]=rotate(arm,elbow,
         .18*sin(lag+.6)-.24*spell+.51*ready-1.05*sweep,
         s*(.15*sin(t*1.63+s)+.23*spell+.24*sweep),
-        s*(.17*cos(lag*1.17)+.11-.16*spell-.38*ready+.07*heat));
+        s*(.17*cos(lag)+.04-.23*raise-.38*ready+.07*heat));
       const palm=pose['hand'+s]=rotate(fore,wrist,
         .14*sin(lag)-.26*spell+.36*sweep,
-        s*(.18*sin(lag+.7)-.17*spell+.21*ready),s*(.18*cos(lag+.2)+.07*heat));
+        s*(.18*sin(lag+.7)-.17*spell+.21*ready),s*(.18*cos(lag+.2)+.07*heat+.49*raise));
       const fingers=[[446,239,281],[449,212,271],[468,199,262],[488,198,257],[501,216,252]];
       fingers.forEach(([x,y,z],f)=>{
         const curl=.16+.17*sin(lag+f*.52)+.64*ready+1.23*sweep+.25*heat-.19*spell;
         pose['finger'+s+'.'+f]=rotate(palm,[s*x,y,z],-curl*(f?.91:.4),s*curl*(f?.12:.8),s*(f-2)*(.015+.063*spell));
       });
       for(let j=0;j<3;j++){
-        const at=phase*1.35-j*.79+s*.32;
+        const at=phase-j*.49+s*.13;
         pose['fan'+s+'.'+j]=rotate(root,[s*(80-j*25),578+j*38,-54+j*41],
-          .16*sin(at)-.1*spell,-s*(.22*cos(at)+.05*j-.04+heat*.22),
-          s*(.095*sin(at-.48)+.045-.16*spell-.105*heat+.17*blow));
+          .18*sin(at)-.22*spell,-s*(.23*cos(at)+.05*j-.04+heat*.22),
+          s*(.144*sin(at+.62)+.097-spell*(.29+.091*j)-.09*heat+.17*blow));
       }
     }
-    const stroke=phase*1.15;
-    pose.spine=pose.pinion=rotate(torso,[-125,319,-119],.085*sin(stroke),-.15+.21*cos(stroke)-.24*spell,
-      .137*sin(stroke)+.14*spell+.19*heat-.26*blow);
+    const stroke=phase+1.32;
+    pose.spine=pose.pinion=rotate(torso,[-125,319,-119],.11*sin(stroke),-.14+.26*cos(stroke)-.24*spell,
+      .24*sin(stroke)+.21*spell+.15*heat-.26*blow);
     for(let j=0;j<3;j++)pose['flight'+j]=rotate(pose.pinion,[-305,229,-156],.09*cos(stroke+j*.34),
       .22*sin(stroke-.7-j*.34),.074*sin(stroke-.9-j*.36)+.06*heat);
     for(let j=0;j<2;j++)pose['orbit'+j]=rotate(root,[0,j?113:4,-284-j*22],
@@ -544,7 +596,7 @@ window.FarmSixRegent=(()=>{
       const offset=[sin(a)*radius,350-cos(a)*radius*.96,-271+sin(a*2+t*.8)*94+rage*119];
       pose['hour'+j]=rotate(root,[0,0,0],.15*cos(a)-blow,.7*sin(t*1.7+j),a+spell*.85+rage*.39,offset);
     }
-    return {pose,t,scale,x:w*.5,y:h*(.405+.028*close),eye:3660-625*close,heat,pulse:spell*.8+recoil+.32*blow};
+    return {pose,expression,t,scale,x:w*.5,y:h*(.405+.028*close),eye:3660-625*close,heat,pulse:spell*.8+recoil+.32*blow};
   }
   let engine,unavailable=false;
   function prepare(){

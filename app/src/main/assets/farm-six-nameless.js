@@ -18,8 +18,8 @@ window.FarmSixNameless=(()=>{
   const within=([x,y,w,h],u,v)=>u>x+3&&u<x+w-3&&v>y+3&&v<y+h-3;
   const intro=[
     ['clock','DECEMBER 30, 2026    /    WILMINGTON'],
-    ['jarrod','So anyway, I opened it.'],
-    ['jason','You did not.'],
+    ['jarrod','So anyway, it never rang.'],
+    ['jason','You didn’t give it a chance.'],
     ['ramya','Does it ever occur to either of you to say hello?'],
     ['jarrod','He was in the middle of being wrong.'],
     ['luna','Mommy, count us.'],
@@ -30,9 +30,9 @@ window.FarmSixNameless=(()=>{
     ['mei','Look at the cable coming out of his sleeve. Follow it.']
   ];
   const clues=[
-    ['Mock trial','Who was the only eyewitness?',['The judge','The door','The vice principal'],1,'Best witness we had. Never said a word.'],
+    ['Mock trial','Who wore the little clip-on tie?',['The judge','The kitchen phone','The vice principal'],1,'His mom made him take it off for picture day.'],
     ['The ticket window','Who bought the two tickets?',['Judy and Mandi','Our parents','Jarrod and me'],2,'I’d like my dollar back.'],
-    ['At the door','How did Luna recognize Jarrod before they ever met?',['Daddy showed her pictures','He called her','They met at the mall'],0,'She called him Uncle before I did.']
+    ['Uncle Jarrod','How did Luna recognize Jarrod before they ever met?',['Daddy showed her pictures','He called her','They met at the mall'],0,'She called him Uncle before I did.']
   ];
   function sticker(day,seats){
     const lines=['FOR MY DAD AND HIS FRIEND. PLEASE RETURN BY '+day.toUpperCase()+'.'];
@@ -232,10 +232,11 @@ window.FarmSixNameless=(()=>{
       ],showPrint);
       if(i===2)return say([
         ['ramya','It can ask you a question. It won’t wait for the answer.'],
-        ['jason','What if they’re busy?'],
-        ['jarrod','Then they’ll tell you that.'],
-        ['jason','I don’t know why that’s so goddamn hard for me to do.'],
-        ['jarrod','I know. Here. I’ll stay with you.']
+        ['jason','I’ll ask everybody after lunch.'],
+        ['jarrod','Dude.'],
+        ['jason','What?'],
+        ['jarrod','It’s six.'],
+        ['jason','So it’s after lunch. Hand me the phone.']
       ],connect);
       if(i===3)return say([
         ['gpt','The clock’s going again. All nine lines lit up at once.'],
@@ -273,7 +274,7 @@ window.FarmSixNameless=(()=>{
       panel('quiz',title+'   ·   '+(k+1)+' / 3');text('p',q);
       choices.forEach((v,i)=>act(v,()=>{
         if(i!==right){
-          fx('scratch');return say([['Line nine · Jason','Maybe next time.'],['jarrod',['It opened and shut all by itself.','Dude, who else would’ve paid to see that?','We’d never even had a phone call.'][k]]],()=>quiz(k));
+          fx('scratch');return say([['Line nine · Jason','Maybe next time.'],['jarrod',['It had a cord, dude.','Dude, who else would’ve paid to see that?','We’d never even had a phone call.'][k]]],()=>quiz(k));
         }
         fx('note',[52,55,59][k]);say([['jason',answer]],()=>k<2?quiz(k+1):advance());
       },false));

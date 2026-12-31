@@ -50,10 +50,10 @@ def exercise(browser):
     for i in range(6):
         p.clock.run_for(850)
         p.clock.fast_forward(1800)
-        if ev("line().includes('Stood right here')"):
+        if ev("line().includes('I really wanted to see you')"):
             break
         tap('.six-next')
-    assert ev("line().includes('Stood right here')")
+    assert ev("line().includes('I really wanted to see you')")
     before=ev('line()')
     for w,h in [(396,768),(320,568),(844,390),(768,1024)]:
         p.set_viewport_size({'width':w,'height':h})

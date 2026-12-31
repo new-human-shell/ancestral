@@ -77,7 +77,7 @@ window.FarmStudents=(()=>{
       hair:age<11?1:3,facial:0,glasses:0,shirtColor:age<11?'#2b8580':'#38678b'
     },fixed(262,170),grade<3?'“I can count forever. I just have to stop for lunch.”':
       grade<6?'“How far do you think you could fold a piece of paper if the paper was really big?”':
-      grade<9?'“Jarrod says he opened an automatic door. We’re going to court.”':
+      grade<9?'“Jarrod says he called me. I dialed all seven numbers. We’re going to court.”':
       '“If you figure out a different way to do it and you get the same answer, why is it wrong?”');
     jason.historyId='jason';
     if(grade<6)return list;
@@ -86,7 +86,7 @@ window.FarmStudents=(()=>{
         '“Sup, dudes. Have you seen what Jarrod wrote on the back of his binder?”');
     bryan.cardKey='brian';
     add('jarrod','Jarrod',FarmPeople.age('jarrod',t),'Male',2,friends.jarrod,grade<10?fixed(280,170):fixed(238,199),grade<9?
-      '“If the door opened itself, how come it waited for me to get there?”':
+      '“I picked up the phone to call Jason and there he was. It never even rang.”':
       '“If you see Jason, tell him I thought it over and he’s still wrong.”');
     if(grade<10)return list;
     // A different walk home in different semesters. Both classmates are

@@ -681,29 +681,36 @@ window.FarmSixPlaces=(()=>{
       halo(e,u,y+16,17,12,c);
     }
   }
-  // The only eyewitness is the whole grocery store door, in a clip-on tie.
+  // The kitchen phone sits on the stand and stars in the boys' reenactment.
+  function kitchenPhone({box,r,e,line,f},x,y,offHook=false){
+    for(const dir of [-1,1])box(x+dir*14-2,y-31,5,11,steel,ink,silver);
+    f([[x-17,y-26],[x+17,y-26],[x+23,y],[x-23,y]],ink);
+    f([[x-16,y-25],[x+16,y-25],[x+21,y-2],[x-21,y-2]],red);
+    line(x-15,y-24,x+15,y-24,peach);
+    box(x-11,y-22,23,19,ink,wine);
+    for(let row=0;row<4;row++)for(let col=0;col<3;col++)
+      r(x-8+6*col,y-20+4*row,5,3,row===3?gold:cream);
+    if(offHook)return;
+    box(x-21,y-38,42,8,red,ink,peach);
+    for(const u of [x-24,x+12]){
+      box(u,y-36,12,13,red,ink,peach);
+      r(u+1,y-27,10,3,wine);
+    }
+  }
   function witnessStand(a,x,y){
     const {e,r,box,f,line,block,text,move}=a;
     e(x+29,y-1,33,5,shadow);
-    box(x+6,y-60,45,48,navy,ink,silver);
-    for(const u of [x+9,x+29]){
-      box(u,y-55,20,36,lagoon,ink,ice);
-      line(u+3,y-44,u+10,y-53,blue,2);
-      line(u+9,y-43,u+16,y-52,blue,2);
-      r(u+1,y-38,18,3,navy);r(u+1,y-38,18,1,steel);
-    }
-    box(x+20,y-62,18,6,ink,ink,navy);
-    move((r,e,t)=>r(x+26,y-60,6,2,Math.sin(t*4)>0?red:peach));
-    for(const u of [x+23,x+34]){
-      e(u,y-46,4,5,ink);e(u,y-46,3,4,cream);e(u-1,y-45,2,2,ink);
-    }
-    f([[x+25,y-37],[x+32,y-37],[x+29,y-33],[x+33,y-26],[x+29,y-23],[x+24,y-26],[x+28,y-33]],red);
-    r(x+27,y-36,3,2,peach);
+    kitchenPhone(a,x+29,y-24);
+    for(let i=0;i<7;i++)box(x+49,y-48+3*i,7,4,steel,ink);
+    move((r,e,t)=>r(x+16,y-47,3,2,Math.sin(t*4)>0?mint:ink));
     box(x,y-22,57,22,wood,ink,honey);
     for(let k=4;k<53;k+=6)r(x+k,y-19,3,16,umber);
     box(x-2,y-24,61,5,oak,ink,gold);
     box(x+9,y-16,39,12,navy,ink,gold);
     text(x+29,y-13,'WITNESS',cream);
+    f([[x+23,y-32],[x+35,y-32],[x+31,y-27],[x+34,y-22],[x+29,y-17],[x+24,y-22],[x+27,y-27]],ink);
+    f([[x+25,y-31],[x+33,y-31],[x+30,y-27],[x+32,y-22],[x+29,y-19],[x+26,y-22],[x+28,y-27]],red);
+    r(x+27,y-30,4,2,peach);
     box(x+3,y-28,8,5,navy,ink,steel);line(x+7,y-28,x+12,y-39,ink,2);
     box(x+9,y-41,7,5,steel,ink,silver);
     block(x,y-37,57,37);
@@ -1499,5 +1506,5 @@ window.FarmSixPlaces=(()=>{
     }
     d.restore();
   }
-  return {get,arena,wings,portrait};
+  return {get,arena,wings,portrait,kitchenPhone};
 })();

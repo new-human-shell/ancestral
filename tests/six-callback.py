@@ -1,4 +1,4 @@
-"""Carry a chosen door move into the final call and keep quick lines readable."""
+"""Carry a chosen trial move into the final call and keep quick lines readable."""
 from pathlib import Path
 import os
 import runpy
@@ -37,14 +37,14 @@ def run(browser):
                                         [59,'backed up','Back up'],[62,'waited','Wait'],[null,'stepped forward','Step']]){
               window.moveCode=m;enter('playback');play('listen');
               if(!modal.innerText.includes('First you '+n+'.')||
-                 !modal.innerText.includes(again+' again'))throw Error('Wrong door move '+n);
+                 !modal.innerText.includes(again+' again'))throw Error('Wrong trial move '+n);
               play('answer-0');
               if(effects.at(-1)!=='click')throw Error('Expected a repetition');
               play('retry');play('answer-1');
-              if(effects.at(-1)!=='step')throw Error('No step toward exit');
+              if(effects.at(-1)!=='step')throw Error('Missing answer cue');
               play('back');
               const lines=recent();
-              if(!lines.some(s=>s.includes('twenty-five years'))||!lines[0].includes('There you are.'))
+              if(!lines.some(s=>s.includes('Who’s that sitting next to him?'))||!lines[0].includes('There you are.'))
                 throw Error('No call in history '+JSON.stringify(lines));
             }
             enter('netanyahu');
@@ -74,4 +74,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
         run(b)
-    print('PASS five door moves, missing move fallback, keyboard focus and exact-once fight dialogue')
+    print('PASS five trial moves, missing move fallback, keyboard focus and exact-once fight dialogue')

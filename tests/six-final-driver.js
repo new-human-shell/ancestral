@@ -30,7 +30,7 @@ window.sixFinalPilot=()=>{
     return pick('strike');
   }
   if(stage==='copy'){
-    const answer=[...panel.querySelectorAll('button')].find(b=>/Walk toward the door|Squeeze her hand|Knock/.test(b.textContent));
+    const answer=[...panel.querySelectorAll('button')].find(b=>/Send the new squirrel|Squeeze her hand|Text him/.test(b.textContent));
     return pick(answer.dataset.final);
   }
   return pick({offer:'listen',loop:'retry',reply:'back',won:'finish',lost:'regroup'}[stage]);
