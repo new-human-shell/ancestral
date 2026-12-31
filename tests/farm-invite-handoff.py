@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'app/src/main/assets'
 VERIFY = 'https://ld0.org/ancestral/verify/'
 API = 'https://ld0.org/yhwh/ios/ancestral/api/together'
+PAIR_NUMBER = re.compile(r'(?<!\d)\d{4}[ -]?\d{4}(?!\d)')
 VIEW = dict(viewport={'width': 320, 'height': 568}, has_touch=True, is_mobile=True)
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'
 
@@ -152,13 +153,24 @@ def run(browser, server, direct):
         assert {'identity-pair', 'identity-approve'}.issubset(operations)
         assert not {'identity-confirm', 'identity-forward', 'identity-request'}.intersection(operations)
 
+    def check_link_screen(phone):
+        expect(choice(phone, 'identity-change')).to_be_visible()
+        expect(phone.locator('.sign-in-number:visible')).to_have_count(0)
+        expect(phone.locator('#modal')).not_to_contain_text(PAIR_NUMBER)
+
     def forward(phone, name, channel, contact):
-        choice(owner, 'identity-forward').tap()
+        send = choice(owner, 'identity-forward')
+        expect(send).to_contain_text('Text a link' if channel == 'sms' else 'Email a link')
+        expect(choice(owner, 'identity-decide')).to_have_count(0)
+        expect(owner.locator('.sign-in-number:visible')).to_have_count(0)
+        expect(owner.locator('#modal')).not_to_contain_text(PAIR_NUMBER)
+        send.tap()
         owner.wait_for_function('drafts.length===1')
         [(kind, to, text)] = owner.evaluate('drafts.splice(0)')
         assert (kind, to) == (channel, contact)
         link = re.search(re.escape(VERIFY)+r'#[a-f0-9]{64}', text)[0]
         expect(phone.locator('#modal-title')).to_contain_text('Check your', timeout=12000)
+        check_link_screen(phone)
         assert not phone.evaluate('FarmFamilyKeys.authorized()')
         fit(owner, 'draft-'+channel)
         choice(owner, 'identity-reopen').tap()
@@ -186,10 +198,10 @@ def run(browser, server, direct):
         expect(web.locator('#heading')).to_contain_text('expired')
         assert not errors, errors
 
-    # Exercise each invitation channel via both the automatic list and typed number.
-    players = [('Ramya', 'sms', '+12025550133', direct),
-               ('Mei', 'email', 'test@example.org', not direct)]
-    for index, (name, channel, contact, manual) in enumerate(players):
+    # Pair by number or by name. Link requests always use the pending list.
+    players = [('Ramya', 'sms', '+12025550133'), ('Mei', 'email', 'test@example.org')]
+    for index, (name, channel, contact) in enumerate(players):
+        manual = direct and channel == 'sms'
         invite()
         owner.fill('#invite-name', name)
         choice(owner, 'invite-'+name.lower()).tap()
@@ -221,19 +233,25 @@ def run(browser, server, direct):
             expect(choice(phone, 'identity-link')).to_have_count(0)
         else:
             choice(phone, 'identity-pair' if direct else 'keys-read').tap()
-        code = phone.inner_text('.sign-in-number')
-        assert re.fullmatch(r'\d{4} ?\d{4}', code)
+        if direct:
+            code = phone.inner_text('.sign-in-number')
+            assert PAIR_NUMBER.fullmatch(code)
+        else:
+            check_link_screen(phone)
         mode = 'pair' if direct else 'link'
         fit(phone, f'recipient-{mode}-{channel}')
         assert not phone.evaluate('FarmFamilyKeys.authorized() || drafts.length')
-        if not direct:
+        if direct and channel == 'email':
             choice(phone, 'identity-share').tap()
             [(kind, message)] = phone.evaluate('drafts.splice(0)')
             assert kind == 'porchShare' and contact not in message and 'verify/' not in message
             assert not re.search(r'[a-f0-9]{32}', message)
             assert '/approve/#'+code.replace(' ', '') in message
         phone.reload()
-        expect(phone.locator('.sign-in-number')).to_have_text(code)
+        if direct:
+            expect(phone.locator('.sign-in-number')).to_have_text(code)
+        else:
+            check_link_screen(phone)
 
         if channel == 'sms':
             help_button = invite()
@@ -244,6 +262,10 @@ def run(browser, server, direct):
         pending = choice(owner, 'identity-pending')
         expect(pending).to_have_count(1, timeout=12000)
         expect(pending).to_contain_text(name)
+        if not direct:
+            # The old pairing entry may be visible for one refresh after switching.
+            expect(pending).not_to_contain_text(PAIR_NUMBER, timeout=12000)
+            expect(pending.locator('.sign-in-number:visible')).to_have_count(0)
         fit(owner, f'waiting-{mode}')
         if manual:
             enter_number('123')
@@ -255,7 +277,10 @@ def run(browser, server, direct):
             enter_number(code)
         else:
             pending.tap()
-        expect(owner.locator('strong.sign-in-number')).to_have_text(code)
+        if direct:
+            expect(owner.locator('strong.sign-in-number')).to_have_text(code)
+        else:
+            expect(choice(owner, 'identity-forward')).to_be_visible()
         expect(owner.locator('#modal')).to_contain_text(name)
         fit(owner, f'review-{mode}-{channel}')
         if direct:

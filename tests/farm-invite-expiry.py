@@ -138,3 +138,18 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert not ev('FarmJoin.waiting()||FarmFamilyKeys.authorized()')
     fit()
     print('PASS one Back from device approval to the link, another to sign-in')
+
+    # A player can update with a v4 code already showing. The inviter
+    # still sees a pairing request, so keep showing the matching number.
+    ev("""()=>{
+      window.checkResult={code:200,body:{waiting:true,delivery:'device',code:'12345678'}};
+      localStorage.setItem('ancestral.sign-in.v1',JSON.stringify({
+        key:'b'.repeat(64),email:false,code:'12345678',assist:true,sent:false,until:Date.now()+60000}));
+      FarmJoin.signIn();
+    }""")
+    assert page.inner_text('.sign-in-number')=='1234 5678'
+    assert page.inner_text('#modal-title')=='Pair this device'
+    choose('identity-change')
+    assert not ev('FarmJoin.waiting()')
+    fit()
+    print('PASS updating with an existing device request preserves the code')

@@ -1,4 +1,4 @@
 {
-  "version": "0.226.1",
-  "summary": "Open a Wobot draft in the installed iPhone or iPad app. The web companion is there if you need it."
+  "version": "0.226.2",
+  "summary": "Invite now separates sign-in links from code approval. Approve a matching device immediately, or send a one-time link through Messages or Mail without a code."
 }

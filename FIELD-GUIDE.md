@@ -13,7 +13,7 @@ The Electron window and standalone C terminal client run the same native interfa
 Enter the phone number or email on your invitation. Choose either way to sign in.
 
 - **Show a code** when the person who invited you can help. On their phone they open **Invite → Help sign in**, tap your name or enter the eight digits, check that the numbers match, and tap **Approve** beside your name. Your device signs in automatically. No text or email is sent.
-- **Send me a link** to get a text or email. Open the link and return to Ancestral. If several people share the address, choose who’s playing. If automatic delivery fails, the person who invited you can choose your request in **Help sign in** and tap **Text a link instead** or **Email a link instead**.
+- **Send me a link** to get a text or email. Open the link and return to Ancestral. If several people share the address, choose who’s playing. If automatic delivery fails, the person who invited you can choose your request in **Help sign in** and tap **Text a link** or **Email a link**. No code is needed.
 
 Requests last 15 minutes. If you already play on another device, you can approve your own request in **Invite → Help sign in** on that device. If Help sign in is missing, update Ancestral.
 

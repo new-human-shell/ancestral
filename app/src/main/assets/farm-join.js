@@ -195,7 +195,8 @@ window.FarmJoin=(()=>{
         previous=signature;
         list.replaceChildren();
         FarmPage.actions(rows.map(q=>[q.name,()=>reviewRequest(q.code),'identity-pending',
-          deviceName(q.platform)+' · '+formatted(q.code)]),list);
+          deviceName(q.platform)+' · '+(q.linkChannel==='sms'?'Text a link':
+            q.linkChannel==='email'?'Email a link':formatted(q.code))]),list);
       }catch{
         if(active())status.textContent='Couldn’t load requests. Check your connection and tap Refresh.';
       }finally{
@@ -225,17 +226,19 @@ window.FarmJoin=(()=>{
         const own=info.action==='approve',email=info.contact?.includes('@');
         if(!own&&(info.action!=='forward'||!FarmTrust.contact(info.contact)))throw Error('Request unavailable.');
         const choices=own?[]:(info.pairChoices||[]).filter(q=>q.name&&/^[a-f0-9]{32}$/.test(q.id));
-        const page=FarmInvites.track(sheet('Check the number',
-          '<div class="sign-in-help">'+text(info.name+' · '+deviceName(info.platform))+codeBox(code)+
-          text(own?'Approve only if you started this sign-in and both numbers match.':
+        const linkOnly=!own&&info.linkChannel===(email?'email':'sms');
+        const page=FarmInvites.track(sheet(linkOnly?'Send a sign-in link':'Check the number',
+          '<div class="sign-in-help">'+text(info.name+' · '+deviceName(info.platform))+(linkOnly?'':codeBox(code))+
+          text(linkOnly?'Send the link only if they asked you to sign them in. They can tap it to finish.':
+            own?'Approve only if you started this sign-in and both numbers match.':
             choices.length?'If the numbers match, approve this device. It will sign in right away.':
             'Send a one-time link to the saved address.')+'</div>'+
           '<div class="sign-in-options pair-actions"></div>'+
           (!own?'<div class="sign-in-options link-actions"></div>':'')),()=>help(back));
-        FarmPage.actions(own?[['Approve sign-in',()=>decide(true),'identity-decide']]:
+        if(!linkOnly)FarmPage.actions(own?[['Approve sign-in',()=>decide(true),'identity-decide']]:
           choices.map(q=>['Approve '+q.name,()=>decide(true,q.id),'identity-decide']),
           page.querySelector('.pair-actions'));
-        if(!own)FarmPage.actions([[email?'Email a link instead':'Text a link instead',()=>decide(false),
+        if(!own)FarmPage.actions([[(email?'Email':'Text')+' a link'+(linkOnly?'':' instead'),()=>decide(false),
           'identity-forward',info.contact]],page.querySelector('.link-actions'));
         function done(){
           if(!FarmNavigation.returnTo(root)||!FarmNavigation.pop())back();
@@ -253,7 +256,7 @@ window.FarmJoin=(()=>{
               return;
             }
             if(result.contact!==info.contact||!/^https:\/\/ld0\.org\/ancestral\/verify\/#[0-9a-f]{64}$/.test(result.link))
-              throw Error('Request changed. Check the number again.');
+              throw Error('Request changed. Open Help sign in and try again.');
             // Keep the one-time link only on this sheet. Reopening Messages
             // must not silently invalidate a text that was already sent.
             const draft='Tap to sign in to Ancestral. Only open if you just asked to sign in. '+result.link;
@@ -303,11 +306,12 @@ window.FarmJoin=(()=>{
   // Keep the address only in the live form. A resend replaces the previous
   // link for this installation, without signing out a just-confirmed player.
   async function send(root,key,contact,again=false,pairOnly=false){
-    const c={key,email:contact.includes('@'),pairOnly,until:Date.now()+15*60*1000};
+    const c={key,email:contact.includes('@'),pairOnly,preferLink:!pairOnly,until:Date.now()+15*60*1000};
     if(!again)write(pending,c);
     root.querySelector('.porch-hint').textContent='Checking your invitation…';
     try{
-      const result=await request(pairOnly?'identity-pair':'identity-request',key,{contact,version,platform:platform()});
+      const result=await request(pairOnly?'identity-pair':'identity-request',key,
+        {contact,version,platform:platform(),preferLink:c.preferLink});
       if(read(pending)?.key!==key)return;
       if(manual(result)||!result?.waiting)return failed(c,unavailable(c.email),contact);
       write(pending,progress(c,result));
@@ -381,15 +385,10 @@ window.FarmJoin=(()=>{
     function sendRequest(){
       if(validRequest())FarmTrust.compose(contact,'Ancestral sign-in request. Open on a device where you already play. Only approve if you started it. '+link);
     }
-    const channel=c.email?'email':'text',fallback=c.assist&&!c.pairOnly;
-    const root=panel=sheet(c.forwarded?(c.email?'Check your email':'Check your messages'):fallback?'Get help signing in':'Pair this device',
+    const root=panel=sheet('Pair this device',
       '<div class="sign-in-help">'+
-      (c.forwarded?text('When the '+channel+' arrives, tap the link and come back here.'):
-        text('Ask the player who invited you to open Invite → Help sign in and tap your name.')+
-        (fallback?fine('To send a link, they can tap “'+(c.email?'Email':'Text')+' a link instead”.'):''))+
-      codeBox(c.code)+
-      fine(c.forwarded?'Still waiting? Your inviter can also approve this number.':
-        'Show them this number. When they tap Approve, you’re in.')+'</div>'+
+      text('Ask the player who invited you to open Invite → Help sign in and tap your name.')+
+      codeBox(c.code)+fine('Show them this number. When they tap Approve, you’re in.')+'</div>'+
       '<div class="sign-in-options request-share"></div>'+
       '<textarea class="porch-box request-copy" readonly hidden aria-label="Sign-in request"></textarea>'+
       '<details class="more-invite"><summary>Already signed in somewhere else?</summary>'+
@@ -409,10 +408,28 @@ window.FarmJoin=(()=>{
     check(root);
     return root;
   }
+  // The inviter can use their system composer if the provider is offline.
+  // This request is already on their list. No code needs to change hands.
+  function manualLink(c,contact){
+    const channel=c.email?'email':'text';
+    const root=panel=sheet(c.forwarded?(c.email?'Check your email':'Check your messages'):'Link requested',
+      '<div class="sign-in-help">'+
+      (c.forwarded?'':text('Ask the player who invited you to open Invite → Help sign in, tap your name and '+
+        channel+' you a link.'))+
+      text('When the '+channel+' arrives, tap the link and return to Ancestral.')+'</div>'+
+      fine('The request lasts 15 minutes.'),[
+        contact&&['Show a code instead',()=>act(root,()=>send(root,c.key,contact,true,true)),'identity-alternative'],
+        ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);
+    root.signInContact=contact;
+    modal.querySelector('.close').hidden=true;
+    check(root);
+    return root;
+  }
   function wait(contact,again=false){
     const c=read(pending);
     if(!valid(c))return signIn();
-    if(c.assist&&codeValid(c.code))return assist(c,contact);
+    // Requests from previous installs had no link preference. Keep their number visible.
+    if(c.assist&&codeValid(c.code))return c.preferLink||c.forwarded?manualLink(c,contact):assist(c,contact);
     const root=panel=sheet('Checking your link',
       '<p class="sign-in-delivery" aria-live="polite"></p>'+
       fine('The link lasts 15 minutes.'),[
