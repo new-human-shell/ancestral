@@ -50,7 +50,7 @@ window.FarmSixVoid=(()=>{
   const art=()=>FarmSixVoidArt;
   const letters=seq=>seq.map(i=>'ABC'[i]).join('  ');
   const lampString=seq=>seq.map(i=>i+1).join('  ');
-  function start({controls,button,fx,score,state:s,save,leave,deck,heading,portrait,route:id,book,choose,recruit,finished}){
+  function start({controls,button,fx,score,state:s,save,leave,deck,heading,portrait,route:id,book,choose,recruit,finished,appeal}){
     const route=routes[id],name=names[id],luna=id==='luna',gpt=id==='gpt';
     const canSwitch=()=>!!choose;
     s.route=id;s.party=[id];book.term??=0;book.at??=0;
@@ -136,7 +136,7 @@ window.FarmSixVoid=(()=>{
     }
     // A pause belongs to the line. It stops with the cartridge clock
     // and cannot advance past the next piece of speech on its own.
-    function say(lines,after,label='Next'){
+    function say(lines,after,label='Next',onLast){
       let i=0;
       function next(){
         if(i===lines.length){after();return;}
@@ -145,6 +145,7 @@ window.FarmSixVoid=(()=>{
         notes=who==='';FarmSpeech.line(controls,[who,copy],portrait,clock);
         const b=act(i===lines.length?label:'Next',next);b.classList.add('six-next');
         if(pause){b.disabled=true;waiting={pause,b};}
+        if(i===lines.length)onLast?.();
       }
       next();
     }
@@ -283,7 +284,11 @@ window.FarmSixVoid=(()=>{
       const tune=luna?[...book.rung,book.coda]:book.rung;
       say([[name,route.home,.32*tune.length+.15],[other,line,.6],[name,route.last]],()=>{
         scene='';remember();finished();
-      },'Join the call');
+      },'Join the call',()=>{
+        // The call still goes straight home. A student can also insist on
+        // collecting a diploma from a school that no longer exists.
+        if(appeal&&!book.approved)act('Ask for a diploma',appeal,controls,false).dataset.visit='void';
+      });
       echo={tune,beat:0};
     }
     function trigger(i){

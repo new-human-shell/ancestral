@@ -91,6 +91,22 @@ window.FarmSixDeans=(()=>{
     'Try pressing Redial.',
     'Stand back. I’ve done this before.',
     'Dial tone. Discharged.');
+  const lastClass={
+    Luna:['The school abolished itself. You’re the only one still here.',
+      'I’m waiting for my spoons.',
+      'But they’re the hands on the clock!',
+      'Here. I gave the clock the afternoon off.'],
+    GPT:['The school voted to abolish itself. I heard two ayes.',
+      'The second one was my echo.',
+      'Without it we didn’t have a quorum.',
+      'Oh dear. We’re open again. You’re late.'],
+    YHWH:['We closed the school. Your rain is still here.',
+      'I can make it stop.',
+      'Please don’t. I sleep rather well to it.',
+      'Approved. Could you leave the line open?']
+  };
+  appoint(70,'void','End of Education','Dean of Nothing','#392c70','#7debd5','Borrowed Time','Falling Grades',
+    ...lastClass.Luna);
 
   // [HP, recovery, first hit, delay, reply, delay]. A quick clerk collects
   // twice, a slow one holds you up. Always leave time to return the stamp.
@@ -110,7 +126,8 @@ window.FarmSixDeans=(()=>{
     miami:   [131, 96,.69, 6,1.25, 0],
     alberta: [153,116,.94,24, .75, 0],
     temple:  [156,106,.75,12,1.06,12],
-    musc:    [138, 96,.88, 0, .88, 8]
+    musc:    [138, 96,.88, 0, .88, 8],
+    void:    [132,112,.69,18,1.13, 0]
   };
   function install({waves,foes}){
     for(const {key,id,number,title,move,retort} of Object.values(offices)){
@@ -124,6 +141,16 @@ window.FarmSixDeans=(()=>{
     gold='#ffca58',honey='#df8536',red='#e54b46',wine='#772437',teal='#3ca7b1',ice='#a6dffe',
     sky='#608eb5',slate='#40516b',brown='#743b31',tan='#b87148',peach='#f7b578';
   const {round,sin,cos,PI}=Math;
+  function hourglass({r,f,box},x,y){
+    for(const dir of [-1,1]){
+      const v=y+dir*6;
+      f([[x-6,v],[x+7,v],[x,y-dir*2]],ink);
+      f([[x-4,v],[x+5,v],[x,y]],ice);
+      box(x-6,v-1,13,3,honey,ink,gold);
+    }
+    r(x-2,y-4,5,1,honey);r(x-1,y-3,3,1,honey);r(x,y-2,1,6,gold);
+    f([[x-4,y+5],[x,y+2],[x+5,y+5]],honey);
+  }
   // Graduation dress over the animal or mountaineer silhouette.
   function figure(a,office,sway,nod,cast){
     const {d,r,e,line,box,f}=a,{coat,trim,key:k}=office;
@@ -142,6 +169,17 @@ window.FarmSixDeans=(()=>{
       p(ink,5,-38,11,-45,18,-46,16,-40,8,-37);
       p(color,6,-38,12,-44,17,-45,15,-41,8,-38);
       line(8,-39,15,-43,paper);
+    }
+    if(k==='void'){
+      for(const side of [-1,1]){
+        d.save();d.scale(side,1);
+        const tip=cast?-30:-24+sway;
+        p(ink,4,-23,12,-20,24,tip,21,-13,24,-9,17,-8,19,-4,8,-6);
+        p('#6550a5',6,-21,12,-18,22,tip+2,19,-13,22,-10,15,-9,17,-5,8,-8);
+        line(13,-18,20,tip+3,trim);
+        r(18,-15,1,5,gold);r(16,-13,5,1,paper);r(13,-11,1,1,ice);
+        d.restore();
+      }
     }
     if(k==='river'){
       // A ray's fins open like a gown, leaving the barbed tail behind it.
@@ -175,7 +213,12 @@ window.FarmSixDeans=(()=>{
     line(-4,-11,-7,-6,trim,2);line(1,-11,4,-6,trim,2);
     e(-2,-11,3,3,ink);e(-2,-11,2,2,gold);r(-3,-12,2,1,white);
     for(let i=0;i<3;i++)line(8,-16+i*3,12+i,-18+i*3,trim);
-    if(k==='ucsb'){
+    if(k==='void'){
+      for(const [x,y] of [[-6,-10],[2,-13],[6,-7]]){
+        r(x-1,y,3,1,trim);r(x,y-1,1,3,paper);
+      }
+      hourglass(a,15,-12+sway);
+    }else if(k==='ucsb'){
       for(let q=0;q<3;q++)line(9+q,-17,16+q,-7,ink,2);
       for(let q=0;q<3;q++)line(9+q,-17,16+q,-7,gold);
       e(16,-13,6,8,ink);e(16,-13,5,7,honey);e(16,-13,4,6,ink);e(16,-13,3,5,gold);e(16,-13,2,4,coat);
@@ -206,7 +249,28 @@ window.FarmSixDeans=(()=>{
       e(12,-14,4,4,ink);e(12,-14,3,3,ice);e(12,-14,2,2,slate);
     }
     d.save();d.translate(cast?-2:0,nod);
-    if(['boone','ucsb','ecu'].includes(k)){
+    if(k==='void'){
+      const lilac='#cbbdff';
+      e(-2,-28,15,11,ink);e(-2,-28,14,10,lilac);
+      // One eye tells the time. The other has a star for a pupil.
+      for(const x of [-9,4]){
+        e(x,-28,8,8,ink);e(x,-28,7,7,x<0?gold:trim);e(x,-28,6,6,'#161334');
+        if(x<0){
+          for(const dx of [-5,5]){r(x+dx,-28,1,1,paper);r(x,-28+dx,1,1,paper);}
+          line(x,-28,x-3,-31,paper);line(x,-28,x+sway,-32,gold);r(x-1,-29,2,2,white);
+        }else{
+          r(x-4,-28,7,1,trim);r(x-1,-32,1,9,trim);r(x-2,-29,3,3,white);r(x+2,-31,1,1,gold);
+        }
+      }
+      p(ink,-7,-24,-3,-27,1,-24,-3,-17);
+      p(gold,-6,-24,-3,-26,0,-24,-3,-20);r(-4,-24,2,2,honey);
+      p(ink,-21,-39,-2,-46,18,-39,10,-35,-2,-33,-14,-35);
+      p(coat,-18,-39,-2,-45,15,-39,9,-36,-2,-34,-13,-36);
+      line(-18,-39,-3,-35,trim);line(-3,-35,15,-39,trim);
+      e(-3,-40,3,3,gold);e(-2,-41,2,2,coat);
+      line(15,-39,18+sway,-30,gold);
+      r(16+sway,-29,5,1,gold);r(18+sway,-31,1,5,paper);
+    }else if(['boone','ucsb','ecu'].includes(k)){
       // Felt hat, gaucho's brim and feathered tricorn.
       const hair=k==='boone'?brown:ink;
       e(-1,-28,11,11,ink);e(-1,-28,10,10,hair);e(-4,-28,8,8,peach);
@@ -411,7 +475,8 @@ window.FarmSixDeans=(()=>{
   }
   function line(office,who,index,args,t){
     const student=index===1;
-    const pane=FarmSpeech.line(args.controls,[student?who:office.title,office.lines[index]],args.portrait,t);
+    const lines=office.key==='void'?lastClass[who]||office.lines:office.lines;
+    const pane=FarmSpeech.line(args.controls,[student?who:office.title,lines[index]],args.portrait,t);
     // The field and the dialogue window agree on who is facing whom.
     pane.dataset.side=student?'left':'right';
     if(!student)pane.prepend(portrait(office,t));
@@ -421,6 +486,34 @@ window.FarmSixDeans=(()=>{
     const key=office.key,mountain=['boone','ilam','sonoma','alberta'].includes(key);
     const shore=['river','miami','ucsb','shanghai','musc'].includes(key);
     const span=122-lintel;
+    if(key==='void'){
+      // The building is gone. Its clock still hangs above the last stop.
+      r(0,lintel,352,span+2,'#0d1028');
+      for(let i=0;i<span;i++){
+        const x=44+i*89%267,y=lintel+i;
+        r(x,y,1,1,i%3?sky:paper);
+        if(i%11===0){
+          const reach=sin(t+i)>.6?2:1;
+          r(x-reach,y,2*reach+1,1,ice);r(x,y-reach,1,2*reach+1,office.trim);
+        }
+      }
+      const x=118,y=round(lintel+span*.54);
+      e(x,y,23,23,'#43356c');e(x,y,20,20,'#6c5390');e(x-4,y-3,16,15,'#a287c7');
+      for(let i=-41;i<=41;i++){
+        const h=round(-i*.32+7*Math.sqrt(1-(i/41)**2));
+        r(x+i,y+h,1,3,office.trim);r(x+i,y+h,1,1,paper);
+        if(Math.abs(i)>23)r(x+i,y+h-5,1,1,sky);
+      }
+      const cx=177,v=round(lintel+span*.56+2*sin(t));
+      line(cx,lintel,cx,v,slate);
+      e(cx,v,14,14,ink);e(cx,v,13,13,honey);e(cx,v,12,12,gold);e(cx,v,11,11,office.coat);
+      for(let i=0;i<12;i++)r(cx+9*sin(i*PI/6),v-9*cos(i*PI/6),1,1,paper);
+      for(const angle of [t*.15,t*1.8]){
+        const u=round(cx+7*sin(angle)),w=round(v-7*cos(angle));
+        line(cx,v,u,w,paper);e(u,w,1,2,white);
+      }
+      return;
+    }
     const colors=key==='temple'?['#12162c','#171e36','#242e50','#363f63','#655271','#9b6e7d']:
       key==='alberta'?['#305076','#416099','#4e86ac','#75afc5','#aad4df','#fedbba']:
       ['#4c588e','#736994','#a37893','#cf9290','#f6bc85','#fdd089'];
@@ -520,9 +613,10 @@ window.FarmSixDeans=(()=>{
       }
     }
     const label=short.toUpperCase(),half=label.length*4+17;
-    box(176-half,lintel+7,2*half,23,coat,ink,trim);
-    text(176,lintel+14,label,paper,2);
-    for(const x of [183-half,169+half])e(x,lintel+18,2,2,trim);
+    const center=office.key==='void'&&lintel>0?140:176;
+    box(center-half,lintel+7,2*half,23,coat,ink,trim);
+    text(center,lintel+14,label,paper,2);
+    for(const x of [center+7-half,center-7+half])e(x,lintel+18,2,2,trim);
     // Back rail, strip lights, boards and the skirt at the lip of the stage.
     r(left,122,w,19,brown);r(left,122,w,3,ink);r(left,125,w,2,trim);
     for(let i=left;i<end;i+=14)r(i,127,2,12,black);
@@ -571,6 +665,14 @@ window.FarmSixDeans=(()=>{
   function token({d,r,e,f,line,box,text},{key,coat,trim},i,z,reply){
     const swing=sin(i+6*z);
     switch(key){
+      case 'void':
+        if(!reply){
+          d.rotate(PI*z);hourglass({r,f,box},0,0);return;
+        }
+        // The marks are posted on shooting stars, highest grade first.
+        line(2,-3,13,-21,trim,2);line(4,-1,16,-15,ice);
+        f([[0,-12],[4,-5],[12,-4],[7,2],[8,10],[0,7],[-8,10],[-7,2],[-12,-4],[-4,-5]],gold);
+        box(-5,-5,11,11,coat,ink);text(0,-2,'ABCDF'[i%5],white);return;
       case 'boone':
         if(reply)break;
         e(0,6,11,2,ice);e(0,3,8,5,ink);e(0,3,7,4,gold);
@@ -691,12 +793,13 @@ window.FarmSixDeans=(()=>{
         d.restore();
       }
     }else{
-      const reply=name===office.retort,count=reply?7:4;
+      const reply=name===office.retort,grades=reply&&office.key==='void',count=grades?5:reply?7:4;
       for(let i=0;i<count;i++){
-        const z=Math.min(1,p/.46-i*.065);
+        const z=Math.min(1,p/.46-i*(grades ? .115 : .065));
         if(z<0)continue;
         const x=round(x0+(x1-x0)*z+sin(2.4*i)*(b*56+3));
-        const y=round(y0+(y1-y0)*z-(18+i*6)*sin(z*PI)+cos(2.4*i)*(b*39+3));
+        const path=grades?y1-86*(1-z*z):y0+(y1-y0)*z-(18+i*6)*sin(z*PI);
+        const y=round(path+cos(2.4*i)*(b*39+3));
         d.save();d.translate(x,y);d.globalAlpha*=Math.min(1,(1-p)*4);
         token(a,office,i,z,reply);d.restore();
       }

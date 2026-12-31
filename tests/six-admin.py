@@ -162,11 +162,12 @@ def run(browser):
     assert p.evaluate('mode()') == 'college'
     search = p.get_by_label('School, student, boss or move')
     fights = p.locator('[data-chapter^="dean-"]:visible')
-    assert fights.count() == 16
+    assert fights.count() == 17
     assert p.evaluate('''() => new Set([...modal.querySelectorAll('[data-chapter^="dean-"] canvas')]
-        .map(c=>c.toDataURL())).size===16''')
+        .map(c=>c.toDataURL())).size===17''')
     for text,expected in [('CFCC', ['river']), ('ELAC',['elac']), ('UCsb Mei',['ucsb']),
                           ('孙语筝',['ilam']), ('late fee',['chapel']), ('MUSC',['musc']),
+                          ('The End of Education GPT',['void']),('owl YHWH',['void']),('Borrowed Time',['void']),
                           ('Jason Wilkes',['boone','ucsb','alberta']),
                           ('Jason Mullis',['river']), ('Appalachian Pearson',['boone']),
                           ('Jason Pearson',['boone','chapel']),('Rob Waterloo',[])]:

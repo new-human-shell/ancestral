@@ -91,6 +91,9 @@ def run(browser):
           click('Leave the strip');
           advance(()=>mode()==='void-dial');
           click('Left');click('Hang up');notes.length=0;
+          advance(()=>!!ui().querySelector('[data-visit=void]'));
+          if(!ui().querySelector('button').textContent.includes('Join the call'))
+            throw Error('The diploma must be optional');
           advance(()=>mode()==='graduation');
           const tune={luna:[67,60,64,60],gpt:[64,60,67,64,60],yhwh:[64,60,67]}[route];
           if(notes.join()!==tune.join())throw Error('Wrong playback for '+route+': '+notes);
@@ -125,8 +128,30 @@ def run(browser):
       advance(()=>mode()==='void-dial');
       click('Left');click('Hang up');reopen();
       if(book().dials.join()!=='1,1,0')throw Error('Lost dialing sequence');
-      advance(()=>mode()==='graduation');
-      if(FarmLife.get('sixFeetApart').college.tracks.join()!=='luna')throw Error('Wrong recording');
+      advance(()=>!!ui().querySelector('[data-visit=void]'));
+      const coda=book().coda, battleStart=FarmSixBattle.start;
+      let fight;
+      FarmSixBattle.start=args=>fight=battleStart(args);
+      click('Ask for a diploma');
+      if(!book().appeal||book().approved)throw Error('Missing appeal');
+      loadSave();
+      if(mode()!=='office'||!modal.innerText.includes('Dean of Nothing'))throw Error('Missed the office');
+      click('Next');click('Next');click('Appeal');
+      for(let turn=0;turn<60&&!fight.inspect().done;turn++){
+        const {action,next,guard}=fight.inspect();
+        if(action){tick(2300);continue;}
+        const move=next?.includes('Rubber Stamp')&&!guard?'guard':'hit';
+        ui().querySelector('[data-act-six='+move+']').click();tick();
+      }
+      if(fight.inspect().outcome!=='win')throw Error('Lost diploma');
+      ui().querySelector('[data-act-six=continue]').click();tick();
+      if(!book().approved)throw Error('Missing diploma');
+      loadSave();
+      if(mode()!=='office'||!modal.innerText.includes('afternoon off'))throw Error('Repeat battle');
+      click('Join the call');
+      if(mode()!=='graduation'||!modal.innerText.includes('Diploma in Nothing'))throw Error('No diploma');
+      if(book().coda!==coda||book().appeal||FarmLife.get('sixFeetApart').college.tracks.join()!=='luna')
+        throw Error('Wrong call');
     }""")
     assert not errors,errors
     page.close()

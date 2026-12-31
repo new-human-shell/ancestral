@@ -14,7 +14,7 @@ def run(browser):
       FarmLife.set('sixMusic','silent');
       const roles={boone:'jason',river:'jarrod',elac:'mei',ucsb:'mei',waterloo:'ramya',
         chapel:'susie',shanghai:'jing',ilam:'kite',unknown:'mark',ecu:'jeff-keller',
-        gw:'abbey',sonoma:'eileen',miami:'cynthia-clegg',alberta:'jason',temple:'abbey',musc:'judy'};
+        gw:'abbey',sonoma:'eileen',miami:'cynthia-clegg',alberta:'jason',temple:'abbey',musc:'judy',void:'luna'};
       const before=JSON.stringify(FarmLife.get('sixFeetApart'));
       const calls=new Map(),seen=new Set(),sprites=new Set(),start=FarmSixBattle.start;
       let count=0,t=performance.now(),battle;
@@ -74,6 +74,13 @@ def run(browser):
         }
         if(!returned||battle.inspect().outcome!=='win')throw Error('Failed appeal '+key);
         pick('continue');pick();
+        if(key==='void'){
+          modal.querySelector('[data-skip-sleeve]').click();tick();
+          if(modal.querySelector('.six-controls').dataset.college!=='graduation'||
+              !modal.innerText.includes('Spoons')||!modal.innerText.includes('Diploma in Nothing'))
+            throw Error('Lost Luna’s call '+modal.innerText);
+          continue;
+        }
         if(modal.querySelector('.six-controls').dataset.college!=='duo')throw Error('Lost tape '+key);
         pick();pick();
         if(key==='elac'&&!modal.innerText.includes('UC Santa Barbara'))throw Error('No transfer');
@@ -103,7 +110,8 @@ def run(browser):
       // Direct rehearsals include secondary schools without assigning the
       // student a different route. Invalid combinations use the default.
       for(const [school,who,expected] of [['boone','pearson','pearson'],['chapel','judy','judy'],
-          ['chapel','pearson','pearson'],['ucsb','jason','jason'],['alberta','mei','jason']]){
+          ['chapel','pearson','pearson'],['ucsb','jason','jason'],['alberta','mei','jason'],
+          ['void','gpt','gpt'],['void','yhwh','yhwh'],['void','jarrod','luna']]){
         FarmSixQuest.open('dean-'+school,null,who);tick();
         pick();pick();pick();
         const b=battle.inspect();
@@ -120,4 +128,4 @@ def run(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS 16 campus bosses, solo roster, returned stamps, transfers and rehearsal isolation')
+    print('PASS 17 campus bosses, solo roster, returned stamps, transfers and rehearsal isolation')

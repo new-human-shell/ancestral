@@ -134,6 +134,14 @@ def run(browser, ios):
         assert page.evaluate('traces') == ['check','check','check']
         page.close()
         page = launch(OLD)
+    # The story has its own saves. Neither installation nor a different
+    # family member launching first may claim or discard a student's call.
+    story = page.evaluate("""() => FarmSixProgress.write({
+        phase:'adventure',map:5,seen:5,atCollege:true,done:[],wins:[],items:[],wear:{},falls:0,
+        college:{lead:'luna',route:'luna',tracks:[],books:{
+            luna:{term:3,intro:true,appeal:true,approved:true,rung:[2,0,1],coda:0}}}
+      },'manual',null)""")
+    assert story and story['id']
     key, record = request(page)
     # Prove the shared junction restores its city from the checkpoint even if
     # the ordinary travel preference was changed in the meantime.
@@ -150,13 +158,15 @@ def run(browser, ios):
         assert other.evaluate("k=>JSON.parse(localStorage.getItem(k)).point",key)==record['point']
         assert position(other)['map']!='shanghai-bund'
         assert not other.evaluate("FarmLife.get('update-test')")
+        assert other.evaluate('FarmSixProgress.entries()') == []
         other.close()
     fresh = launch(NEW,seed=preference)
     assert position(fresh)==record['point'], (position(fresh),record)
     assert fresh.evaluate("[FarmTowns.key,FarmLife.get('update-test')]")==['shanghai',42]
     assert fresh.evaluate("localStorage.getItem(slot())===null")
+    assert fresh.evaluate('FarmSixProgress.entries()') == [story]
     fresh.close()
-    print('PASS', platform, 'native restart at', record['point']['map'], flush=True)
+    print('PASS', platform, 'native restart with story save at', record['point']['map'], flush=True)
 
     # Replay the actual handoff, varying only the field under test. In particular
     # a cancelled installer leaves the original version running.
