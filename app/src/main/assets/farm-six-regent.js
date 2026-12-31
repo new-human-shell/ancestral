@@ -11,6 +11,14 @@ window.FarmSixRegent=(()=>{
   const unit=v=>mul(v,1/(hypot(...v)||1));
   const cross=([x,y,z],[i,j,k])=>[y*k-z*j,z*i-x*k,x*j-y*i];
   const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  // Shared knuckles in the bind pose. Each phalanx follows the one before it.
+  const fingers=[
+    [[446,239,281],[418,232,306],[395,211,324],[384,197,327]],
+    [[449,212,271],[434,181,284],[418,156,300],[402,144,310]],
+    [[468,199,262],[467,155,270],[448,125,288],[430,107,309]],
+    [[488,198,257],[496,151,263],[489,116,279],[481,97,295]],
+    [[501,216,252],[520,186,258],[521,156,274],[513,136,289]]
+  ];
   function transform(m,[x,y,z],w=1){
     return [0,1,2].map(i=>m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12]*w);
   }
@@ -253,18 +261,12 @@ window.FarmSixRegent=(()=>{
       part('hand'+s);
       ball(wrist,[38,40,35],skin);
       ball(side([471,235,268]),[42,66,36],skin,16,12,(p,a)=>[p,painted(skin,.83*smooth(cos(a))),[p[0]*.993,p[1]]]);
-      const fingers=[
-        [[446,239,281],[418,232,306],[395,211,324],[384,197,327]],
-        [[449,212,271],[434,181,284],[418,156,300],[402,144,310]],
-        [[468,199,262],[467,155,270],[448,125,288],[430,107,309]],
-        [[488,198,257],[496,151,263],[489,116,279],[481,97,295]],
-        [[501,216,252],[520,186,258],[521,156,274],[513,136,289]]
-      ];
       for(let f=0;f<fingers.length;f++){
         part('finger'+s+'.'+f);
         let radius=f===4?10:14;
         const line=fingers[f].map(side);
         for(let i=0;i<3;i++){
+          if(i)part('finger'+s+'.'+f+'.'+i);
           const start=line[i],end=line[i+1];
           const next=radius*.87;
           ball(start,[radius,radius,radius],skin,7,4);
@@ -514,14 +516,20 @@ window.FarmSixRegent=(()=>{
   // All motion is evaluated from the battle clock. A paused or replayed
   // attack always has the same camera, points of contact and lighting.
   function animate(w,h,{t=0,late=false,hp=1,total=1,shot,fall=0,orbit=0,tilt=0,
-                         close=0,focusY=527-427*close,cast=0,still=false,entrance=false}){
+                         close=0,focusY=527-427*close,cast=0,still=false,entrance=false,ascend=1}){
     if(still)t=0;
     const q=shot?.p||0,foe=shot?.enemy,kind=foe?shot.threat?.kind:'';
     const cue=(a,b)=>smooth((q-a)/(b-a)),pulseAt=(a,b,d)=>cue(a,b)*(1-cue(b,d));
     const wind=still?0:pulseAt(0,.39,.64),strike=still?0:pulseAt(.38,.64,1);
-    const blow=kind==='physical'?strike:0,draw=kind==='physical'?wind:0;
+    const key=foe?shot.threat?.key:'',wing=key==='sweep';
+    const blow=kind==='physical'&&!wing?strike:0,draw=kind==='physical'&&!wing?wind:0;
+    const beat=wing?strike:0,fold=wing?wind:0;
+    // The new clock is wound tight at the reveal. Open the hand, then
+    // throw the hours out in a ring, settling behind the white feathers.
+    const rise=still?1:ascend,grip=1-smooth((rise-.17)/.23);
+    const unfurl=smooth((rise-.21)/.38)*(1-smooth((rise-.63)/.37));
     const recoil=!still&&!foe&&shot?.hit&&(!shot.target||shot.target==='boss')?pulseAt(.5,.59,.97):0;
-    const magic=kind==='magic'||kind==='status',spell=still?0:magic?wind+strike*.74:cast;
+    const magic=kind==='magic'||kind==='status',spell=still?0:magic?(wind+strike*.74)*(kind==='status'?.64:1):cast;
     const rage=late?smooth((.55-hp/max(1,total))/.42):0;
     const heat=(late?.52:0)+rage*.48;
     // A downstroke, a long suspended crest, then the weight comes back.
@@ -536,65 +544,75 @@ window.FarmSixRegent=(()=>{
     const focus=[0,focusY,0],base=identity();
     base[13]=-focus[1];
     const heave=(13-lift*79)*(1-close)**2;
-    const root=rotate(base,focus,pitch,yaw,.006*sin(phase)+.055*draw-.04*recoil,
-      [blow*94,heave+blow*123-recoil*60+fall*220,blow*334-recoil*112]);
+    const root=rotate(base,focus,pitch,yaw,.006*sin(phase)+.055*draw-.04*recoil+.09*fold-.12*beat,
+      [blow*94,heave+blow*123-recoil*60+fall*220-68*fold+99*beat,blow*334-recoil*112+183*beat]);
     const pose={};
     pose.waist=root;
-    const torso=pose.body=rotate(root,[0,536,0],.036*breath+.207*blow-.08*draw-.18*recoil+.065*heat,
-      -.024*sin(phase-.7)+.39*draw+.19*blow,.012*breath+.09*blow,[0,-breath*7,11*sin(phase+.4)]);
+    const torso=pose.body=rotate(root,[0,536,0],.036*breath+.207*blow-.08*draw-.11*fold+.2*beat-.18*recoil+.065*heat,
+      -.024*sin(phase-.7)+.39*draw+.19*blow-.22*fold+.26*beat,.012*breath+.09*blow,[0,-breath*7,11*sin(phase+.4)]);
     pose.neck=torso;
-    const glare=entrance?smooth((close-.55)/.38):0;
+    const glare=entrance?smooth((close-.55)/.38):grip;
     const blinkAt=start=>{
       const dt=t%11.7-start;
       return smooth(dt/.072)*(1-smooth((dt-.085)/.135));
     };
     const blink=max(blinkAt(2.75),blinkAt(7.95),blinkAt(11.14));
-    const expression=[max(recoil,blink*(1-glare)),.09+.14*breath+.24*heat+.55*max(spell,glare)+.29*blow,
-      .16+.15*cos(phase)+.52*spell+.48*recoil-.31*glare,.115+.11*sin(t*1.29)];
-    pose.head=rotate(torso,[0,195,0],-.016+.087*sin(phase+.41)+.105*spell-.31*glare-.14*blow+.27*recoil,
-      .046*sin(t*.91)-.18*draw+.28*blow,.026*cos(t*1.37)-.046*spell);
+    const expression=[max(recoil,blink*(1-glare)),.09+.14*breath+.24*heat+.55*max(spell,glare)+.29*blow+.38*beat,
+      .16+.15*cos(phase)+.52*spell+.48*recoil-.31*glare,.115+.11*sin(t*1.29)+grip*.58];
+    pose.head=rotate(torso,[0,195,0],-.016+.087*sin(phase+.41)+.105*spell-.31*glare-.14*blow-.12*beat+.27*recoil,
+      .046*sin(t*.91)-.18*draw+.28*blow,.026*cos(t*1.37)-.046*spell-.085*grip);
     for(const s of [-1,1]){
       const lead=s<0?1:0;
       const lag=phase-.36*s;
       const shoulder=[s*206,311,4],elbow=[s*355,425,75],wrist=[s*461,285,241];
-      const sweep=lead*blow,ready=lead*draw,raise=spell*(lead?.49:1);
+      const sweep=lead*blow,ready=lead*draw;
+      const reach=key==='fork'?lead:key==='curfew'?1-lead:0;
+      const raise=spell*(key==='fork'||key==='curfew'?reach-.16:lead?.49:1);
+      const point=reach*strike;
       const arm=pose['arm'+s]=rotate(torso,shoulder,
-        .15*cos(lag)-ready*.6+sweep*.46+raise*.23,
+        .15*cos(lag)-ready*.6+sweep*.46+raise*.23-.42*point+.49*lead*(fold-beat),
         -s*(.11*sin(lag)+sweep*.95-ready*.44+.16*spell+.09*heat),
         s*(-.17*sin(lag-.62)+.09+.085*lead-raise*.97+ready*.54-sweep*.35-recoil*.22-heat*.15));
       pose['plate'+s]=rotate(torso,shoulder,.07*cos(lag),-s*.13*sweep,s*(.091*sin(lag)-spell*.29-.2*sweep));
       const fore=pose['fore'+s]=rotate(arm,elbow,
         .18*sin(lag+.6)-.24*spell+.51*ready-1.05*sweep,
         s*(.15*sin(t*1.63+s)+.23*spell+.24*sweep),
-        s*(.17*cos(lag)+.04-.23*raise-.38*ready+.07*heat));
+        s*(.17*cos(lag)+.04-.23*raise-.38*ready+.07*heat+.47*point+.25*(fold-beat)));
       const palm=pose['hand'+s]=rotate(fore,wrist,
         .14*sin(lag)-.26*spell+.36*sweep,
         s*(.18*sin(lag+.7)-.17*spell+.21*ready),s*(.18*cos(lag+.2)+.07*heat+.49*raise));
-      const fingers=[[446,239,281],[449,212,271],[468,199,262],[488,198,257],[501,216,252]];
-      fingers.forEach(([x,y,z],f)=>{
-        const curl=.16+.17*sin(lag+f*.52)+.64*ready+1.23*sweep+.25*heat-.19*spell;
-        pose['finger'+s+'.'+f]=rotate(palm,[s*x,y,z],-curl*(f?.91:.4),s*curl*(f?.12:.8),s*(f-2)*(.015+.063*spell));
+      fingers.forEach((bones,f)=>{
+        const id='finger'+s+'.'+f;
+        const clench=ready+.78*sweep+.68*grip+.4*fold+.83*reach*(f===1?0:spell);
+        const curl=.16+.15*sin(lag+f*.52)+.62*clench+.15*heat-.17*spell;
+        const [x,y,z]=bones[0];
+        let parent=pose[id]=rotate(palm,[s*x,y,z],-curl*(f?.91:.4),s*curl*(f?.12:.8),s*(f-2)*(.015+.063*spell));
+        for(let i=1;i<3;i++){
+          const [x,y,z]=bones[i],flex=(.075+.075*sin(lag+f*.52-i*.28)+clench*(i===1?.92:.54));
+          parent=pose[id+'.'+i]=rotate(parent,[s*x,y,z],-(f?flex:.19*flex),f?0:s*.42*flex,0);
+        }
       });
       for(let j=0;j<3;j++){
         const at=phase-j*.49+s*.13;
         pose['fan'+s+'.'+j]=rotate(root,[s*(80-j*25),578+j*38,-54+j*41],
           .18*sin(at)-.22*spell,-s*(.23*cos(at)+.05*j-.04+heat*.22),
-          s*(.144*sin(at+.62)+.097-spell*(.29+.091*j)-.09*heat+.17*blow));
+          s*(.144*sin(at+.62)+.097-spell*(.29+.091*j)-.09*heat+.17*blow+.14*fold-.18*beat-.23*unfurl));
       }
     }
     const stroke=phase+1.32;
-    pose.spine=pose.pinion=rotate(torso,[-125,319,-119],.11*sin(stroke),-.14+.26*cos(stroke)-.24*spell,
-      .24*sin(stroke)+.21*spell+.15*heat-.26*blow);
+    pose.spine=pose.pinion=rotate(torso,[-125,319,-119],.11*sin(stroke),-.14+.26*cos(stroke)-.24*spell+.44*beat,
+      .24*sin(stroke)+.21*spell+.15*heat-.26*blow+.56*fold-.71*beat+.25*unfurl);
     for(let j=0;j<3;j++)pose['flight'+j]=rotate(pose.pinion,[-305,229,-156],.09*cos(stroke+j*.34),
-      .22*sin(stroke-.7-j*.34),.074*sin(stroke-.9-j*.36)+.06*heat);
+      .22*sin(stroke-.7-j*.34),.074*sin(stroke-.9-j*.36)+.06*heat+(.31-.07*j)*(fold-beat));
     for(let j=0;j<2;j++)pose['orbit'+j]=rotate(root,[0,j?113:4,-284-j*22],
       (j?1:-1)*(.08+heat*.74+spell*.52)*cos(t*.9),sin(t*.85+j)*(.18+heat*.7),t*(j?.15:-.25));
     pose.crown=rotate(root,[0,-117,-206],0,0,t*.14);
     if(late)for(let j=0;j<12;j++){
       const a=j*TAU/12+t*.29,fly=sin(j*1.6+phase)*46;
-      const radius=500+fly+61*rage-96*spell;
-      const offset=[sin(a)*radius,350-cos(a)*radius*.96,-271+sin(a*2+t*.8)*94+rage*119];
-      pose['hour'+j]=rotate(root,[0,0,0],.15*cos(a)-blow,.7*sin(t*1.7+j),a+spell*.85+rage*.39,offset);
+      const release=smooth((rise-.22-j*.009)/.4);
+      const radius=192+(308+fly+61*rage-96*spell)*release+72*sin(PI*release);
+      const offset=[sin(a)*radius,75+275*release-cos(a)*radius*.96,-271+sin(a*2+t*.8)*94+rage*119];
+      pose['hour'+j]=rotate(root,[0,0,0],.15*cos(a)-blow,.7*sin(t*1.7+j),a+spell*.85+rage*.39+PI*(1-release),offset);
     }
     return {pose,expression,t,scale,x:w*.5,y:h*(.405+.028*close),eye:3660-625*close,heat,pulse:spell*.8+recoil+.32*blow};
   }

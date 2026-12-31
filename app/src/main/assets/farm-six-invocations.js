@@ -193,14 +193,20 @@ window.FarmSixInvocations=(()=>{
     // The ring of the eclipse, four matching watches, the ring around the
     // caster, then the limb of Earth. All cuts use the battle's clock.
     function samson(){
-      if(p>=.08&&p<.52){
-        const track=(p-.08)/.11,city=min(3,floor(track));
-        sets.walk(c,X,Y,city,track-city);
+      if(p>=.08&&p<.68||p>=.75&&p<.885){
+        // Compose the streets and all four feeds below the spell name.
+        // On short phones the old banner hid the top of the watches.
+        const top=min(42,h*.21)/scale,half=Y-top*.5;
+        wash(ink);at(0,top*.5);
+        if(p<.52){
+          const track=(p-.08)/.11,city=min(3,floor(track));
+          sets.walk(c,X,half,city,track-city);
+        }else if(p<.61)sets.relay(c,X,half,phase(.52,.61));
+        else if(p<.68)sets.align(c,X,half,phase(.61,.68));
+        else sets.fallout(c,X,half,phase(.75,.885));
+        end();
         return;
       }
-      if(p>=.52&&p<.61)return sets.relay(c,X,Y,phase(.52,.61));
-      if(p>=.61&&p<.68)return sets.align(c,X,Y,phase(.61,.68));
-      if(p>=.75&&p<.885)return sets.fallout(c,X,Y,phase(.75,.885));
 
       wash(grad(0,-Y,0,Y,'#060523','#171442','#902c5c','#141026'));
       clouds(p<.885?.52:.23,p*2.37,1.17);

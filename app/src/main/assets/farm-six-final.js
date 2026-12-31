@@ -155,7 +155,7 @@ window.FarmSixFinal=(()=>{
       return next===Infinity?now:max(now,next);
     }
     let coins=120,fee=0,demo=false,timingButton,paused=false,breakAt=0;
-    let played=false;
+    let played=false,replyAt=-Infinity;
     const complete=()=>!played&&voices.length===8&&phase===2&&saved===3;
     const band=()=>({octet:voices,voices:voices.map(id=>names[id]),played:0});
     const adds={bailiff:0,typesetter:0},seen=new Set();
@@ -425,7 +425,7 @@ window.FarmSixFinal=(()=>{
       if(['copy','loop','reply'].includes(stage))cast=calls[saved];
       if(stage==='won')heading('Wilmington','December 30, 2026');
       else if(phase===2)heading('Netanyahu','II  ·  Call waiting');
-      breakAt=-3;boundary=file;menu();
+      breakAt=-Infinity;boundary=file;menu();
       if(file.v===1)remember();
     }
     function show(next){
@@ -464,6 +464,7 @@ window.FarmSixFinal=(()=>{
         const right=key==='answer-'+cast.answer;
         if(cast.id==='jarrod')fx(right?'step':'click');
         else fx(right?'heal':'click');
+        if(right)replyAt=time;
         show(right?'reply':'loop');return;
       }
       if(stage==='reply'){
@@ -733,6 +734,8 @@ window.FarmSixFinal=(()=>{
         fee?'Double · '+(coins>=fee?'20 G fee':'−32 damage')+' this turn':
         names[lead(0)]+'  ·  '+line[0].mp+' MP    /    '+heroes.reduce((count,h)=>count+Number(h.hp>0),0)+' standing';
       stageArt.arena(d,{time,late:phase===2,power:!reduced&&s?.enemy?sin(PI*(s.p||0)):0,
+        ascend:stage==='offer'&&!reduced?clamp((time-breakAt-1.52)/3.25):1,
+        replyAge:reduced?Infinity:time-replyAt,
         flip:stage==='offer'&&!reduced?clamp((time-breakAt)/2.2):1,fall,shot:s,actors:order.map(i=>actors[i]),attacker:actors[0],ally:s?.partner||actors[1],
         cast,hp:enemy,total:hpFor(phase),title,stage,adds,coins,portrait,enemyBars:rack.isConnected,
         down:line.filter(h=>!h.hp).map(h=>h.id),target,targetName:targets[target],targetHP:alive(target),targetMax:strength[target]||hpFor(phase)});

@@ -256,7 +256,10 @@ window.FarmSixStorm=(()=>{
       // Keep his back to the party through the line. The hem still moves
       // in the wind when the entrance pauses to let the player read.
       wind(d,t,176,y-76,143,gust,false);
-      FarmSixArt.draw(d,'cloud',176,y,t,{scale:2,face:'left',reveal:split,pose:t>5.67&&t<8.24?'cast':'idle'});
+      const glance=ease((t-4.52)/.28)*(1-ease((t-5.18)/.34));
+      const casting=t>5.67&&t<8.24;
+      FarmSixArt.draw(d,'cloud',176,y,t,{scale:2,face:'left',reveal:split,glance,
+        progress:casting?(t-5.67)/2.57:undefined,pose:casting?'cast':'idle'});
       wind(d,t,176,y-76,143,gust,true);
       d.restore();
     }

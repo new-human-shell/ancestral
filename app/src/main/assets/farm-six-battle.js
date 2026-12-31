@@ -796,10 +796,9 @@ window.FarmSixBattle=(()=>{
     const {d}=a,{age,sex,hair,hairColor,shirtColor,skin,item,glasses}=school[id];
     d.save();d.imageSmoothingEnabled=false;d.scale(FarmSixWalk.scale,FarmSixWalk.scale);
     if(id==='chosen'){
-      FarmSixArt.draw(d,'judy',0,0,t,{look:'high',pose:casting?'cast':'idle',face:'left'});
+      FarmSixArt.draw(d,'judy',0,0,t,{look:'high',pose:casting?'cast':'idle',face:'left',eyeGlow:mint});
       d.restore();
       a.e(0,-26,15,25,'#41b88f53');
-      for(const x of [-7,-2]){a.r(x,-39,4,3,ink);a.r(x+1,-39,2,2,mint);}
       for(const x of [-7,0,7])star(a,x,-59+round(2*sin(t*4+x)),gold,x?2:4);
       return;
     }
@@ -818,7 +817,7 @@ window.FarmSixBattle=(()=>{
     schoolItem(a,item,face==='right'?-left:left,2*body.headOffset-(casting?37:27)+round(sin(3*t)));
     if(casting)star(a,-24,-43,mint,5);
   }
-  function creature(a,id,t,phase=0,sealed=false,hooded=false,reveal=0,casting=false,glimpse=false){
+  function creature(a,id,t,phase=0,sealed=false,hooded=false,reveal=0,casting=false,cue){
     if(FarmSixDeans.draw(a,id,t,casting))return;
     const {d,r}=a,bob=round(2*sin(4*t));
     d.save();d.translate(0,bob-3);
@@ -830,7 +829,7 @@ window.FarmSixBattle=(()=>{
         const x=round(cos(q)*51),y=round(-43+sin(q)*49);
         if(i%4===0)star(a,x,y,gold,3);else r(x,y,2,2,i%2?cream:mint);
       }
-      FarmSixArt.draw(d,'cloud',0,0,t,{face:'left',reveal,glimpse,pose:casting?'cast':'idle'});
+      FarmSixArt.draw(d,'cloud',0,0,t,{face:'left',reveal,...cue,pose:casting?'cast':'idle'});
     }
     d.restore();
   }
@@ -913,10 +912,10 @@ window.FarmSixBattle=(()=>{
   }
   // The backdrop keeps the walk camera. Apply that exact same lens to
   // party members while the controls, target and HP bars stay on the HUD.
-  function traveller(d,id,x,y,t,pose,face='right',glimpse=false){
+  function traveller(d,id,x,y,t,pose,face='right',cue){
     const scale=FarmSixWalk.scale;
     d.save();d.translate(round(x),round(y));d.scale(scale,scale);
-    FarmSixArt.draw(d,id,0,0,t,{pose,face,glimpse,look:id==='judy'||id==='mandi'?'high':'plain'});
+    FarmSixArt.draw(d,id,0,0,t,{pose,face,...cue,look:id==='judy'||id==='mandi'?'high':'plain'});
     d.restore();
   }
   function shieldRing({line,e},u,t){
@@ -927,16 +926,30 @@ window.FarmSixBattle=(()=>{
       line(x+21*sin(ang),y+34*cos(ang),x+21*sin(ang+PI/3),y+34*cos(ang+PI/3),sin(t*6+i)>0?mint:ice);
     }
   }
-  function sprout({line,e,r},x,y,t){
-    const tip=x+round(2*sin(t*4));
+  function sprout({d,line,e,r,f},x,y,t,growth){
+    // A stalk pushes through the cracked husk before the leaves unfold.
+    const height=round(14*growth),reach=round(7*growth*growth);
+    const tip=x+round(2*sin(t*4)*growth);
     e(x,y,9,3,ink);e(x,y,8,2,rust);
-    line(x,y,tip,y-14,ink,4);line(x,y,tip,y-14,'#aeed72',2);
+    if(growth<.55)FarmSixArt.kernel(d,x,y-2,growth);
+    if(!height)return;
+    line(x,y,tip,y-height,ink,4);line(x,y,tip,y-height,'#aeed72',2);
     for(const k of [-1,1]){
-      const h=y-11-k*3;
-      e(tip+k*4,h,5,4,ink);e(tip+k*4,h,4,3,'#69c550');
-      r(tip+k*5-1,h-2,3,1,'#e2ff88');
+      const h=y-height+3+k;
+      f([[tip,h],[tip+k*3,h-4],[tip+k*(reach+3),h-5],[tip+k*reach,h+1],[tip,h+3]],ink);
+      f([[tip,h+1],[tip+k*3,h-2],[tip+k*(reach+1),h-4],[tip+k*reach,h],[tip,h+1]],k<0?'#69c550':'#abd84a');
+      line(tip,h+1,tip+k*reach,h-2,'#e2ff88');
     }
-    star({r},tip,y-18,gold);
+    if(growth>.85)star({r},tip,y-18,gold);
+  }
+  function sowerCue(t,spell,progress){
+    // A sideways look now and then. Save the full grin for a handful of
+    // spells and always turn away before the next player decision.
+    const turn=spell==='Harvest'||spell==='Jacob'||spell==='Bumper Crop';
+    const flash=spell===peace||spell==='Brush Fire';
+    const glimpse=turn?progress>.28&&progress<.87:flash&&progress>.39&&progress<.67;
+    const glance=spell?sin(PI*progress):Math.max(0,Math.min(1,3.7-Math.abs(t%8.7-6.8)*5.8));
+    return {spell,progress:spell?progress:undefined,glimpse,glance};
   }
   function drawUnit(a,s,u,t,event,p,done){
     const {d,e,r,box,f}=a,active=!event&&!done&&s.actor===u;
@@ -982,10 +995,8 @@ window.FarmSixBattle=(()=>{
           const q=Math.min(1,p*3);
           reveal=u.mist?1-q:q;
         }
-        // A brief turn on Harvest or the arrival of Jacob. Never hold the
-        // face while the player is reading a menu, even after a spell.
-        const glimpse=actor&&p>.36&&p<.85&&['Harvest','Jacob'].includes(event.name);
-        creature(a,u.id,t+u.slot,u.phase,u.sealed,false,reveal,actor,glimpse);
+        const cue=u.id==='cloud'?sowerCue(t,actor&&event.name,p):undefined;
+        creature(a,u.id,t+u.slot,u.phase,u.sealed,false,reveal,actor,cue);
       }
       d.restore();
       if(!done){
@@ -1033,7 +1044,7 @@ window.FarmSixBattle=(()=>{
           e(x+11+12*q,y-(u.id==='luna'?21:37)-15*q,3-2*q,3-2*q,ice);
         }
       }else traveller(d,u.id,x,y,t,pose,s.index!==53?'right':x<110?'right':x>240?'left':'up',
-        actor&&event.name==='Harvest'&&p>.3&&p<.72);
+        u.id==='yhwh'?sowerCue(t,actor&&event.name,p):undefined);
       if(!dead&&(s.guard||event?.blocked))shieldRing(a,u,t);
       if(jarrod&&s.heroes.length>1){
         box(2,y+6,36,11,ink,rose);a.text(20,y+9,u.ipaTurns?'COVID '+u.ipaTurns:'COVID',rose);
@@ -1056,7 +1067,8 @@ window.FarmSixBattle=(()=>{
       }
     }
     if(u.sown&&!dead&&!(event?.name==='Plant Seed'&&effect&&p<.46)){
-      sprout(a,x+(u.enemy?(boss?-47:-23):13),y,t);
+      const growth=event?.name==='Plant Seed'&&effect?Math.min(1,(p-.46)/.34):1;
+      sprout(a,x+(u.enemy?(boss?-47:-23):13),y,t,growth);
     }
   }
   // The leading sprite identifies who sent a strike, including in a Double.
@@ -1066,8 +1078,7 @@ window.FarmSixBattle=(()=>{
     else if(heal){
       r(x-5,y-1,11,3,mint);r(x-1,y-5,3,11,mint);star(a,x,y,white);
     }else if(source.id==='cloud'||source.id==='yhwh'){
-      e(x,y,6,5,ink);e(x,y,5,4,gold);e(x-1,y-1,3,2,cream);
-      line(x+3,y-2,x+8,y-6,mint,2);r(x+5,y-8,5,3,'#a3db58');
+      FarmSixArt.kernel(a.d,x,y,1,source.enemy?-1:1);
     }else if(source.id==='jarrod'){
       const c=source.color||gold;
       e(x-3,y+4,3,2,ink);e(x-3,y+3,3,2,c);r(x-1,y-6,2,10,c);
@@ -1418,7 +1429,22 @@ window.FarmSixBattle=(()=>{
       const x=u.x+(seed?(u.id==='boss'?-47:u.enemy?-23:13):0);
       const y=u.y-(seed?4:u.id==='boss'?65:u.id==='cloud'?44:u.enemy?20:30),c=n>0?mint:tone;
       if(q<1){
-        if(spell||cloudSpells.includes(event.name)||['Brush Fire','Pillar of Fire'].includes(event.name))continue;
+        if(seed){
+          // Flick from the raised palm. The two furrows take separate
+          // arcs and break ground at the ordinary hit frame.
+          if(p<.18)continue;
+          const v=(p-.18)/.28,k=event.a.enemy?-1:1;
+          const sx=event.a.x+(k<0?-53:48),sy=event.a.y-(k<0?55:48);
+          const arc=u.id==='ramya'?26:14;
+          const px=sx+(x-sx)*v,py=sy+(y-sy)*v-arc*sin(PI*v);
+          for(let i=1;i<5;i++){
+            const z=Math.max(0,v-i*.04);
+            r(sx+(x-sx)*z,sy+(y-sy)*z-arc*sin(PI*z),2,1,i%2?gold:mint);
+          }
+          FarmSixArt.kernel(a.d,px,py,1,k);
+          continue;
+        }
+        if(spell||cloudSpells.includes(event.name)||['Harvest','Bumper Crop','Brush Fire','Pillar of Fire'].includes(event.name))continue;
         for(const source of pair?[helper,event.a]:[event.a]){
           if(slash){
             const x0=source.x+28,y0=source.y-(source.id==='luna'?15:23);

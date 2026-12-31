@@ -34,17 +34,17 @@ window.FarmSixVoid=(()=>{
       last:'I kept hoping you’d say it back.'
     },
     yhwh:{
-      intro:'This is where they sent me? I was under the impression I’d be teaching.',
+      intro:'Oh, hell yes. Milk and honey. I’ve been telling people about this place for years.',
       order:['Milk','Honey','Water'],
-      request:'Have you seen Abraham? He was right here. Then I said “College.”',
+      request:'Hey, where’s Abe? He was right here. I said “College” and the whole damn team disappeared.',
       silent:'The Waitress points to a cloud on the other side of the glass. It’s raining. The room is silent.',
-      question:'I sent everybody away. How do I tell them I’m sorry?',
+      question:'Shit. I did that, didn’t I? How do I tell ’em I’m sorry?',
       instrument:'Let it rain on the roof. Each drop lights up a pane. Water the ones you missed.',
       direction:'Look at two letters at a time. Play the one that’s missing from each pair.',
       row:[2,0,1,2,0,1],pattern:[1,0,2],
-      home:'Abraham? I’m sorry. I thought you all wanted to go to college.',
+      home:'Abe? Hey, man. I’m sorry. I thought you guys wanted to go to college.',
       answer:'Jason   ·   We did. We just thought we’d still see each other.',
-      last:'Would you mind if I came, too?'
+      last:'Hey, uh… you got room for a cloud?'
     }
   };
   const art=()=>FarmSixVoidArt;

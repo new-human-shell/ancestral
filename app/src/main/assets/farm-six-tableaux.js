@@ -140,19 +140,27 @@ window.FarmSixTableaux=(()=>{
   // free hand comes up to touch the earpiece as the courier stops.
   function courier(cam,city,stride,call,detail=false){
     const {block,tube,face,lathe,flush,proj}=cam,skin=skins[city];
-    const bob=.023*sin(2*stride-.36),hips=.87+bob,throat=hips+.63;
+    const bob=-.017*cos(2*stride),hips=.897+bob,throat=hips+.63;
     const tilt=.023*sin(stride),suit=[0x1b2036,0x302433,0x274050,0x25233c][city];
     if(!detail){
       for(const side of [-1,1]){
         const k=frac(stride/TAU+(side<0?.5:0)),swing=sat(2*k-1);
-        const ankle=[.295*(k<=.5?1-4*k:2*smooth(swing)-1),.093+.127*sin(PI*swing),.105*side];
+        const ankle=[.295*(k<=.5?1-4*k:2*smooth(swing)-1),.093+.088*sin(PI*swing),.105*side];
         const hip=[-.02,hips,side*.089],dx=ankle[0]-hip[0],dy=hip[1]-ankle[1],len=hypot(dx,dy);
         const reach=Math.sqrt(max(.001,.428**2-len*len/4))/len;
         const knee=[(hip[0]+ankle[0])*.5+dy*reach,(ankle[1]+hips)/2+dx*reach,side*.10];
         tube(hip,knee,.108,.079,suit,7);
         tube(knee,ankle,.082,.065,dark,7);
-        block(ankle[0]+.037,ankle[1]-.041,ankle[2],.246,.094,.145,0x0f1120);
-        block(ankle[0]+.13,ankle[1]-.060,ankle[2],.105,.045,.141,0x2c2940);
+        // The toe trails low after push-off, then tips up before contact.
+        const roll=-.31*sin(TAU*swing),co=cos(roll),si=sin(roll);
+        const shoe=(x,y,z)=>plus(ankle,[x*co-y*si,x*si+y*co,z]);
+        const sole=[[-.084,-.093],[.154,-.093],[.183,-.057],[.147,-.027],[.055,.008],[-.084,.008]];
+        const sides=[-.071,.071].map(z=>sole.map(([x,y])=>shoe(x,y,z)));
+        for(const s of sides)face(0x121121,s);
+        for(let i=0;i<sole.length;i++){
+          const j=(i+1)%sole.length;
+          face(i===2?0x38374e:0x131421,[sides[0][i],sides[1][i],sides[1][j],sides[0][j]]);
+        }
       }
     }
     // Coat tails, lapels and white collar above the shirt.
@@ -193,22 +201,40 @@ window.FarmSixTableaux=(()=>{
     // ground speed, telescoping handle terminates inside the hand.
     for(const s of [-1,1]){
       const shoulder=[.054+s*tilt,throat-.046,s*.203],lift=s===1?call:0;
-      const elbow=[lerp(s===1?-.169:-.061+.19*cos(stride),.26,lift),throat-.298+.018*cos(stride)+.097*lift,s*(.249+.16*lift)];
-      const hand=[lerp(s===1?-.285:.068+.33*cos(stride),.105,lift),lerp(.912+.02*cos(2*stride),head,lift),s*(.303-.141*lift)];
+      const arc=sin(PI*lift);
+      const hand=[lerp(s===1?-.285:.068+.33*cos(stride),.106,lift)+.176*arc,
+        lerp(.924-.017*cos(2*stride),head-.113,lift),s*(.303-.076*lift+.224*arc)];
+      let elbow=[s===1?-.169:-.061+.19*cos(stride),throat-.298+.018*cos(stride),s*.249];
+      if(detail&&s===1){
+        // Swing outside the shoulder, keeping the two arm lengths fixed
+        // as the fingertip finds the receiver.
+        const d=plus(hand,shoulder,-1),bend=normalize(cross(cross(d,[1,-1,.45]),d));
+        elbow=plus(plus(shoulder,d,.5),bend,Math.sqrt(max(0,.34**2-(hypot(...d)/2)**2)));
+      }
       tube(shoulder,elbow,.099,.077,suit,8);tube(elbow,hand,.083,.051,suit,7);
       const wrist=plus(hand,plus(elbow,hand,-1),.22);
       tube(wrist,plus(hand,plus(elbow,hand,-1),.107),.062,.06,pale);
-      tube(hand,plus(hand,[-.023,.03+.027*lift,.012]),.06,.057,skin);
+      if(detail&&s===1){
+        const knuckle=plus(hand,[.006,.052,-.031]);
+        tube(hand,knuckle,.056,.047,skin,8);
+        const joint=plus(knuckle,[-.009,.037,-.019]),tip=plus(joint,[-.016,.024,-.034]);
+        tube(knuckle,joint,.016,.014,skin);tube(joint,tip,.014,.011,skin);
+        for(let i=1;i<=3;i++){
+          const finger=plus(knuckle,[.006,-i*.017,-.026]);
+          tube(finger,plus(finger,[.041,.007,-.012]),.013,.01,skin);
+        }
+      }else tube(hand,plus(hand,[-.023,.03,.012]),.06,.057,skin);
       if(s===1&&!detail){
-        const axle=[-.77,.051,.298],grip=[-.285,.911+.02*cos(2*stride),.30],delta=plus(grip,axle,-1);
+        const axle=[-.77,.052,.298],grip=hand,delta=plus(grip,axle,-1);
+        const wheel=-stride*1.18/(TAU*.052);
         const unit=normalize(delta),offset=[unit[1],-unit[0],0];
         const point=(h,t,w)=>plus(plus(plus(axle,unit,h),offset,t),[0,0,w]);
         // Rounded corners, rails, red leather tag and two rubber wheels.
         for(const s of [-1,1]){
           tube(point(.45,0,s*.068),plus(grip,[0,0,s*.068]),.012,.012,0xa6acbc,6);
           const hub=point(0,0,s*.165);
-          tube(hub,plus(hub,[0,0,.035*s]),.052,.052,dark,9,stride*3);
-          tube(plus(hub,[0,0,.035*s]),plus(hub,[0,0,.039*s]),.026,.026,0x9697ae,6,stride*3);
+          tube(hub,plus(hub,[0,0,.035*s]),.052,.052,dark,9,wheel);
+          tube(plus(hub,[0,0,.035*s]),plus(hub,[0,0,.039*s]),.026,.026,0x9697ae,6,wheel);
         }
         const p0=point(.055,0,0),p1=point(.587,0,0);
         tube(p0,p1,.133,.133,0x3c465b,8,PI/8,1.51);
@@ -382,10 +408,14 @@ window.FarmSixTableaux=(()=>{
   }
 
   function walk(c,X,Y,city,t){
-    const u=t*.11*32,travel=u*1.18,zoom=smooth(t);
-    const aim=.91+.05*sin(2*t),tilt=[.033,-.055,.071,.004][city]+.065*cos(PI*t);
-    const angle=[.42-.33*t,.29+.24*t,.34-.27*t,.26+.33*t][city],x0=-43+88*t;
-    const cam=camera(c,X,Y,[0,aim,0],4.45-1.37*zoom,angle,tilt,709,x0,0);
+    // Match cut on the same heel strike. Each 3.52-second shot takes
+    // exactly six steps, with the next camera starting where this one ends.
+    const u=t*.11*32,travel=3*t*1.18,zoom=smooth(t),short=sat((405-Y)/134);
+    const join=values=>lerp(values[city],values[city+1],zoom);
+    const aim=.91-.158*short,tilt=join([.08,-.035,-.06,.09,.056]);
+    const angle=join([.42,.21,.44,.19,.57]),x0=join([-23,36,6,29,39]);
+    const distance=join([4.45,3.48,3.92,3.61,3.24])+.34*short;
+    const cam=camera(c,X,Y,[0,aim,0],distance,angle,tilt,709,x0,0);
     const {block,face,flush,proj,tube,lathe}=cam;
     const horizon=18-709*Math.tan(tilt),drift=12-38*t;
     skyline(c,X,Y,city,u,horizon,drift);
@@ -425,10 +455,13 @@ window.FarmSixTableaux=(()=>{
       const [x,y,,k]=proj([4*1.18*j-travel,city===0?2.53:2.96,-2.97]);
       if(city!==2)glow(c,x,y,.8*k,city===3?'#96b4ff':gold,.58);
     }
-    const [sx,sy,,k]=proj([-.2,0,0]);
-    disk(c,sx,sy,.774*k,'#100f2978',k*.079);
-    const stride=u*TAU+city*1.7;
-    courier(cam,city,stride,0);
+    const [sx,sy,,k]=proj([-.11,0,0]);
+    disk(c,sx,sy,.65*k,'#100f2978',k*.079);
+    for(const side of [-1,1]){
+      const [x,y,,r]=proj([-.77,0,.298+.165*side]);
+      disk(c,x,y,.147*r,'#110c25a4',r*.029);
+    }
+    courier(cam,city,t*3*TAU,0);
     // Rack across reflected street lights on the close edge of the shot.
     for(let j=0;j<6;j++){
       const x=(frac(rand(j+73)-.5*t)*2.5-1.25)*X;
@@ -444,15 +477,26 @@ window.FarmSixTableaux=(()=>{
   }
 
   function wrist(c,X,Y,city,t){
-    const color=colors[city],theta=(city%2?1:-1)*.67*(1-smooth(t*1.3));
-    const {tube,block,face,flush,proj}=camera(c,X,Y,[0,0,0],4.08-.67*t,theta,-.34*(1-t),680);
+    const color=colors[city],turn=smooth(t/.79);
+    const theta=(city%2?1:-1)*.67*(1-turn)*320/X;
+    const {tube,block,face,flush,proj}=camera(c,X,Y,[0,0,0],4.08-.67*turn,theta,-.34*(1-turn),680,0,-14);
     c.fillStyle=gradient(c,-Y,Y,night,'#172840','#252741',night);c.fillRect(-X,-Y,2*X,2*Y);
     const dial=z=>[0,0,z],point=(r,angle,z=.252)=>[r*sin(angle),r*cos(angle),z];
-    tube([-4,0,-.77],[4,0,-.77],.99,1.04,skins[city],12);
-    block(-2.74,0,-.77,2.4,2.36,2.47,pale);block(-3.23,0,-.77,2.72,2.46,2.64,dark);
-    for(const sign of [-1,1])for(let j=0;j<5;j++){
-      block(0,sign*(.98+.286*j),-.035,.89,.272,.19,iron);
-      block(0,sign*(.99+.286*j),.057,.52,.234,.081,0x7794ae);
+    // Extend the receding end beyond the panel. Keep the nearer end
+    // short enough to stay in front of the camera on the first frame.
+    tube([-1.56,0,-1.11],[city%2?4:14,0,-1.11],1.34,1.28,skins[city],16);
+    tube([-2,0,-1.11],[-1.46,0,-1.11],1.48,1.44,pale,12);
+    tube([city%2?-14:-4,0,-1.11],[-1.88,0,-1.11],1.65,1.57,dark,12);
+    flush();
+    // The metal links wrap behind the wrist as it rotates into view.
+    for(const sign of [-1,1]){
+      block(0,sign*.994,-.182,.89,.285,.22,iron);
+      const link=(a,x,r)=>[x,r*sin(a)*sign,r*cos(a)-1.11];
+      for(let j=0;j<5;j++){
+        const a=.821+.202*j,b=a+.186;
+        for(const [w,r,tint] of [[.446,1.40,iron],[.275,1.419,0x7794ae]])
+          face(tint,[link(a,-w,r),link(b,-w,r),link(b,w,r),link(a,w,r)],r-1.4);
+      }
     }
     flush();
     tube(dial(-.172),dial(.15),1.16,1.16,iron,36);
@@ -465,14 +509,19 @@ window.FarmSixTableaux=(()=>{
       face(j%5?'#aec2df':color,[point(r,a-b),point(.979,a-b),point(.979,a+b),point(r,a+b)]);
     }
     // Nearly half a turn separates the hands until the four pieces lock.
-    const align=smooth((t-.22)/.48),second=(city*1.41-1.9)*(1-align)+.36*(t-1);
-    for(const [angle,r,b,tint] of [[-1.072,.48,.093,white],[1.44,.717,.057,white],[second,.913,.022,'#ff543b']]){
+    const align=smooth((t-.17)/.58),second=(city*1.41-1.9+.26*(t-.75))*(1-align);
+    for(const [angle,r,b,tint] of [[-1.072,.48,.093,white],[1.44,.717,.057,white],[second,.913,.048,'#ff543b']]){
       face(tint,[point(-.21,angle),point(.28,angle-b),point(r,angle),point(.28,angle+b)]);
     }
     tube(dial(.253),dial(.306),.067,.056,brass,9);flush();
-    const [x,y]=proj(point(1.077,-.78+t*.867,.22));
+    const [x,y]=proj(point(1.077,-.78*(1-align),.22));
     glow(c,x,y,69,color,.69);disk(c,x,y,21,white,1.8);
-    if(t>.69)glow(c,0,0,397,color,.5*sin((t-.69)*PI/.31));
+    if(t>.75){
+      // A single shared tick at twelve. Hold until the reverse shot.
+      const tick=sin((t-.75)*PI/.25);
+      glow(c,x,y,106,color,.8*tick);disk(c,x,y,16+45*tick,white,2+2*tick);
+      glow(c,0,-14,327,color,.29*tick);
+    }
   }
 
   function earpiece(c,X,Y,city,t){
@@ -482,7 +531,8 @@ window.FarmSixTableaux=(()=>{
       const x=rand(i+city*21)*X*2-X,y=rand(i+city*73)*Y*2-Y;
       glow(c,x,y,37+rand(i)*100,i%3?tone:white,.51);
     }
-    const cam=camera(c,X,Y,[.104,1.621,0],1.08-.31*v,.62+v*.55+city*.033,.139-.225*t,673);
+    const listen=smooth((t-.57)/.38);
+    const cam=camera(c,X,Y,[.104,1.633,0],1.08-.27*smooth(t),.59+smooth(t)*.57+city*.033,.139-.225*listen,673);
     const [x,y]=courier(cam,city,1.58+sin(t*4)*.34,v,true);
     glow(c,x,y,46,tone,v);disk(c,x,y,4.4,white);
     for(let j=0;j<3;j++){

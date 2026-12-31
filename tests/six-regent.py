@@ -56,10 +56,20 @@ def run(browser):
               y>h*.29&&y<h*.61,'Entrance missed its close-up');
         const punch=draw({shot:{enemy:true,p:.64,threat:{kind:'physical'}}});
         check(delta(a,punch,'finger-1.3','hand-1',[-490,140,292])>2,'Fist did not close');
+        check(delta(a,punch,'finger-1.3.2','finger-1.3',[-481,97,295])>2,'Finger tip locked');
+        const move=(kind,key,p=.64)=>draw({shot:{enemy:true,p,threat:{kind,key}}});
+        const wing=move('physical','sweep'),wind=move('physical','sweep',.39);
+        check(delta(wind,wing,'flight2','body',[-510,96,-145])>60,'Wing never struck');
+        check(delta(punch,wing,'hand-1','body',[-441,167,312])>20,'Identical melee poses');
+        check(delta(move('magic','fork'),move('magic','flare'),'hand1','body',[441,167,312])>20,
+              'Lightning and flare raised the same hand');
         const spell=draw({cast:.8});
         check(delta(a,spell,'hand1','body',[485,201,250])>5,'Cast did not lift arm');
         const later=draw({late:true,hp:1,total:1012});
         check(later.hash!==a.hash && later.project('hour11',[0,0,0]).every(Number.isFinite),'Missing phase II');
+        check(delta(draw({late:true,ascend:0}),later,'hour3','waist',[0,0,0])>50,'Clock failed to unfold');
+        check(draw({late:true,still:true,ascend:0}).hash===draw({late:true,still:true}).hash,
+              'Clock replayed during reduced motion');
         FarmSixRegent.park();
         check(draw({}).hash===a.hash,'Restoring the renderer changed the pose');
         return [a.joints,a.triangles];
