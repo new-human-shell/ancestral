@@ -27,6 +27,25 @@
 #modal .sb-panel[data-final-stage] .sb-tip {color:#e0dff7}
 #modal .sb-panel[data-final-stage] button[data-skip-invocation] {height:44px;font-size:18px}
 #modal .six-ntn{font:18px/1 'Side B Hebrew';white-space:nowrap}
-@font-face{font-family:'Side B Hebrew';src:url('six-finale/ntn.woff') format('woff');font-display:swap;unicode-range:U+05DF-05E0,U+05EA}
+@font-face{font-family:'Side B Hebrew';src:url('fonts/side-b-ntn.woff') format('woff');font-display:swap;unicode-range:U+05DF-05E0,U+05EA}
 #modal #farm-game.cartridge .six-controls[data-ending=hood] .six-speech:not(:has(canvas)){display:block;text-align:left}
 #modal #farm-game.cartridge .six-controls[data-ending=mask]{justify-content:center;text-align:center}
+#modal .sb-panel[data-final-stage] .sf-quote,
+#modal .sb-panel[data-final-stage=preview] .sb-passage {white-space:pre-line}
+@container (width < 230px) {
+  #modal .sb-panel[data-final-stage] .sb-team>div {padding-inline:3px;font-size:14px}
+  #modal .sb-panel[data-final-stage] .sb-team b {font-size:14px}
+  #modal .sb-panel[data-final-stage] .sb-tip {font-size:10px}
+}
+/* In landscape the conversation shares a narrow column with the controls.
+   Keep the entire line and the Next target together through both phone calls. */
+@media (orientation:landscape) and (max-height:510px) {
+  #modal #farm-game.cartridge .six-controls[data-story-dialogue][data-ending] {
+    --face:34px;
+  }
+  #modal #farm-game.cartridge .six-controls[data-story-dialogue][data-ending] :is(p,h3) {
+    font-size:clamp(17px,2.75vw,21px);line-height:1.04;
+  }
+  #modal #farm-game.cartridge .six-controls[data-story-dialogue][data-ending] .six-speech {gap:7px}
+  #modal #farm-game.cartridge .six-controls[data-story-dialogue][data-ending] > button {min-height:44px}
+}

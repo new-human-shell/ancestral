@@ -45,7 +45,7 @@ window.FarmSixNameless=(()=>{
     const party=[...new Set([...tracks,...Object.keys(names)])];
     const playable=id=>tracks.includes(id)&&(id!=='yhwh'||args.canYahweh?.());
     const leader=()=>playable(s.lead)?s.lead:'jason';
-    let cinema,clue=0,cueTime=0,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
+    let cinema,clue=0,cueTime=0,entranceTime=0,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
     let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
     s.step??=0;
     const day=()=>s.duet?.day||'Wednesday';
@@ -248,7 +248,7 @@ window.FarmSixNameless=(()=>{
       },false));
     }
     function reveal(){
-      cinema=FarmSixAscension.stage(args.d,drawHero);
+      cinema=FarmSixAscension.stage(args.d,drawHero,tracks);
       score.cue('ben');clue=0;
       say([
         ['Tape · Jason','Sorry, dude. Can we do it next week?'],
@@ -266,25 +266,29 @@ window.FarmSixNameless=(()=>{
         ['jarrod','Where?'],
         ['ramya','Look at the return address.','',0,1],
         ['jason','ben-giver@yahoo. You’re telling me the end of the world still uses Yahoo?'],
-        ['gpt','Closest match in the directory. Itamar Ben-Gvir, an Israeli politician.','',0,2],
+        ['gpt','Closest match. Itamar Ben-Gvir. Israeli politician.','',0,2],
         ['jason','Ben Gvir?'],
-        ['ramya','No, no, no. That’s not him. Look where the E goes.','',0,3],
-        ['jarrod','Ben. Giver. Somebody left us a crossword puzzle.'],
+        ['ramya','No, no, no. That’s not him. Read it again. It says “giver.”','',0,3],
+        ['jarrod','Who the hell puts “giver” in his email address?'],
+        ['jason','That guy in the picture. What did he do at every single school?'],
+        ['mei','He gave us the books.'],
         ['jason','Hey, YHWH. How do you say “he gave”?'],
         ['yhwh','נתן. Natan.','',.35,4],
-        ['jason','Nun, tav, nun. N, T, N. Now put Yahoo on the end.'],
+        ['jason','Nun, tav, nun. N, T, N. Now say it with Yahoo on the end.'],
         ['jarrod','Netan… yahu.','silence',.42,5],
         ['mei','Why did the music stop?'],
         ['gpt','He picked up.','',.75,6],
-        ['The Nameless','Benjamin. Nobody’s called me Ben since school.'],
+        ['The Nameless','I can hear you, gentlemen.'],
         ['jarrod','Give me my friend back.'],
         ['The Nameless','Of course. Which year would you like him from?','',.5],
         ['jarrod','Dude.','',.52],
         ['jason','Yeah?'],
-        ['jarrod','Whatever he plays next, don’t come in on the beat.']
+        ['jarrod','Remember how you came in a beat late?'],
+        ['jason','Yeah.'],
+        ['jarrod','Do it again.','',.42]
       ],()=>{
         panel('mask','The ninth track');
-        score.cue('wing',true);fx('toll');
+        entranceTime=0;score.cue('wing',true);
         const skip=act('Skip entrance',title);
         skip.dataset.skipEntrance='';
       },'hood');
@@ -316,10 +320,11 @@ window.FarmSixNameless=(()=>{
     function finish(){
       say([
         ['clock','DECEMBER 30, 2026   /   6:00 PM','silence'],
-        ['Jason · Incoming call','Hey, man.'],
+        ['jason','Hey, man.'],
         ['jarrod','Oh, shit. Here it comes.'],
         ['jason','Can I come over tomorrow?'],
         ['jarrod','You’re still here.'],
+        ['mei','Bunny. He’s sitting right next to you.'],
         ['luna','Daddy. You can hang up now.'],
         ['ramya','The two tapes finally match. We’re all in the same room.'],
         ['mei','Look at the picture.'],
@@ -360,9 +365,16 @@ window.FarmSixNameless=(()=>{
       if(battle)return battle.draw(d,t,playing);
       if(mode==='map')return walk.overview(d,t,s.step);
       if(cinema){
-        const age=now-at;
-        cinema.overture(d,t,mode,age,clue,now-cueTime);
-        if(mode==='mask'&&playing&&age>(matchMedia('(prefers-reduced-motion: reduce)').matches?.65:4.12))title();
+        if(mode==='mask'&&playing){
+          // Stop with the cartridge. A silent, stalled or replaced track
+          // must still reach the title. A seek must never rewind the scene.
+          const pos=score.elapsed?.('wing');
+          const nextTime=entranceTime+dt;
+          entranceTime=pos!=null&&Math.abs(pos-nextTime)<.38?
+            Math.max(entranceTime,nextTime-.15*dt,Math.min(nextTime+dt,pos)):nextTime;
+          if(entranceTime>=(matchMedia('(prefers-reduced-motion: reduce)').matches ? .65 : 9.11))title();
+        }
+        cinema.overture(d,t,mode,entranceTime,clue,now-cueTime);
         return;
       }
       if(mode==='home'||mode==='return')return tableau(d,t);

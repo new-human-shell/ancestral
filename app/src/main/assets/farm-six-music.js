@@ -192,6 +192,12 @@ window.FarmSixMusic=(()=>{
     }
     document.addEventListener('visibilitychange',visibility);
     return {cue,toggle,removeFile,
+      // Only the supplied cut has the initial rest and measured downbeats.
+      elapsed(key){
+        if(muted||stopFile||current!==key||!songs[key]||audio.paused||
+           audio.dataset.track!==songs[key][1])return null;
+        return audio.currentTime;
+      },
       unlock(){if(!muted)synth()?.unlock();if(retry&&!document.hidden)start();},
       close(){
         document.removeEventListener('visibilitychange',visibility);

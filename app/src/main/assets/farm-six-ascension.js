@@ -9,7 +9,7 @@ window.FarmSixAscension=(()=>{
     for(const id of ['heavens','regent','caller']){
       if(art[id])continue;
       const image=art[id]=new Image();
-      image.src='six-finale/'+id+'.webp';
+      image.src='art/side-b-'+id+'.webp';
       image.decode?.().catch(()=>{});
     }
   }
@@ -59,7 +59,9 @@ window.FarmSixAscension=(()=>{
   }
   // The original layout is wider than the safe area in short landscape.
   // Draw to the visible portion only. Never resize the cartridge's own canvas.
-  function stage(base,hero){
+  function stage(base,hero,recordings=[]){
+    // The eight downbeats play the actual record the player assembled.
+    const takes=[...new Set([...recordings,'jarrod','ramya','mei','luna','gpt','yhwh','jason','judy'])].slice(0,8);
     preload();
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const main=base.canvas,host=main.closest('.six-display'),layer=document.createElement('canvas');
@@ -92,7 +94,15 @@ window.FarmSixAscension=(()=>{
         c.save();c.translate(cx,cy);c.rotate(t*(late?-.071:.049));
         c.drawImage(art.heavens,-r,-r,r*2,r*2);c.restore();
       }else glow(c,cx,cy,r,'#78459b');
-      rect(c,0,0,w,h,late?'#4a0e4c3f':'#17145030');
+      rect(c,0,0,w,h,late?'#820a32a0':'#17145030');
+      if(late){
+        glow(c,cx,cy,h*.62,'#ed412c9a');
+        for(let i=0;i<17;i++){
+          const a=TAU*i/17-t*.07;
+          const g=blend(c.createLinearGradient(cx,cy,cx+cos(a)*r,cy+sin(a)*r),'#fde2b766','#fba47a00');
+          line(c,cx,cy,cx+cos(a)*r,cy+sin(a)*r,g,i%2?1:4);
+        }
+      }
       rect(c,0,0,w,h,blend(c.createLinearGradient(0,0,0,h),'#0a061fbc','#26236200','#390f4714','#100d28c9'));
       for(let i=0;i<68;i++){
         const v=(.038*t+((i*37)%79)/79)%1,a=2.4*i+t*.13;
@@ -160,6 +170,14 @@ window.FarmSixAscension=(()=>{
       c.save();c.translate(0,-18+sin(cycle-1.4)*2);
       glow(c,0,0,86,'#ffe69cbc');
       arc(c,49,t*.23,36,white);c.translate(0,27);arc(c,63,-t*.15,60,white);
+      if(late){
+        for(let j=0;j<3;j++){
+          c.rotate(PI/3);
+          oval(c,0,0,143,30+16*sin(t*.85+j),j===0?'#fff0c8':'#ffac72',1.6);
+          const v=t*1.16+j*TAU/3;
+          star(c,143*cos(v),(30+16*sin(t*.85+j))*sin(v),4,white);
+        }
+      }
       c.restore();
       star(c,0,-43,12+power*4);glow(c,0,-43,25,'#fff3accc');
       if(ready('regent'))c.drawImage(art.regent,-108,-26,216,288);
@@ -187,14 +205,110 @@ window.FarmSixAscension=(()=>{
       }
       if(!reduced)glow(c,x,y,u*(.12+progress*.48),'#fffbe7'+round(230*(1-ease(progress*1.6))).toString(16).padStart(2,'0'));
     }
+    // The supplied recording is silent until 1.12. Eight half-second
+    // orchestral accents lead into a quieter bar, then the return at 9.11.
+    function entrance(c,w,h,t,age){
+      const x=w/2,y=h*.416,u=min(w,h),r=u*.29,beat=(age-1.12)*2;
+      const n=min(8,max(0,Math.floor(beat)+1)),strike=beat<0?0:(1-(beat%1))**3;
+      if(age<5.12){
+        rect(c,0,0,w,h,'#050515');
+        glow(c,x,y,u*.73,n>5?'#93323677':'#364da263');
+        const clock=r*(1+.055*n+.025*strike);
+        c.save();c.translate(x,y);
+        for(let i=0;i<8;i++){
+          c.save();c.rotate(i*PI/4-PI/2);
+          const lit=n>i;
+          if(lit){
+            const exposed=1-ease((beat-i)/.75);
+            const a=clock*(1.04+exposed*.22);
+            line(c,0,0,a,0,'#fef0b444',1.25);
+            glow(c,a,0,u*.16,'#ff833394');
+            star(c,a,0,6+10*exposed,white);
+            for(let j=0;j<7;j++){
+              const d=a+(j+1)*29*(1-exposed);
+              line(c,d,sin(j*2)*d*.17,d+5,sin(j*2)*d*.17,gold,1);
+            }
+          }
+          c.beginPath();c.arc(0,0,clock,-.37,.37);c.strokeStyle=lit?white:'#6e5376';c.lineWidth=lit?2.5:.7;c.stroke();c.restore();
+        }
+        for(let i=0;i<60;i++){
+          c.rotate(TAU/60);rect(c,-.6,clock-10,1.2,i%5?4:9,i%5?'#bf8162':white);
+        }
+        const a=PI*(.5-.125*beat);
+        line(c,0,0,cos(a)*clock*.94,sin(a)*clock*.94,gold,2.5);
+        oval(c,0,0,clock*.56,clock*.56,'#0e0b22');
+        if(n===0)label(c,'5 : 5 9',0,0,27,white);
+        else{
+          for(let i=0;i<n;i++){
+            c.rotate(PI/4);
+            const a=clock*.46;
+            star(c,a,0,3.4,ice);
+          }
+        }
+        c.restore();
+        if(n>0){
+          const id=takes[n-1];
+          c.save();c.globalAlpha=.64+strike*.36;
+          drawActor(c,id,x,y+u*.10,t,u/126,'idle','down');c.restore();
+          for(let j=0;j<6;j++)rect(c,x-u*.17,y+u*((j*.061+t*.1)%.29-.16),u*.34,.9,'#a3ecffa6');
+        }
+        return;
+      }
+      const open=ease((age-5.12)/2),pull=ease((age-6.12)/2.99);
+      sky(c,w,h,t,false);
+      // Begin on the two rings and an extreme low angle, then pull all
+      // the way back until the people in the foreground come into scale.
+      const zoom=1-pull;
+      c.save();c.translate(0,h*.19*zoom);
+      stageBoss(c,w,h,t,false,zoom,0,2.65*zoom);c.restore();
+      platform(c,w,h,t,false);
+      if(open<1)curtain(c,w,h,t,open);
+      if(age<8.25){
+        c.save();c.translate(x,y);
+        for(let i=0;i<54;i++){
+          const a=TAU*i/54+.1*t,v=(age-5.12)*(.24+.08*(i%4))*u;
+          c.save();c.translate(v*cos(a),v*sin(a));c.rotate(a+t*(1+i%4));
+          rect(c,-1,-5,2,10,i%3?white:gold);
+          c.restore();
+        }
+        c.restore();
+      }
+    }
+    function street(c,w,h,t,k){
+      // The last train out of Wilmington runs backwards in the directory.
+      const horizon=h*.79;
+      const go=k>=5?0:t;
+      for(let layer=0;layer<2;layer++){
+        for(let i=0;i<25;i++){
+          const x=i*w/24-layer*7,ht=min(w,h)*(.06+((i*13+layer*5)%17)*.009);
+          const y=horizon-ht+layer*19;
+          const ink=layer?'#101025':'#241d40';
+          rect(c,x,y,w/24+1,ht+14,ink);
+          if(i%4===0){rect(c,x+3,y-7,2,8,ink);rect(c,x+3,y-8,2,2,'#fc927b');}
+          for(let j=1;j<ht/6;j++)if((i+j*7)%3===0){
+            const color=k>=5?'#433044':layer?'#977c88':'#dd9079';
+            rect(c,x+3,y+6*j,2,3,color);rect(c,x+8,y+6*j,2,3,color);
+          }
+        }
+      }
+      for(let i=0;i<14;i++){
+        const x=(i*42+go*42)%588-48;
+        rect(c,x,horizon-12,40,13,'#353257');rect(c,x,horizon-12,40,1,'#b78683');
+        for(let j=0;j<5;j++)rect(c,x+3+j*7,horizon-8,4,4,k>=5?'#211b37':j===i%5?gold:'#79658a');
+      }
+      rect(c,0,horizon,w,h-horizon,'#0e0d23');
+      line(c,0,horizon,w,horizon,'#635577',2);
+      for(let i=-10;i<=10;i++)line(c,w/2+12*i,horizon,w/2+54*i,h,'#292448');
+      for(let j=0;j<7;j++)rect(c,0,horizon+j*j*2,w,1,'#292448');
+    }
     function overture(d,time,mode,age,clue,elapsed){
       frame(d,(c,w,h)=>{
         const t=reduced?0:time,cx=w/2,cy=h*.416,u=min(w,h),r=u*.29;
-        if(mode==='mask'||mode==='title'){
-          const p=mode==='title'||reduced?1:ease((age-.42)/3.25);
-          sky(c,w,h,t,false);stageBoss(c,w,h,t,false,1-p,0,1.22*(1-p));
+        if(mode==='mask'&&!reduced){
+          entrance(c,w,h,t,age);
+        }else if(mode==='title'||mode==='mask'){
+          sky(c,w,h,t,false);stageBoss(c,w,h,t,false,0,0);
           platform(c,w,h,t,false);
-          if(p<1)curtain(c,w,h,t,p);
         }else{
           const k=clue||0,red=k>=5;
           rect(c,0,0,w,h,blend(c.createLinearGradient(0,0,0,h),'#080818',red?'#482036':'#26224b','#09081b'));
@@ -203,6 +317,7 @@ window.FarmSixAscension=(()=>{
             const a=i*2.4+sin(t*.12)*.2,v=((i*.357+.02*t)%1)*hypot(h,w)*.63;
             rect(c,cx+v*cos(a),cy+v*sin(a),i%5?1:2,1.2,i%3?'#caa9db77':gold);
           }
+          street(c,w,h,t,k);
           c.save();c.translate(cx,cy);arc(c,r,-PI/2,60,white);arc(c,r+.035*u,-t*.09,12,ice);c.restore();
           oval(c,cx,cy,r-5,r-5,'#0e0b21');
           if(!k){
@@ -219,15 +334,15 @@ window.FarmSixAscension=(()=>{
               const ht=(.021+.057*abs(sin(i*4.3+t*5)))*u;
               rect(c,cx+(i-12)*u*.016,cy-ht*.5,u*.009,ht,i%3?ice:gold);
             }
-          }else if(k===2&&ready('caller')){
+          }else if(k===2&&elapsed<.54&&ready('caller')){
             c.imageSmoothingEnabled=false;
             c.drawImage(art.caller,cx-r*.61,cy-r*.76,r*1.22,r*1.22);
             label(c,'Itamar Ben-Gvir',cx,cy+r*.62,u*.069,white);
           }else{
-            label(c,k===1?'RETURN ADDRESS':k===6?'LINE OPEN':'DIRECTORY',cx,cy-r*.57,u*.047,ice);
+            label(c,k===1?'RETURN ADDRESS':k===6?'LINE OPEN':k===2?'ITAMAR BEN-GVIR':'DIRECTORY',cx,cy-r*.57,u*.047,ice);
             if(k===4)hebrew(c,cx-8*u*.014,cy-u*.093,.014*u,gold);
-            else label(c,k===6?'NETANYAHU':k===5?'NETAN · YAHU':k===3?'ben–GIVER': 'ben-giver@yahoo',cx,cy,u*.082,white,r*1.86);
-            label(c,k===4?'N   T   N':k===3?'@yahoo':k===6?'5 : 5 9':'TRACK   09',cx,cy+r*.55,u*.058,gold);
+            else label(c,k===6?'NETANYAHU':k===5?'NETAN · YAHU':k===3?'ben–GIVER':k===2?'ben–GVIR':'ben-giver@yahoo',cx,cy,u*.082,white,r*1.86);
+            label(c,k===4?'N   T   N':k===3?'@yahoo':k===2?'MATCH  ?':k===6?'5 : 5 9':'TRACK   09',cx,cy+r*.55,u*.058,gold);
           }
           for(let i=0;i<5;i++){
             const v=((t*.09+i/5)%1);
@@ -235,13 +350,22 @@ window.FarmSixAscension=(()=>{
             const X=cx+(i-2)*(r*.41*v+w*.2*(1-v));
             star(c,X,h-(h-cy-r)*v,1.6,ice);
           }
-          if(k===3&&elapsed<.54&&ready('caller')){
-            c.drawImage(art.caller,cx-r*.56,cy-r*.68,r*1.12,r*1.12);
-            label(c,'Itamar Ben-Gvir',cx,cy+r*.62,u*.068);
+          if(k===6){
+            // The line has opened. Reflected feathers eclipse the dial.
+            c.save();c.globalAlpha=reduced ? .6 : .64*ease(elapsed/1.6);
+            wing(c,cx-u*.12,cy-u*.16,u/315,t,.11);c.restore();
           }
         }
         const ids=['yhwh','jarrod','mei','luna','jason','ramya','gpt'];
-        ids.forEach((id,i)=>drawActor(c,id,cx+(i-3)*u*.136,h*.934-abs(i-3)*u*.02,t,u/277));
+        const near=mode==='mask'&&!reduced?ease((age-6.4)/2.71):1;
+        ids.forEach((id,i)=>{
+          const x=cx+(i-3)*u*.136,y=h*.934-abs(i-3)*u*.02;
+          if(mode==='hood'&&clue===0&&id==='jason'){
+            c.save();c.globalAlpha=.32;
+            drawActor(c,id,x-u*.063,y-u*.11,t,u/277,'talk','down');c.restore();
+          }
+          drawActor(c,id,x,y+(1-near)*u*.18,t,u/277);
+        });
         if(mode==='title')banner(c,w,h*.715,'BENJAMIN NETANYAHU',22);
       });
     }
@@ -256,14 +380,15 @@ window.FarmSixAscension=(()=>{
         const {late,power,fall,shot,actors,attacker,ally,cast,hp,total,title,stage,adds,coins}=scene;
         const t=reduced?0:scene.time,unit=min(w,h),cx=w/2;
         const p=shot?.p||0,spell=shot?.enemy,hit=shot?.hit&&shot.guard===spell;
-        const impact=shot?.resolved&&!reduced?sin(PI*sat((p-(spell?.78:.54))/(spell?.22:.46))):0;
+        const impact=shot?.resolved&&!reduced?sin(PI*sat((p-(spell ? .78 : .54))/(spell ? .22 : .46))):0;
         const dx=impact*(spell?3:1.5)*cos(t*51);
         const effect=window.FarmSixInvocations;
         // The middle of every spell is opaque. Do not composite a second
         // full-size sky or draw the rest of the party underneath the effect.
-        if(spell&&!reduced&&p>=.08&&p<=.90){
-          effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null);
+        if(spell&&(reduced||p>=.08&&p<=.90)){
+          effect.draw(c,w,h,shot.threat.key,reduced ? .62 : p,ready('heavens')?art.heavens:null);
           banner(c,w,24,shot.threat.name);
+          if(shot.resolved&&shot.lost)label(c,shot.guard?'BRACE   −'+shot.lost:'−'+shot.lost,cx,h*.84,24,white);
           return;
         }
         c.save();c.translate(dx,0);
@@ -282,7 +407,7 @@ window.FarmSixAscension=(()=>{
         const ys=h*.929;
         const n=actors.length;
         for(let i=0;i<n;i++){
-          const x=cx+(i-(n-1)/2)*min(w*.131,unit*.164),y=ys-abs(i-(n-1)/2)*unit*.021;
+          const x=cx+(i-(n-1)/2)*min(w*.131,unit*.164),y=min(ys,h-24)-abs(i-(n-1)/2)*unit*.021;
           const id=actors[i],acting=shot&&!spell&&(id===attacker||shot.partner&&id===ally);
           const scale=min(w/251,h/189),jump=acting&&!reduced?sin(p*PI)*unit*.046:0;
           const pose=stage==='lost'?'down':fall?'win':shot?.guard?'guard':spell&&p>.76&&p<.93?'hit':acting?shot.key==='strike'?'attack':'cast':'idle';

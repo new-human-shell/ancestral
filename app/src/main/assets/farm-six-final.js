@@ -15,9 +15,9 @@ window.FarmSixFinal=(()=>{
   // yesterday. The player can try either answer without losing a friend.
   const copies=[
     {id:'jarrod',friend:'jason',loop:'It starts on E.',
-      hint:'If I come in on the wrong note, he’ll tell me.',
+      hint:'He still corrects me every goddamn time.',
       options:['Play the first E','Start on F instead'],answer:1,
-      reply:'That’s an F, dude.',after:'I know. There you are.'},
+      reply:'Dude. F? You’ve had twenty years to learn this.',after:'There you are.'},
     {id:'mei',friend:'luna',loop:'Bunny, her hand.',
       hint:'Mommy? I’m right here. Can you feel this?',
       options:['Squeeze her hand twice','Play her voice again'],answer:0,
@@ -31,12 +31,12 @@ window.FarmSixFinal=(()=>{
   // Two movements. The big tells occur even for a party dealing maximum damage.
   const acts=[
     [
-      ['proxy','Proxy War',19,'Jarrod','Dude. Your shadow just hit me.'],
-      ['mossad','Mossad',23,'Ramya','He’s got our set list. Change the order.'],
-      ['idf','IDF',63,'Mei','The floor lights up before they hit. Get down.'],
-      ['theft','Emergency Appropriation',16,'Jason','I had a hundred and twenty gold in here.'],
+      ['proxy','Proxy War',19,'Jarrod','Dude. Your shadow just hit me.','Jason','I’m holding the controller with both hands.'],
+      ['mossad','Mossad',23,'Ramya','He’s got our set list.','Jarrod','I haven’t written it yet.'],
+      ['idf','IDF',63,'Mei','Luna. Under my coat. Now.'],
+      ['theft','Emergency Appropriation',16,'Jason','He put his hand in my pocket and asked me to sign for it.'],
       ['goyslop','Goyslop',20,'Jarrod','It’s my song. He put a guy cutting soap under it.'],
-      ['bailiff','Jeffrey Epstein · Revenant',32,'Ramya','We killed him at the mall. Who kept the receipt?'],
+      ['bailiff','Jeffrey Epstein · Revenant',32,'Ramya','We killed him at the mall.','Jarrod','Somebody had the receipt.'],
       ['chains','Chain of Custody',64,'Jarrod','Oh, good. Now the corpse is in charge of security.'],
       ['typesetter','Robert Maxwell · Revenant',24,'Jason','That’s Robert Maxwell. Why’s he carrying my thesis?'],
       ['academic','Academic Publishing',28,'Maxwell','A pleasure to publish you. That’ll be three thousand dollars.'],
@@ -45,7 +45,7 @@ window.FarmSixFinal=(()=>{
       ['samson','The Samson Option',128,'YHWH','Get behind me. Both hands over her ears.']
     ],
     [
-      ['typesetter','Robert Maxwell · Revenant',23,'Jarrod','Is he dead?','Jason','He’s got tenure.'],
+      ['typesetter','Robert Maxwell · Revenant',23,'Jarrod','How’s he still here?','Jason','Tenure.'],
       ['academic','Academic Publishing',29,'Maxwell','One last revision. Could you cite me in the dedication?'],
       ['paywall','PAYWALL',67,'Mei','Keep the paper. I’ve got the author right here.'],
       ['elsevier','Elsevier',24,'Ramya','The library canceled. Try the author’s website.'],
@@ -109,6 +109,7 @@ window.FarmSixFinal=(()=>{
       }
       buttons.push(b);
     }
+    const quote=q=>q.who+'  ·  '+q.line+(q.answer?'\n'+q.reply+'  ·  '+q.answer:'');
     function menu(){
       if(closed)return;
       buttons=[];cursor=0;panel.replaceChildren();
@@ -127,10 +128,10 @@ window.FarmSixFinal=(()=>{
 
         const warning=threat.warning;
         info.textContent=stage==='action'?shot.note:threat.name+' · −'+threat.damage+' HP'+(warning?' · '+warning:'');
-        if(stage==='action'&&shot.enemy&&!reduced){
+        if(stage==='action'&&shot.enemy){
           const box=document.createElement('div');box.className='sf-quote';
           const q=shot.threat;
-          box.textContent=q.who+'  ·  '+q.line+(q.answer?'  '+q.reply+'  ·  '+q.answer:'');
+          box.textContent=quote(q);
           const skip=button(panel,'Skip animation',skipShot);
           skip.dataset.skipInvocation=q.key;panel.prepend(status,info,box);
           return;
@@ -147,9 +148,9 @@ window.FarmSixFinal=(()=>{
           passage.textContent=line;add(box,key,title);buttons[0].style.gridColumn='1 / -1';
         };
         if(stage==='preview'){
-          passage.textContent=forecast().name+'  ·  TEST';
+          passage.textContent=quote(forecast());
           add(box,'again','Replay');add(box,'battle','Fight Netanyahu');
-        }else if(stage==='offer')single('Netanyahu · “Tell me the last thing you said to Jarrod in high school. You can’t. I have it on tape.”','listen','Play it.');
+        }else if(stage==='offer')single('Netanyahu · “I have every note you two ever played. Go on. Ask him how the song starts.”','listen','Play it.');
         else if(stage==='copy'){
           passage.textContent=names[cast.id]+' · “'+cast.loop+'”';
           passage.append(document.createElement('br'),names[cast.friend]+' · “'+cast.hint+'”');
@@ -157,7 +158,7 @@ window.FarmSixFinal=(()=>{
         }else if(stage==='loop')single(names[cast.id]+' · “'+cast.loop+'”   The tape clicks. Same words. Same breath.','retry','Try something new');
         else if(stage==='reply'){
           single(names[cast.id]+' · “'+cast.reply+'”','back',names[cast.friend]+' · “'+cast.after+'”');
-        }else if(stage==='won')single('The tape runs out. You can still hear them.','finish','Pick up');
+        }else if(stage==='won')single('The tape stops. Somewhere in the dark, a chair squeaks.','finish','Pick up');
         else if(stage==='lost')single('The only voices left are on the tape.','regroup','Regroup');
       }
       focus();
@@ -235,7 +236,11 @@ window.FarmSixFinal=(()=>{
         if(q.key==='chains'||q.key==='paywall'){
           // A counter breaks the binding on a summoned suit of armour.
           const id=q.key==='chains'?'bailiff':'typesetter';
-          if(s.guard){adds[id]=0;coins=min(120,coins+20);}
+          if(s.guard&&adds[id]){
+            const gain=min(20,120-coins);
+            adds[id]=0;coins+=gain;
+            s.note='Binding broken'+(gain?' · Recovered '+gain+' G':'')+' · Counter −'+s.hit+' HP';
+          }
         }
         if(q.key==='samson')adds.bailiff=adds.typesetter=0;
       }
@@ -245,13 +250,13 @@ window.FarmSixFinal=(()=>{
       if(stage!=='action')return;
       const s=shot,q=s.threat;
       const long=demo||!seen.has(q.key);
-      const span=reduced?.5:s.enemy?(long?FarmSixInvocations.duration(q.key)/1000:1.78):s.partner?1.19:.88;
+      const span=reduced ? .5 : s.enemy?(long?FarmSixInvocations.duration(q.key)/1000:1.78):s.partner?1.19:.88;
       s.p=s.skip?1:clamp((time-s.at)/span);
       if(s.enemy&&!s.skip&&!reduced){
         if(s.p>=.24&&!s.wind){s.wind=true;fx(q.heavy?'warp':q.key==='theft'?'find':'rattle');}
         if(s.p>=.57&&!s.chord){s.chord=true;fx(q.key==='samson'?'project':q.heavy?'cast':'click');}
       }
-      if(s.p>=(s.enemy?.78:.54)&&!s.resolved){
+      if(s.p>=(s.enemy ? .78 : .54)&&!s.resolved){
         if(s.enemy)fx(s.guard?'guard':q.heavy?'impact':'hurt');
         resolve(s);
       }
@@ -272,6 +277,7 @@ window.FarmSixFinal=(()=>{
           adds.bailiff=adds.typesetter=fee=0;
           heading('Netanyahu','II  ·  Playback');fx('warp');show('offer');
         }else{
+          adds.bailiff=adds.typesetter=0;
           shot={at:time};stage='fade';panel.replaceChildren();panel.dataset.finalStage=stage;buttons=[];
           fx('warp');
         }
@@ -295,8 +301,9 @@ window.FarmSixFinal=(()=>{
     }
 
     function render(){
-      const s=stage==='action'?shot:null;
-      const fall=stage==='fade'?clamp((time-shot.at)/(reduced?.7:2.3)):stage==='won'?1:0;
+      const s=stage==='action'?shot:
+        stage==='preview'&&reduced?{enemy:true,threat:forecast(),p:.6}:null;
+      const fall=stage==='fade'?clamp((time-shot.at)/(reduced ? .7 : 2.3)):stage==='won'?1:0;
       const actors=cast?[cast.friend,cast.id,...team.filter(id=>id!==cast.friend&&id!==cast.id).slice(0,5)]:
         team.map((_,i)=>lead(i)).slice(0,7);
       // The active pair stands in the middle of the row. The next friends
@@ -304,6 +311,7 @@ window.FarmSixFinal=(()=>{
       const order=actors.length===7?[5,3,1,0,2,4,6]:actors.map((_,i)=>i);
       const title=cast?names[cast.id]+(stage==='reply'?'  ·  Live':'  ·  Recording'):
         stage==='offer'?'Side B   /   Track 09':stage==='lost'?'No answer':fall?'Still here':
+        fee?'Double · '+(coins>=fee?'20 G fee':'−32 damage')+' this turn':
         names[lead(0)]+'   +   '+names[lead(1)]+'    ·    '+team.length+' together';
       stageArt.arena(d,{time,late:phase===2,power:!reduced&&s?.enemy?sin(PI*(s.p||0)):0,
         fall,shot:s,actors:order.map(i=>actors[i]),attacker:actors[0],ally:actors[1],

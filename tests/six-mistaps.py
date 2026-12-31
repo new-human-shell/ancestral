@@ -8,10 +8,15 @@ from playwright.sync_api import sync_playwright
 day = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 linked = runpy.run_path(str(Path(__file__).with_name('space_access.py')))['linked']
 
+local_assets = runpy.run_path(str(Path(__file__).with_name('local-assets.py')))['local_assets']
+
 def run(browser):
+    with local_assets(browser,day) as local:
+        exercise(local)
+
+def exercise(browser):
     p, errors = day['household'](browser, 14, 15, vacation=True)
     linked(p)
-    p.context.set_offline(True)
     p.set_default_timeout(4500)
     ev = p.evaluate
     p.on('filechooser', lambda chooser: chooser.set_files([]))

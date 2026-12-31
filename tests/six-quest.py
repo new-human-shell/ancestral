@@ -271,7 +271,9 @@ def exercise(browser):
     for stale in ['Bad sectors','I took attendance','Sign-out sheet','Attendance file','Clocked out','signing them out']:
         assert stale not in heard,stale
     assert 'Wanna come over after school?' in heard and 'I watched you write it.' in heard
-    assert all(name not in heard for name in ['Bryan Keller','Judy Staub','Jing Lin','Yuzheng Sun'])
+    # The college selector shows a full name and major. Speech uses first names.
+    dialogue = heard.replace('Yuzheng Sun · Civil engineering','')
+    assert all(name not in dialogue for name in ['Bryan Keller','Judy Staub','Jing Lin','Yuzheng Sun'])
     assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
     for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Bryan','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
         assert phrase in heard,phrase

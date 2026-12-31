@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 from pathlib import Path
+import re
 import runpy
 import shutil
 from tempfile import TemporaryDirectory
@@ -30,6 +31,20 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
         assert "media-src 'self' blob:" in (folder / 'index.html').read_text()
 
     origin = client.stdout.readline().strip().removesuffix('index.html')
+    # A bundled file can still be invisible to the phone's native URL handler.
+    swift = (root / 'ios/Ancestral/HomesteadViewController.swift').read_text()
+    allowed = re.compile(re.search(r'path.range\(of:#"(.*?)"#',swift)[1].replace(r'\z',r'\Z'))
+    for path in ['art/side-b-regent.webp','art/side-b-heavens.webp','art/side-b-caller.webp','fonts/side-b-ntn.woff']:
+        mime = 'font/woff' if path.endswith('.woff') else 'image/webp'
+        source = (assets / path).read_bytes()
+        assert allowed.fullmatch(path) and (native / path).read_bytes() == source, path
+        assert f'"{path}"' in manifest and (web / path).read_bytes() == source, path
+        client.stdin.write(f'GET sub {origin}{path}\n')
+        client.stdin.flush()
+        assert client.stdout.readline().split() == ['200', mime, 'null', 'true'], path
+        while client.stdout.readline().strip():
+            pass
+        assert base64.b64decode(client.stdout.readline()) == source, path
     remote = json.loads((native / 'six-music/remote.json').read_text())
     names = sorted(path.stem for path in (assets / 'six-music').glob('*.opus'))
     assert len(names) == 39 and len(remote) == 32
@@ -55,5 +70,5 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
         assert "media-src 'self' blob:" in headers['Content-Security-Policy']
         assert base64.b64decode(client.stdout.readline()) == source, path
 
-print('PASS 39 Android audio responses, compact iOS bundle and offline web recordings')
+print('PASS native finale art and Hebrew, 39 Android audio responses, compact iOS bundle and offline web recordings')
 

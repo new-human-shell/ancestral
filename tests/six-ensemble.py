@@ -93,8 +93,8 @@ def run(browser):
         const data=save();
         data.nameless={...data.nameless,step:4,xy:[305,69]};
         load(FarmSixProgress.write(data,'manual',null));tick();key('Enter');
-        for(let i=0;i<45&&mode()!=='fight';i++){
-          if(mode()==='mask')tick();else click('button');
+        for(let i=0;i<70&&mode()!=='fight';i++){
+          if(mode()==='mask')click('[data-skip-entrance]');else click('button');
         }
         check(mode()==='fight'&&ensemble[0]===id&&combat.inspect().lead===id,'Battle lead '+id);
         check(ensemble.length===labels.length&&new Set(ensemble).size===labels.length,'Roster '+id);
