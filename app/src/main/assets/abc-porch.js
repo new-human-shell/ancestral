@@ -45,6 +45,7 @@ window.ABCPorch=(()=>{
   };
   // The band uses the original wording. A third field gives Piggy's caption
   // when her recording uses a different word or spelling.
+  const movie=['Can you find me a movie about a pig?'];
   const ideas=[
     ['Can you find something pink in your room?', 'cats'],
     ['Touch your nose. Now touch two knees!', 'count'],
@@ -119,6 +120,9 @@ window.ABCPorch=(()=>{
     ['Point to something taller than you. Now find something shorter than your knee.', 'garden']
   ];
   const starters=ideas.flatMap((pair,i)=>[pair,hunts[i]]).concat(hunts.slice(ideas.length));
+  // An off-screen activity has no matching game tile.
+  starters.splice(3,0,movie);
+  missions.splice(3,0,movie);
   const concertStarters=[
     ['Can you make a round Hangul letter with your arms?', 'trace'],
     ['Make a toy microphone out of a sock. Sing your name!', 'music'],
@@ -203,12 +207,13 @@ window.ABCPorch=(()=>{
       const index=(next+deck.length+offset)%deck.length;
       const pair=deck[index],[original,target,british=original]=pair;
       const band=ABCHouse.bts(),line=band?original:british;
-      if(!band)tools.say([deck===missions?'pig-4':'pig-3',line]);
+      if(pair===movie)tools.say(['directions',line]);
+      else if(!band)tools.say([deck===missions?'pig-4':'pig-3',line]);
       else if(ideas.includes(pair))tools.say(['directions',line]);
       else tools.speak(line);
       caption.replaceChildren(line,replay);
       caption.hidden=false;
-      board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
+      if(target)board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
       if(offset!==-1){book.idea=(index+1)%deck.length;tools.save();}
     }
     const [previous,again,next,close]=replay.children;

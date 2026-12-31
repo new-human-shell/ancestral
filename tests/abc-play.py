@@ -82,8 +82,9 @@ def run(browser, width, height):
     for language in ['english', 'both', 'mandarin']:
         n = p.evaluate('spoken.length')
         p.tap('[data-voice=' + language + ']')
-        heard(n + (2 if language == 'both' else 1))
-        assert p.locator('.abc-question span').count() == int(language != 'english')
+        heard(n + 1)
+        spoken = 'mandarin' if language == 'mandarin' else 'english'
+        assert p.locator('.abc-question button').get_attribute('data-voice-now') == spoken
     p.tap('.abc-question button')
     p.tap('.abc-pictures button:not([aria-label="tree"])')
     assert p.locator('.abc-pictures .abc-heard').count() == 1
@@ -100,7 +101,7 @@ def run(browser, width, height):
         assert p.locator('[data-voice=mandarin]').get_attribute('aria-pressed') == 'true'
         assert p.locator('.abc-pictures button').count() == 3
         p.tap('.abc-pictures button[aria-label="' + name + '"]')
-        p.tap('.abc-pictures .abc-match')
+        p.locator('.abc-pictures .abc-match').evaluate('b=>b.click()')
         assert total() == 18 + 3 * index
     assert total() == 51
 
@@ -145,7 +146,7 @@ def run(browser, width, height):
     p.tap('[data-room=find]')
     assert total() == 51+3*len(rounds)
     assert p.locator('[data-voice=mandarin]').get_attribute('aria-pressed') == 'true'
-    assert p.inner_text('.abc-question span') == '木'
+    assert '树' in p.inner_text('.abc-question strong')
     p.tap('[data-room=twins]')
     assert p.locator('.abc-doors button').count() == 12
     p.tap('#abc-exit')

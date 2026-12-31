@@ -107,7 +107,7 @@
   #abc-play .ad-ten .abc-patch{width:min(100%,200cqh)}
 }
 
-/* A short, visible trail mirrors the sequence in both voice tracks. */
+/* One check per picture, regardless of language. */
 #abc-play .ad-series{display:flex;gap:.3em;font:900 .65em/1 var(--round);color:#614019}
 #abc-play .ad-series b{
   display:grid;place-items:center;width:1.48em;aspect-ratio:1;
@@ -316,4 +316,46 @@
   #abc-house #abc-math .an-name{font-size:clamp(19px,6.5cqh,54px)}
   #abc-math .an-name .an-friend{height:min(10cqh,60px)}
   #abc-math .an-label{column-gap:.18em}
+}
+
+/* One speaker, one instruction, one tap. Keep progress separate from the words. */
+#abc-house #abc-play [data-game=find] .abc-question button{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  padding:6px clamp(10px,3vw,26px) 9px;gap:.52em;
+  font:900 clamp(17px,4.7vmin,36px)/1.12 var(--round);color:#25455e;
+  background:linear-gradient(#ffe89d,#ffdb72);border-color:#fffae3
+}
+#abc-play .abc-question strong{
+  font:inherit;text-wrap:balance;white-space:normal;min-width:0;
+}
+#abc-house #abc-play .abc-question button strong:is([lang=zh-CN],[lang=zh-Hant]){
+  font:700 1em/1.16 system-ui,sans-serif
+}
+#abc-play .abc-question strong small{display:block;margin-top:2px}
+#abc-play .abc-question .abc-speaker{font-size:1.32em}
+#abc-play .abc-question .ad-series{font-style:normal;font-size:.79em;flex-wrap:wrap;max-width:3.35em}
+#abc-play .abc-pictures button img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#abc-house #abc-play .abc-pictures button.abc-heard:not([data-help]){
+  border-color:#a1a8be;filter:saturate(.45);opacity:.8
+}
+#abc-house #abc-play [data-game=find].abc-happy .abc-pictures button:not(.abc-match){opacity:.6}
+#abc-play .abc-pictures button:nth-child(4):not(.abc-match){background:linear-gradient(#eee0ff 0 77%,#d9ed99 77% 84%,#b4df82 84%)}
+@media (max-aspect-ratio: 3/4) and (min-height:540px){
+  #abc-play .abc-pictures:not(.ad-four){
+    height:min(100%,92vw);grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))
+  }
+  #abc-play .abc-pictures:not(.ad-four) button{grid-column:span 2}
+  #abc-play .abc-pictures:not(.ad-four) button:last-child{grid-column:2/4}
+}
+@media (min-width:630px){
+  #abc-play .abc-question .ad-series{max-width:none}
+}
+@media (min-aspect-ratio: 11/10) and (max-height:420px){
+  #abc-house #abc-play [data-game=find] .abc-question button{font-size:16px;padding-block:2px 4px}
+}
+#abc-play .ad-solved{
+  display:flex;align-items:center;justify-content:center;gap:.6em;
+  border:2px solid #fffde6;border-radius:18px;min-height:clamp(48px,10vmin,90px);
+  box-shadow:0 3px #348763;background:#c8f5c4;color:#17604d;
+  font:900 clamp(21px,4.8vmin,36px)/1.1 var(--round)
 }

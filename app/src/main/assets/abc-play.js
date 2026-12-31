@@ -644,73 +644,159 @@ window.ABCPlay=(()=>{
     return {prompt,help,hint:start?start+' already. Make '+goal+'!':
       goal===1?'Tap the carrot!':goal>5?'5 + '+(goal-5)+' = '+goal:'Tap '+goal+' carrots!'};
   }
+  // Listen uses spoken vocabulary. Keep the ID mapping used by Twins, races
+  // and the character cards intact (the picture for 木 is a tree, 树).
+  const listenCards={
+    木:['大树','dà shù','What has branches and a trunk?','什么有树干和树枝？'],
+    月:['月亮','yuè liang','Find the crescent in the night sky.','夜空里弯弯的是什么？'],
+    兔:['兔子','tù zi','Who hops on long back legs?','谁有长耳朵，蹦蹦跳跳？'],
+    日:['太阳','tài yáng','What warms us in the sky?','天上什么晒得我们暖洋洋？'],
+    鱼:['小鱼','xiǎo yú','Who swims with fins?','谁用鱼鳍游泳？'],
+    狗:['小狗','xiǎo gǒu','Who says woof?','谁在汪汪叫？'],
+    花:['花','huā','What has petals?','什么有花瓣？'],
+    猫:['小猫','xiǎo māo','Who says meow?','谁在喵喵叫？'],
+    山:['山','shān','What can you hike up?','什么有高高的山顶？'],
+    鸟:['小鸟','xiǎo niǎo','Who has feathers and a beak?','谁长着羽毛，会飞？'],
+    牛:['奶牛','nǎi niú','Who says moo?','谁在哞哞叫？'],
+    雨:['雨','yǔ','What falls in drops?','什么从天上一滴一滴地落下来？'],
+    车:['小汽车','xiǎo qì chē','What has wheels and goes beep?','什么有车轮，嘀嘀响？'],
+    书:['书','shū','What has pages you turn?','什么可以一页一页地翻？'],
+    门:['门','mén','What do you knock on?','进屋前要敲什么？'],
+    羊:['小羊','xiǎo yáng','Who says baa?','谁在咩咩叫？'],
+    鼓:['鼓','gǔ','What can you play with two sticks?','什么可以敲得咚咚响？'],
+    灯:['台灯','tái dēng','What lights up your desk?','什么能照亮你的书桌？'],
+    家:['家','jiā','Where do you live?',null],
+    叶:['树叶','shù yè','What grows on a branch and falls in autumn?','什么长在树枝上，秋天会飘下来？'],
+    心:['爱心','ài xīn','Find the shape that means love.','哪个形状代表爱？'],
+    手:['手','shǒu','What do you wave to say hello?','你用什么挥一挥，打招呼？'],
+    雪:['雪','xuě','What falls in white flakes?','什么白白的，一片一片飘下来？'],
+    云:['白云','bái yún','What floats high in the sky like cotton?','什么像棉花一样飘在天上？']
+  };
+  const listenDeck=pictures.flatMap((ch,i)=>[ch,'车书门羊鼓灯家叶心手雪云'[i]]);
+  function listenPicture(ch){
+    if(pictures.includes(ch))return art(ch);
+    if(ch==='门')return art('door');
+    if(ch==='羊'){
+      const lamb=new Image();
+      lamb.src='art/pup-lamb.webp';lamb.alt='';lamb.draggable=false;
+      return lamb;
+    }
+    const drawing={
+      车:'<path fill="#ef5454" d="M8 58Q9 48 21 47L31 29Q34 24 45 24H58Q66 24 74 46Q93 46 93 63V69H8Z"/><path fill="#afe8ff" d="M27 47L37 30H47V47ZM54 30H59Q64 30 69 47H54Z"/><path stroke="#ffa087" d="M18 55H75"/><circle cx="84" cy="57" r="5" fill="#ffef84"/><g fill="#504467"><circle cx="27" cy="70" r="12"/><circle cx="73" cy="70" r="12"/></g><g fill="#fff8cd"><circle cx="27" cy="70" r="5"/><circle cx="73" cy="70" r="5"/></g>',
+      书:'<path fill="#239eb1" d="M6 23Q34 15 50 28Q66 15 94 23V81Q69 75 50 86Q31 75 6 81Z"/><path fill="#fff8d9" d="M12 17Q32 10 50 25Q68 10 88 17V73Q66 66 50 80Q34 66 12 73Z"/><path d="M50 26V79"/><path stroke="#d7a76d" d="M21 51L39 54M21 61L35 63M60 35L79 31M60 45L79 41M60 55L76 52"/><circle cx="30" cy="35" r="9" fill="#ffcc40" stroke="#f79238"/><path fill="#ec5460" d="M69 74V91L75 86L81 91V73Z"/>',
+      鼓:'<path fill="#fa6b58" d="M12 42V76C12 94 88 94 88 76V42"/><path stroke="#ffe887" stroke-width="5" d="M14 52L27 81L37 57L50 85L64 57L74 81L87 52"/><ellipse cx="50" cy="42" rx="38" ry="14" fill="#fff2bc"/><path d="M8 80Q50 101 92 80M9 45Q50 71 91 45" stroke="#379bbb" stroke-width="6"/><path stroke="#a8653a" stroke-width="5" d="M8 13L40 42M92 13L60 42"/><circle cx="40" cy="42" r="6" fill="#f6bb60"/><circle cx="60" cy="42" r="6" fill="#f6bb60"/>',
+      灯:'<circle cx="50" cy="49" r="36" fill="#fff8a4" stroke="none"/><path fill="#5cbec0" d="M45 50V77Q26 78 25 87H75Q74 78 55 77V50Z"/><path d="M73 45V65"/><circle cx="73" cy="66" r="4" fill="#ff9452"/><circle cx="50" cy="46" r="14" fill="#fffab5"/><path fill="#ffac40" d="M16 49L31 13H69L84 49Z"/><path stroke="#ffdf71" stroke-width="6" d="M36 21L29 41M48 21V41"/>',
+      家:'<path fill="#f8bf62" d="M15 43L50 16L85 43V87H15Z"/><path fill="#e95652" d="M6 43L50 8L94 43L88 52L50 22L12 52Z"/><path fill="#37b4aa" d="M29 87V64A10 10 0 0 1 49 64V87Z"/><path fill="#cbf0ff" d="M58 53H77V73H58Z"/><path d="M68 53V73M58 63H77"/><circle cx="42" cy="72" r="2" fill="#ffe26d"/>',
+      叶:'<path fill="#82cb4c" stroke="#327c50" d="M24 78Q-6 25 88 10Q88 102 24 78Z"/><path stroke="#367e45" stroke-width="5" d="M11 91L70 31M34 67V44M34 67H60M52 50V33M52 50H68"/>',
+      心:'<path fill="#fb526a" stroke="#c52e52" d="M50 87C-35 37 31-9 50 27C69-9 135 37 50 87Z"/><path stroke="#ffb9c0" stroke-width="7" d="M22 38Q23 26 33 26"/>',
+      手:'<path fill="#ffbd82" stroke="#b66042" d="M29 80L9 50Q5 39 16 41L30 54L20 21Q18 11 28 13L41 43L36 10Q37 1 46 6L53 41L54 12Q56 3 64 10L65 45L73 23Q78 16 83 23L79 60Q78 88 57 91Q40 94 29 80Z"/><path stroke="#ce8055" d="M30 55Q47 59 44 72"/>',
+      雪:Array.from({length:6},(_,i)=>'<path transform="rotate('+60*i+' 50 50)" stroke="#41a0dc" stroke-width="6" d="M50 50V8M35 15L50 30L65 15"/>').join('')+'<circle cx="50" cy="50" r="9" fill="#d5faff" stroke="#338ac6"/>',
+      云:'<path fill="#e0f4ff" stroke="#4d94c3" d="M27 77A20 20 0 0 1 22 38A26 26 0 0 1 73 37A20 20 0 0 1 74 77Z"/><path stroke="white" stroke-width="8" d="M18 56Q18 47 32 46Q33 26 49 26"/>'
+    };
+    const holder=document.createElement('div');
+    holder.innerHTML='<svg aria-hidden="true" class="ah-guest" viewBox="0 0 100 100" stroke="#694352" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">'+drawing[ch]+'</svg>';
+    return holder.firstChild;
+  }
   function listen(board,n,say,win,hint,book,save,turn,previous){
-    // After one trip through the picture book, listen for a little sequence.
-    // Read it once per language so both versions have the same rhythm.
-    const first=pictures[n%pictures.length];
-    const length=four()?(n<6?2:n<18?3:4):(n<12?1:n<24?2:3);
-    const menu=previous||[first,...shuffle(pictures.filter(i=>i!==first)).slice(0,four()||length===3?3:2)];
-    const trail=menu.slice(0,length),options=shuffle(menu.slice());
-    const partner=ABCHouse.bts()?'korean':'mandarin';
-    let language=book.language,step=0,misses=0,requests=0;
+    const concert=ABCHouse.bts(),older=four(),partner=concert?'korean':'mandarin';
+    const deck=concert||(!older&&n<12)?pictures:listenDeck;
+    const first=deck[(n-(deck===listenDeck&&!older?12:0))%deck.length];
+    const length=older?(n<6?2:n<18?3:4):(n<12?1:n<24?2:3);
+    const count=older||length===3?4:3;
+    // The rain picture has a cloud too. Keep the two off the same board.
+    const menu=previous||[first];
+    if(!previous)for(const ch of shuffle(deck.filter(i=>i!==first))){
+      if((ch==='云'&&menu.includes('雨'))||(ch==='雨'&&menu.includes('云')))continue;
+      menu.push(ch);
+      if(menu.length===count)break;
+    }
+    const options=shuffle(menu.slice()),tiles=new Map();
+    let step=0,misses=0,requests=0;
     const finished=()=>step===length;
-    const target=()=>trail[finished()?0:step];
-    function prompt(){
-      const list=trail.slice(finished()?0:step);
-      const langs=language==='both'?['english',partner]:[language];
-      say(...langs.flatMap(lang=>list.flatMap(ch=>words(ch,lang))));
-    }
-    board.innerHTML='<div class="abc-languages"></div><div class="abc-question"></div><div class="abc-pictures"></div>';
+    const index=()=>Math.min(step,length-1);
+    const target=()=>menu[index()];
+    const language=()=>book.language==='both'?((n+index())%2?partner:'english'):book.language;
+    const name=ch=>ch==='家'?'house':card(ch==='门'?'户':ch)[1];
+    const extra={点:'點',阳:'陽',台:'檯',爱:'愛',干:'幹',么:'麼',里:'裡',弯:'彎',谁:'誰',晒:'曬',们:'們',鳍:'鰭',顶:'頂',着:'著',会:'會',来:'來',轮:'輪',响:'響',进:'進',挥:'揮',个:'個',图:'圖',状:'狀',样:'樣',这:'這',试:'試'};
+    const script=text=>book.traditional?Array.from(text,ch=>ABCTraditional[ch]||extra[ch]||ch).join(''):text;
+    board.innerHTML='<div class="abc-languages" role="group" aria-label="Language"></div>'+
+      '<div class="abc-question"></div><div class="abc-pictures"></div>';
     const [tabs,question,pics]=board.children;
-    const tiles=new Map();
-    if(options.length===4)pics.classList.add('ad-four');
-    function help(){
-      if(finished())return prompt();
-      pointAt(tiles.get(target()));
-      hint('Try this one!');
-      say(...words(target(),language));
-    }
-    const hear=button(question,length===1?'Hear the word':'Hear the words in order',()=>{
+    if(count===4)pics.classList.add('ad-four');
+    const hear=button(question,'Hear it again',()=>{
       if(!finished()&&++requests>=3)help();else prompt();
     });
     function update(){
-      for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.voice===language));
-      const [ch,en,reading]=card(target());
-      const script=book.traditional?window.ABCTraditional?.[ch]||ch:ch;
-      const lang=ABCHouse.bts()?'ko':book.traditional?'zh-Hant':'zh-CN';
-      const progress=length===1?'':'<i class="ad-series" aria-hidden="true">'+trail.map((_,i)=>
+      for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.voice===book.language));
+      const ch=target(),lang=language();
+      const [zh,pinyin,enClue,zhClue]=listenCards[ch];
+      const puzzle=lang==='mandarin'?zhClue:enClue;
+      const clue=older&&!concert&&!finished()&&!misses&&requests<3&&(step>0||n>=3)&&puzzle;
+      const text=clue||(lang==='english'?'Tap the '+name(ch)+'.':
+        lang==='korean'?card(ch)[0]:'点一下'+zh+'。');
+      const progress=length===1?'':'<i class="ad-series" aria-hidden="true">'+menu.slice(0,length).map((_,i)=>
         '<b'+(i<step?' class="ad-check"':i===step?' class="ad-current"':'')+'>'+(i<step?'✓':i+1)+'</b>').join('')+'</i>';
-      hear.innerHTML='<i class="abc-speaker"></i>'+(language===partner?'':en)+
-        (language==='english'?'':'<span lang="'+lang+'">'+script+'</span><small>'+reading+'</small>')+progress;
+      const locale=lang==='english'?'en':lang==='korean'?'ko':book.traditional?'zh-Hant':'zh-CN';
+      const caption=lang==='mandarin'?script(text):text;
+      const reading=lang==='mandarin'&&!clue?'<small>'+pinyin+'</small>':'';
+      hear.dataset.voiceNow=lang;
+      if(finished()){
+        hear.hidden=true;
+        if(!question.querySelector('.ad-solved'))question.insertAdjacentHTML('beforeend',
+          '<div class="ad-solved">★ '+(lang==='mandarin'?'找到了！':'You did it!')+' '+progress+'</div>');
+        return;
+      }
+      hear.setAttribute('aria-label','Hear again. '+caption);
+      hear.innerHTML='<i class="abc-speaker" aria-hidden="true"></i><strong lang="'+locale+'">'+caption+
+        reading+'</strong>'+progress;
+      return [lang==='korean'?'korean':lang==='mandarin'?'listen-zh':'listen-en',text];
     }
-    for(const [id,name] of [['english','English'],['both','Both'],[partner,ABCHouse.bts()?'한국어':'中文']]){
-      const b=button(tabs,name,()=>{book.language=language=id;save();update();prompt();});
-      if(id==='korean')b.lang='ko';
-      b.dataset.voice=id;b.textContent=name;
+    function prompt(){
+      const cue=update();
+      if(!cue)return;
+      const zh=language()==='mandarin';
+      hint(misses>=2||requests>=3?(zh?script('试试这个'):'Try this one!'):
+        misses?(zh?script('再试一次'):'Try again'):(zh?script('点一下图片'):'Tap one picture'));
+      say(cue);
     }
-    update();
+    function help(){
+      if(!finished()){
+        requests=3;
+        pointAt(tiles.get(target()));
+      }
+      prompt();
+    }
+    for(const [id,label] of [['english','English'],['both','Mix'],[partner,concert?'한국어':'中文']]){
+      const b=button(tabs,label,()=>{book.language=id;save();prompt();});
+      if(id===partner)b.lang=concert?'ko':'zh-CN';
+      if(id==='both')b.setAttribute('aria-label','Mix English and '+(concert?'Korean':'Mandarin')+', one at a time');
+      b.dataset.voice=id;b.textContent=label;
+    }
     for(const option of options){
-      const b=button(pics,card(option)[1],()=>{
-        if(finished()||b.classList.contains('abc-match')){say(...words(option,language));return;}
+      const b=button(pics,name(option),()=>{
+        if(finished()||b.classList.contains('abc-match'))return;
         hop(b);
         if(option!==target()){
           b.classList.add('abc-heard');
-          if(++misses>=2)return help();
-          hint('Try another picture');
-          say(...words(option,language),...words(target(),language));
+          if(++misses>=2)help();else prompt();
           return;
         }
         clearHints(board);misses=0;requests=0;
         for(const other of tiles.values())other.classList.remove('abc-heard');
         b.classList.add('abc-match');step++;
+        b.setAttribute('aria-disabled','true');
         if(length>1)b.dataset.order=step;
-        b.replaceChildren(art(option,true));update();
-        if(finished())return win(option,language);
-        turn();hint('What comes next?');prompt();
+        if(finished()){
+          ABCHouse.stop();update();win();
+          for(const tile of tiles.values())tile.setAttribute('aria-disabled','true');
+          return;
+        }
+        turn();prompt();
       });
-      tiles.set(option,b);b.append(art(option));
+      tiles.set(option,b);b.append(listenPicture(option));
     }
-    return {prompt:()=>{language=book.language;update();prompt();},help,plan:menu,hint:length===1?'Tap the picture!':'Find '+length+' in order!'};
+    // The success chime needs no spoken encore, especially in Mandarin.
+    return {prompt,help,plan:menu,cheer:null,hint:'Tap one picture'};
   }
   function twins(board,n,say,win,hint,book,save,turn,previous){
     const pairs=Math.min(animals.length,four()?3+Math.floor(n/2):2+Math.floor(n/3));
@@ -812,7 +898,7 @@ window.ABCPlay=(()=>{
     again.innerHTML=replayIcon+'<b>Again</b>';
   }
   function attach(nav,stage,{say,switchTo,award,save,cats}){
-    const activities={puppies:ABCPuppies.play,count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
+    const activities={puppies:ABCPuppies.play,count:picnic,find:listen,twins};
     let active='trace',book;
     // Keep at most one unfinished board per activity, including its shuffled tiles.
     const skipped=new Map();
@@ -844,7 +930,9 @@ window.ABCPlay=(()=>{
         book.rounds[id]=n+1;
         award(ch?words(ch,language):[],game.cheer);
       }
-      const game=activities[id](board,n,say,win,line=>{message.textContent=line;},book,save,team?.change,practice?.plan,award);
+      const hint=line=>{message.textContent=line;};
+      const game=id==='build'?ABCBuild.play(board,n,win,hint,advance):
+        activities[id](board,n,say,win,hint,book,save,team?.change,practice?.plan,award);
       if(team){
         installPractice(panel,foot,team,game,()=>{
           panel.replaceWith(round(id,{n,plan:game.plan},team.next()));
@@ -866,17 +954,22 @@ window.ABCPlay=(()=>{
         undo.className='ad-undo';
         undo.innerHTML=replayIcon+'<b>Undo</b>';
       }
-      next.onclick=()=>{
+      function advance(model,keyboard=false){
         if(!won&&!practice){
           // A second tap on Next shouldn't replace real work with a blank board.
-          if(touched||!skipped.get(id)?.touched){
+          if(id==='build')touched=game.started();
+          if(touched||(!skipped.get(id)?.touched&&model==null)){
             forget();
             skipped.set(id,{panel,n,touched});
           }
-          if(id!=='twins'){book.rounds[id]=n+1;save();}
+          if(id!=='twins'&&model==null){book.rounds[id]=n+1;save();}
         }
-        panel.replaceWith(round(id,null,team?.next()));
-      };
+        if(model!=null){book.rounds[id]=model;save();}
+        const replacement=round(id,null,team?.next());
+        panel.replaceWith(replacement);
+        if(keyboard)replacement.querySelector('.abc-bin button')?.focus();
+      }
+      next.onclick=()=>advance();
       panel.replay=game.prompt;game.prompt();
       return panel;
     }

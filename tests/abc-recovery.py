@@ -69,7 +69,7 @@ def exercise(p):
     expect(p.locator('.abc-postcard span')).to_have_text('Boat')
     expect(p.locator('.abc-mat [data-piece="2"]')).to_be_disabled()
     assert saved()['rounds']['build'] == 0 and saved()['tickets'] == 0
-    for i in [0, 1]:
+    for i in [0, 1, 3]:
         p.tap(f'.abc-bin [data-piece="{i}"]')
         p.tap(f'.abc-mat [data-piece="{i}"]')
     expect(p.locator('.ad-undo')).to_have_count(0)

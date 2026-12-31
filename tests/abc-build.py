@@ -70,7 +70,9 @@ def run(browser):
         event('touchCancel' if cancel else 'touchEnd', x, y)
         assert not p.locator('.abc-floating').count()
 
-    for n, (name, count) in enumerate([('Boat', 3), ('House', 4), ('Truck', 5), ('Rocket', 5), ('Yay Yay Yay House', 6)]):
+    three = [('Boat', 4), ('House', 4), ('Truck', 5), ('Rocket', 5), ('Yay Yay Yay House', 6),
+             ('Castle', 4), ('Car', 4), ('Barn', 5), ('Mark and Susie’s House', 6), ('Train', 6)]
+    for n, (name, count) in enumerate(three):
         assert p.inner_text('.abc-postcard span') == name
         assert p.locator('.abc-postcard canvas').is_visible()
         assert slots.count() == blocks.count() == count
@@ -96,6 +98,8 @@ def run(browser):
             slots.nth(1).tap()
             assert slots.nth(1).is_disabled() and tickets() == 0
             drag(0, 0)
+            assert tickets() == 0 and blocks.nth(3).get_attribute('aria-label') == 'Pink pig'
+            drag(3, 3)
         elif n == 1:
             p.emulate_media(reduced_motion='reduce')
             blocks.first.focus()
@@ -140,14 +144,47 @@ def run(browser):
         else:
             finish.tap()
     assert p.inner_text('.abc-postcard span') == 'Boat'
-    assert tickets() == 15
+    assert tickets() == 30
     blocks.first.tap()
     assert not p.locator('.abc-fit').count()
     slots.nth(1).tap()
-    assert p.locator('.abc-fit').count() == 1 and tickets() == 15
+    assert p.locator('.abc-fit').count() == 1 and tickets() == 30
     finish.tap()
     assert p.inner_text('.abc-postcard span') == 'House'
-    assert tickets() == 15 and not errors, errors
+    assert tickets() == 30 and not errors, errors
+
+    # A child can browse without losing the current project, even after
+    # choosing a different project by mistake and going back with Undo.
+    blocks.nth(1).tap()
+    slots.nth(1).tap()
+    p.tap('.abc-postcard')
+    assert set(p.locator('[data-model]').evaluate_all('bs=>bs.map(b=>b.dataset.model)')) == dict(three).keys()
+    for size in [(390, 844), (568, 320), (320, 568)]:
+        layout(*size)
+    p.tap('[aria-label="Back to my model"]')
+    assert slots.nth(1).is_disabled()
+    p.tap('.abc-postcard')
+    p.tap('[data-model="Barn"]')
+    assert p.inner_text('.abc-postcard span') == 'Barn'
+    p.tap('[data-game=build] .ad-undo')
+    assert slots.nth(1).is_disabled() and p.inner_text('.abc-postcard span') == 'House'
+    assert tickets() == 30
+    p.tap('#abc-exit')
+    p.tap('#abc-ages [data-age="4"]')
+    p.tap('[data-visit=build]')
+    for i, name in enumerate(['Barn', 'Car', 'Yay Yay Yay House', 'Mark and Susie’s House', 'Boat', 'Castle']):
+        p.tap('.abc-postcard')
+        p.tap(f'[data-model="{name}"]')
+        assert p.inner_text('.abc-postcard span') == name
+        assert slots.count() == blocks.count() > dict(three)[name]
+        for size in [(320, 568), (568, 320), (390, 844)]:
+            layout(*size)
+        for j in range(blocks.count()):
+            blocks.nth(j).tap()
+            assert not p.locator('.abc-fit').count()
+            slots.nth(j).tap()
+        assert tickets() == 3*(i+1)
+    assert not errors, errors
     p.close()
 
 

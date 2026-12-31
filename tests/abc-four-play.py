@@ -61,7 +61,10 @@ def run(browser):
         if i in (0, 6, 18):
             before = tickets()
             for _ in range(page.locator('.ad-series b').count()):
-                word = page.locator('.abc-question button').evaluate('el=>el.childNodes[1].textContent')
+                # A riddle names the answer only after asking for help.
+                page.locator('[data-game=find]').evaluate('el=>el.hint()')
+                word = page.locator('.abc-pictures [data-help]').get_attribute('aria-label')
+                assert page.inner_text('.abc-question strong') == f'Tap the {word}.'
                 page.tap(f'.abc-pictures [aria-label="{word}"]')
             assert tickets() == before + 3
             page.tap('[data-game=find] .ad-again')
@@ -155,7 +158,8 @@ def run(browser):
     page.tap('#abc-exit')
     page.tap('#abc-shortcut')
     page.tap('[data-visit=find]')
-    assert page.inner_text('.abc-question [lang=zh-CN]') == '木'
+    page.tap('[data-voice=mandarin]')
+    assert '树' in page.inner_text('.abc-question [lang=zh-CN]')
     assert tickets() == 3
     assert not errors, errors
     page.close()

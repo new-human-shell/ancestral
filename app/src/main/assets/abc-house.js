@@ -35,7 +35,7 @@ window.ABCHouse=(()=>{
   const stamps=new Set([...ABCCards,...ABCAlphabet.decks.flatMap(d=>d[1])].map(row=>row[0]));
   const player=()=>FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
   const voices={};
-  let audio,turn=0,voice,resetGames,porch,spoken,nativeSpeech=false;
+  let audio,turn=0,voice,resetGames,porch,shop,spoken,nativeSpeech=false;
   const everly=new Map([
     ["Hi, I'm Everly! Let's pick two apples for our picnic.",'picnic'],
     ['Hi Luna! I’m Everly. Let’s play!','luna'],
@@ -92,6 +92,7 @@ window.ABCHouse=(()=>{
     try{
       audio??=new AudioContext();
       await audio.resume();
+      if(id!==turn)return;
       let previous;
       for(const [language,word] of list){
         // Leave a whole second after the last clip ends. A fresh tap or
@@ -317,7 +318,7 @@ window.ABCHouse=(()=>{
   }
   function celebrate(words=[],cheer=['celebrate',prize]){
     porch.cheer();
-    say(...words,cheer);
+    if(cheer)say(...words,cheer);else stop();
     if(audio?.state==='running'){
       for(const [i,hz] of [523,659,784].entries()){
         const note=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.09;
@@ -490,7 +491,7 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(window.ABCPlay?.mathBack()||window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
+    if(shop?.back()||window.ABCPlay?.mathBack()||window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
@@ -500,7 +501,7 @@ window.ABCHouse=(()=>{
     }else{
       down=null;
       if(porch.back())return true;
-      porch.leave();dialog.close();
+      porch.leave();shop.leave();dialog.close();
       if(FarmGame.isOpen())FarmGame.pause(false);
       savedFocus?.focus?.({preventScroll:true});
     }
@@ -523,7 +524,8 @@ window.ABCHouse=(()=>{
           <button data-form="simplified">Simplified</button><button data-form="traditional">Traditional</button>
         </div>
         <button id="abc-together">Play together</button>
-        <div class="abc-bank" title="Tickets"><i></i><span id="abc-total"></span><small> tickets</small></div>
+        <div class="abc-bank"><i></i><span id="abc-total"></span>
+          <button id="abc-shop-open" aria-haspopup="dialog" aria-label="Ticket Shop">Shop</button></div>
       </div>
       <div id="abc-yard"></div>
       <div id="abc-studio" hidden></div>
@@ -565,6 +567,7 @@ window.ABCHouse=(()=>{
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
     ABCFamily.attach(dialog,{say,speak,stop,traceHint});
+    shop=ABCTicketShop.attach(dialog,{save,speak,stop,current:()=>owner===player()});
     porch=ABCPorch.attach(dialog,{save,say,speak,stop});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
@@ -684,6 +687,9 @@ window.ABCHouse=(()=>{
     if(previous&&previous.tickets===book.tickets&&rounds.every(id=>previous.rounds[id]===book.rounds[id])){
       book=Object.assign(previous,book);
     }else if(previous)drafts.clear();
+    // Keep balances and collectibles in the existing age-specific book.
+    // An approved timer keeps running even if the player switches ages.
+    shop.load(book,saved?.shop,FarmLife.get(edition+(level===4?'':'Four'),{})?.shop);
     resetGames(book);$('practice').hidden=false;
     selectSection(saved?.section);
     FarmGame.pause(true);

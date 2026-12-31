@@ -1,6 +1,6 @@
 /* A pinned picture stays visible next to the play mat, with a wooden parts tray. */
 [data-game=build] .abc-playboard{grid-template-rows:minmax(0,1fr)}
-.abc-build{container-type:size;min-height:0;min-width:0}
+.abc-build{container:abc-build / size;min-height:0;min-width:0}
 .abc-kit{
   --space:clamp(7px,2.4cqmin,18px);
   display:grid;width:100%;height:100%;gap:var(--space);position:relative;
@@ -15,19 +15,6 @@
 }
 .abc-pattern,.abc-blueprint{display:grid;place-items:center;container-type:size;min-width:0;min-height:0}
 .abc-pattern{grid-area:card;margin:10px 0 10px 9px}
-.abc-postcard{
-  position:relative;display:flex;flex-direction:column;align-items:center;
-  width:min(93cqw,82cqh);padding:8% 4% 7%;
-  border-radius:6px;border:2px solid #694336;background:#fff8de;box-shadow:0 3px #60959891;
-  font-size:clamp(17px,24cqmin,46px);transform:rotate(-4deg);
-}
-.abc-postcard:before{
-  content:"";position:absolute;left:42%;top:-6%;width:16%;aspect-ratio:1;
-  border-radius:50%;border:2px solid #6e3040;background:#fc6c57;box-shadow:inset 0 -3px #bd363f,0 2px #bc9266;
-}
-#abc-play .abc-postcard canvas{margin:5% 0 10%;height:auto}
-.abc-dots{display:flex;gap:6%;justify-content:center;width:100%}
-.abc-dots i{width:14%;aspect-ratio:1;border-radius:50%;background:#dfc8a2;box-shadow:inset 0 2px #aa8b62}
 .abc-dots .abc-filled{background:#26b685;box-shadow:inset 0 -2px #15745b}
 .abc-blueprint{grid-area:mat;margin:6px 7px 9px 0}
 .abc-mat{position:relative;width:min(100cqw,116.66cqh);aspect-ratio:112/96}
@@ -71,9 +58,9 @@
   .abc-happy .abc-mat{animation:abc-bounce .5s ease-out 2}
 }
 @keyframes abc-glow{0%,100%{scale:1}50%{scale:1.045}}
-@container (min-aspect-ratio: 11/10){
+@container abc-build (min-aspect-ratio: 11/10){
   .abc-kit{
-    grid-template-columns:22fr 44fr 34fr;grid-template-rows:minmax(0,1fr);
+    grid-template-columns:20fr 44fr 36fr;grid-template-rows:minmax(0,1fr);
     grid-template-areas:"card mat bin";
   }
   .abc-bin{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -81,7 +68,90 @@
   .abc-bin[data-pieces="3"] button:first-child{grid-column:span 2}
   .abc-bin[data-pieces="5"],.abc-bin[data-pieces="6"]{grid-template-rows:repeat(3,minmax(0,1fr))}
 }
-.abc-postcard.abc-austin{font-size:clamp(10px,14cqmin,31px);line-height:1.06;text-align:center}
-.abc-postcard.abc-austin span{max-width:6.2em}
-.abc-postcard.abc-austin .abc-dots{gap:4%}
-.abc-postcard.abc-austin .abc-dots i{width:12%}
+#abc-play [data-game=build] canvas{image-rendering:auto}
+#abc-play .abc-kit[hidden],#abc-play .abc-shelf[hidden],#abc-play .abc-choosing .abc-finish{display:none}
+#abc-play .abc-playboard .abc-postcard{
+  display:flex;flex-direction:column;gap:5cqw;align-items:center;justify-content:center;
+  width:min(100%,55cqh);height:min(97%,202cqw);padding:7% 4% 4%;
+  border-radius:14px;border:2px solid #fffcf2;background:#fff8de;
+  box-shadow:0 3px #bf9054,0 4px 8px #645a6420;
+  font-size:clamp(13px,21cqmin,38px);line-height:1.08;color:#344b64;
+}
+#abc-play .abc-postcard span{text-wrap:balance}
+#abc-play .abc-postcard.abc-long span{font-size:clamp(11px,14cqmin,25px)}
+#abc-play .abc-playboard .abc-postcard canvas{flex:1;height:0}
+.abc-dots{display:flex;gap:3%;justify-content:center;width:100%}
+.abc-dots i{width:11%;aspect-ratio:1;border-radius:50%;background:#dfc8a2;box-shadow:inset 0 2px #aa8b62}
+#abc-play .abc-postcard b{
+  display:flex;align-items:center;justify-content:center;gap:.3em;
+  font-size:clamp(11px,14.5cqw,26px);width:107%;padding:.84em 0;color:white;
+  background:#127b80;border-radius:.73em;box-shadow:0 2px #155462;
+}
+.abc-postcard b i{width:.36em;aspect-ratio:1;margin:0 .49em .49em 0;border-radius:20%;background:currentColor;box-shadow:0 .49em,.49em 0,.49em .49em}
+.abc-bin[data-pieces="8"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.abc-bin button canvas,.abc-models canvas{filter:drop-shadow(0 2px 1px #62323230)}
+.abc-shelf{
+  height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:2cqmin;padding:0 0 5px;
+}
+.abc-shelf-title{
+  display:flex;justify-content:space-between;align-items:center;color:#224e60;
+  font-size:clamp(17px,6cqmin,33px);padding-left:1%;
+}
+#abc-play .abc-shelf-title button{
+  background:#fffbed;box-shadow:0 3px #599ea5;border:2px solid white;
+  width:clamp(44px,12cqmin,62px);aspect-ratio:1;border-radius:50%;font-size:1.38em;
+}
+.abc-models{
+  display:grid;min-height:0;gap:clamp(6px,2.2cqmin,17px);
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));
+}
+#abc-play .abc-models button{
+  display:grid;grid-template-columns:minmax(0,47%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  gap:4%;padding:3%;border-radius:clamp(12px,4cqmin,24px);border:2px solid white;
+  color:#334965;background:linear-gradient(145deg,#fffff6,#fff2c1);box-shadow:0 3px #bd945f,0 5px 7px #735c5138;
+  font-size:clamp(13px,4cqmin,26px);line-height:1.05;
+}
+#abc-play .abc-models button[aria-current=true]{
+  background:linear-gradient(145deg,#f1ffdf,#9eefd6);border-color:#29a791;box-shadow:0 3px #15756b;
+}
+#abc-play .abc-models b{display:block;text-wrap:balance}
+#abc-play .abc-models small{display:block;margin-top:.5em;font:700 .8em/1.1 var(--round);color:#766348}
+@container abc-build (min-aspect-ratio: 11/10){
+  .abc-bin[data-pieces="8"]{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+  .abc-bin[data-pieces="8"] button:first-child{grid-column:span 2}
+  .abc-models{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  #abc-play .abc-models button{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:2%;font-size:clamp(12px,4.9cqmin,25px)
+  }
+}
+@container abc-build (max-height:315px){
+  #abc-play .abc-models small{display:none}
+  #abc-play .abc-playboard .abc-postcard{gap:3cqw;padding:4%}
+  #abc-play .abc-postcard b{padding:.54em 0}
+}
+@container abc-build (max-width:430px) and (min-aspect-ratio:11/10){
+  .abc-kit{grid-template-columns:18fr 51fr 31fr;--space:4px}
+  .abc-pattern{margin-left:4px}
+  .abc-blueprint{margin-right:2px}
+  .abc-bin[data-pieces="8"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
+  .abc-bin[data-pieces="8"] button:first-child{grid-column:auto}
+  #abc-play .abc-postcard b i{display:none}
+  #abc-play .abc-postcard.abc-long span{font-size:10px}
+}
+@container abc-build (max-aspect-ratio:7/10) and (min-height:485px){
+  .abc-kit{
+    grid-template-areas:"card" "mat" "bin";grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,14fr) minmax(0,49fr) minmax(0,37fr)
+  }
+  .abc-kit:before{grid-area:1/1/3/2}
+  .abc-pattern{margin:8px 8px 0}
+  #abc-play .abc-playboard .abc-postcard{
+    display:grid;width:100%;height:100%;padding:1% 2%;gap:0 2%;font-size:clamp(17px,6cqw,32px);
+    align-items:center;grid-template-columns:24% minmax(0,1fr) 27%;grid-template-rows:2fr 1fr;
+  }
+  #abc-play .abc-postcard.abc-long span{font-size:clamp(14px,4.6cqw,26px)}
+  #abc-play .abc-playboard .abc-postcard canvas{grid-area:1/1/3/2;height:100%;min-height:0}
+  #abc-play .abc-postcard b{grid-area:1/3/3/4;font-size:clamp(12px,4.3cqw,24px);width:100%}
+  .abc-dots{max-width:80%;margin:auto}
+  .abc-blueprint{margin:0 8px 9px}
+}

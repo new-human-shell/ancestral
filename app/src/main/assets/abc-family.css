@@ -155,3 +155,144 @@
   #abc-house[data-edition=btsHouse] #abc-actions .abc-words button{min-height:40px;padding-block:2px}
   #abc-house[data-edition=btsHouse] #abc-example{min-height:34px}
 }
+
+/* The ticket itself is a large, single target in the front yard. */
+#abc-house .abc-top #abc-shop-open{display:none}
+#abc-house[data-page=yard] .abc-bank{
+  min-width:58px;max-width:26%;min-height:49px;padding:4px 8px 20px;
+  justify-content:center;background:#fff3bd;gap:4px
+}
+#abc-house[data-page=yard] #abc-total{min-width:0;text-overflow:ellipsis;overflow:hidden}
+#abc-house[data-page=yard] #abc-shop-open{
+  display:flex;position:absolute;inset:0;width:100%;height:100%;align-items:end;
+  color:#81401c;background:none;box-shadow:none;pointer-events:auto;padding:0 0 3px;
+  font:900 clamp(13px,2.4vmin,18px)/1 var(--round)
+}
+#abc-house #abc-exit[data-remaining]{position:relative}
+/* The standalone yard has no Exit button. Keep the clock on Shop there. */
+#abc-house:not([data-page=yard]) #abc-exit[data-remaining]:after,
+#abc-house[data-page=yard] #abc-shop-open[data-remaining]:after{
+  content:attr(data-remaining);position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);
+  background:#633b96;color:white;border-radius:12px;font:800 13px/1 var(--round);padding:3px 6px;
+  font-variant-numeric:tabular-nums
+}
+#abc-house[data-page=yard] #abc-shop-open[data-remaining]:after{bottom:-19px}
+#abc-time-up{
+  position:absolute;z-index:10;top:12%;left:50%;transform:translateX(-50%);width:max-content;
+  max-width:90%;background:#fff4c9;box-shadow:0 4px #d09454;color:#773955;text-align:center;
+  border-radius:22px;padding:12px 16px;font:900 clamp(16px,3.2vmin,22px)/1.15 var(--round);pointer-events:none
+}
+#abc-shop{
+  --gap:clamp(8px,2vmin,16px);--round:"House Round",ui-rounded,system-ui,sans-serif;
+  font:800 clamp(15px,3vmin,22px)/1.12 var(--round);position:fixed;inset:0;margin:auto;
+  width:min(96vw,624px);height:min(94dvh,850px);max-height:none;max-width:none;
+  padding:0;color:#204963;background:#fff7df;border:4px solid #fffdf5;border-radius:clamp(20px,5vmin,36px);
+  box-shadow:0 5px #c78343,0 16px 55px #35223a4a;overscroll-behavior:contain;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+}
+#abc-shop[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#abc-shop::backdrop{background:#203751b0}
+#abc-shop *{box-sizing:border-box}
+#abc-shop button{
+  display:flex;justify-content:center;align-items:center;min-height:44px;min-width:0;padding:5px;
+  border:2px solid white;box-shadow:0 3px #d29760;color:inherit;font:inherit;
+  background:#ffffef;border-radius:18px;cursor:pointer;touch-action:manipulation
+}
+#abc-shop button:active{translate:0 2px;box-shadow:none}
+#abc-shop button:focus-visible{outline:3px solid #174cad;outline-offset:-3px}
+#abc-shop button:disabled{opacity:.6;cursor:default}
+#abc-shop svg{display:block;width:100%;height:100%;pointer-events:none}
+#abc-shop .ts-bar{display:flex;align-items:center;gap:var(--gap);padding:4px var(--gap) 7px}
+#abc-shop .ts-bar b{flex:1;font-size:1.38em;letter-spacing:-.04em}
+#abc-shop .ts-bar span,#abc-shop .ts-price,#abc-shop .ts-grid span,#abc-shop .ts-time span{
+  display:flex;align-items:center;justify-content:center;gap:.3em;color:#723916;border-radius:30px;
+  background:#ffedab;padding:.18em .55em;line-height:1.1
+}
+#abc-shop .ts-bar span{font-size:1.17em;padding:.3em .62em}
+#abc-shop .ts-ticket{
+  display:inline-grid;place-items:center;width:1.53em;height:1.05em;
+  background:#f6b049;box-shadow:inset 0 0 0 2px #ffd45d;transform:rotate(-12deg);
+  clip-path:polygon(0 0,100% 0,100% 30%,88% 50%,100% 70%,100% 100%,0 100%,0 70%,12% 50%,0 30%);
+  color:#ae5529;font:800 1em/1 var(--round)
+}
+#abc-shop .ts-close{border-radius:50%;width:44px;background:#ffe2d2;font-size:29px;line-height:1;color:#8c3d4c}
+#abc-shop .ts-body{display:grid;grid-template-rows:minmax(105px,1.9fr) auto minmax(154px,3fr) auto;
+  min-height:0;gap:var(--gap);padding:0 var(--gap) calc(var(--gap) + 3px);overflow:auto}
+#abc-shop .ts-field{
+  position:relative;background:#aff4ff url(art/abc-meadow.webp) center / 100% 100%;
+  border-radius:20px;overflow:hidden;border:2px solid white
+}
+#abc-shop .ts-sun,#abc-shop .ts-child,#abc-shop [data-play]{
+  position:absolute;left:2%;top:4%;width:18%;height:36%;padding:0;
+  border:0;box-shadow:none;background:none;filter:drop-shadow(0 2px 2px #4b3a6330)
+}
+#abc-shop .ts-child{width:24%;top:22%;left:38%;height:70%}
+#abc-shop [data-play]{top:auto;bottom:6%;width:20%;height:48%;left:3%;min-width:40px}
+#abc-shop [data-play=kitten]{left:21%;bottom:1%;height:43%}
+#abc-shop [data-play=puppy]{left:59%}
+#abc-shop [data-play=ball]{left:auto;right:3%;width:17%;height:35%}
+#abc-shop [data-play=bird],#abc-shop [data-play=kite]{left:22%;top:3%;height:41%;bottom:auto}
+#abc-shop [data-play=kite]{left:70%;height:48%}
+#abc-shop .ts-tip{text-align:center;font-size:1.02em}
+#abc-shop .ts-grid,#abc-shop .ts-time{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+#abc-shop .ts-grid{grid-template-rows:repeat(2,minmax(0,1fr))}
+#abc-shop .ts-grid button{
+  display:grid;grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;
+  padding:3px 3px 5px;gap:.14em;background:linear-gradient(180deg,#d3f4ff,#f1fbff);
+  box-shadow:0 3px #6bb1c4
+}
+#abc-shop .ts-grid button:nth-child(2n){background:linear-gradient(180deg,#ffe3da,#fff6ef);box-shadow:0 3px #e79e82}
+#abc-shop .ts-grid button.ts-owned{background:#d4f9cc;box-shadow:0 3px #69b082}
+#abc-shop .ts-grid button.ts-owned span{background:#1f7657;color:white}
+#abc-shop .ts-grid b{white-space:nowrap}
+#abc-shop .ts-time{grid-template-columns:repeat(2,minmax(0,1fr))}
+#abc-shop .ts-time button{
+  display:grid;grid-template-columns:30% 1fr;grid-template-rows:auto auto;justify-items:center;
+  background:#eadbff;box-shadow:0 3px #a482da;color:#623d78;gap:3px
+}
+#abc-shop .ts-time svg{grid-row:1 / 3;height:2.6em}
+#abc-shop .ts-time b{font-size:.93em;text-wrap:balance}
+#abc-shop .ts-preview{
+  grid-area:1 / 1 / -1 / -1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;
+  text-align:center;gap:var(--gap);padding:var(--gap);background:#fffdf3;border-radius:20px;overflow:auto
+}
+#abc-shop .ts-preview>svg{height:min(24dvh,180px);min-height:46px}
+#abc-shop .ts-preview>b{font-size:1.4em}
+#abc-shop .ts-preview p{font-size:1.14em;text-wrap:balance;line-height:1.28;margin:0}
+#abc-shop .ts-preview label{
+  display:block;text-wrap:balance;border-radius:16px;padding:.55em;
+  background:#e8f6fe;line-height:1.3;color:#224769;font-size:.93em
+}
+#abc-shop .ts-preview label b{display:block;color:#6c4093}
+#abc-shop .ts-preview label span{display:flex;justify-content:center;align-items:center;gap:.5em;margin-top:7px;font-size:1.3em}
+#abc-shop .ts-preview input{
+  font:inherit;text-align:center;min-height:44px;width:3.1em;border:2px solid #67a7c0;border-radius:12px;
+  background:white;color:#224769;user-select:text;-webkit-user-select:text
+}
+#abc-shop .ts-actions{display:flex;gap:var(--gap);width:100%;justify-content:center}
+#abc-shop .ts-actions button{background:#ffdfc5;color:#7f4334;width:46%}
+#abc-shop .ts-actions [data-buy]{background:#1b7b62;color:white;box-shadow:0 3px #11544c}
+@media(max-width:360px),(max-height:525px){
+  #abc-shop{font-size:14px;--gap:7px}
+  #abc-shop .ts-grid b{font-size:13px}
+  #abc-shop .ts-time b{font-size:13px}
+}
+@media(max-height:435px) and (min-aspect-ratio:11/10){
+  #abc-house[data-page=yard] .abc-bank{min-height:40px;padding-block:3px 18px}
+}
+@media(min-aspect-ratio:6/5){
+  #abc-shop{width:min(96vw,1020px);height:min(94dvh,620px)}
+  #abc-shop .ts-body{grid-template-columns:44% minmax(0,1fr);grid-template-rows:minmax(135px,1fr) auto auto}
+  #abc-shop .ts-field{grid-row:1/3}
+  #abc-shop .ts-tip{grid-row:3;align-self:center}
+  #abc-shop .ts-grid{grid-row:1/3;grid-column:2}
+  #abc-shop .ts-time{grid-row:3;grid-column:2}
+  #abc-shop .ts-preview{display:grid;grid-template-columns:32% 1fr;grid-template-rows:auto auto auto auto;justify-items:center}
+  #abc-shop .ts-preview>svg{grid-row:1/3;height:100%;max-height:20vh}
+  #abc-shop .ts-preview p{grid-row:3;grid-column:1/3}
+  #abc-shop .ts-preview:has(label)>svg{display:none}
+  #abc-shop .ts-preview:has(label) p{grid-column:1;grid-row:2/4}
+  #abc-shop .ts-preview:has(label) label{grid-row:2/4;grid-column:2}
+  #abc-shop .ts-preview:has(label)>b{font-size:1.12em}
+  #abc-shop .ts-preview .ts-actions{grid-row:4;grid-column:1/3}
+}
