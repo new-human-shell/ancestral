@@ -128,7 +128,7 @@ window.FarmTrust=(()=>{
     sheet('Profile & invitations',info.profile?profileFace(info.profile)+text(info.profile.name):'',[
       ['Invite someone',()=>FarmInvites.picker(),'trust-invite'],
       ['My profile',()=>editor(info),'trust-profile'],
-      ['Sign-in requests',()=>FarmInvites.requests(),'trust-history'],
+      ['Manage access',()=>FarmInvites.requests(),'trust-history'],
       info.owner?['Web of trust',historyPage,'trust-graph']:back
     ]);
   }

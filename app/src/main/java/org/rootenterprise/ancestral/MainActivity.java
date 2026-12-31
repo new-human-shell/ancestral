@@ -771,6 +771,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request,permissions,results);
+        if (request == SignInTexts.PERMISSION) { SignInTexts.permissionResult(this); return; }
         if (request == InviteContacts.ALLOW) { inviteContacts.permission(); return; }
         if (request == ContactImport.BOOK) { contactImport.permission(); return; }
         if (request == DevicePermissions.REQUEST || request == READ_SMS || request == SEND_SMS) {
@@ -811,6 +812,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        SignInTexts.resume(this,porch);
         if(gpt!=null)gpt.resume();
         syncPorchVisibility();
         openFoosballIfReady();

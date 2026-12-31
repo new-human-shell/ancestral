@@ -19,6 +19,30 @@ window.FarmFamilyKeys=(()=>{
   // Older installations use a separate credential for the organizer,
   // mailbox and profile. Preserve it only after the service confirms it.
   const vault=window.PorchNative;
+  // Only the original organizer phone sets up unattended SMS on first use.
+  // The server verifies the organizer independently on every pickup.
+  const carrier=()=>!!(vault?.signInTexts&&vault?.signInTextsEnabled&&vault?.signInTextsAsked);
+  function offerTexts(info,key){
+    if(!info.owner||!carrier()||FarmJoin.current()||vault.signInTextsAsked()||vault.signInTextsEnabled())return;
+    vault.signInTexts(key,true);
+  }
+  function textSwitch(){
+    if(!carrier())return false;
+    const enabled=vault.signInTextsEnabled();
+    return [enabled?'Stop sending sign-in texts':'Send sign-in texts from this phone',()=>{
+      const key=FarmJoin.current()?.key||device();
+      if(!vault.signInTexts(key,!enabled))toast('Couldn’t change SMS settings. Try again.');
+    },'keys-texts',enabled?'Automatic texts are on':'Use this SIM for invited players'];
+  }
+  window.signInTextsChanged=enabled=>{
+    const button=modal.querySelector('[data-choice="keys-texts"]');
+    if(button&&carrier()){
+      const box=document.createElement('div');
+      FarmPage.actions([textSwitch()],box);
+      button.replaceWith(...box.children);
+    }
+    if(FarmFamilyKeys.authorized()&&seat()==='jason')toast(enabled?'This phone sends sign-in texts.':'Sign-in texts are off on this phone.');
+  };
   function recoverLegacy(){
     const old=localStorage.getItem(deviceSlot);
     if(validKey(old)||!vault?.playerRead)return;
@@ -32,7 +56,7 @@ window.FarmFamilyKeys=(()=>{
   function remember(info,key){
     if(info?.linked){
       localStorage.setItem(trustSlot,key.slice(0,16)+'.'+info.as);
-      if(vault?.playerWrite)vault.playerWrite('legacy',JSON.stringify({key,as:info.as}));
+      if(vault?.playerWrite&&vault.playerWrite('legacy',JSON.stringify({key,as:info.as})))offerTexts(info,key);
       return;
     }
     if(vault?.playerWrite)vault.playerWrite('legacy','');
@@ -125,6 +149,32 @@ window.FarmFamilyKeys=(()=>{
       }
     });
   }
+  // The first organizer installation predates link sign-in. Let its owner
+  // try a real new-device login without discarding the original credential.
+  const testSlot='ancestral.test-login.v1';
+  function testLogin(){
+    if(!admitted||FarmJoin.current()||seat()!=='jason')return;
+    if(FarmTogether.familyActive())FarmTogether.familyLeave();
+    // Preserve the return path even when the app is killed in Messages or
+    // after a successful test login. No session key is copied here.
+    localStorage.setItem(testSlot,localStorage.getItem(Homestead.storyKey)||'');
+    signedOut(true);
+  }
+  function testBack(){
+    const canReturn=()=>{
+      const key=localStorage.getItem(deviceSlot);
+      return localStorage.getItem(testSlot)!==null&&validKey(key)&&!FarmJoin.current()&&
+        !FarmJoin.waiting()&&localStorage.getItem(trustSlot)===key.slice(0,16)+'.jason';
+    };
+    return canReturn()&&['Back to my account',()=>{
+      if(!canReturn())return;
+      const story=localStorage.getItem(testSlot);
+      if(story)localStorage.setItem(Homestead.storyKey,story);
+      else localStorage.removeItem(Homestead.storyKey);
+      localStorage.removeItem(testSlot);
+      unlock();closeModal();Homestead.open();
+    },'identity-test-back'];
+  }
   function logout(){
     const root=sheet('Sign out?',text('Use your assigned email or phone to sign in again. Your offline stories stay here.'),[
       ['Sign out',()=>act(root,async()=>{
@@ -155,7 +205,7 @@ window.FarmFamilyKeys=(()=>{
     box.className='tablet-keys';
     FarmPage.actions([
       ['Invite',()=>FarmInvites.picker('',again),'keys-invite-person'],
-      ['Sign-in requests',()=>FarmInvites.requests(again),'keys-requests']
+      ['Manage access',()=>FarmInvites.requests(again),'keys-requests']
     ],box);
     root.querySelector('.life-actions').before(box);
   }
@@ -186,8 +236,9 @@ window.FarmFamilyKeys=(()=>{
     const root=sheet('My account',text('Signed in as '+name),[
       FarmTogether.familyActive()?['Play together',()=>FarmTogether.menu(),'keys-play']:
         ['Reconnect',()=>{closeModal();FarmJoin.reconnect();},'keys-play'],
-      ['Sign-in requests',()=>FarmInvites.requests(again),'keys-requests'],
-      session.role==='jason'&&['My devices',()=>FarmInvites.devices(again),'keys-devices'],
+      ['Manage access',()=>FarmInvites.requests(again),'keys-requests'],
+      session.role==='jason'&&textSwitch(),
+      session.role==='jason'&&['Devices',()=>FarmInvites.devices(again),'keys-devices'],
       ['Sign out this device',()=>FarmJoin.logout(),'keys-logout']
     ]);
     // A previously verified adult profile can still coexist with a play session.
@@ -205,11 +256,12 @@ window.FarmFamilyKeys=(()=>{
       role?[active?'Return to family':'Play as '+role,()=>active?FarmTogether.menu():play(root),'keys-play']:
         FarmLife.profile?.invited?previous:['Play as '+info.profile.name,()=>playAccount(root),'keys-profile-play','Separate journal on this device'],
       ['Profile & invitations',()=>menu(info),'keys-manage',info.owner?'Invite others · Web of trust':'Edit your profile · Manage invitations'],
-      !info.owner&&['Sign out this device',logout,'keys-logout']
+      info.owner&&textSwitch(),
+      info.owner?['Test sign-in',testLogin,'keys-test']:['Sign out this device',logout,'keys-logout']
     ]);
     if(info.owner){
       const controls=document.createElement('div');
-      FarmPage.actions([['My devices',()=>FarmInvites.devices(again),'keys-devices'],
+      FarmPage.actions([['Devices',()=>FarmInvites.devices(again),'keys-devices'],
         ['Luna’s tablet',()=>tabletSettings(root),'keys-tablet']],controls);
       root.append(controls);
     }
@@ -256,5 +308,5 @@ window.FarmFamilyKeys=(()=>{
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {start,authorized,seat,switchAdmin,unlock,remember,signedOut,open,invitePerson:FarmInvites.contact};
+  return {start,authorized,seat,switchAdmin,unlock,testBack,remember,signedOut,open,invitePerson:FarmInvites.contact};
 })();

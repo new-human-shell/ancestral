@@ -377,16 +377,21 @@ window.FarmCards=(()=>{
       card(c);
     }
     const root=show(c.name+' · Real number','<div class="calling">'+(allowedPhoto(entry.photo)?face(c,entry):'')+
-      fine('Only this device keeps the number. Open Invite to add a sign-in. Game calls and messages stay in the game.')+'</div>'+
+      fine('Saving lets '+c.name+' sign in with this number. Your calls and messages stay in the game.')+'</div>'+
       '<div class="number-fields"><label class="field">Name<input maxlength="90" name="fullname" autocomplete="off"></label>'+
       '<label class="field">Phone number<input name="number" type="tel" maxlength="60" autocomplete="off"></label></div>',[
-      ['Save on this device',async()=>{
+      ['Save',async()=>{
         const name=root.querySelector('[name=fullname]').value.trim(),phone=FarmPhoneNumbers.normalize(root.querySelector('[name=number]').value);
         if(!name)return toast('Add a name first.');
+        if(!FarmPhoneNumbers.canonical(phone))return toast('Check the phone number and country code.');
         const photo=await miniature(entry.photo).catch(()=>'');
         if(!root.isConnected||!modal.open)return;
-        const d=links();d.set(c.key,{name,phone,photo,pages:d.get(c.key)?.pages});
-        if(write(d)){saved();toast('Saved on this device.');}
+        const d=links(),previous=d.get(c.key);
+        d.set(c.key,{...previous,name,phone,photo});
+        if(write(d)){
+          FarmInvites.saved({id:'card:'+c.key,character:character(c.key),name,phone},previous);
+          saved();
+        }
       },'keep'],
       (native?.platform!=='web'||navigator.contacts?.select)&&native?.pickContact&&['Choose from phone contacts',()=>{waiting={root,c};native.pickContact();},'pick'],
       links().has(c.key)&&['Remove number',()=>{const d=links();d.delete(c.key);if(write(d))saved();},'unlink'],

@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from identity_fixture import delivered_link
 from legacy_fixture import linked_adult
 import runpy
 import subprocess
@@ -105,11 +106,7 @@ def run(browser, out, server):
         p.fill('#modal [name=contact]', contact)
         p.tap('[data-choice=keys-read]')
         p.wait_for_selector('[data-choice=identity-check]')
-        row = next(r for r in api(a, 'identity-list')['assignments'] if r['role'] == role)
-        [request] = row['requests']
-        assert request['contact'] == contact
-        assert api(a, 'identity-confirm', key=request['url'].split('#')[1])['confirmed']
-        p.tap('[data-choice=identity-check]')
+        assert api(a, 'identity-confirm', key=delivered_link(server, contact))['confirmed']
         for _ in range(100):
             if p.evaluate('FarmTogether.playOnly()'):
                 break
@@ -231,7 +228,7 @@ def run(browser, out, server):
 
 
 if __name__ == '__main__':
-    env = {**os.environ, 'TEST_FAMILY_PIN': hashlib.sha256(OWNER.encode()).hexdigest()}
+    env = {**os.environ, 'TEST_IDENTITY_DELIVERY': 'mock', 'TEST_FAMILY_PIN': hashlib.sha256(OWNER.encode()).hexdigest()}
     env.setdefault('ANCESTRAL_PORCH', str(ROOT.parent / 'hub/ancestral/porch.mjs'))
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         out = Path(folder)

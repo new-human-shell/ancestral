@@ -45,7 +45,7 @@ final class PorchNative {
     // LocalAssets only serves the signed package in this WebView. No backup,
     // imported game or restored family document contains these credentials.
     private static final String LOGIN="ancestral.player.v1";
-    private SecretKey loginKey(boolean create) throws Exception {
+    private static synchronized SecretKey loginKey(boolean create) throws Exception {
         KeyStore store=KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         if(store.containsAlias(LOGIN))return (SecretKey)store.getKey(LOGIN,null);
@@ -59,8 +59,12 @@ final class PorchNative {
 
     @JavascriptInterface public synchronized String playerRead(String name) {
         if(!"pending".equals(name)&&!"session".equals(name)&&!"legacy".equals(name))return null;
+        return readPlayer(host,name);
+    }
+
+    private static String readPlayer(Context context,String name) {
         try {
-            String raw=host.getSharedPreferences(LOGIN,Context.MODE_PRIVATE).getString(name,null);
+            String raw=context.getSharedPreferences(LOGIN,Context.MODE_PRIVATE).getString(name,null);
             if(raw==null)return "";
             String[] parts=raw.split("[.]");
             Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
@@ -83,6 +87,38 @@ final class PorchNative {
                 Base64.encodeToString(c.doFinal(raw.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
             return edit.putString(name,saved).commit();
         } catch(Exception unavailable) { return false; }
+    }
+
+    // The text sender remembers a vault slot, never a second copy of a login.
+    static String organizerKey(Context context,String slot) {
+        if(!"legacy".equals(slot)&&!"session".equals(slot))return null;
+        try {
+            JSONObject player=new JSONObject(readPlayer(context,slot));
+            String key=player.getString("key");
+            return "jason".equals(player.optString("legacy".equals(slot)?"as":"role"))
+                &&key.matches("[a-f0-9]{64}")?key:null;
+        } catch(Exception unavailable) { return null; }
+    }
+
+    @JavascriptInterface public boolean signInTexts(String key,boolean enabled) {
+        String slot=null;
+        if(enabled){
+            if(key==null||!key.matches("[0-9a-f]{64}"))return false;
+            for(String candidate:new String[]{"session","legacy"}){
+                if(key.equals(organizerKey(host,candidate))){slot=candidate;break;}
+            }
+            if(slot==null)return false;
+        }
+        final String selected=slot;
+        host.runOnUiThread(()->{if(active())SignInTexts.configure(host,selected);});
+        return true;
+    }
+    @JavascriptInterface public boolean signInTextsEnabled(){return SignInTexts.enabled(host);}
+    @JavascriptInterface public boolean signInTextsAsked(){return SignInTexts.asked(host);}
+    void textsChanged(boolean enabled) {
+        host.runOnUiThread(()->{
+            if(active())view.evaluateJavascript("window.signInTextsChanged?.("+enabled+")",null);
+        });
     }
 
     void close() {

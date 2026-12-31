@@ -234,6 +234,9 @@ window.FarmDirectory=(()=>{
         search=root.querySelector('input');
         search.value=query;
         search.oninput=()=>{query=search.value;arrange();};
+        if(!saved&&!FarmLife.visiting&&!window.FarmNameless?.active){
+          button(search.parentNode,'+ Add',()=>FarmContactImport.edit(null,finishEdit,query),'add-contact');
+        }
       }
       if(contacts&&!gameOnly){
         if(saved)button(search.parentNode,'+ Add',()=>FarmContactImport.open(finishEdit),'import');

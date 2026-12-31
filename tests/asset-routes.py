@@ -32,7 +32,7 @@ android_ports = {
     'GPTBridge': 'chooseCover compose copy openEclipse openRecord playRecord recordFrame start stop stopRecord',
     'MainActivity': 'appPermissions bedtime canUndoAgent clipPart dictate exportBackup gameIcon githubRead githubSetup importBackup importPeople inviteContacts load mailRequest markSmsRead openBook openCamera openGithub openMaury openSms openWebsite physical pickContact requestAppPermission requestSms requestSmsRole save saveAgent sendSms setGameIcon smsAccess smsSenders smsSettings speakQuest speakZoo stopQuestVoice takeSmsIntent thread undoAgent',
     'NativeCapabilities': 'describe openSuiteUpdates request setSurfaceRules surfaceCatalog',
-    'PorchNative': 'checkout copy draft email request share',
+    'PorchNative': 'checkout copy draft email request share signInTexts signInTextsAsked signInTextsEnabled',
     'SnippetFiles': 'exportFile importFile',
 }
 ios_ports = 'agent appPermissions bedtime camera clipPart contact contacts export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openRecord people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchShare recordFrame release savePhotos sms speech stopRecord website'

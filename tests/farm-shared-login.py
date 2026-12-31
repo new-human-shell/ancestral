@@ -94,8 +94,9 @@ def run(browser, server, assets):
         before = requests.count('identity-confirm')
         verify = device(link)
         try:
-            assert verify.url == VERIFY and requests.count('identity-confirm') == before
-            verify.tap('#confirm')
+            assert verify.url == VERIFY
+            # Opening the delivered link is enough. Only shared addresses
+            # should ever ask for a second tap to identify the character.
             if parent:
                 choices = verify.locator('#choices button')
                 expect(choices).to_have_count(2)
@@ -187,5 +188,7 @@ if __name__ == '__main__':
             try:
                 run(browser, server, assets)
             finally:
+                for context in browser.contexts:
+                    context.close()
                 server.terminate()
                 server.wait()

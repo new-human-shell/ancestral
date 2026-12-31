@@ -42,8 +42,10 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
     if(msg.op==='space-access')queueMicrotask(()=>porchResult(id,200,{grant:null}));
     if(msg.op==='trust-me')queueMicrotask(()=>porchResult(id,200,{linked:true,owner:true,as:'jason',invites:[]}));
     if(msg.op==='identity-list')queueMicrotask(()=>porchResult(id,200,{assignments:window.assigned?[window.assigned]:[]}));
+    if(msg.op==='identity-request')queueMicrotask(()=>porchResult(id,200,{waiting:true,delivery:'sms'}));
+    if(msg.op==='identity-check')queueMicrotask(()=>porchResult(id,200,{waiting:true,done:false}));
     if(msg.op==='identity-assign')window.assigned={name:msg.profile.name,role:'p123456789abc',email:msg.email,
-      phone:msg.phone,requests:[{contact:msg.email,url:'https://ld0.org/ancestral/verify/#'+'c'.repeat(64)}]};
+      phone:msg.phone};
     if(msg.op==='identity-assign')queueMicrotask(()=>porchResult(id,200,{
       role:'p123456789abc',name:msg.profile.name,host:'jason',group:'home'
     }));
@@ -125,14 +127,43 @@ def check_icons(page):
 def check_invitation_scheme(page):
     plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
     assert all('ancestral-invite' not in item['CFBundleURLSchemes'] for item in plist.get('CFBundleURLTypes', []))
+    assert any('ancestral-home' in item['CFBundleURLSchemes'] for item in plist['CFBundleURLTypes'])
     delegate=(ROOT/'ios/Ancestral/AppDelegate.swift').read_text()
     assert 'ancestral-invite://' not in delegate
+    assert 'absoluteString == "ancestral-home://return/"' in delegate
     assert page.evaluate("typeof PorchNative.openInvitationPaste === 'undefined'")
+
+def check_signed_out_startup(browser, swift):
+    # Exercise the native launch probe verbatim against the real first-run
+    # and waiting screens. Checking only the signed-in farm missed both.
+    probe=re.search(r'let startupCheck = "([^"]+)"', swift)[1]
+    resume=re.search(r'func resumeSignIn\(\).*?call\("([^"]+)"', swift, re.S)[1]
+    page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    page.add_init_script(HOST+'\n'+(ROOT/'ios/Ancestral/Bridge.js').read_text())
+    page.goto((farm.ASSETS/'index.html').as_uri())
+    expect(page.locator('.invite-entry')).to_be_visible()
+    assert page.evaluate(probe) and not page.evaluate('FarmFamilyKeys.authorized()')
+    page.fill('.invite-entry','202-555-0123')
+    page.tap('[data-choice=keys-read]')
+    expect(page.locator('.sign-in-delivery')).to_be_visible()
+    assert page.evaluate(probe)
+    page.reload()
+    expect(page.locator('.sign-in-delivery')).to_be_visible()
+    assert page.evaluate(probe)
+    page.wait_for_function("!document.querySelector('[data-checking]') && FarmJoin.waiting()")
+    page.evaluate('()=>{calls.length=0;'+resume+'}')
+    assert page.evaluate("""calls.some(c=>c.op==='porchRequest' &&
+        JSON.parse(c.args[1]).op==='identity-check' &&
+        JSON.parse(c.args[1]).key===JSON.parse(sessionStorage.pending).key)""")
+    assert not page.evaluate('FarmFamilyKeys.authorized()')
+    page.evaluate("document.body.innerHTML=''")
+    assert not page.evaluate(probe)
+    page.close()
 
 def check_foosball(page):
     native=ROOT/'ios/Ancestral'
     assert 'FoosballNotifications.swift in Sources' in (ROOT/'ios/Ancestral.xcodeproj/project.pbxproj').read_text()
-    assert 'home?.openFoosball(invite)' in (native/'AppDelegate.swift').read_text()
+    assert 'home.openFoosball(invite)' in (native/'AppDelegate.swift').read_text()
     controller=(native/'HomesteadViewController.swift').read_text()
     assert 'window.FarmFoosball?.openInvite(invite)' in controller
     assert 'pendingFoosball = id' in controller
@@ -242,6 +273,7 @@ def main():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
         check_native_receipt(browser)
+        check_signed_out_startup(browser,swift)
         page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
         page.set_default_timeout(6000)
         page.set_default_navigation_timeout(45000)
@@ -255,6 +287,7 @@ def main():
         page.clock.install()
         page.goto((farm.ASSETS/'index.html').as_uri())
         expect(page.locator('#farm-settings')).to_be_visible()
+        assert page.evaluate(re.search(r'let startupCheck = "([^"]+)"', swift)[1])
         check_invitation_scheme(page)
         check_foosball(page)
         check_mail(page)
@@ -286,21 +319,20 @@ def main():
         expect(page.locator('#modal [name=phone]')).to_have_value(farm.ROWAN)
         page.fill('#modal [name=email]', 'rowan@example.test')
         page.locator('[data-choice=keys-prepare]').tap()
-        expect(page.locator('[data-choice=identity-send]')).to_be_visible()
+        expect(page.locator('[data-choice=share-email]')).to_be_visible()
         packets=page.evaluate("""calls.filter(c=>c.op==='porchRequest').map(c=>JSON.parse(c.args[1]))
             .filter(p=>p.op.startsWith('identity-'))""")
-        assert [p['op'] for p in packets[:3]] == ['identity-list', 'identity-assign', 'identity-list']
-        assert all(p['op']=='identity-list' for p in packets[3:])
+        assert [p['op'] for p in packets] == ['identity-list', 'identity-assign']
         for msg in packets:
             assert msg['family'] is True and msg['id']=='0'*32 and msg['key']=='a'*64
         assert packets[1]['phone']==farm.ROWAN and packets[1]['email']=='rowan@example.test'
         assert packets[1]['profile']['name']=='Rowan'
         assert not page.evaluate("calls.some(c=>c.op==='porchDraft'||c.op==='porchEmail')")
-        page.locator('[data-choice=identity-send]').tap()
+        page.locator('[data-choice=share-email]').tap()
         address,message=page.evaluate("calls.filter(c=>c.op==='porchEmail').at(-1).args")
         assert address=='rowan@example.test'
-        assert message.endswith('https://ld0.org/ancestral/verify/#'+'c'*64)
-        assert '/download' not in message
+        assert 'https://ld0.org/ancestral/download' in message
+        assert '/verify/' not in message
         assert page.evaluate("JSON.parse(PorchNative.playerRead('legacy')).as")== 'jason'
         page.click('#modal [data-act=close-modal]')
         page.locator('[data-act=open-chat][data-id=rowan]').tap()

@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="281" android:versionName="0.217.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="282" android:versionName="0.218.0">
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.READ_SMS"/>
@@ -11,6 +11,7 @@
  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"/>
      <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -126,6 +127,8 @@
   <receiver android:name=".SmsReceiver" android:exported="true" android:permission="android.permission.BROADCAST_SMS">
    <intent-filter><action android:name="android.provider.Telephony.SMS_DELIVER"/></intent-filter>
   </receiver>
+  <service android:name=".SignInTexts" android:exported="false" android:foregroundServiceType="remoteMessaging"/>
+  <receiver android:name=".SignInTexts$Sent" android:exported="false"/>
   <receiver android:name=".SmsResultReceiver" android:exported="false"/>
   <receiver android:name=".BedtimeReceiver" android:exported="false">
    <intent-filter>

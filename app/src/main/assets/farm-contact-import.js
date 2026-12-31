@@ -1,5 +1,5 @@
-/* This address book belongs to one local player. Keep it outside game
-   snapshots, house visits and the relay. Invites are a separate action. */
+/* This address book lives outside game snapshots and house visits. Only
+   individual saves and chosen people can become sign-in contacts. */
 'use strict';
 window.FarmContactImport=(()=>{
   const {show,fine,text}=FarmPage;
@@ -47,25 +47,36 @@ window.FarmContactImport=(()=>{
         add(p,'member:'+p.id,['mei','luna','ramya','jason'].includes(role)?role:'local:'+p.id);
       }
     }
-    for(const p of imported())add(p,p.id);
+    for(const p of imported())add(p,p.id,p.character);
     return rows;
   }
-  function edit(row,back){
+  function edit(row,back,query=''){
     if(!here())return;
     const old=row&&imported().find(r=>r.id===row.id);
     if(row&&!old)return back();
-    const owner=key();
+    const owner=key(),dest=FarmTrust.contact(query);
+    const draft=old||(dest?{[dest.includes('@')?'email':'phone']:dest}:{name:query.trim()});
     const root=show(old?'Edit contact':'Add a contact',
-      input('name','Name',old?.name||'','','text',true,100)+
-      fine('Add a phone number or email. Either one works.')+
-      input('phone','Phone',old?.phone||'','','tel',false,60)+
-      input('email','Email',old?.email||'','','email',false,254),[
+      input('name','Name',draft.name||'','','text',true,100)+
+      '<small class="life-note contact-grant" aria-live="polite"></small>'+
+      input('phone','Phone',draft.phone||'','','tel',false,60)+
+      input('email','Email',draft.email||'','','email',false,254),[
       ['Save',saveEntry,'contact-save'],
       ['Cancel',back,'contact-cancel'],
-      old&&['Remove from Contacts',()=>show('Remove '+old.name+'?',fine('This only removes the copy in Ancestral.'),[
+      old&&['Remove from Contacts',()=>show('Remove '+old.name+'?',fine('To remove sign-in access, open Invite → Manage access.'),[
         ['Remove',()=>{if(key()===owner&&store(imported().filter(c=>c.id!==old.id)))back();},'contact-delete'],
         ['Keep',()=>FarmNavigation.pop()||edit(old,back),'contact-keep']],'contact-add'),'contact-remove']
     ],'contact-add');
+    const name=root.querySelector('[name=name]'),cast=FarmInvites.roster();
+    function target(){
+      return old?.character?cast.find(c=>c.id===old.character):!old&&FarmInvites.contactMatch(name.value,cast);
+    }
+    function describe(){
+      const entry=target();
+      root.querySelector('.contact-grant').textContent=entry?'Save to let this person sign in as '+entry.name+'.':
+        'Saving lets this person sign in by text or email.';
+    }
+    name.oninput=describe;describe();
     function saveEntry(){
       if(!root.isConnected||!here()||owner!==key())return;
       const data=Object.fromEntries(new FormData(root.closest('form'))),item=card(data);
@@ -74,7 +85,11 @@ window.FarmContactImport=(()=>{
       const dest=new Set(signatures(item));
       if(list().some(c=>c.id!==old?.id&&signatures(c).some(t=>dest.has(t))))return toast('Already in Contacts.');
       const rows=imported().filter(c=>c.id!==old?.id);
-      if(store([...rows,{...item,id:old?.id||'import:'+uid()}]))back();
+      const next={...item,id:old?.id||'import:'+uid(),character:target()?.id||old?.character||''};
+      if(store([...rows,next])){
+        if(next.phone!==old?.phone||next.email!==old?.email)FarmInvites.saved(next,old);
+        back();
+      }
     }
     root.closest('form').addEventListener('submit',saveEntry);
   }
@@ -130,7 +145,7 @@ window.FarmContactImport=(()=>{
   let waiting;
   function receive(token,raw,error=''){
     if(!waiting||token!==waiting.token)return;
-    const {root,owner,back}=waiting;
+    const {root,owner,back,file}=waiting;
     waiting=null;
     if(!root.isConnected||!modal.open||!here()||key()!==owner)return;
     if(error)return toast(error);
@@ -149,19 +164,25 @@ window.FarmContactImport=(()=>{
       ids.forEach(i=>seen.add(i));added.push(item);
     }
     if(!added.length)return toast('No new names with a phone number or email.');
-    const n=added.length;
+    const n=added.length,grant=!file&&n<=24;
+    const entry=grant&&n===1&&FarmInvites.contactMatch(added[0].name,FarmInvites.roster());
+    if(entry)added[0].character=entry.id;
     show('Add '+n+(n===1?' contact?':' contacts?'),
       text(added.slice(0,3).map(c=>c.name).join(', ')+(n>3?' and '+(n-3)+' more.':''))+
-      fine('Saved on this device. Nobody gets an invite yet.'),[
+      fine(entry?'This person can sign in as '+entry.name+'.':grant?'These people can sign in by text or email.':'Saved on this device. Select people to allow sign-in.'),[
       ['Add to Contacts',()=>{
-        if(here()&&key()===owner&&store(imported().concat(added.map(c=>({...c,id:'import:'+uid()})))))back();
+        const rows=added.map(c=>({...c,id:'import:'+uid()}));
+        if(!here()||key()!==owner||!store(imported().concat(rows)))return;
+        if(grant&&n>1)return FarmInvites.contacts(rows,back);
+        if(grant)FarmInvites.saved(rows[0]);
+        back();
       },'contact-import'],
       ['Cancel',back,'contact-cancel']
     ],'contact-add');
   }
   function open(back=()=>FarmLife.open('contacts')){
     if(!here())return;
-    const root=show('Add contacts',fine('Only you can see these names on this device.'),[
+    const root=show('Add contacts',fine('Save a person to let them sign in. File imports stay local until you choose people.'),[
       (native?.importPeople||native?.choosePeople||navigator.contacts?.select)&&
         ['From this phone',()=>pick(false),'contact-phone','Use your phone contacts'],
       ['From a file',()=>pick(true),'contact-file','Google CSV or Apple vCard (.vcf)'],
@@ -170,7 +191,7 @@ window.FarmContactImport=(()=>{
     ],'contact-add');
     async function pick(file){
       const token=uid();
-      waiting={token,root,owner:key(),back};
+      waiting={token,root,owner:key(),back,file};
       try{
         if(native?.importPeople)return native.importPeople(token,file);
         if(file){

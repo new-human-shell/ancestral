@@ -1,4 +1,4 @@
-"""A fresh tablet needs an invite. A guardian's number stays on the sender's local card."""
+"""A fresh tablet needs an invite. An explicitly saved guardian number is assigned to Luna."""
 import os
 from pathlib import Path
 import runpy
@@ -107,7 +107,8 @@ def guardian(browser):
     field.fill('202 555 0119')
     tap('luna-save')
     assert ev('FarmLunaTablet.contact()') == PHONE
-    assert ev("requests.filter(r=>r.op==='identity-assign').length") == 1
+    assert ev("requests.filter(r=>r.op==='identity-assign').map(r=>[r.role,r.phone,r.shareContact])") == [
+        ['luna', '+12025550120', True], ['luna', PHONE, True]]
     ev('FarmLunaTablet.setup()')
     # Editing a suggestion does not save it. Reopening the app restores the
     # explicitly saved card without changing either the player or Mei's data.
@@ -129,4 +130,4 @@ if __name__ == '__main__':
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             unpaired(browser)
             guardian(browser)
-    print('PASS new tablet invite gate, guardian number validation, local persistence and separate sign-in address')
+    print('PASS new tablet invite gate, guardian number validation, local persistence and shared sign-in number')

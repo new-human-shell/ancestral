@@ -1,6 +1,7 @@
 """Invitation-only profiles and family play. Local worker, dummy contacts, no messages sent."""
 import os,runpy,json,subprocess,tempfile,hashlib
 from pathlib import Path
+from identity_fixture import delivered_link
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 assert os.environ.get('ANCESTRAL_PORCH')
@@ -10,7 +11,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
     runpy.run_path('ios-web/build.py')['build'](out)
     key='a'*64
     server=subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
-      env={**os.environ,'TEST_FAMILY_PIN':hashlib.sha256(key.encode()).hexdigest()})
+      env={**os.environ,'TEST_IDENTITY_DELIVERY':'mock','TEST_FAMILY_PIN':hashlib.sha256(key.encode()).hexdigest()})
     errors=[]
     def respond(route):
         r=route.request
@@ -64,18 +65,13 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         a.locator('.invite-state:has-text("Saved")').wait_for()
         a.evaluate('closeModal()')
         return phone
-    def redeem(p,contact,role,issuer=None):
-        if not issuer:issuer=a
+    def redeem(p,contact,role):
         if p.url=='about:blank':p.goto(home)
         assert not p.evaluate('FarmFamilyKeys.authorized()')
         p.fill('.invite-entry',contact)
         tap(p,'keys-read')
         p.wait_for_selector('[data-choice=identity-check]')
-        proof=issuer.evaluate('''async contact=>{
-           const {assignments}=await FarmJoin.identity('identity-list');
-           return assignments.flatMap(row=>row.requests).find(q=>q.contact===contact)?.url.split('#')[1];
-        }''',contact)
-        assert proof
+        proof=delivered_link(server,contact)
         server.stdin.write(json.dumps(dict(op='identity-confirm',key=proof,id='0'*32,family=True))+'\n')
         server.stdin.flush()
         assert json.loads(server.stdout.readline())==[200,{'confirmed':True}]
@@ -232,7 +228,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         tablet.locator('.invite-state:has-text("Saved")').wait_for()
         row=tablet.evaluate("FarmJoin.identity('identity-list').then(r=>r.assignments[0])")
         assert row['name']=='Jan' and row['email']==email
-        redeem(guest,email,row['role'],tablet)
+        redeem(guest,email,row['role'])
         assert guest.evaluate("FarmLife.profile.name==='Jan'&&FarmLife.profile.appearance.hair===3")
         assert not guest.evaluate("FarmLife.get('story-note')||FarmAccess.allowed()")
         assert guest.evaluate('''FarmJoin.identity('identity-revoke',{role:'mei'}).then(()=>false,e=>e.code===403)''')

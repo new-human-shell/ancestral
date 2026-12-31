@@ -48,7 +48,7 @@
 #modal .trust-identity label{min-width:0}
 /* Invite starts with a person and a destination. Profiles appear on search. */
 .invite-picker,.invite-modes,.invite-list,.invite-confirm{display:grid;gap:7px;min-width:0;grid-template-columns:minmax(0,1fr)}
-#modal .invite-picker [hidden],#modal .invite-share[hidden],#modal .invite-receive:empty,
+#modal .invite-picker [hidden],#modal .invite-share[hidden],
 #modal :is(.invite-picker,.invite-profile)~.life-actions:empty{display:none}
 #modal :is(.invite-picker,.invite-destination,.invite-field) input{box-sizing:border-box;width:100%;min-width:0;min-height:46px;font:16px system-ui,sans-serif;background:#fff5d1;color:#432330;border:solid 2px #945434;padding:6px 9px;appearance:none}
 #modal .invite-picker input{font:21px var(--farm-pixel)}
@@ -66,8 +66,8 @@
 #modal .invite-list button{display:flex;align-items:center;gap:9px;padding:4px 8px;line-height:1.1;min-height:46px;min-width:0;overflow-wrap:anywhere}
 #modal .invite-list button small{margin:0 0 0 auto;font-size:16px;color:#245346}
 #modal .invite-list .life-portrait{display:grid;place-items:center;flex:none;width:34px;height:34px;margin:0}
-#modal .invite-submit button,#modal .invite-actions button:only-child,#modal .invite-share button{grid-column:1/-1;width:100%;min-height:49px;background:#24594a;color:#fff5d6;border-color:#233e34;box-shadow:inset 0 3px #407b64,inset 0 -3px #183d36;text-align:center;font:22px/1.05 var(--farm-pixel)}
-#modal .invite-share button{font-size:19px}
+#modal .invite-submit button,#modal .invite-actions button:only-child{grid-column:1/-1;width:100%;min-height:49px;background:#24594a;color:#fff5d6;border-color:#233e34;box-shadow:inset 0 3px #407b64,inset 0 -3px #183d36;text-align:center;font:22px/1.05 var(--farm-pixel)}
+#modal .invite-share button{font-size:17px;background:transparent;border:0;box-shadow:none;color:#75432e}
 #modal :is(.invite-submit,.invite-share,.invite-source,.invite-actions) button:active{filter:brightness(.9)}
 #modal .invite-confirm button{text-align:center;min-height:46px}
 #modal .invite-profile{display:flex;align-items:center;gap:13px;line-height:1.15;margin-block:8px 12px}
@@ -88,14 +88,12 @@
 #modal .invite-actions button:last-child:not(:only-child){color:#843423}
 #modal .invite-ready button[data-pick],#modal .invite-field[hidden]{display:none}
 #modal .invite-ready input[readonly]{background:#fff1bf;border-color:#d79c57}
-#modal .invite-ready~.invite-actions button.life-option{border:0;box-shadow:none;background:transparent;font-size:18px}
-#modal .invite-ready~.invite-actions button:active{background:#ffd786}
 #modal .invite-picker~.porch-hint:not(:empty){display:block;margin-top:7px}
 @media (max-height:630px) and (orientation:portrait){
   .invite-source{padding-bottom:7px;margin:0}
   .invite-destination,.invite-submit,.invite-tools{margin-top:6px}
 }
-#modal .invite-receive[hidden],#modal .invite-receive:has(>.invite-pending:only-child[hidden]),#modal .invite-field [hidden]{display:none}
+#modal .invite-field [hidden]{display:none}
 
 #modal .invite-modes button:first-child{background:#356458;border-color:#293f32;box-shadow:inset 0 2px #70947a;color:#ffefbe}
 #modal .invite-modes button:first-child small{color:#fff7d3}
@@ -106,13 +104,12 @@
   #modal:has(.invite-picker,.invite-profile) .dialog-head{margin-bottom:4px}
   #modal .little-life:has(.invite-picker){display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:end}
   #modal .invite-picker{display:contents}
-  #modal .little-life:has(.invite-picker) :is(.invite-source,.invite-receive,.invite-tools,.porch-hint){grid-column:1/-1}
+  #modal .little-life:has(.invite-picker) :is(.invite-source,.invite-tools,.porch-hint){grid-column:1/-1}
   #modal .invite-source{display:flex;align-items:center;gap:12px;padding:0;border:0;margin:0}
   #modal .invite-source>div{flex:1}
   #modal .invite-entry-fields{align-self:start;grid-row:span 2}
   #modal .invite-destination,#modal .invite-submit,#modal .invite-tools{margin:0}
   #modal .invite-list{max-height:max(52px,100dvh - 308px)}
-  #modal .invite-receive button{padding:4px;min-height:44px}
   #modal .invite-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   #modal .invite-profile{margin:0 0 5px}
   #modal .invite-profile strong{display:none}
@@ -127,10 +124,6 @@
 #modal .invite-modes button.life-option small,#modal .guardian-hint{font-size:16px;line-height:1.15}
 #modal .tablet-keys button.life-option{padding-inline:8px;text-align:center}
 #modal .invite-entry{display:block;font-size:24px;min-height:54px;line-height:1.25;resize:none;text-align:center}
-.invite-receive{display:grid;gap:6px}
-#modal .invite-receive button{width:100%;text-align:center;background:#a6e1ca;color:#213431}
-#modal .invite-pending button{width:100%;overflow-wrap:anywhere;text-align:center;min-height:48px;background:#24554a;color:#fff2bd;border-color:#25362d;box-shadow:inset 0 2px #427966}
-#modal .invite-pending button small{color:#fff7d3}
 #modal .invite-entry~.porch-hint{font:18px/1.15 var(--farm-pixel);margin:6px 0}
 #modal .invite-entry::placeholder{color:#7c5036}
 #modal .join-offer p{overflow-wrap:anywhere;margin:10px 0}

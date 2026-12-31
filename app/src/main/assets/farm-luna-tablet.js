@@ -1,6 +1,4 @@
-/* The local story and a signed-in session are separate on a Wi-Fi tablet.
-   A guardian's phone belongs only on the local family card. It is never a
-   mailbox login, developer seat, session id, URL parameter or game save. */
+/* A guardian's phone can sign Luna in without granting her the guardian's seat. */
 'use strict';
 window.FarmLunaTablet=(()=>{
   const {sheet,act,signIn}=FarmTrust;
@@ -20,7 +18,7 @@ window.FarmLunaTablet=(()=>{
     function update(){
       const next=phone(input.value);
       note.textContent=previous&&next&&previous!==next?'This replaces Luna’s saved number ending in '+previous.slice(-4)+'.':
-        'Saved on Luna’s family card here. Mei’s card and inbox stay separate.';
+        'Save to let Luna sign in with this number. Choose Luna when you open the link.';
     }
     input.oninput=()=>{input.dataset.edited='true';update();};update();
   }
@@ -51,10 +49,10 @@ window.FarmLunaTablet=(()=>{
         store(number(root));FarmKin.start('luna');
       }),'luna-play','ABC House · No sign-in needed'],
       ['Sign in',signIn,'luna-signin','Join a shared world'],
-      ['Save contact only',()=>act(root,()=>{
+      ['Save sign-in number',()=>act(root,()=>{
         const guardian=number(root);
         if(!guardian)throw Error('Enter a guardian’s phone number first.');
-        store(guardian);closeModal();toast('Luna’s contact saved.');
+        store(guardian);FarmInvites.saved({id:'luna',character:'luna',name:'Luna',phone:guardian});closeModal();
       }),'luna-save','Keep my current player']
     ]);
     prefill(root,value);

@@ -19,7 +19,10 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
         window.online=true;
         window.ops=[];
         FarmTogether.transport=async req=>{
-            ops.push([req.op,req.key]);
+            ops.push([req.op,req.key,req.version]);
+            if(req.op==='identity-request'&&window.lost)throw Error('lost response');
+            if(req.op==='identity-request'&&window.sendResult)return sendResult;
+            if(req.op==='identity-check'&&window.checkResult)return checkResult;
             if(!online)throw Error('offline');
             if(req.op==='identity-logout')return {code:200,body:{removed:true}};
             return {code:200,body:{waiting:true}};
@@ -41,6 +44,14 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     fit()
     assert ev('FarmJoin.waiting()')
     assert ev('ops[0][0]')=='identity-request'
+    assert ev('ops.every(([, , version])=>version===3)')
+    assert 'friend@example.org' not in ev("localStorage.getItem('ancestral.sign-in.v1')")
+    page.get_by_role('button',name='Send again').tap()
+    assert 'new link' in page.inner_text('.sign-in-delivery')
+    assert ev("ops.filter(([op,key])=>op==='identity-request'&&key===ops[0][1]).length") == 2
+    n=ev('ops.length')
+    ev("window.dispatchEvent(new Event('focus'))")
+    assert ev("ops.length") == n+1 and ev('ops.at(-1)[0]')=='identity-check'
     assert 'Check your email' in page.inner_text('#modal-title')
     ev('online=false')
     choose('identity-change')
@@ -69,3 +80,38 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert page.input_value('.invite-entry')==''
     fit()
     print('PASS pending sign-in expires at 15 minutes, cancellation reaches server, retry uses fresh credentials')
+
+    # A provider failure or old sponsor draft never produces a fake success.
+    for code,body in [(503,{}),(200,{'waiting':True,'relay':True}),(200,{'waiting':True,'delivery':'sponsor'})]:
+        ev('r=>window.sendResult=r',{'code':code,'body':body})
+        page.fill('.invite-entry','2025550123')
+        choose('keys-read')
+        assert not ev('FarmJoin.waiting()')
+        assert 'Couldn’t send a text' in page.inner_text('.porch-hint')
+        assert 'inviter' not in page.inner_text('#modal')
+        fit()
+    ev('''()=>{
+        window.sendResult=null;
+        window.checkResult={code:410,body:{}};
+        localStorage.setItem('ancestral.sign-in.v1',JSON.stringify({key:'b'.repeat(64),email:true,relay:true,until:Date.now()+60000}));
+        FarmJoin.signIn();
+    }''')
+    assert not ev('FarmJoin.waiting()')
+    assert 'Couldn’t send email' in page.inner_text('.porch-hint')
+    assert 'inviter' not in page.inner_text('#modal')
+    fit()
+    print('PASS automatic resume, same-device resend and recovery from legacy drafts and unavailable senders')
+
+    # A dropped initial response is ambiguous until the server reports success.
+    ev('window.lost=true;window.checkResult={code:200,body:{waiting:true,sending:true}}')
+    page.fill('.invite-entry','friend@example.org')
+    choose('keys-read')
+    assert 'Check your email' not in page.inner_text('#modal-title')
+    assert not page.get_by_role('button',name='Send again').is_enabled()
+    ev('window.checkResult={code:200,body:{waiting:true,delivery:"email"}}')
+    page.clock.fast_forward(2501)
+    assert 'Check your email' in page.inner_text('#modal-title')
+    assert page.get_by_role('button',name='Send again').is_enabled()
+    choose('identity-change')
+    fit()
+    print('PASS no delivery claim until the sender accepts the link')

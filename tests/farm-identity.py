@@ -1,6 +1,7 @@
 """One real local worker, separate installations. No messages or external network."""
 import json, os, subprocess, hashlib, runpy, tempfile
 from pathlib import Path
+from identity_fixture import delivered_link
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
@@ -10,7 +11,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
     out=Path(td)
     runpy.run_path('ios-web/build.py')['build'](out)
     server=subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
-        env={**os.environ,'TEST_FAMILY_PIN':hashlib.sha256(host.encode()).hexdigest(),
+        env={**os.environ,'TEST_IDENTITY_DELIVERY':'mock','TEST_FAMILY_PIN':hashlib.sha256(host.encode()).hexdigest(),
              'ANCESTRAL_TEST_CLOCK':'2026-12-28T18:00:00Z'})
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     errors=[]
@@ -55,10 +56,6 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
 
     def snap(p,name):
         if os.getenv('SNAPS'):p.screenshot(path=Path(os.environ['SNAPS'])/(name+'.png'))
-    def compose(p,choice):
-        p.evaluate('''window.PorchNative={draft:(to,line)=>window.sent=[to,line],email:(to,line)=>window.sent=[to,line]}''')
-        tap(p,choice)
-        return p.evaluate('window.sent')
     def offer(p,name,email='',phone=''):
         if p.evaluate('modal.open'):p.evaluate('closeModal()')
         p.tap('#farm-telephone')
@@ -77,19 +74,13 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         p.fill('.invite-entry',contact)
         tap(p,'keys-read')
         p.wait_for_selector('[data-choice=identity-check]')
-        assert 'open Invite' in p.inner_text('#modal')
+        assert 'link from Ancestral' in p.inner_text('#modal') and 'open Invite' not in p.inner_text('#modal')
         assert not p.evaluate('FarmFamilyKeys.authorized()')
-    def approve(p,contact,screen='saved'):
-        if screen=='picker':p.evaluate('FarmInvites.picker()')
-        if screen=='requests':p.evaluate('FarmInvites.requests()')
-        p.wait_for_selector('[data-choice=identity-send]')
-        snap(p,'requests')
-        to,message=compose(p,'identity-send')
-        assert to==contact and 'https://ld0.org/ancestral/verify/#' in message
-        data=dict(op='identity-confirm',id='0'*32,key=message.split('#')[-1],family=True)
+    def approve(contact):
+        proof=delivered_link(server,contact)
+        data=dict(op='identity-confirm',id='0'*32,key=proof,family=True)
         assert call(data)==[200,{'confirmed':True}]
         assert call(data)[0]==410
-        p.evaluate('closeModal()')
     def verify(p,name):
         until(p,"FarmTogether.familyActive()&&FarmFamilyKeys.authorized()")
         assert p.evaluate('FarmLife.profile.name')==name
@@ -107,6 +98,19 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         assert not errors,errors
     try:
         j=device(host)
+        j.evaluate('FarmFamilyKeys.open()')
+        tap(j,'keys-test')
+        j.wait_for_selector('.invite-entry')
+        assert not j.evaluate('FarmFamilyKeys.authorized()')
+        j.reload()
+        tap(j,'identity-test-back')
+        until(j,'FarmFamilyKeys.authorized()&&FarmGame.isOpen()')
+        assert j.evaluate("FarmFamilyKeys.seat()==='jason'&&!modal.open")
+        print('PASS organizer can open and leave the real sign-in screen without discarding their credential',flush=True)
+
+        j.evaluate('FarmFamilyKeys.open()')
+        tap(j,'keys-play')
+        until(j,'FarmTogether.familyActive()')
         offer(j,'Luna','child+tablet@example.org','+12025550117')
         l=device(hash='#play='+'a'*32+'.123456')
         assert l.locator('.invite-entry').is_visible()
@@ -115,11 +119,11 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         tap(l,'keys-read')
         l.wait_for_function("document.querySelector('.porch-hint').textContent.includes('invited')")
         assert not l.evaluate('FarmJoin.waiting()||FarmFamilyKeys.authorized()')
-        assert call(dict(op='identity-list',id='0'*32,key=host,family=True))[1]['assignments'][0]['requests']==[]
+        assert not call(dict(op='identity-list',id='0'*32,key=host,family=True))[1]['assignments'][0].get('requests')
         ask(l,'(202) 555-0117')
         l.reload()
         l.wait_for_selector('[data-choice=identity-check]')
-        approve(j,'+12025550117')
+        approve('+12025550117')
         verify(l,'Luna')
         before=len(count)
         l.reload()
@@ -130,7 +134,8 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         offer(l,'Gage','friend@example.org')
         g=device()
         ask(g,'friend@example.org')
-        approve(l,'friend@example.org','picker')
+        approve('friend@example.org')
+        l.evaluate('closeModal()')
         verify(g,'Gage')
         saved=g.evaluate('JSON.stringify(FarmLife.profile.appearance)')
         g.reload()
@@ -147,7 +152,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         tap(l,'identity-logout')
         l.wait_for_selector('.invite-entry')
         ask(l,'child+tablet@example.org')
-        approve(j,'child+tablet@example.org','requests')
+        approve('child+tablet@example.org')
         verify(l,'Luna')
         j.evaluate('FarmInvites.requests()')
         j.locator('article').filter(has_text='Luna').locator('[data-choice=identity-manage]').tap()
@@ -162,6 +167,25 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         assert not l.evaluate('FarmFamilyKeys.authorized()||FarmJoin.current()')
         assert not errors,errors
         print('PASS email and phone lead to the same character, both fields preserved and revocation enforced',flush=True)
+        j.evaluate('FarmFamilyKeys.open()')
+        tap(j,'keys-test')
+        ask(j,'owner@example.org')
+        j.reload()
+        j.wait_for_selector('[data-choice=identity-check]')
+        approve('owner@example.org')
+        until(j,'FarmJoin.current()?.role==="jason"&&FarmFamilyKeys.authorized()')
+        j.reload()
+        until(j,'FarmTogether.familyActive()')
+        j.evaluate('FarmFamilyKeys.open()')
+        tap(j,'keys-logout')
+        tap(j,'identity-logout')
+        j.wait_for_selector('[data-choice=identity-test-back]')
+        j.reload()
+        tap(j,'identity-test-back')
+        until(j,'FarmFamilyKeys.authorized()&&FarmGame.isOpen()')
+        assert j.evaluate("!FarmJoin.current()&&FarmFamilyKeys.seat()==='jason'&&FarmTrust.device()==='a'.repeat(64)")
+        assert not errors,errors
+        print('PASS original organizer returns after restarts during and after a successful test login',flush=True)
     finally:
         browser.close()
         server.terminate()

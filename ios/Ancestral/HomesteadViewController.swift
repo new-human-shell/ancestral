@@ -157,7 +157,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         NotificationCenter.default.addObserver(self,selector:#selector(speechBackground),
             name:UIApplication.didEnterBackgroundNotification,object:nil)
         var retryStyle = UIButton.Configuration.filled()
-        retryStyle.title = "Reopen homestead"
+        retryStyle.title = "Try opening Ancestral again"
+        retryStyle.baseBackgroundColor = UIColor(red:0.97,green:0.88,blue:0.68,alpha:1)
+        retryStyle.baseForegroundColor = UIColor(red:0.06,green:0.28,blue:0.23,alpha:1)
         retryButton.configuration = retryStyle
         retryButton.isHidden = true
         retryButton.addTarget(self,action:#selector(retryFromButton),for:.touchUpInside)
@@ -209,13 +211,14 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         startupTimer?.invalidate()
         web.stopLoading()
         let address = URL(string:"ancestral://homestead/index.html")!
-        navigation = web.load(URLRequest(url:address))
+        let request = web.load(URLRequest(url:address))
+        navigation = request
         // A cold WebKit process can stall before sending any delegate callback.
         startupTimer = Timer.scheduledTimer(withTimeInterval:15,repeats:false) { [weak self] _ in
             Task { @MainActor in
-                guard let self, !self.documentReady else { return }
-                if !self.retriedNavigation && self.web.title == nil { self.recoverNavigation() }
-                else { self.retryButton.isHidden = false }
+                guard let self, self.navigation === request, !self.documentReady else { return }
+                if self.web.title == nil { self.recoverNavigation() }
+                else { self.checkStartup(request) }
             }
         }
     }
@@ -242,6 +245,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             retriedNavigation = true
             restartContent()
         } else {
+            // The recovery button is a separate failure screen. Never place
+            // a native control on top of the game's interactive content.
+            web.isHidden = true
             retryButton.isHidden = false
         }
     }
@@ -255,11 +261,20 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         if self.navigation === navigation && (error as NSError).code != NSURLErrorCancelled { recoverNavigation() }
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard self.navigation === navigation else { return }
-        webView.evaluateJavaScript("Boolean(window.FarmGame && document.querySelector('#farm-settings, nav [aria-current=page]'))") { [weak self] result, _ in
-            guard let self, self.navigation === navigation else { return }
+        guard webView === web, self.navigation === navigation else { return }
+        checkStartup(navigation)
+    }
+
+    // A new installation renders only the sign-in dialog. The game controls
+    // do not exist until the player has finished verification.
+    private static let startupCheck = "Boolean(window.FarmGame && document.querySelector('#farm-settings, nav [aria-current=page], body[data-invite-only] #modal[open] .little-life'))"
+    private func checkStartup(_ navigation: WKNavigation?) {
+        guard !documentReady else { return }
+        web.evaluateJavaScript(Self.startupCheck) { [weak self] result, _ in
+            guard let self, self.navigation === navigation, !self.documentReady else { return }
             if (result as? Bool) == true {
                 self.documentReady = true
+                self.web.isHidden = false
                 // Activation can precede the initial load or a WebKit restart.
                 self.setPorchActive(UIApplication.shared.applicationState == .active)
                 if self.pendingBedtime { self.openBedtime() }
@@ -278,8 +293,16 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     func setPorchActive(_ active: Bool) {
         if !active && speechEngine != nil { finishSpeech() }
         guard documentReady else { return }
-        if active { call("window.FarmSystem?.refresh?.()",[:]) }
+        if active {
+            resumeSignIn()
+            call("window.FarmSystem?.refresh?.()",[:])
+        }
         call(active ? "window.FarmTogether?.foreground?.()" : "window.FarmTogether?.background?.()", [:])
+    }
+
+    func resumeSignIn() {
+        guard documentReady else { return }
+        call("if (window.FarmJoin?.waiting?.()) window.FarmJoin.resume()", [:])
     }
 
     func openBedtime() {

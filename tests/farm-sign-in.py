@@ -59,7 +59,7 @@ def run(browser,server):
         assert not page.evaluate('FarmFamilyKeys.authorized()||FarmGame.isOpen()')
         return page
 
-    def login(page,contact,dest,role,native=False):
+    def login(page,contact,dest,role,native=None):
         page.fill('.invite-entry',contact)
         tap(page,'keys-read')
         expect(page.locator('.sign-in-delivery')).to_contain_text('link from Ancestral')
@@ -73,7 +73,9 @@ def run(browser,server):
         assert to==dest and 'download' not in msg
         proof=re.search('https://ld0.org/ancestral/verify/#([a-f0-9]{64})',msg)[1]
         packet=dict(id='0'*32,family=True,key=proof,op='identity-confirm')
-        assert relay(packet)==[200,{'confirmed':True}]
+        confirmation={'confirmed':True}
+        if native:confirmation['platform']=native
+        assert relay(packet)==[200,confirmation]
         assert relay(packet)[0]==410
         # No additional taps after confirmation.
         page.wait_for_function("r=>FarmFamilyKeys.authorized()&&FarmTogether.familyActive()&&FarmLife.role===r",arg=role)
@@ -123,20 +125,22 @@ def run(browser,server):
     assert json.loads(command('outbox'))==[]
     j.evaluate('closeModal()')
     m=device('ios')
-    login(m,'(202) 555-0110','+12025550110','mei',True)
+    login(m,'(202) 555-0110','+12025550110','mei','ios')
     # Keep only one active controller during the second organizer’s reload.
     j.evaluate('FarmTogether.familyLeave()')
     j2=device('android')
-    login(j2,'2025550101','+12025550101','jason',True)
+    login(j2,'2025550101','+12025550101','jason','android')
     j.evaluate('FarmFamilyKeys.open()')
     tap(j,'keys-devices')
     expect(j.locator('.trust-log')).to_contain_text('Android')
-    tap(j,'identity-device')
+    expect(j.locator('.trust-log')).to_contain_text('Mei · iPhone or iPad')
+    j.locator('.trust-log article').filter(has_text='Jason · Android').locator('[data-choice=identity-device]').tap()
     tap(j,'identity-disconnect')
     expect(j2.locator('.invite-entry')).to_be_visible()
     j2.reload()
     expect(j2.locator('.invite-entry')).to_be_visible()
     assert not j2.evaluate("sessionStorage.getItem('session')||FarmFamilyKeys.authorized()")
+    assert m.evaluate("FarmJoin.current().role==='mei'&&FarmFamilyKeys.authorized()")
     # Revoke a paused player. A foreground reconnect must check authorization
     # even if the shared game was deliberately paused on another device.
     m.evaluate('FarmTogether.familyLeave()')

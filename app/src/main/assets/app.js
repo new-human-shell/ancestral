@@ -37,7 +37,7 @@ function person(p,id){
  const voiceData=FarmVoiceHistory.normalize(p);
  const pet=id!=='self' && window.PetArt?.normalize(p?.pet);
  const look=AvatarMaker.migrate(p?.appearance,avatar,sex,stage);
- return {id,...(pet?{pet}:{}),...voiceData,name:str(p?.name,150)||'Unnamed',relation:str(p?.relation,150),sex,birthday,age:birthday?null:age,avatar,appearance:pet?look:FarmFamilyHistory.refreshLook(p?.name,look),phone:FarmPhoneNumbers.normalize(p?.phone).slice(0,80),likes:str(p?.likes),knows:str(p?.knows),skills:str(p?.skills),notes:str(p?.notes),privateNotes:normalizePrivateNotes(p?.privateNotes)};
+ return {id,...(pet?{pet}:{}),...voiceData,name:str(p?.name,150)||'Unnamed',relation:str(p?.relation,150),sex,birthday,age:birthday?null:age,avatar,appearance:pet?look:FarmFamilyHistory.refreshLook(p?.name,look),phone:FarmPhoneNumbers.normalize(p?.phone).slice(0,80),...(p?.email?{email:str(p.email,254).trim()}:{}),likes:str(p?.likes),knows:str(p?.knows),skills:str(p?.skills),notes:str(p?.notes),privateNotes:normalizePrivateNotes(p?.privateNotes)};
 }
 function appearanceFor(p){return AvatarMaker.withContext(p.appearance,avatarNum(p.avatar),sexValue(p.sex),ageStage(p))}
 function ageLabel(p){const n=currentAge(p);return n===null?'':n===0?'Under 1 year':n+' '+(n===1?'year':'years')+' old'}
@@ -371,7 +371,7 @@ function bindFamilyOrder(list){
 }
 function personView(id){
  const p=getPerson(id);if(!p){detail=null;return family()}if(p.pet)return FamilyPets.view(p);const ventures=state.projects.filter(v=>v.members.includes(id));
- return `${btn('All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(relationLabel(p))}</p>${p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':''}${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'||p.pet?'':btn('Invite','invite-person',id,'small')}</div></div>
+ return `${btn('All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(relationLabel(p))}</p>${p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':''}${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}${p.email?'<p class="muted">'+esc(p.email)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'||p.pet?'':btn('Invite','invite-person',id,'small')}</div></div>
  <div data-workshop="person"></div>
  ${id==='self'?'':heartPanel(p)}
  <div class="panel"><h2>Things ${id==='self'?'you':esc(p.name)} like${id==='self'?'':'s'}</h2>${p.likes?'<p class="details">'+esc(p.likes)+'</p>':'<p class="muted details">Hobbies, fascinations, things that bring joy.</p>'}</div>
@@ -478,12 +478,15 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
  let draft=p.appearance?appearanceFor(p):AvatarMaker.preset(avatarNum(p.avatar),sexValue(p.sex),ageStage(p));
  let presetNumber=avatarNum(p.avatar),section='face';
  const pics=`<details class="appearance-disclosure"><summary><img class="member-pic" alt="" src="${AvatarMaker.image(draft,'portrait',presetNumber,currentAge(p))}">Edit appearance</summary><div id="avatar-maker" class="avatar-maker"></div></details>`;
- showModal(id?'Edit '+esc(isSelf?'your profile':p.name):'Add family member','person',input('name','Name',p.name,'e.g. Aunt Caroline','text',true)+(!isSelf?relationFields+Homestead.chooseHome(p,!id):'')+demographics+pics+input('phone','Phone number',p.phone,'+1 …','tel',false,80)+(!isSelf?btn('Choose from contacts','pick-contact','','small'):'')+area('likes','Things they like',p.likes,'Hobbies, favourite topics, passions…')+area('knows','Things they know',p.knows,'Knowledge, experience, subjects…')+area('skills','Things they can do',p.skills,'Skills, craft, work, talents…')+area('notes','Notes',p.notes,'Anything worth remembering')+foot(),f=>{
- const next=person({...p,name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),sex:f.get('sex'),birthday:f.get('birthday'),age:f.get('age'),avatar:presetNumber,appearance:draft,phone:f.get('phone').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
+ showModal(id?'Edit '+esc(isSelf?'your profile':p.name):'Add family member','person',input('name','Name',p.name,'e.g. Aunt Caroline','text',true)+(!isSelf?relationFields+Homestead.chooseHome(p,!id):'')+demographics+pics+input('phone','Phone number',p.phone,'+1 …','tel',false,80)+(!isSelf?btn('Choose from contacts','pick-contact','','small')+input('email','Email',p.email||'','','email',false,254)+'<p class="muted">Saving a new number or email lets this person sign in. Remove access in Invite.</p>':'')+area('likes','Things they like',p.likes,'Hobbies, favourite topics, passions…')+area('knows','Things they know',p.knows,'Knowledge, experience, subjects…')+area('skills','Things they can do',p.skills,'Skills, craft, work, talents…')+area('notes','Notes',p.notes,'Anything worth remembering')+foot(),f=>{
+ const next=person({...p,name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),sex:f.get('sex'),birthday:f.get('birthday'),age:f.get('age'),avatar:presetNumber,appearance:draft,phone:f.get('phone').trim(),email:isSelf?p.email:f.get('email').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
  if(!f.get('name').trim())return toast('Enter a name');
+ if(next.email&&!FarmTrust.contact(next.email)?.includes('@'))return toast('Check the email address.');
  if(isSelf)state.profile=next;else if(id)state.members[state.members.findIndex(x=>x.id===id)]=next;else state.members.push(next);
  if(!isSelf)Homestead.assign(next,f.get('residence'));
- save();closeModal();if(incomingPhone)navigate('messages',next.id,chatOptions);else if(!id)navigate('family',next.id);else render();toast('Profile saved')});
+ if(!save())return;
+ FarmInvites.saveMember(next,p);
+ closeModal();if(incomingPhone)navigate('messages',next.id,chatOptions);else if(!id)navigate('family',next.id);else render();toast('Profile saved')});
  const maker=$('#avatar-maker'),editor=$('#editor'),birth=editor.elements.birthday,age=editor.elements.age;
  // Other replaces the dropdown temporarily. Only this profile's current custom label
  // is inserted in its own dropdown; it never becomes a global relationship option.

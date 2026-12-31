@@ -98,6 +98,13 @@ final class HomesteadScene: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) { app?.setActive(true) }
     func sceneWillResignActive(_ scene: UIScene) { app?.setActive(false) }
 
+    // The link only brings this installation back. Its pending key stays in
+    // Keychain and the service confirms it. A cold launch checks on startup.
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        guard contexts.contains(where: { $0.url.absoluteString == "ancestral-home://return/" }) else { return }
+        (window?.rootViewController as? HomesteadViewController)?.resumeSignIn()
+    }
+
     func sceneDidDisconnect(_ scene: UIScene) {
         window?.rootViewController = nil
         window = nil

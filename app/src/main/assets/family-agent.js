@@ -144,6 +144,9 @@ function createFamilyAgent(){
   if(after===JSON.stringify(state))throw Error('Already up to date.');
   if(after.length>4000000)throw Error('Too much family data for a single save.');
   const next=parseFamily(after);
+  const contacts=next.members.map(p=>[p,getPerson(p.id)]).filter(([p,prev])=>
+    !p.pet&&(p.phone&&p.phone!==prev?.phone||p.email&&p.email!==prev?.email));
+  if(contacts.length)plan.summary.push('New numbers and emails allow sign-in. Use Invite → Manage access to revoke it. Undo restores local details only.');
   return {
    summary:plan.summary,
    renderPreview(container){
@@ -167,6 +170,7 @@ function createFamilyAgent(){
     changes.length===1?'Apply change':'Apply '+changes.length+' changes',
    save(){
     commitFamily(before,after,next);
+    for(const [p,previous] of contacts)FarmInvites.saveMember(p,previous);
     return ()=>{closeModal();navigate(plan.focus.tab,plan.focus.id);toast('Saved. Open Agent to undo this edit.')};
    }
   };

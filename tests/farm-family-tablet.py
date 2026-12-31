@@ -1,6 +1,7 @@
 """One real local worker, four installations. No messages or external network."""
 import json, os, subprocess, hashlib, runpy, tempfile
 from pathlib import Path
+from identity_fixture import delivered_link
 from legacy_fixture import linked_adult
 from datetime import datetime,timezone
 from urllib.parse import urlparse
@@ -12,7 +13,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
     out=Path(td)
     runpy.run_path('ios-web/build.py')['build'](out)
     server=subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
-        env={**os.environ,'TEST_FAMILY_PIN':hashlib.sha256(host.encode()).hexdigest(),
+        env={**os.environ,'TEST_IDENTITY_DELIVERY':'mock','TEST_FAMILY_PIN':hashlib.sha256(host.encode()).hexdigest(),
              'ANCESTRAL_TEST_CLOCK':'2026-12-28T18:00:00Z'})
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     errors=[]
@@ -76,10 +77,8 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         tap(l,'keys-read')
         l.wait_for_selector('[data-choice=identity-check]')
         row=next(r for r in send(host,'identity-list')['assignments'] if r['role']=='luna')
-        [request]=row['requests']
-        assert request['contact']==phone and not row['active']
-        assert send(request['url'].split('#')[1],'identity-confirm')['confirmed']
-        tap(l,'identity-check')
+        assert not row.get('requests') and not row['active']
+        assert send(delivered_link(server,phone),'identity-confirm')['confirmed']
         j.evaluate('closeModal()')
         for p in players:
             until(p,'FarmTogether.familyActive()&&FarmTogether.members().length===3')

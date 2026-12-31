@@ -10,17 +10,17 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ### Joining Ancestral
 
-Open **Invite** on a signed-in device. Search for a character or tap **Create character**. Tap **Edit** and enter an email, a mobile number or both. You can also choose **Contacts** beside either field. US numbers work with or without +1. Tap **Save**. You can leave this screen open while the other person signs in.
+On the device you want to use, enter your email or phone number and tap **Send sign-in link**. Open the link within 15 minutes. You can open it on another device. Return to Ancestral and you’re in. One address can belong to several people. In that case the link asks who’s playing.
 
-1. Open Ancestral on the device you want to use. Enter the invited email or phone number and tap **Send sign-in link**.
-2. If the game asks for help from the inviter, the inviter taps **Email link** or **Text link** on the Invite screen and sends the addressed message. For Jason on a new device, use an existing organizer device to send the link.
-3. Open the message within 15 minutes. Tap **Confirm sign-in** only if you just requested the link. Return to the original device. You can read the message on another device.
+A trusted player can give someone access by saving a phone number or email on their character in **Contacts**, **Family** or **Invite**. A suggestion alone stays on your device. To see or remove access, open **Invite → Manage access**, choose the person and tap **Revoke**. This signs them out everywhere. To sign out just one device, the organizer can use **Invite → My account → Devices**.
 
-Each installation remembers you across restarts and updates. Sign out, clear the credential or switch devices and you’ll need a fresh link. The inviter or organizer can search **Invite** and tap a name to **Edit** or **Revoke** sign-in. A suggested contact has no access until you save it. Back keeps your search. Jason can disconnect another verified organizer device from **My account → My devices**. Installation is separate. The [download page](https://ld0.org/ancestral/download) is for getting the app.
+Signing in survives updates and restarts. Use **Invite → My account → Test sign-in** on the original organizer phone to try the new-device screen without losing your account. Choose **Back to my account** to leave the test.
+
+The original Android organizer phone asks for permission to send sign-in texts. Allow SMS and leave the sender running. The phone must have service. To stop or restart it, use **Invite → My account**. A configured SMS provider takes priority. Email requires a configured sender.
 
 ### Luna’s tablet
 
-To use your own contact, find Luna in **Invite**, tap **Edit**, replace the old details and tap **Save**. Enter the same email or number on the tablet. Open the sign-in link on your phone and choose **Luna** if it offers multiple characters. The tablet remembers her and rejoins the family world when the connection returns.
+Save your own number or email on Luna’s character. Enter it on the tablet and open the link on your phone. Choose **Luna**. Only the tablet signs in as Luna. Your phone keeps your account.
 
 Open [**ABC House**](docs/abc-house.md) on any in-game phone. Tap Luna to dress up, the blue puppy for picture questions or the pig for things to try together. Pack a picnic with Everly, make a tune with singing birds or water flowers with Grandma. Tap a little host to hear how to play. Tap a family face for a hint or take turns together. You can also trace letters or characters, count carrots, listen for a picture, find matching pairs, build a boat or sort cats on perches. Tap **Cutie Sort** to play, then **Pixel** to change the artwork. Choose **Play together** for a picture race with Everly, Mena or another player.
 

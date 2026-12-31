@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from identity_fixture import delivered_link
 import re
 import runpy
 import subprocess
@@ -53,8 +54,9 @@ def run(browser,server):
         FarmLife.set('kinBook',cast.filter(c=>c.key.startsWith('ally-')).map(c=>({id:c.key,name:c.name,created:true})));
         FarmLife.set('exchanges',cast);
         const book=cast.map((c,i)=>({
-          name:c.name,phone:'+120255501'+String(i).padStart(2,'0'),email:''
+          name:c.name,phone:'+120255502'+String(i).padStart(2,'0'),email:''
         }));
+        book[2].email='mei@example.invalid';
         book[20].email='sample@example.invalid';book[20].phone='';
         book.push({name:'Not a cast member',phone:'+12025550199'});
         window.AncestralNative.inviteContacts=(token,field,query,action)=>{
@@ -77,10 +79,11 @@ def run(browser,server):
     offers=[r for r in requests if r['op']=='identity-assign']
     assert len(offers)==20
     numbers=[row['phone'] for row in offers]
-    assert numbers==['+120255501'+str(i).zfill(2) for i in range(20)]
+    assert numbers==['+120255502'+str(i).zfill(2) for i in range(20)]
     assert not re.search('Not a cast member|12025550199',json.dumps(offers))
     assert offers[4]['profile']['name']=='Gage'
     assert offers[2]['role']=='mei' and offers[3]['role']=='luna'
+    assert offers[2]['email']=='mei@example.invalid'
     assert offers[0]['ref']!=offers[1]['ref']
     def api(op,key=host,**fields):
         reply=relay(dict(key=key,op=op,id='0'*32,family=True,**fields))
@@ -94,9 +97,8 @@ def run(browser,server):
         assert api('identity-request',key,contact=contact)['waiting']
         assert api('identity-check',key)['waiting']
         row=next(r for r in api('identity-list')['assignments'] if r.get('phone')==contact)
-        [message]=row['requests']
-        assert message['contact']==contact
-        proof=message['url'].split('#')[1]
+        assert not row.get('requests')
+        proof=delivered_link(server,contact)
         assert api('identity-confirm',proof)['confirmed']
         assert api('identity-check',key)['role']==row['role']
     ev("async()=>FarmTogether.familyEnter({...await FarmTrust.api('family-me'),key:FarmTrust.device()})")
@@ -119,7 +121,80 @@ def run(browser,server):
     offers=[r for r in requests if r['op']=='identity-assign']
     assert len(offers)==22
     assert offers[-2]['email']=='sample@example.invalid'
-    assert offers[-1]['phone']=='+12025550121'
+    assert offers[-1]['phone']=='+12025550221'
+    # Single saves should need no additional trip through Invite. Target
+    # Ramya's existing character, including the phone and email together.
+    ev("FarmCards.book('game')")
+    p.fill('.directory-search input','Ramya Kottapalli')
+    p.tap('[data-choice=add-contact]')
+    assert p.input_value('#editor [name=name]')=='Ramya Kottapalli'
+    p.fill('#editor [name=phone]','202 555 0135')
+    p.fill('#editor [name=email]','ramya@example.invalid')
+    expect(p.locator('.contact-grant')).to_contain_text('as Ramya')
+    p.tap('[data-choice=contact-save]')
+    expect(p.locator('#toast')).to_contain_text('Ramya can sign in')
+    def ramya():
+        return next(r for r in api('identity-list')['assignments'] if r['role']=='ramya')
+    assert ramya()['phone']=='+12025550135' and ramya()['email']=='ramya@example.invalid'
+    # Update only one channel on her family card and keep the other.
+    ev("personEditor('ramya')")
+    p.fill('#editor [name=phone]','202 555 0136')
+    p.fill('#editor [name=notes]','never upload this note')
+    p.tap('#editor [type=submit]')
+    expect(p.locator('#toast')).to_contain_text('Ramya can sign in')
+    assert ramya()['phone']=='+12025550136' and ramya()['email']=='ramya@example.invalid'
+    assert 'never upload this note' not in json.dumps(requests)
+    # Her original Contacts row still contains the old number. Changing
+    # just the email must not roll the newer Family number back.
+    ev('''window.ramyaRow=JSON.parse(localStorage.getItem(FarmLife.keyFor(FarmLife.profile)+'.private-imports'))[0];
+          FarmContactImport.edit(ramyaRow,closeModal)''')
+    assert p.input_value('#editor [name=phone]')=='+12025550135'
+    p.fill('#editor [name=email]','rk@example.invalid')
+    ev("document.querySelector('#toast').textContent=''")
+    p.tap('[data-choice=contact-save]')
+    expect(p.locator('#toast')).to_contain_text('Ramya can sign in')
+    assert ramya()['phone']=='+12025550136' and ramya()['email']=='rk@example.invalid'
+    # Sign in on two installations and disconnect just the iOS one.
+    for key,dest,platform in [('6'*64,'+12025550136','ios'),('7'*64,'rk@example.invalid','android')]:
+        assert api('identity-request',key,contact=dest,platform=platform,version=3)['waiting']
+        assert api('identity-confirm',delivered_link(server,dest))['confirmed']
+        assert api('identity-check',key,version=3)['role']=='ramya'
+    ev('FarmInvites.devices()')
+    ios=p.locator('.trust-log article').filter(has_text='Ramya · iPhone or iPad')
+    ios.locator('[data-choice=identity-device]').tap()
+    p.tap('[data-choice=identity-disconnect]')
+    expect(p.locator('.trust-log')).to_contain_text('Ramya · Android')
+    expect(ios).to_have_count(0)
+    assert relay(dict(key='6'*64,op='identity-check',id='0'*32,family=True,version=3))['code']==410
+    assert api('identity-check','7'*64,version=3)['role']=='ramya'
+    # Revoked sign-in is never recreated by unrelated edits or app boot.
+    ev('FarmInvites.requests()')
+    record=p.locator('.trust-log article').filter(has_text='Ramya')
+    record.locator('[data-choice=identity-manage]').tap()
+    p.tap('[data-choice=identity-remove]')
+    p.tap('[data-choice=identity-revoke]')
+    expect(p.locator('.trust-log')).to_contain_text('Mei')
+    expect(record).to_have_count(0)
+    grants=sum(r['op']=='identity-assign' for r in requests)
+    ev('FarmContactImport.edit(ramyaRow,closeModal)')
+    p.fill('#editor [name=name]','Ramya K')
+    p.tap('[data-choice=contact-save]')
+    ev("personEditor('ramya')")
+    p.fill('#editor [name=notes]','private')
+    p.tap('#editor [type=submit]')
+    ev('FarmInvites.picker()')
+    p.wait_for_timeout(300)
+    assert sum(r['op']=='identity-assign' for r in requests)==grants
+    assert ev('!changes.length&&!sends.length&&!drafts.length')
+    p.add_init_script('''window.fetch=async(url,opts)=>{
+        if(!String(url).endsWith('/api/together'))throw Error('offline');
+        const {code,body}=await localRelay(JSON.parse(opts.body));
+        return new Response(JSON.stringify(body),{status:code});
+    };''')
+    p.reload(timeout=60000)
+    p.wait_for_function('FarmFamilyKeys.authorized()')
+    assert all(a['role']!='ramya' for a in api('identity-list')['assignments'])
+    assert sum(r['op']=='identity-assign' for r in requests)==grants
     assert not errors,errors
     p.close()
 
@@ -127,8 +202,8 @@ def run(browser,server):
 if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
-            server=subprocess.Popen(['node','tests/porch-test.mjs'],env={**os.environ,'TEST_FAMILY_PIN':secret},
+            server=subprocess.Popen(['node','tests/porch-test.mjs'],env={**os.environ,'TEST_IDENTITY_DELIVERY':'mock','TEST_FAMILY_PIN':secret},
                                     stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
             try:run(browser,server)
             finally:server.terminate();server.wait()
-    print('PASS 20 explicit contact invitations, address verification, no outbound drafts, recipient matching')
+    print('PASS 20 explicit contact invitations, address verification, direct saves, no outbound drafts, two channels and device revocation')

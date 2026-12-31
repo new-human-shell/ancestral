@@ -157,7 +157,7 @@ def run(browser):
     ev('closeModal()')
     picker()
     choice('invite-requests').tap()
-    assert p.inner_text('#modal-title') == 'Sign-in requests'
+    assert p.inner_text('#modal-title') == 'Manage access'
     choice('invite-back').tap()
     assert search.is_visible()
     fit()

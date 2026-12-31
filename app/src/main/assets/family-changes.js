@@ -5,7 +5,7 @@ window.FamilyChanges=(()=>{
  const avatarFields=['visualAge','ageDelta',...Object.keys(AvatarMaker.styles),...Object.keys(AvatarMaker.colors)];
  const instructions=[
   'Use 1–32 operations in order. Match existing people by exact name ("self" for the user), projects by title, tasks by title within a project. Names added earlier in this batch work. Never provide IDs, invent facts or guess relationships, age or sex. Omit unspecified fields, no nulls. Fields are strings unless noted.',
-  'addPerson requires name. updatePerson requires person (old name). Both allow name, relation, sex (Female or Male), age (integer 0–130) OR birthday (YYYY-MM-DD), phone, likes, knows, skills, notes. Interests or skills are comma-separated text. On update use append:true to add to likes, knows, skills or notes instead of replacing them.',
+  'addPerson requires name. updatePerson requires person (old name). Both allow name, relation, sex (Female or Male), age (integer 0–130) OR birthday (YYYY-MM-DD), phone, email, likes, knows, skills, notes. Interests or skills are comma-separated text. On update use append:true to add to likes, knows, skills or notes instead of replacing them.',
   "To change avatar appearance, use updateAppearance with person and the desired fields. Preserve recorded age, birthday and sex. Use ageDelta in whole years (negative younger, positive older), visualAge 0–130 for an exact look, or visualAge:\"auto\" to reset. Pick only one of these or ageLook.",
   'updateAppearance also accepts these style fields by exact option label or zero-based index '+JSON.stringify(AvatarMaker.styles)+'. Colors as #RRGGBB for '+Object.keys(AvatarMaker.colors).join(', ')+'. To remove an accessory use "None". For person-page mutation buttons use person:"@profile" to target the displayed person. addPerson and updatePerson can also include these fields inside appearance:{...}.',
   'addNote requires person and body. Optional kind is Interest, Knowledge, Skill, Idea to explore, Memory or Other.',
@@ -13,7 +13,7 @@ window.FamilyChanges=(()=>{
   'addTask requires project and title. updateTask requires project and task (old title). Both allow title, due (YYYY-MM-DD), assignee (name), done (boolean). completeTask requires project and task. No deletes, clearing, external actions or messages.',
 
  ].join('\n');
- const peopleFields='name relation sex age birthday phone likes knows skills notes appearance';
+ const peopleFields='name relation sex age birthday phone email likes knows skills notes appearance';
  const projectFields='title description stage members target pledged notes';
  const taskFields='title due assignee done';
  const allowed={
@@ -174,6 +174,11 @@ window.FamilyChanges=(()=>{
       const phone=FarmPhoneNumbers.normalize(text(o.phone,'phone',80));
       check(/^\+?[0-9(). -]+$/.test(phone)&&/\d/.test(phone),'Enter a phone number using digits and ordinary separators.');
       set(p,'phone',phone);
+     }
+     if(has(o,'email')){
+      const email=text(o.email,'email',254);
+      check(FarmTrust.contact(email)?.includes('@'),'Check the email address.');
+      set(p,'email',email);
      }
      const fields=['likes','knows','skills','notes'];
      if(has(o,'append'))check(typeof o.append==='boolean'&&fields.some(k=>has(o,k)),'Use append with likes, knows, skills or notes.');

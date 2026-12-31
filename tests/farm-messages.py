@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from identity_fixture import delivered_link
 import runpy
 import subprocess
 import tempfile
@@ -53,9 +54,8 @@ def run(browser, server, out):
     # A later, play-only installation makes Luna the default contact for Jason.
     phone = '+12025550119'
     api(KEYS['jason'], 'identity-assign', role='luna', phone=phone)
-    api(KEYS['luna'], 'identity-request', contact=phone)
-    row = next(r for r in api(KEYS['jason'], 'identity-list')['assignments'] if r['role'] == 'luna')
-    proof = row['requests'][0]['url'].split('#')[1]
+    api(KEYS['luna'], 'identity-request', contact=phone, version=3)
+    proof = delivered_link(server, phone)
     assert api(proof, 'identity-confirm')['confirmed']
     assert api(KEYS['luna'], 'identity-check')['role'] == 'luna'
     assert command('restart') == 'ok'
@@ -180,7 +180,7 @@ def run(browser, server, out):
 
 
 if __name__ == '__main__':
-    env = {**os.environ, 'TEST_FAMILY_PIN': hashlib.sha256(KEYS['jason'].encode()).hexdigest()}
+    env = {**os.environ, 'TEST_IDENTITY_DELIVERY': 'mock', 'TEST_FAMILY_PIN': hashlib.sha256(KEYS['jason'].encode()).hexdigest()}
     env.setdefault('ANCESTRAL_PORCH', str(ROOT.parent / 'hub/ancestral/porch.mjs'))
     with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         out = Path(td)
