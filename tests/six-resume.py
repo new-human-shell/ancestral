@@ -9,6 +9,84 @@ day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 local=runpy.run_path(str(Path(__file__).with_name('local-assets.py')))['local_assets']
 
 
+def check_summon_save(p):
+    # Replay from the first manual save in this same playthrough. Keep the
+    # real mobile layout, event routing, party, battle clock and renderer.
+    ev=p.evaluate
+    ev("""()=>{
+      const first=files().find(f=>f.kind==='manual'&&f.state.nameless?.finale?.turn===0);
+      loadStory(first.id);
+      window.roundOfCombat=key=>{
+        const turn=game.inspect().turn;
+        pick('[data-final="'+key+'"]');
+        for(let i=0;i<32&&game.inspect().stage==='action';i++){
+          modal.querySelector('[data-skip-invocation]')?.click();
+          tick();
+        }
+        if(game.inspect().stage!=='choice'||game.inspect().turn!==turn+1)
+          throw Error('Unfinished turn '+turn);
+      };
+      window.gauges=()=>[...modal.querySelectorAll('.sb-team [data-atb]')].map(b=>
+        [b.dataset.atb,b.getAttribute('aria-valuenow'),b.firstChild.style.width]);
+    }""")
+    # Let both reinforcements stay on screen by taking the chains hit.
+    for _ in range(8):
+        ev("roundOfCombat(game.inspect().threat.key==='chains'?'strike':'brace')")
+    before=ev("game.inspect()")
+    assert all(before['adds'].values()),before['adds']
+    bars=ev("gauges()")
+    assert len(bars)==7 and bars[0][1]=='100'
+    assert all(width==value+'%' for _,value,width in bars)
+    # Browser touch events exercise CSS, the cinematic overlay, the world
+    # coordinate conversion and camera drag suppression. Never call game.tap.
+    for fraction,target in ((.135,'bailiff'),(.865,'typesetter')):
+        x,y=ev("""f=>{
+          const c=modal.querySelector('.six-display canvas:not(.six-cinema)');
+          const r=c.getBoundingClientRect();
+          return [r.left+r.width*f,r.top+r.height*.78];
+        }""",fraction)
+        p.touchscreen.tap(x,y)
+        assert ev("game.inspect().target")==target
+        assert ev("game.inspect().turn")==before['turn'] and ev("gauges()")==bars
+        ev("roundTrip()")
+        assert ev("game.inspect().target")==target and ev("gauges()")==bars
+    ev("roundOfCombat('strike')")
+    after=ev("game.inspect()")
+    assert after['enemy']==before['enemy'] and after['adds']['bailiff']==before['adds']['bailiff']
+    assert 0<after['adds']['typesetter']<before['adds']['typesetter']
+    for _ in range(2):
+        ev("roundOfCombat('brace')")
+    start=ev("game.inspect()")
+    assert start['threat']['key']=='samson'
+    ev("""()=>{
+      window.citiesSeen=new Set();
+      const canvas=modal.querySelector('.six-cinema');
+      const ctx=canvas.getContext('2d'),draw=ctx.fillText.bind(ctx);
+      ctx.fillText=(label,...args)=>{
+        if(['BEIJING','HYDERABAD','SANTA BARBARA','AUSTIN, TX'].includes(label))citiesSeen.add(label);
+        return draw(label,...args);
+      };
+      pick('[data-final=strike]');
+    }""")
+    # No skips. Stop just after impact, before the cinematic returns control.
+    for _ in range(25):
+        ev("tick(8)")
+        if ev("game.inspect().hp")<start['hp']:
+            break
+    assert ev("[...citiesSeen]")==['BEIJING','HYDERABAD','SANTA BARBARA','AUSTIN, TX']
+    impact=ev("game.inspect()")
+    assert impact['stage']=='action' and impact['hp']<start['hp']
+    assert [h['hp'] for h in impact['heroes']]==[h['hp']-h['hp']*3//4 for h in start['heroes']]
+    ev("roundTrip()")
+    assert ev("game.inspect()")==start
+    ev("roundOfCombat('strike')")
+    result=ev("game.inspect()")
+    assert result['hp']==impact['hp'] and result['enemy']==impact['enemy']
+    assert result['turn']==start['turn']+1 and result['target']=='boss' and not any(result['adds'].values())
+    assert ev("gauges()[0][1]")=='100'
+    print('PASS phone taps, target and turn gauges across saves, four cities, interrupted impact and single replay')
+
+
 def run(browser):
     with local(browser,day) as offline:
         p,errors=day['household'](offline,14,15,vacation=True)
@@ -109,6 +187,7 @@ def run(browser):
           loadStory(fallback.id);
           if(ending()!=='walk')throw Error('Invalid data must fall back to the bridge');
         }""")
+        check_summon_save(p)
         assert not errors,errors
         p.close()
 
