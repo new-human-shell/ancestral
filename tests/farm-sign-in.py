@@ -141,6 +141,7 @@ def run(browser,server):
     j2.reload()
     expect(j2.locator('.invite-entry')).to_be_visible()
     assert not j2.evaluate("sessionStorage.getItem('session')||FarmFamilyKeys.authorized()")
+    j2.close()
     assert m.evaluate("FarmJoin.current().role==='mei'&&FarmFamilyKeys.authorized()")
     # Revoke a paused player. A foreground reconnect must check authorization
     # even if the shared game was deliberately paused on another device.
@@ -157,6 +158,7 @@ def run(browser,server):
     expect(m.locator('.invite-entry')).to_be_visible()
     assert not m.evaluate('FarmFamilyKeys.authorized()||FarmJoin.current()')
     expect(m.locator('#abc-house')).not_to_be_visible()
+    m.close()
     assert not errors,errors
     print('PASS organizer bootstrap, email & SMS delivery, native vault handoff, browser reload, device and paused player revocation')
 

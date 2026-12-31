@@ -236,11 +236,13 @@ def bts(browser):
     expect(room.locator('[data-choice]')).to_have_count(2)
     layout('question')
     assert room.locator('[data-group]').evaluate_all('rows=>rows.map(r=>r.children.length)') == [4]*6
+    expect(room.locator('.an-product [style]')).to_have_count(0)
     tap('.an-product [data-unit="15"]')
     expect(room.locator('.an-product .an-counted')).to_have_count(15)
     tap('[data-choice="24"]')
     expect(room.locator('[data-result] [lang=ko]')).to_have_text('스물넷')
     expect(room.locator('.an-filled .an-ink')).to_have_count(24)
+    assert room.locator('.an-filled .an-ink').evaluate_all('cells=>cells[0].style.animationDelay !== cells[23].style.animationDelay')
     tap('[data-math=more]')
     tap('[data-voice=english]')
     assert p.evaluate("FarmLife.get('btsHouse').mathVoice==='english' && FarmLife.get('btsHouse').tickets===3")

@@ -308,7 +308,7 @@ window.ABCPlay=(()=>{
         return `<g data-unit="${k}" transform="translate(${100*c} 0)" aria-label="${k}" role="button" tabindex="${k===1?0:-1}">
           <rect width="100" height="100" fill="transparent"/>
           <rect class="an-outline" x="6" y="6" width="88" height="88" rx="14"/>
-          <g class="an-ink" style="animation-delay:${Math.round((r+c)*480/(a+b))}ms">
+          <g class="an-ink">
             <rect x="9" y="9" width="82" height="82" rx="11" fill="${['#4fdbc0','#70d5f8','#c8abff','#ffafba','#ffcf62'][r%5]}"/>
             <path d="M18 42V26Q18 18 26 18H64" stroke="white" opacity=".65" stroke-width="8"/>
           </g>
@@ -325,6 +325,12 @@ window.ABCPlay=(()=>{
       ${rows}
     </svg>`;
     const counter=host.querySelector('text'),cells=[...host.querySelectorAll('[data-unit]')];
+    // Both standalone sites forbid inline style attributes in SVG markup.
+    // Delay each diagonal together, starting at the upper left.
+    if(solved)cells.forEach((cell,i)=>{
+      const diagonal=Math.floor(i/b)+i%b;
+      cell.querySelector('.an-ink').style.animationDelay=Math.round(diagonal*480/(a+b))+'ms';
+    });
     const axes=[...host.querySelectorAll('[data-operand]')];
     const axisUnits=axes.map(g=>g.querySelectorAll('[data-axis-unit]'));
     function count(k){
