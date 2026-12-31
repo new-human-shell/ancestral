@@ -26,9 +26,32 @@ def run(browser):
     }''')
     p.clock.run_for(200)
     lines=[]
+    sides=set()
+    checked_next_time=False
     for i in range(240):
         text=p.locator('.six-controls').inner_text()
         lines.append(text)
+        # Check the rendered layout through the calls, interruptions and
+        # reunion. A correct data attribute alone cannot catch a CSS override.
+        placement=p.evaluate('''() => {
+            const box=document.querySelector('.six-controls[data-story-dialogue]');
+            const pane=box?.querySelector('.six-speech');
+            const name=pane?.querySelector('h3')?.textContent;
+            if(!['Jason','Jarrod'].includes(name)||getComputedStyle(pane).visibility==='hidden')return;
+            const face=pane.querySelector('canvas').getBoundingClientRect();
+            const copy=pane.querySelector('p').getBoundingClientRect();
+            const next=box.querySelector('button[data-speech-selected]');
+            const arrow=next&&getComputedStyle(next,'::before').backgroundImage;
+            return [name,face.width>0&&copy.width>0&&
+                (name==='Jason'?face.right<=copy.left:face.left>=copy.right),arrow];
+        }''')
+        if placement:
+            name,separated,marker=placement
+            assert separated and marker in (None,'none'),(text,placement)
+            sides.add(name)
+            if 'Stood right here and said' in text:
+                assert name=='Jason' and marker=='none',placement
+                checked_next_time=True
         if 'Step through together' in text: break
         if text.startswith('Jarrod') and 'Yeah.' in text and len(lines)<17:
             assert p.evaluate("modal.querySelector('audio').paused")
@@ -60,6 +83,7 @@ def run(browser):
         p.clock.fast_forward(100)
     assert not errors,errors
     assert 'Step through together' in lines[-1],lines[-6:]
+    assert sides=={'Jason','Jarrod'} and checked_next_time,sides
     for phrase in ['You walked up to it.', 'The mall, dude.','How the hell is the mall personal?', 'I said it was personal.', 'Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','French word for “I.”','Listen at the counter','Bunny','never call anybody','nap','Call Mei back',
                    'Daddy, I am inside a frog','Mrs. Drobot','It’s chicken.','triangles','Chrono Trigger',
                    'school in the window', 'That’s Roland Grise.', 'Eighth grade.', 'Step through together']:
