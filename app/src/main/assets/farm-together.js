@@ -437,6 +437,17 @@ window.FarmTogether=(()=>{
     if(!info.restoring)FarmGame.note('You’re '+title(state.as),2.5);
     flush();
   }
+  // A paired tablet can belong to Luna without an ordinary sign-in on
+  // this device. Always present its child key, even on a shared phone.
+  async function tabletFaces(fields){
+    const session=state;
+    if(!tabletActive()||!session.fromPair||session.as!=='luna')throw Error('Reconnect this tablet.');
+    checkView(session);
+    const {code,body}=await transport({...fields,id:session.id,key:session.key,family:true,op:'faces'});
+    checkView(session);
+    if(code!==200)throw Object.assign(Error(body?.error||'Check your connection.'),{code});
+    return body;
+  }
   function what(op,fields={}){
     if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media|picture)$/.test(op))
       throw Error('Sign in with your own Ancestral account to use What?');
@@ -849,5 +860,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();FarmMessages.open();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {staying,resident,setStay,what,menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,tiltNote,tiltHost,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
+  return {staying,resident,setStay,what,menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,tiltNote,tiltHost,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,tabletFaces,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
 })();

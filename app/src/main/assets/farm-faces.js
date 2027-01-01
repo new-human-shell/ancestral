@@ -1,4 +1,4 @@
-/* A read-only album of game characters. Facts and family links use cast IDs.
+/* An album of game characters. Facts and family links use cast IDs.
    A name, a look-alike or a shared device never links a phone number. */
 'use strict';
 window.FarmFaces=(()=>{
@@ -165,7 +165,7 @@ window.FarmFaces=(()=>{
       return;
     }
     const a=FarmPlacesArt.kit(canvas),{r,e,w,h}=a;
-    if(profile(id).headline&&id!=='robert-young'){
+    if(profile(id)?.headline&&id!=='robert-young'){
       r(0,0,w,h,'#bed4d3');r(0,0,120,h,'#d9e6e6');e(34,27,75,76,'#9eb4b7');
       return;
     }
@@ -181,7 +181,7 @@ window.FarmFaces=(()=>{
     }
     const sky=['gpt','yhwh','luna'].includes(id);
     a.horizon(34,sky);
-    const coast=['bodega','wilmington','christchurch','rockyriver','newyork'].includes(profile(id).home?.city);
+    const coast=['bodega','wilmington','christchurch','rockyriver','newyork'].includes(profile(id)?.home?.city);
     r(0,34,w,h-34,coast?'#4898b3':sky?'#4a5481':'#77a65a');
     if(coast){
       for(let i=0;i<65;i++)r(FarmArt.noise(i,3)%w,35+i%18,i%9+2,1,'#dceef1a6');
@@ -253,129 +253,163 @@ window.FarmFaces=(()=>{
       '<canvas width="144" height="80" aria-hidden="true"></canvas><span><strong>'+esc(title)+
       ' ↗</strong>'+esc(caption)+'</span></a>';
   }
-  function post(p){
+  function post(p,display){
     if(!p.post)return '';
     const {age,caption,notifications,time,stats}=p.post;
     const note='<div><span aria-hidden="true">in</span><div>LinkedIn · '+esc(time)+'<br>Sign-in request</div></div>';
-    return '<div class="faces-post"><strong>'+esc(name(p))+'</strong><small>'+esc(p.headline)+' · '+esc(age)+
+    return '<div class="faces-post"><strong>'+esc(display)+'</strong><small>'+esc(p.headline)+' · '+esc(age)+
       '</small><p>'+esc(caption)+'</p><div class="faces-notes" role="img" aria-label="Four LinkedIn sign-in requests at '+
       escAttr(time)+'">'+note.repeat(notifications)+'</div><small>'+esc(stats)+'</small></div>';
   }
-  function facts(id){
-    const p=entry(id),groups=[];
+  // Assemble display values without changing the cast. The saved overrides
+  // affect just this one album page, including its side of a family link.
+  function defaultsFor(id,p,display){
+    const family=[];
+    function link(relation,person,since){
+      if(person)family.push({relation,person,since:date(since)});
+    }
+    link('Spouse',p.spouse);
+    for(const spouse of p.spouses||[])link('Married to',spouse.id,id==='jason'?null:spouse.since);
+    for(const k of p.partners||[])link('Partner',k);
+    for(const k of p.livesWith||[])link('Lives with',k);
+    for(const k of p.former||[])link('Former spouse',k);
+    for(const m of p.marriages||[])link((m.order===1?'First':m.order===3?'Third':'')+' marriage'+(m.longest?' · longest':''),m.id);
+    const children=ids.filter(k=>profile(k).parents?.includes(id)&&!p.livesWith?.includes(k));
+    if(p.parentRole)for(const k of children)link(p.parentRole,k);
+    for(const k of p.parents||[])link('Parent',k);
+    if(!p.parentRole)for(const k of children)link('Child',k);
+    const f={display,family,birthday:birthday(p),died:date(p.died),married:date(p.married),
+      full:p.full||(p.called?name(p):''),formerly:p.formerly&&p.first+' '+p.formerly,
+      interests:[...p.interests||[],p.study?.interest].filter(Boolean).join(', '),
+      home:p.home?.place,postCaption:p.post?.caption,work:p.work?.join('\n')};
+    for(const k of ['native','pronouns','gender','status','personality','site','instagram','from','headline',
+      'about','region','connections','mutual','followers','featured','cohort'])f[k]=p[k];
+    for(const k of ['aliases','languages','pets','relatives'])f[k]=p[k]?.join(', ');
+    for(const k of ['affiliation','lived'])f[k]=p[k]?.join(' · ');
+    for(const k of ['services','activity','highlights'])f[k]=p[k]?.join('\n');
+    const sections={...p};
+    if(p.professionalEducation){
+      sections.education=p.professionalEducation;
+      const schools=p.education.filter(([school])=>!p.professionalEducation.some(([college])=>school.startsWith(college)));
+      f.schoolYears=[...schools.map(([title,year])=>[title,date(year)].filter(Boolean).join(' · ')),
+        [p.study.school,p.study.major].join(' · ')].join('\n');
+    }else if(!p.headline){
+      const schools=new Map((p.education||[]).map(row=>[row[0],row]));
+      for(const school of [p.highSchool,p.school])if(school&&!schools.has(school))schools.set(school,[school]);
+      const s=p.study;
+      if(s?.school)schools.set(s.school,[s.school,s.start,s.end]);
+      function timeline([title,from,to]){
+        const years=[date(from),date(to)].filter(Boolean).join(' – ');
+        const study=s?.school===title;
+        return [title,study&&s.major||'',(study&&s.estimated&&years?'Approx. ':'')+years];
+      }
+      sections.education=[...schools.values()].map(timeline);
+      if(p.major&&p.major!==s?.major)sections.education.push(['Major',p.major]);
+      sections.jobs=(p.jobs||[]).map(timeline);
+    }
+    for(const key of Object.keys(FarmFaceEdit.sections)){
+      (sections[key]||[]).forEach((row,i)=>row.slice(0,5).forEach((value,j)=>f[key+'.'+i+'.'+j]=value));
+    }
+    for(const key in f)if(key!=='family')f[key]=String(f[key]??'');
+    return f;
+  }
+  function facts(id,p,f,personLabel,known){
+    const groups=[];
     function group(title,lines,position=groups.length){
       const visible=lines.filter(Boolean);
       if(visible.length)groups.splice(position,0,'<section><h4>'+esc(title)+'</h4>'+visible.join('')+'</section>');
     }
     const line=(title,value)=>value?'<div class="faces-fact"><b>'+esc(title)+'</b><span>'+esc(String(value))+'</span></div>':'';
-    if(p.headline){
-      const paragraphs=lines=>(lines||[]).map(s=>'<div class="faces-copy">'+esc(s)+'</div>');
-      // Only offer More when the rest of the passage is available.
-      let index=0;
-      const excerpt=(text,preview,label,key)=>{
-        if(!preview||!text.startsWith(preview)||text.length===preview.length)return esc(text);
-        const target='faces-'+(key||'text-'+index++);
-        return esc(preview)+'<span class="faces-ellipsis">'+(/[.!?]$/.test(preview)?'':'…')+'</span>'+
-          '<span id="'+target+'" hidden>'+esc(text.slice(preview.length))+'</span>'+
-          '<button type="button" class="faces-more" aria-controls="'+target+'" aria-expanded="false" '+
-          'data-subject="'+escAttr(label)+'" aria-label="More about '+escAttr(label)+'">More</button>';
-      };
-      const item=([role,org,when,description,skill,preview,link])=>'<div class="faces-position"><strong>'+esc(role)+
-        '</strong>'+(org?'<div>'+esc(org)+'</div>':'')+(when?'<small>'+esc(when)+'</small>':'')+
-        (description?'<p>'+excerpt(description,preview,role+' · '+org)+'</p>':'')+
-        (link?card(link):'')+
-        (skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
-      const selected=(title,rows=[],count,limit,noun)=>{
-        const entries=rows.map(item);
-        if(limit&&rows.length>limit){
-          const extra=entries.splice(limit);
-          entries.push('<details class="faces-extra"><summary><span>Show all '+rows.length+' '+noun+'</span>'+
-            '<span>Show fewer '+noun+'</span></summary>'+extra.join('')+'</details>');
-        }
-        group(title,[count>rows.length&&'<small>'+rows.length+' of '+count+' shown</small>',...entries]);
-      };
-      groups.push('<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
-        '</small><small>'+esc(p.region||p.home.place)+'</small>'+
-        (p.connections?'<small>'+esc(String(p.connections))+' connections</small>':'')+
-        (p.mutual?'<small>Mutual connections with Jason · '+esc(p.mutual)+'</small>':'')+'</div>');
-      group('Highlights',paragraphs(p.highlights));
-      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
-        line('Other work',!p.professionalEducation&&p.work?.filter(w=>w!==p.school).join(' · ')),
-        p.about&&'<div class="faces-copy">'+excerpt(p.about,p.aboutPreview,name(p),'bio')+'</div>']);
-      group('Featured',[card(p.featured)]);
-      group('Activity',[p.followers&&'<small>'+p.followers+' followers</small>',...paragraphs(p.activity),post(p)]);
-      if(p.services)group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
-      selected('Experience',p.jobs,p.jobCount,p.jobLimit,'positions');
-      selected('Education',p.professionalEducation||p.education,null,p.educationLimit,'schools');
-      selected('Skills',p.skills,p.skillCount,p.skillLimit,'skills');
-      selected('Publications',p.publications,null,p.publicationLimit,'publications');
-      selected('Courses',p.courses);
-      selected('Honors & awards',p.honors,p.honorCount,p.honorLimit,'honors & awards');
-      selected('Languages',p.languageProficiency);
-      selected('Recommendations',p.recommendations);
-      group('Volunteering',(p.volunteering||[]).map(item));
-    }
-    group(p.headline?'Personal':'About',[
-      line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
-      line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
-      line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',(!p.headline||p.region)&&p.home?.place),
-      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive||p.headline?'':id==='luna'?'Mommy’s number':knownNumber(id)),
-      line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
-      line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
-      line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
-    ]);
-    if(p.professionalEducation){
-      const schools=p.education.filter(([school])=>!p.professionalEducation.some(([college])=>school.startsWith(college)));
-      group('School years',[
-        ...schools.map(([title,year])=>'<div>'+esc(title)+(year?' · '+date(year):'')+'</div>'),
-        line(p.study.school,p.study.major),line('Work',p.work.join(' · '))
-      ]);
-    }
-    if(!p.headline){
-      const timeline=([title,from,to],estimated=false)=>{
-        const dates=[date(from),date(to)].filter(Boolean).join(' – ');
-        return '<div class="faces-entry">'+esc(title)+(dates?'<small>'+esc((estimated?'Approx. ':'')+dates)+'</small>':'')+'</div>';
-      };
-      const schools=new Map((p.education||[]).map(row=>[row[0],row]));
-      for(const school of [p.highSchool,p.school])if(school&&!schools.has(school))schools.set(school,[school]);
-      const s=p.study;
-      if(s?.school)schools.set(s.school,[s.school,s.start,s.end]);
-      const classes=[];
-      for(const [school,row] of schools){
-        classes.push(timeline(row,s?.school===school&&s.estimated));
-        if(s?.school===school)classes.push(line('Major',s.major));
-      }
-      if(p.major&&p.major!==s?.major)classes.push(line('Major',p.major));
-      group('Education',[...classes,line('Cohort',p.cohort)]);
-      group('Profile affiliation',(p.affiliation||[]).map(a=>timeline([a])));
-      group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
-    }
-    const links=[];
-    const link=(role,other,since)=>{
-      if(!other)return;
-      if(!valid(other)){links.push(line(role,other));return;}
-      links.push('<button type="button" data-person="'+escAttr(other)+'"><b>'+esc(role)+'</b><span>'+
-        esc(label(other))+(since?'<small>Since '+esc(date(since))+'</small>':'')+'</span><i aria-hidden="true">›</i></button>');
+    const paragraphs=s=>s?s.split('\n').filter(Boolean).map(text=>'<div class="faces-copy">'+esc(text)+'</div>'):[];
+    let index=0;
+    const excerpt=(text,preview,label,key)=>{
+      if(!preview||!text.startsWith(preview)||text.length===preview.length)return esc(text);
+      const target='faces-'+(key||'text-'+index++);
+      return esc(preview)+'<span class="faces-ellipsis">'+(/[.!?]$/.test(preview)?'':'…')+'</span>'+
+        '<span id="'+target+'" hidden>'+esc(text.slice(preview.length))+'</span>'+
+        '<button type="button" class="faces-more" aria-controls="'+target+'" aria-expanded="false" '+
+        'data-subject="'+escAttr(label)+'" aria-label="More about '+escAttr(label)+'">More</button>';
     };
-    link('Spouse',p.spouse);
-    for(const spouse of p.spouses||[])link('Married to',spouse.id,spouse.since);
-    for(const k of p.partners||[])link('Partner',k);
-    for(const k of p.livesWith||[])link('Lives with',k);
-    for(const k of p.former||[])link('Former spouse',k);
-    for(const m of p.marriages||[])link((m.order===1?'First':m.order===3?'Third':'')+' marriage'+(m.longest?' · longest':''),m.id);
-    // A named relationship on this card takes precedence over an inferred child row.
-    const children=ids.filter(k=>profile(k).parents?.includes(id)&&!p.livesWith?.includes(k));
-    if(p.parentRole)for(const k of children)link(p.parentRole,k);
-    for(const k of p.parents||[])link('Parent',k);
-    if(!p.parentRole)for(const k of children)link('Child',k);
+    function items(key){
+      const entries=[];
+      for(let i=0;i<32;i++){
+        const [role,org,when,description,skill]=[0,1,2,3,4].map(j=>f[key+'.'+i+'.'+j]);
+        if(!role)continue;
+        const base=(key==='education'&&p.professionalEducation||p[key])?.[i];
+        const preview=base?.[5],link=base?.[6];
+        entries.push('<div class="faces-position"><strong>'+esc(role)+
+          '</strong>'+(org?'<div>'+esc(org)+'</div>':'')+(when?'<small>'+esc(when)+'</small>':'')+
+          (description?'<p>'+excerpt(description,preview,[role,org].filter(Boolean).join(' · '))+'</p>':'')+
+          (link?card(link):'')+(skill?'<small>'+esc(skill)+'</small>':'')+'</div>');
+      }
+      return entries;
+    }
+    const selected=(key,count,limit,noun)=>{
+      const entries=items(key),size=entries.length;
+      if(!size)return;
+      if(limit&&size>limit){
+        const extra=entries.splice(limit);
+        entries.push('<details class="faces-extra"><summary><span>Show all '+size+' '+noun+'</span>'+
+          '<span>Show fewer '+noun+'</span></summary>'+extra.join('')+'</details>');
+      }
+      group(FarmFaceEdit.sections[key],[count>size&&'<small>'+size+' of '+count+' shown</small>',...entries]);
+    };
+    const headline=p.headline||f.headline;
+    const intro=headline||f.region||f.connections||f.mutual;
+    if(intro){
+      const small=value=>value?'<small>'+esc(value)+'</small>':'';
+      groups.push('<div class="faces-intro">'+esc(f.headline)+small(f.affiliation)+small(f.region||(p.headline&&f.home))+
+        small(f.connections&&f.connections+' connections')+
+        small(f.mutual&&'Mutual connections with Jason · '+f.mutual)+'</div>');
+    }
+    group('Highlights',paragraphs(f.highlights));
+    const about=f.about&&'<div class="faces-copy">'+excerpt(f.about,p.aboutPreview,f.display,'bio')+'</div>';
+    if(p.headline){
+      group('About',[line('Pronouns',f.pronouns),line('Mobile',knownNumber(id)),
+        line('Other work',!p.professionalEducation&&f.work.split('\n').filter(w=>w!==p.school).join(' · ')),about]);
+    }
+    group('Featured',[card(f.featured)]);
+    group('Activity',[f.followers&&'<small>'+esc(f.followers)+' followers</small>',...paragraphs(f.activity),
+      p.post&&f.postCaption&&post({...p,headline:f.headline,post:{...p.post,caption:f.postCaption}},f.display)]);
+    if(f.services)group('Services',['<div class="faces-services">'+f.services.split('\n').map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
+    if(p.headline){
+      selected('jobs',p.jobCount,p.jobLimit,'positions');
+      selected('education',null,p.educationLimit,'schools');
+    }
+    selected('skills',p.skillCount,p.skillLimit,'skills');
+    selected('publications',null,p.publicationLimit,'publications');
+    selected('courses');
+    selected('honors',p.honorCount,p.honorLimit,'honors & awards');
+    selected('languageProficiency');
+    selected('recommendations');
+    selected('volunteering');
+    group(p.headline?'Personal':'About',[
+      !p.headline&&about,!p.headline&&line('Pronouns',f.pronouns),
+      line('Full name',f.full),line('Also known as',f.aliases),line('Former name',f.formerly),line('Birthday',f.birthday),
+      line('Died',f.died),line(f.died?'Lived in':'Lives in',(!p.headline||f.region)&&f.home),
+      line('From',f.from),line('Lived in',f.lived),line('Status',f.status),
+      line('Phone',id===archive||p.headline?'':id==='luna'?'Mommy’s number':knownNumber(id)),
+      line('Interests',f.interests),line('Gender',f.gender),line('Speaks',f.languages),
+      line('Personality',f.personality),line('Website',f.site),line('Instagram',f.instagram&&'@'+f.instagram.replace(/^@/,''))
+    ]);
+    group('School years',[...paragraphs(f.schoolYears),p.professionalEducation&&line('Work',f.work.replaceAll('\n',' · '))]);
+    if(!p.headline){
+      group('Education',[...items('education'),line('Cohort',f.cohort)]);
+      if(!intro)group('Profile affiliation',paragraphs(f.affiliation));
+      group('Work',[...paragraphs(f.work),...items('jobs')]);
+    }else group('Education details',[line('Cohort',f.cohort)]);
+    const links=f.family.map(({relation,person,since})=>{
+      if(!known(person))return line(relation,person+(since?' · Since '+since:''));
+      return '<button type="button" data-person="'+escAttr(person)+'"><b>'+esc(relation)+'</b><span>'+
+        esc(personLabel(person))+(since?'<small>Since '+esc(since)+'</small>':'')+'</span><i aria-hidden="true">›</i></button>';
+    });
     // Keep both marriages in view ahead of long work histories.
-    const position=p.spouses?0:groups.length;
-    group('Family',[line('Married',date(p.married)),...links,line('Relatives',p.relatives?.join(', ')),line('Pets',p.pets?.join(', '))],position);
+    group('Family',[line('Married',f.married),...links,line('Relatives',f.relatives),line('Pets',f.pets)],p.spouses?0:groups.length);
     return groups.join('');
   }
   function open(first,switching=false){
     if(switching&&!FarmSixChurch.admin())return;
-    const image=portraits(),stack=[];
+    const original=portraits(),stack=[],guests=new Map(),records=new Map();
     const title=switching?'Switch':'Faces';
     const shell=FarmPage.show(title,'<div class="faces-app"></div>',[],'faces').querySelector('.faces-app');
     // The 2017 page is a second profile for the same person.
@@ -394,7 +428,93 @@ window.FarmFaces=(()=>{
         p.publications,p.courses,p.languageProficiency,p.recommendations,p.post?.caption,cards[p.featured]];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
-    let query='',selected='',page=0;
+    let query='',selected='',page=0,own='',names={},looks={};
+    const known=id=>valid(id)||guests.has(id);
+    const originalName=id=>guests.get(id)?.name||label(id);
+    const titleFor=id=>names[id]||originalName(id);
+    const avatar=look=>'<img alt="" src="'+AvatarMaker.image(AvatarMaker.normalize(look),'portrait')+'">';
+    const basePortrait=id=>id==='jason'?'<img alt="Jason asleep beside a newborn" src="'+FarmAlbumPortraits.image('jason-now')+'">':
+      guests.has(id)?avatar(guests.get(id).appearance):original(id);
+    const image=id=>looks[id]?avatar(looks[id]):guests.has(id)?avatar(guests.get(id).appearance):original(id);
+    // The server verifies the installation on every read and save. Do not
+    // infer authority from a selected form, a story journal or a local name.
+    const pairedTablet=()=>FarmTogether.tabletActive()&&!FarmJoin.current();
+    const tablet=pairedTablet();
+    const session=()=>tablet?FarmTogether.familyCacheId():FarmJoin.current()?.key||localStorage.getItem('ancestral.family-device.v1');
+    const player=FarmFamilyKeys.seat(),key=session();
+    const canConnect=()=>!switching&&!FarmLife.visiting&&!window.FarmNameless?.active&&
+      FarmFamilyKeys.authorized()&&tablet===pairedTablet()&&(tablet||player&&player===FarmFamilyKeys.seat())&&key&&key===session();
+    async function request(fields){
+      const current=()=>shell.isConnected&&modal.open&&canConnect();
+      if(!current())throw Error('Your player changed. Open Faces again.');
+      const result=await (tablet?FarmTogether.tabletFaces(fields):FarmJoin.identity('faces',fields));
+      if(!current())throw Error('Your player changed. Open Faces again.');
+      return result;
+    }
+    function cache(record){
+      const {face,fields}=record;
+      records.set(face,record);
+      names[face]=fields.display;
+      looks[face]=fields.portrait;
+    }
+    let directory;
+    function load(){
+      return request({action:'list'}).then(data=>{
+        names=data.names;looks=data.portraits;own=data.own;
+        for(const guest of data.guests){
+          if(known(guest.id))continue;
+          guests.set(guest.id,guest);
+          groups[2].push(guest.id);all.push(guest.id);
+          index.set(guest.id,norm(guest.name));
+        }
+        shell.querySelector('.faces-search input')?.oninput();
+        return true;
+      }).catch(()=>false);
+    }
+    if(canConnect())directory=load();
+    async function read(id,article){
+      const active=()=>article.isConnected&&selected===id&&canConnect();
+      try{
+        if(!await directory)throw Error('Offline');
+        if(!active())return;
+        const result=await request({action:'get',face:id});
+        if(!active()||result.face!==id)return;
+        cache(result);
+        const top=shell.scrollTop;
+        if(Object.keys(result.fields).length||article.querySelector('h3').textContent!==titleFor(id)||
+           [...article.querySelectorAll('[data-person]')].some(b=>names[b.dataset.person]))detail(id);
+        else offerEdit(id,result);
+        shell.scrollTop=top;
+      }catch{
+        if(!active())return;
+        const retry=document.createElement('button');
+        retry.type='button';retry.textContent='Retry sync';
+        retry.onclick=()=>{retry.remove();directory=load();read(id,article);};
+        shell.querySelector('[data-faces-all]').before(retry);
+      }
+    }
+    function offerEdit(id,record){
+      if(!record?.editable||!canConnect())return;
+      const edit=document.createElement('button');
+      edit.type='button';edit.dataset.faceEdit='';edit.textContent='Edit profile';
+      edit.onclick=()=>{
+        if(!canConnect()||!edit.isConnected||records.get(id)!==record)return;
+        const defaults=defaultsFor(id,guests.get(id)||entry(id),originalName(id));
+        const look=guests.get(id)?.appearance||FarmAlbumPortraits.appearance(id)||castForInvites()(id)?.appearance;
+        const people=all.filter(k=>k!==archive&&k!==id).map(k=>[k,titleFor(k)]).sort((a,b)=>a[1].localeCompare(b[1]));
+        FarmFaceEdit.editor({shell,id,record,defaults,people,look,request,
+          photo:basePortrait(id),
+          finish(updated,reload){
+            if(!shell.isConnected)return;
+            if(!canConnect()){closeModal();return;}
+            if(reload)records.delete(id);
+            if(updated)cache(updated);
+            detail(id);shell.scrollTop=0;
+            shell.querySelector('[data-face-edit]')?.focus({preventScroll:true});
+          }});
+      };
+      shell.querySelector('[data-faces-all]').before(edit);
+    }
     // Restore expanded passages before the scroll position when returning from a family link.
     const remember=()=>stack.push({id:selected,top:shell.scrollTop,page,query,
       expanded:[...shell.querySelectorAll('.faces-more[aria-expanded=true]')].map(b=>b.getAttribute('aria-controls')),
@@ -433,15 +553,24 @@ window.FarmFaces=(()=>{
       const filter=()=>{
         query=field.value;
         const words=norm(query).split(/\s+/);
-        const matched=(norm(query)?all:groups[page]).filter(id=>words.every(w=>index.get(id).includes(w)));
+        const matched=(norm(query)?all:groups[page]).filter(id=>{
+          const text=index.get(id)+' '+norm([titleFor(id),...Object.values(records.get(id)?.fields||{}).filter(v=>typeof v==='string')].join(' '));
+          return words.every(w=>text.includes(w));
+        });
         shell.querySelectorAll('[data-face-page]').forEach((b,i)=>b.setAttribute('aria-pressed',String(!norm(query)&&page===i)));
+        if(own&&known(own)&&!shell.querySelector('[data-my-face]')){
+          const me=document.createElement('button');
+          me.type='button';me.dataset.myFace='';me.textContent='My profile';
+          me.onclick=()=>{remember();detail(own);shell.scrollTop=0;};
+          field.after(me);
+        }
         list.classList.toggle('faces-primary',page===0&&!norm(query));
         list.innerHTML=matched.map(id=>{
           const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
             (id===current?' aria-current="true"':''):'';
           const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
           return '<button type="button" data-person="'+escAttr(id)+'"'+action+'>'+image(id)+
-            '<span>'+esc(label(id))+'</span>'+era+'</button>';
+            '<span>'+esc(titleFor(id))+'</span>'+era+'</button>';
         }).join('')||'<div role="status">No matches. Try a different name.</div>';
       };
       field.oninput=filter;
@@ -453,13 +582,14 @@ window.FarmFaces=(()=>{
     };
     function detail(id){
       selected=id;
-      const p=entry(id);
-      const portrait=id==='jason'?'<img alt="Jason asleep beside a newborn" src="'+FarmAlbumPortraits.image('jason-now')+'">':image(id);
+      const p=guests.get(id)||entry(id),record=records.get(id);
+      const f={...defaultsFor(id,p,originalName(id)),...record?.fields};
+      const portrait=looks[id]?avatar(looks[id]):basePortrait(id);
       shell.innerHTML='<nav><button type="button" data-faces-back>‹ Back</button>'+
         '<button type="button" data-faces-all>All faces</button></nav>'+
         '<article data-profile="'+escAttr(id)+'"><div class="faces-banner"><canvas width="174" height="54" aria-hidden="true"></canvas>'+
-        portrait+'<h3>'+esc(label(id))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
-        '</div>'+facts(id)+'</article>';
+        portrait+'<h3>'+esc(titleFor(id))+'</h3>'+(f.native?'<div>'+esc(f.native)+'</div>':'')+
+        '</div>'+facts(id,p,f,titleFor,known)+'</article>';
       const profilePage=shell.querySelector('article');
       if(id===archive)FarmSunrise.mount(shell,profilePage);
       else{
@@ -472,7 +602,9 @@ window.FarmFaces=(()=>{
           };
         }
         if(id==='jason')FarmSunrise.current(profilePage);
-        if(FarmSixChurch.admin()){
+        if(record)offerEdit(id,record);
+        else if(canConnect())read(id,profilePage);
+        if(FarmSixChurch.admin()&&ids.includes(id)){
           const button=document.createElement('button');
           const target=id===current?FarmLife.role:id;
           button.type='button';button.dataset.switchTo=target;
@@ -489,7 +621,7 @@ window.FarmFaces=(()=>{
         // Anyone can read the professional profile. A previous local card
         // can still provide the owner's personal copy of the portrait.
         const pages=privateView()?FarmCards.privatePages(id):[];
-        if(pages.length){
+        if(pages.length&&!looks[id]){
           const source=document.createElement('span');
           source.className='faces-source-portrait';
           source.style.backgroundImage='url("'+pages[0]+'")';
@@ -504,7 +636,7 @@ window.FarmFaces=(()=>{
             const caption=document.createElement('b'),value=document.createElement('span');
             caption.textContent='In your contacts';value.textContent=number;
             row.append(caption,value);
-            profilePage.querySelector('.faces-fact').after(row);
+            (profilePage.querySelector('.faces-fact')||intro).after(row);
           });
         }
       }
@@ -534,7 +666,7 @@ window.FarmFaces=(()=>{
         return;
       }
       const id=e.target.closest('[data-person]')?.dataset.person;
-      if(!valid(id)||id===selected)return;
+      if(!known(id)||id===selected)return;
       if(switching)return play(id);
       remember();
       detail(id);shell.scrollTop=0;

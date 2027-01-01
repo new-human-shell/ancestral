@@ -113,3 +113,34 @@ body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
 #modal .faces-intro .faces-source-experience img{margin:-24% 0 -30%}
 #modal .faces-intro .faces-source-labs img{margin:-23% 0 -54%}
 #modal .faces-intro .faces-source-education img{margin:-22% 0 -12%}
+
+/* Profile changes stay inside the phone's scrolling panel. */
+#modal .faces-app :is(.faces-fact,.faces-position,.faces-intro,.faces-banner,.faces-list span,article button,.face-edit){overflow-wrap:anywhere;min-width:0}
+#modal .faces-app .faces-search input{flex:1}
+#modal .faces-app [data-my-face]{white-space:nowrap}
+#modal .faces-app nav button{padding-inline:clamp(5px,2vw,12px)}
+#modal .faces-app :is([data-face-edit],[data-face-save]){background:var(--face-blue);color:white;border-color:#17456b;box-shadow:0 2px #143f65}
+#modal .faces-app :is([data-face-edit],[data-face-save]):focus-visible{outline-color:white;outline-offset:-4px}
+#modal .faces-app nav.face-edit-nav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;text-align:center;font:24px/1 var(--farm-pixel)}
+#modal .face-edit-status{grid-column:1/-1;color:#842e28;font:15px/1.3 system-ui,sans-serif;text-align:left}
+#modal .face-edit-status:empty{display:none}
+#modal .face-edit{margin:0 9px 14px;padding:12px;background:white;border:1px solid var(--face-line);border-radius:7px}
+#modal .face-edit-intro{display:flex;align-items:center;gap:14px;color:#164e7e;font-size:20px}
+#modal .face-edit-note{margin:10px 0 14px;font-size:14px;line-height:1.35;color:#496982}
+#modal .face-edit label:not([hidden]){display:block;margin:0 0 12px;color:#164e7e;font:600 15px/1.35 system-ui,sans-serif}
+#modal .faces-app .face-edit :is(input,textarea,select){
+  display:block;box-sizing:border-box;margin:4px 0 0;width:100%;min-width:0;max-width:100%;min-height:44px;
+  border:1px solid #83adcf;border-radius:6px;padding:9px;color:var(--face-ink);background:#f8fcff;
+  font:16px/1.35 system-ui,sans-serif;text-transform:none;resize:vertical;
+}
+#modal .faces-app .face-edit :is(input,textarea,select):focus{outline:2px solid #2479c0;outline-offset:1px;background:white}
+#modal .face-edit details{border-top:1px solid var(--face-line)}
+#modal .face-edit summary{padding:12px 0;min-height:44px;color:var(--face-blue);font:23px/1.05 var(--farm-pixel);cursor:pointer}
+#modal .face-edit details details summary{font:600 16px/1.35 system-ui,sans-serif}
+#modal .face-edit button{margin:6px 0 13px;justify-content:center;background:#e1f1ff;width:100%}
+#modal .face-edit button[hidden]{display:none}
+#modal .face-edit-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+#modal .face-edit-sample{position:sticky;top:58px;background:white;padding:10px}
+#modal .face-edit-sample img{margin:auto;width:88px;height:88px}
+#modal .face-edit-member,#modal .face-edit details details[open]{padding:10px;background:#f1f8ff;margin-bottom:10px;border:1px solid var(--face-line);border-radius:6px}
+#modal .face-edit :is(.face-edit-member,details details) button{margin-bottom:0;color:#833c37;background:#fff}

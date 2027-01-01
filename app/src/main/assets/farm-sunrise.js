@@ -182,7 +182,7 @@ window.FarmSunrise=(()=>{
     const pane=node(shell,'section','mix-record folio-player');
     pane.innerHTML='<div class="mix-stage"></div><h3></h3><p></p>'+
       '<a target="_blank" rel="noopener">Open YouTube ↗</a>'+
-      '<button type="button">Back to post</button>';
+      '<button type="button" class="mix-stop">Back to post</button>';
     shell.scrollTop=0;
     const close=FarmRecords.play(shell,{
       title:'I’m Alive',where:'Sia · This Is Acting',source:'-xJrcWtM6jQ',start:0

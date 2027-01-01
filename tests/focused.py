@@ -43,6 +43,7 @@ CASES = {
     'farm-passing': 'farm-climate.js farm-passing*.js',
     'farm-cloud-faces': 'avatar.js farm-old-portraits.js farm-album-portraits.js farm-weather.js',
     'farm-faces': 'farm-faces.* farm-people.js',
+    'farm-face-edit': 'farm-face-edit.js farm-faces.* farm-people.js',
     'farm-switch': 'farm-faces.* farm-devices.js farm-six-church.js farm-family-keys.js farm-robert.js',
     'farm-robert': 'farm-robert.js farm-cards.js',
     'farm-carlsbad': 'farm-carlsbad.js farm-robert.js',

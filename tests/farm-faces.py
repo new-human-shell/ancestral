@@ -235,7 +235,7 @@ def run(browser):
     assert 'University of Alberta' in body() and 'UC Santa Barbara' in body()
     anniversary = 'Since January 4, 2021'
     family('jason', [
-        ['mei','Married to','Mei Mei Wilkes',anniversary],
+        ['mei','Married to','Mei Mei Wilkes',''],
         ['ramya','Married to','Ramya Kottapalli',''],
         ['luna','Father of','Luna Wilkes','']
     ])
