@@ -119,6 +119,7 @@ window.ABCDuel=(()=>{
     const root=shell('Picture race');
     const face=portrait(who);face.classList.add('race-face');root.append(face);
     const hello=ABCHouse.bts()?'Let’s play with '+friend(who)+'!':
+      FarmLife.role==='luna'&&who==='Everly'?'Hi Luna! Let’s play!':
       (FarmLife.role==='luna'?'Hi Luna! ':'Hi! ')+'I’m '+who+'. Let’s play!';
     message(root,hello);
     ABCHouse.speak(hello);

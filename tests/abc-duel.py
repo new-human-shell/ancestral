@@ -20,7 +20,8 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
         if os.getenv('SNAPS'):
             p.screenshot(path=os.environ['SNAPS']+'/friends.png')
         p.tap('[data-race='+who+']')
-        expect(p.locator('#abc-duel [role=status]')).to_contain_text('Hi Luna!')
+        greeting='Hi Luna! Let’s play!' if who=='Everly' else 'Hi Luna! I’m Mena. Let’s play!'
+        expect(p.locator('#abc-duel [role=status]')).to_have_text(greeting)
         p.tap('[data-race=ready]')
         if os.getenv('SNAPS'):
             p.screenshot(path=os.environ['SNAPS']+'/'+who+'.png')

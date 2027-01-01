@@ -2,7 +2,7 @@
 
 Open **Phone → ABC House** or tap the yellow ABC tablet. Luna also has one in the farm header. The preschool welcomes visitors year-round, including after class. The normal school calendar still controls attendance.
 
-The [standalone ABC House](https://ld0.org/abc-house/) opens straight to the yard. Add it to your home screen to give it an icon. Let it finish loading online once before playing offline. It keeps a separate local save. In-person turn taking and practice with Everly or Mena work in both versions. Use Ancestral for invitations between phones.
+The [standalone ABC House](https://ld0.org/abc-house/) opens straight to the yard. Luna hears “Hi Luna! Let’s play ABC House!” Tap the speaker to hear it again. Add it to your home screen to give it an icon. Let it finish loading online once before playing offline. It keeps a separate local save. In-person turn taking and practice with Everly or Mena work in both versions. Use Ancestral for invitations between phones.
 
 In either house, use **Back** at the top left to leave an activity. From the yard, **Back** returns to Ancestral or the page on this site that opened the house. If you opened the site directly, choose **Resume** to play again or **Open Ancestral** to leave. Your progress stays on the device.
 

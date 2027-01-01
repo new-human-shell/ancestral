@@ -43,7 +43,7 @@ window.ABCHouse=(()=>{
   let audio,turn=0,voice,resetGames,porch,shop,spoken,nativeSpeech=false;
   const everly=new Map([
     ["Hi, I'm Everly! Let's pick two apples for our picnic.",'picnic'],
-    ['Hi Luna! I’m Everly. Let’s play!','luna'],
+    ['Hi Luna! Let’s play!','luna'],
     ['Hi! I’m Everly. Let’s play!','play']
   ]);
   // Fixed greetings are packaged, variable prompts use an installed local voice.
