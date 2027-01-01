@@ -25,8 +25,10 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const featured=Object.freeze(['jason',archive,'ramya','mei','luna','robert-young','susie','mark','scott','sheila','helen',
-    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']);
+  const colleagues=['hudson-cooper','yury-kiselev','homa-karimabadi','robert-young'];
+  const featured=Object.freeze(['jason','mei','ramya','luna','susie','mark','scott','sheila','helen',
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod',
+    ...colleagues,archive,'gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(valid);
@@ -119,13 +121,13 @@ window.FarmFaces=(()=>{
         d.fillStyle='#91a4b2';d.beginPath();d.arc(24,16,8,0,Math.PI*2);d.fill();
         d.beginPath();d.ellipse(24,38,15,11,0,0,Math.PI*2);d.fill();return c.toDataURL();
       }
+      const album=FarmAlbumPortraits.image(id);
+      if(album)return album;
       if(p0.portraitLook){
         const sex=p0.portraitSex||'Female',look={...AvatarMaker.preset(5,sex),hat:0,glasses:0,
           background:'#b0c1c6',...p0.portraitLook};
         return AvatarMaker.image(look,'portrait');
       }
-      const album=FarmAlbumPortraits.image(id);
-      if(album)return album;
       if(id==='gpt'||id==='yhwh'){
         const c=document.createElement('canvas');c.width=c.height=48;
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
@@ -141,7 +143,28 @@ window.FarmFaces=(()=>{
     };
   }
   function cover(canvas,id){
+    if(id==='ramya'){
+      // Her LD cover is a miniature man page.
+      canvas.width=522;canvas.height=162;
+      const d=canvas.getContext('2d');
+      d.fillStyle='#2c3235';d.fillRect(0,0,522,162);
+      d.font='bold 12px monospace';
+      const line=(x,y,s,color='#f3f2e9')=>{d.fillStyle=color;d.fillText(s,x,y);};
+      line(9,17,'LD.SO(8)');line(170,17,"Linux Programmer’s Manual");line(455,17,'LD.SO(8)');
+      line(9,41,'NAME','#8cbed8');
+      line(35,57,'ld.so, ld-linux.so - dynamic linker/loader');
+      line(9,81,'SYNOPSIS','#8cbed8');
+      line(35,97,'/lib/ld-linux.so.* [OPTIONS] [PROGRAM [ARGUMENTS]]');
+      line(9,121,'DESCRIPTION','#8cbed8');
+      line(190,139,'Find and load shared objects, then');
+      line(190,154,'prepare the program to run.');
+      return;
+    }
     const a=FarmPlacesArt.kit(canvas),{r,e,w,h}=a;
+    if(id==='homa-karimabadi'||id==='hudson-cooper'){
+      r(0,0,w,h,'#bed4d3');r(0,0,120,h,'#d9e6e6');e(34,27,75,76,'#9eb4b7');
+      return;
+    }
     if(id==='robert-young'){
       // A ripple of clouds like the cover above his profile photograph.
       a.fade(0,h,['#ded9cf','#b9c6d1','#849db4','#54718e','#395c79']);
@@ -174,46 +197,55 @@ window.FarmFaces=(()=>{
     }
     const line=(title,value)=>value?'<div class="faces-fact"><b>'+esc(title)+'</b><span>'+esc(String(value))+'</span></div>':'';
     if(p.headline){
+      const paragraphs=lines=>(lines||[]).map(s=>'<div>'+esc(s)+'</div>');
       const item=([role,org,when,description,skill])=>'<div class="faces-position"><strong>'+esc(role)+
-        '</strong><div>'+esc(org)+'</div><small>'+esc(when)+'</small>'+
+        '</strong><div>'+esc(org)+'</div>'+(when?'<small>'+esc(when)+'</small>':'')+
         (description?'<p>'+esc(description)+'</p>':'')+(skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
-      const summary='<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
-        '</small><small>'+esc(p.home.place)+'</small></div>';
-      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
-        '<div>'+esc(p.about)+'</div>']);
-      group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
+      const selected=(title,rows=[],count)=>group(title,[
+        count>rows.length&&'<small>'+rows.length+' of '+count+' shown</small>',...rows.map(item)]);
+      groups.push('<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
+        '</small><small>'+esc(p.region||p.home.place)+'</small>'+
+        (p.connections?'<small>'+esc(String(p.connections))+' connections</small>':'')+
+        (p.mutual?'<small>Mutual connections with Jason · '+esc(p.mutual)+'</small>':'')+'</div>');
+      group('Highlights',paragraphs(p.highlights));
+      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),...paragraphs([p.about])]);
+      group('Activity',[p.followers&&'<small>'+p.followers+' followers</small>',...paragraphs(p.activity)]);
+      if(p.services)group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
       group('Experience',p.jobs.map(item));
       group('Education',p.education.map(item));
-      group('Volunteering',p.volunteering.map(item));
-      return summary+groups.join('');
+      selected('Skills',p.skills,p.skillCount);
+      selected('Honors & awards',p.honors,p.honorCount);
+      group('Volunteering',(p.volunteering||[]).map(item));
     }
-    group('About',[
+    group(p.headline?'Personal':'About',[
       line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
-      line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
-      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive?'':id==='luna'?'Mommy’s number':knownNumber(id)),
+      line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',(!p.headline||p.region)&&p.home?.place),
+      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive||p.headline?'':id==='luna'?'Mommy’s number':knownNumber(id)),
       id==='ramya'&&'<div class="faces-fact"><b>Marital status</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
     ]);
-    const timeline=([title,from,to],estimated=false)=>{
-      const dates=[date(from),date(to)].filter(Boolean).join(' – ');
-      return '<div class="faces-entry">'+esc(title)+(dates?'<small>'+esc((estimated?'Approx. ':'')+dates)+'</small>':'')+'</div>';
-    };
-    const schools=new Map((p.education||[]).map(row=>[row[0],row]));
-    for(const school of [p.highSchool,p.school])if(school&&!schools.has(school))schools.set(school,[school]);
-    const s=p.study;
-    if(s?.school)schools.set(s.school,[s.school,s.start,s.end]);
-    const classes=[];
-    for(const [school,row] of schools){
-      classes.push(timeline(row,s?.school===school&&s.estimated));
-      if(s?.school===school)classes.push(line('Major',s.major));
+    if(!p.headline){
+      const timeline=([title,from,to],estimated=false)=>{
+        const dates=[date(from),date(to)].filter(Boolean).join(' – ');
+        return '<div class="faces-entry">'+esc(title)+(dates?'<small>'+esc((estimated?'Approx. ':'')+dates)+'</small>':'')+'</div>';
+      };
+      const schools=new Map((p.education||[]).map(row=>[row[0],row]));
+      for(const school of [p.highSchool,p.school])if(school&&!schools.has(school))schools.set(school,[school]);
+      const s=p.study;
+      if(s?.school)schools.set(s.school,[s.school,s.start,s.end]);
+      const classes=[];
+      for(const [school,row] of schools){
+        classes.push(timeline(row,s?.school===school&&s.estimated));
+        if(s?.school===school)classes.push(line('Major',s.major));
+      }
+      if(p.major&&p.major!==s?.major)classes.push(line('Major',p.major));
+      group('Education',[...classes,line('Cohort',p.cohort)]);
+      group('Profile affiliation',(p.affiliation||[]).map(a=>timeline([a])));
+      group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
     }
-    if(p.major&&p.major!==s?.major)classes.push(line('Major',p.major));
-    group('Education',[...classes,line('Cohort',p.cohort)]);
-    group('Profile affiliation',(p.affiliation||[]).map(a=>timeline([a])));
-    group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
     const links=[];
     const link=(role,other)=>{
       if(!other)return;
@@ -246,7 +278,8 @@ window.FarmFaces=(()=>{
     const index=new Map(all.map(id=>{
       const p=entry(id);
       const keys=[id==='yhwh'?'Yahweh':null,id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
-        id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,p.services,p.volunteering];
+        id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,
+        p.searchNames,p.region,p.services,p.volunteering,p.skills,p.honors,p.about];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0;
@@ -281,11 +314,13 @@ window.FarmFaces=(()=>{
         const words=norm(query).split(/\s+/);
         const matched=(norm(query)?all:groups[page]).filter(id=>words.every(w=>index.get(id).includes(w)));
         shell.querySelectorAll('[data-face-page]').forEach((b,i)=>b.setAttribute('aria-pressed',String(!norm(query)&&page===i)));
+        list.classList.toggle('faces-primary',page===0&&!norm(query));
         list.innerHTML=matched.map(id=>{
           const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
             (id===current?' aria-current="true"':''):'';
           const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
-          return '<button type="button" data-person="'+escAttr(id)+'"'+action+'>'+image(id)+
+          const size=colleagues.includes(id)?' class="faces-colleague"':'';
+          return '<button type="button" data-person="'+escAttr(id)+'"'+size+action+'>'+image(id)+
             '<span>'+esc(label(id))+'</span>'+era+'</button>';
         }).join('')||'<div role="status">No matches. Try a different name.</div>';
       };
@@ -317,13 +352,11 @@ window.FarmFaces=(()=>{
             target===FarmLife.role?'Return to myself':'Switch to '+label(id);
           button.disabled=target===current;
           button.onclick=()=>play(target);
-          profilePage.querySelector('.faces-banner').append(button);
+          profilePage.querySelector(p.headline?'.faces-intro':'.faces-banner').append(button);
         }
       }
       if(id==='robert-young'){
         const intro=profilePage.querySelector('.faces-intro');
-        const switchTo=profilePage.querySelector('[data-switch-to]');
-        if(switchTo)intro.append(switchTo);
         FarmRobert.visit(intro);
         // Anyone can read the professional profile. A previous local card
         // can still provide the owner's personal copy of the portrait.

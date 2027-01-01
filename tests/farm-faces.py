@@ -45,8 +45,9 @@ def run(browser):
     ids = ev('FarmPeople.ids')
     assert set(ids)==set(ev("[...FarmSixCollegeGrid.core,...FarmSixCollegeGrid.guests]"))
     pages = ev('FarmFaces.pages()')
-    assert pages[0] == ['jason','jason-2017','ramya','mei','luna','robert-young','susie','mark','scott','sheila','helen',
-        'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']
+    assert pages[0] == ['jason','mei','ramya','luna','susie','mark','scott','sheila','helen',
+        'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod',
+        'hudson-cooper','yury-kiselev','homa-karimabadi','robert-young','jason-2017','gpt','yhwh']
     assert len(set(sum(pages, []))) == len(sum(pages, []))
     assert set(sum(pages, [])) == (set(ev('FarmPeople.facesIds')) - {'joseph-ledoux','amy-silvers'}) | {'jason-2017'}
     assert {'jim','jerry','abbey','chris','hayes','taylor','satish','roopa'} <= set(pages[1])
@@ -54,7 +55,8 @@ def run(browser):
     recovered = {'joel-thurston','yoni-nazarathy','leslie-zebrasky','mick-schubert',
         'jenni-meyer','lauren-kinsley','monique-sullivan','chris-topher',
         'michael-snyder','yury-kiselev','cleo-german','jeff-canady','breezy-meyer','jeffery-camalick'}
-    assert recovered <= set(pages[1] + pages[2])
+    assert recovered.intersection(pages[0]) == {'yury-kiselev'}
+    assert not {'hudson-cooper','homa-karimabadi'}.intersection(ids)
     assert not recovered.intersection(ids)
     for person in recovered:
         p0 = ev(f"FarmPeople.profile('{person}')")
@@ -66,7 +68,38 @@ def run(browser):
     tap('[data-face-page="0"]')
     assert {'jason','ramya','mei','luna','gpt','yhwh','jarrod'} <= set(ids)
     assert ev("Array.from(modal.querySelectorAll('.faces-list img')).every(i=>i.naturalWidth>=40)")
+    for width,height in [(320,568),(844,390),(390,844)]:
+        p.set_viewport_size({'width':width,'height':height})
+        step()
+        rows = ev("""()=>{
+          const rows=new Map();
+          for(const b of modal.querySelectorAll('.faces-list button')){
+            const y=b.getBoundingClientRect().top;
+            if(!rows.has(y))rows.set(y,[]);
+            rows.get(y).push(b.dataset.person);
+          }
+          return [...rows.values()];
+        }""")
+        assert rows[0] == ['jason','mei','ramya'] and rows[1][0]=='luna'
+        assert rows[-3:]==[['hudson-cooper','yury-kiselev'],['homa-karimabadi','robert-young'],['jason-2017','gpt','yhwh']]
     snap('list')
+    assert ev("""()=>{
+      const y=AvatarMaker.normalize(FarmFaces.castForInvites()('yury-kiselev').appearance);
+      return y.broadShoulders && y.faceShape===3 && y.expression===1 && y.hairColor==='#e6c77e';
+    }""")
+    for query,who,details in [
+        ('Yuri Kisilev','yury-kiselev',['Yury Kiselev','UC San Diego','October 28']),
+        ('HybridMind','homa-karimabadi',['Del Mar','Analytics Ventures','CureMetrix','Plasma Astrophysics','University of Maryland']),
+        ('Hudson Cooper','hudson-cooper',['Microsoft Research','Guidance','AV Lab, Inc.',"King's College London",'Bus Driver','Cum Laude Honors'])
+    ]:
+        p.get_by_role('searchbox').fill(query)
+        assert p.locator('.faces-list button').count()==1
+        tap('[data-person="'+who+'"]')
+        assert all(detail in body() for detail in details)
+        if who=='hudson-cooper':
+            assert p.locator('.faces-banner img').get_attribute('src')==ev("FarmAlbumPortraits.image('hudson-cooper')")
+        snap(who)
+        tap('[data-faces-all]')
     assert ev("FarmAlbumPortraits.appearance('beth').glasses===11 && FarmAlbumPortraits.appearance('beth').hair===9")
     for who in ['beth','mandi','satish','brian','janelle-keller','nash','chris','eileen']:
         if who in pages[1]:
@@ -133,6 +166,14 @@ def run(browser):
     assert 'University of Waterloo' in body() and 'Computer science' in body()
     assert "Married to Jason" not in body()
     assert 'Aicadium' in body() and 'Seattle' in body()
+    assert p.locator('[data-profile=ramya] h4').all_text_contents()==[
+        'Highlights','About','Activity','Experience','Education','Skills','Honors & awards','Personal','Family']
+    assert p.locator('[data-profile=ramya] .faces-position strong').all_text_contents()[:7]==[
+        'COO','Senior Generative AI Engineer','Generative AI Engineer','Data Scientist',
+        'Deep Learning Developer Co-op','Deep Learning Developer','Data Analyst']
+    assert all(s in body() for s in ['COO of LD','The embedding of the empty string.','I like computer.',
+        'Sep 2018 – Oct 2022','Bioinformatics Specialization','Aug 2020','Apr 2020'])
+    assert p.locator('[data-profile=ramya] [data-person=luna]').count()==1
     tap('[data-marital]')
     assert "Married to Jason Wilkes." in body() and "Let’s start here." in body()
     snap('ramya')

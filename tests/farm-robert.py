@@ -50,7 +50,7 @@ def run(browser):
     farm['preview'](p, 1020)
     assert 'past:robert-young' not in farm['actors'](p)
     ev("FarmFaces.open()")
-    assert ev("FarmFaces.pages()[0].indexOf('robert-young')") in range(6)
+    assert ev("FarmFaces.pages()[0].slice(-4)") == ['robert-young','jason-2017','gpt','yhwh']
     ev("""()=>{window.requestLog=[];window.AncestralNative.inviteContacts=(...args)=>requestLog.push(args)}""")
     p.fill('.faces-search input', 'Robert Young')
     p.tap('[data-person=robert-young]')

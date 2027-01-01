@@ -51,7 +51,8 @@ def run(browser):
         assert ev("[...modal.querySelectorAll('.faces-list button')].map(b=>b.dataset.person)") == ids
     tap('[data-face-page="0"]')
     snap("grid")
-    assert tiers[0].index("robert-young") < 6
+    assert tiers[0][-3:] == ["robert-young", "gpt", "yhwh"]
+    page.locator("[data-person=robert-young]").scroll_into_view_if_needed()
     assert page.locator("[data-person=robert-young]").evaluate(
         "b=>b.getBoundingClientRect().bottom<=b.closest('.faces-app').getBoundingClientRect().bottom")
     tap("[data-person=robert-young]")

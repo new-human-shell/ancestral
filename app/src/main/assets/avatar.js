@@ -189,6 +189,7 @@ function normalize(raw,legacy=0){
   if(raw.groomed===true)v.groomed=true;
   if(raw.smoothSkin===true)v.smoothSkin=true;
   if(raw.highCrown===true)v.highCrown=true;
+  if(raw.broadShoulders===true)v.broadShoulders=true;
   if(raw.suspenders===true)v.suspenders=true;
   if(raw.pendant==='chai')v.pendant='chai';
   if(Number.isInteger(raw.visualAge)&&raw.visualAge>=0&&raw.visualAge<=130)return setVisualAge(v,raw.visualAge);
@@ -357,10 +358,12 @@ function renderSprite(a,years,rear=false){
  const armR=a.shirt===15?P(33,34,37,37,38,46,37,50,33,49,32,40):P(35,34,39,37,40,46,38,50,33,49,32,40);
  shape(armL,s,(x,y,p)=>x<12?p.l:y>=46?p.d:p.m);shape(armR,s,(x,y,p)=>x>36?p.d:p.m);
  const fitted=a.shirt===15,long=fitted||[3,5,7,10,11,14].includes(a.shirt);
- const sleeveL=fitted?P(15,33,12,35,10,39,10,46,15,46,17,36):P(13,33,10,35,8,39,9,long?46:41,15,long?46:42,17,36);
- const sleeveR=fitted?P(33,33,36,35,38,39,38,46,33,46,31,36):P(35,33,38,35,40,39,39,long?46:41,33,long?46:42,31,36);
+ const wide=a.broadShoulders?2:0;
+ const sleeveL=fitted?P(15,33,12,35,10,39,10,46,15,46,17,36):P(13,33-wide,10-wide,35-wide,8-wide,39,9,long?46:41,15,long?46:42,17,36);
+ const sleeveR=fitted?P(33,33,36,35,38,39,38,46,33,46,31,36):P(35,33-wide,38+wide,35-wide,40+wide,39,39,long?46:41,33,long?46:42,31,36);
  if(a.shirt!==12){shape(sleeveL,shirt,(x,y,p)=>x<12?p.d:y===36?p.l:p.m);shape(sleeveR,shirt,(x,y,p)=>x>36?p.d:y===36?p.l:p.m)}
- const torso=a.pear?P(17,32,31,32,34,37,37,47,36,51,12,51,11,47,14,37):
+ const torso=a.broadShoulders?P(16,30,32,30,38,35,34,48,32,51,16,51,14,48,10,35):
+  a.pear?P(17,32,31,32,34,37,37,47,36,51,12,51,11,47,14,37):
   fitted?P(18,32,30,32,34,36,32,46,33,50,15,50,16,46,14,36):P(17,32,31,32,35,36,34,48,32,51,16,51,14,48,13,36);
  shape(torso,shirt,(x,y,p)=>x<17||x>31||y>=48?p.d:(x<=20&&y<=40?p.l:p.m));
  shape(P(20,29,28,29,29,34,26,37,22,37,19,34),s,(x,y,p)=>y>32?p.d:p.m);
