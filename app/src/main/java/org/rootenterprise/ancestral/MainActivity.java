@@ -428,6 +428,12 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String takeSmsIntent() { return pendingSmsIntent.getAndSet("null"); }
         @JavascriptInterface public void markSmsRead(String phone) { CarrierSms.markRead(MainActivity.this, phone); }
         @JavascriptInterface public String smsSenders() { return CarrierSms.senders(MainActivity.this); }
+        @JavascriptInterface public String smsThreadPage(String phone, String world, String beforeId, String threadId) {
+            return CarrierSms.threadPage(MainActivity.this, phone, world, beforeId, threadId);
+        }
+        @JavascriptInterface public void markSmsRowsRead(String phone, String ids) {
+            CarrierSms.markRowsRead(MainActivity.this, phone, ids);
+        }
         @JavascriptInterface public void requestSmsRole() {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;

@@ -1,26 +1,26 @@
 /* The phone's post office. The list scrolls between the tabs and account.
    The reader and composer get the entire space below the game controls. */
-#modal[data-kind=life-email] {
+#modal:is([data-kind=life-email],[data-kind=life-sms]) {
   --post:#294767;--paper:#ffefc4;--edge:#603f30;--sea:#236159;
   width:min(98vw,840px);max-width:98vw;height:97dvh;max-height:97dvh;
   border:3px solid #402e2b;border-radius:3px;overflow:hidden;
   background:var(--paper);box-shadow:0 3px #382124;
 }
-#modal[data-kind=life-email] .dialog-inner {
+#modal:is([data-kind=life-email],[data-kind=life-sms]) .dialog-inner {
   height:100%;padding:0;display:grid;grid-template-rows:auto minmax(0,1fr);
 }
-#modal[data-kind=life-email] .dialog-head {
+#modal:is([data-kind=life-email],[data-kind=life-sms]) .dialog-head {
   margin:0;background:var(--post);padding:5px 8px;border-bottom:3px solid #1c334a;
   box-shadow:inset 0 2px #6792ad,inset 0 -2px #385777;
 }
-#modal[data-kind=life-email] #modal-title {
+#modal:is([data-kind=life-email],[data-kind=life-sms]) #modal-title {
   font:400 27px/1 var(--farm-pixel);color:#fff3c5;text-shadow:0 2px #162b47;letter-spacing:normal;
 }
-#modal[data-kind=life-email] .dialog-head :is(.game-return,.close) {
+#modal:is([data-kind=life-email],[data-kind=life-sms]) .dialog-head :is(.game-return,.close) {
   background:transparent;color:#fff3c5;box-shadow:none;border:0;
 }
-#modal[data-kind=life-email] :is(#editor,.little-life){height:100%;min-height:0;min-width:0;margin:0;padding:0}
-#modal[data-kind=life-email] .life-actions:empty,#modal .em-app [hidden],#modal .em-app .em-note:empty{display:none}
+#modal:is([data-kind=life-email],[data-kind=life-sms]) :is(#editor,.little-life){height:100%;min-height:0;min-width:0;margin:0;padding:0}
+#modal:is([data-kind=life-email],[data-kind=life-sms]) .life-actions:empty,#modal .em-app [hidden],#modal .em-app .em-note:empty{display:none}
 #modal .em-app {
   height:100%;min-width:0;overflow:auto;overscroll-behavior:contain;padding:12px;
   background:linear-gradient(#fff0c392,#fff0c3a6),url('art/paper-grain.png') 0 0/64px 64px,var(--paper);

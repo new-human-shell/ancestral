@@ -289,12 +289,30 @@ window.FarmCards=(()=>{
     }
     field.oninput=render;render();
   }
-  // Email needs only the addresses on the Humans tab. Never search the
-  // device phone book, send mail data to the family service or cache grants.
+  // Email and SMS use the same Humans roster. Never search the device
+  // phone book, send message data to the family service or cache grants.
   async function joinedEmails(){
+    const emails=new Set();
+    await forJoinedContacts(c=>{
+      const email=FarmTrust.contact(c.email);
+      if(email?.includes('@'))emails.add(email.toLowerCase());
+    });
+    return [...emails];
+  }
+  async function joinedPhones(){
+    const names=new Map();
+    await forJoinedContacts((c,role)=>{
+      const phone=FarmPhoneNumbers.canonical(c.phone);
+      if(!phone)return;
+      // Shared numbers qualify, but don't guess which player wrote a text.
+      names.set(phone,names.has(phone)?'':c.name||FarmLife.names[role]||'');
+    });
+    return [...names].map(([phone,name])=>({phone,name}));
+  }
+  async function forJoinedContacts(add){
     const session=()=>FarmJoin.current()?.key||localStorage.getItem('ancestral.family-device.v1');
     const book=bookKey(),seat=FarmFamilyKeys.seat(),key=session();
-    if(!book||!seat||seat!==FarmLife.role||!key)return [];
+    if(!book||!seat||seat!==FarmLife.role||!key)return;
     async function read(op){
       if(!navigator.onLine)return;
       let timer;
@@ -303,15 +321,11 @@ window.FarmCards=(()=>{
       }catch{return null;}finally{clearTimeout(timer);}
     }
     const [access,solo]=await Promise.all([read('identity-list'),!FarmTogether.familyActive()&&read('family-me')]);
-    if(book!==bookKey()||seat!==FarmFamilyKeys.seat()||seat!==FarmLife.role||key!==session())return [];
+    if(book!==bookKey()||seat!==FarmFamilyKeys.seat()||seat!==FarmLife.role||key!==session())return;
     const snapshot=!FarmTogether.familyActive()&&solo?.as===seat&&Array.isArray(solo.roster);
     const roster=new Set(snapshot?solo.roster:FarmTogether.members());
     roster.delete(seat);
-    const assigned=new Map(),cast=new Map(),emails=new Set();
-    function add(value){
-      const email=FarmTrust.contact(value);
-      if(email?.includes('@'))emails.add(email.toLowerCase());
-    }
+    const assigned=new Map(),cast=new Map();
     for(const row of Array.isArray(access?.assignments)?access.assignments:[]){
       if(roster.has(row?.role))assigned.set(row.role,row);
     }
@@ -319,16 +333,15 @@ window.FarmCards=(()=>{
       const row=assigned.get(role);
       const id=row?.castId||(snapshot?solo.profiles?.[role]?.castId:FarmJoin.castId(role));
       if(id)cast.set(id,role);
-      if(row)add(row.email);
+      if(row)add(row,role);
     }
     const links=FarmInvites.associations();
     for(const c of FarmContactImport.list()){
       const link=c.character?'character:'+c.character:'person:'+c.id;
       const role=roster.has(c.character)?c.character:cast.get(c.character)||links.get(link)?.role;
       // An edited or removed address in Contacts supersedes the older local copy.
-      if(roster.has(role)&&!assigned.has(role))add(c.email);
+      if(roster.has(role)&&!assigned.has(role))add(c,role);
     }
-    return [...emails];
   }
   // Character IDs decide who has joined. Name matches only suggest a
   // destination and never change the player roster. No raw phonebook rows
@@ -578,7 +591,7 @@ window.FarmCards=(()=>{
     ],'cards');
   }
   FarmLife.register({contacts:book,voicemail});
-  return {bookKey,ownsHousehold,joinedEmails,clubNumber:()=>links().get('sip-club')?.phone||'',
+  return {bookKey,ownsHousehold,joinedEmails,joinedPhones,clubNumber:()=>links().get('sip-club')?.phone||'',
     people:(known=false)=>list(known).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
     characterKey:p=>character(keyOf(p)),book,savedContacts,privateContacts,privatePages,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
 })();

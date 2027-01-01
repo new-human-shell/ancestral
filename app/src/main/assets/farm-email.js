@@ -26,19 +26,7 @@ window.FarmEmail=(()=>{
     if(error)entry.reject(Error(error));
     else entry.resolve(value);
   }
-  function node(parent,tag,css,text){
-    const element=document.createElement(tag);
-    if(css)element.className=css;
-    if(text!==undefined)element.textContent=text;
-    parent.append(element);
-    return element;
-  }
-  function button(parent,text,click,css=''){
-    const b=node(parent,'button',css,text);
-    b.type='button';
-    b.onclick=click;
-    return b;
-  }
+  const {node,button,when}=FarmInbox;
   function line(parent){return node(parent,'div','em-line');}
   function input(parent,label,value='',placeholder='',type='text'){
     const field=node(parent,'label','em-field');
@@ -50,12 +38,6 @@ window.FarmEmail=(()=>{
     el.maxLength=type==='textarea'?120000:2048;
     el.autocomplete='off';
     return el;
-  }
-  function when(at){
-    if(!at)return '';
-    const d=new Date(at);
-    return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):
-      d.toLocaleDateString([],{month:'short',day:'numeric'});
   }
   function open(person,alert=false){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
@@ -263,33 +245,12 @@ window.FarmEmail=(()=>{
       },'',target);
     }
     function starButton(parent,m,refresh){
-      const b=button(parent,'',e=>flag(m,true,refresh,e.currentTarget),'em-star');
-      b.setAttribute('aria-label',m.star?'Unstar':'Star');
-      b.setAttribute('aria-pressed',m.star?'true':'false');
+      FarmInbox.star(parent,m.star,e=>flag(m,true,refresh,e.currentTarget));
     }
     function inbox(refresh=false){
       screen(folder?()=>{reset(world);inbox(true);}:null);
       box.classList.add('em-inbox');
-      const tabs=node(box,'div','em-tabs');
-      tabs.setAttribute('role','tablist');
-      tabs.setAttribute('aria-label','Email');
-      for(const [key,name] of [['new','New World'],['old','Old World']]){
-        const tab=button(tabs,name,()=>{
-          if(world===key)return;
-          reset(key);inbox(true);box.querySelector('#em-'+key).focus({preventScroll:true});
-        });
-        tab.id='em-'+key;
-        tab.setAttribute('role','tab');
-        tab.setAttribute('aria-controls','em-messages');
-        tab.setAttribute('aria-selected',String(world===key));
-        tab.tabIndex=world===key?0:-1;
-        tab.onkeydown=e=>{
-          if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-          e.preventDefault();
-          const next=e.key==='Home'?'new':e.key==='End'?'old':world==='new'?'old':'new';
-          if(world!==next)box.querySelector('#em-'+next).click();
-        };
-      }
+      FarmInbox.tabs(box,'Email','em',world,key=>{reset(key);inbox(true);});
       const tools=node(box,'div','em-tools');
       button(tools,(folder==='INBOX'?'Inbox':folder||'All mail')+' ▾',()=>folders(()=>inbox()),'em-folder');
       const reload=button(tools,'Refresh',()=>inbox(true));

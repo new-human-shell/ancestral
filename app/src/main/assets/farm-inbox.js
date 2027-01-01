@@ -1,0 +1,55 @@
+/* Shared phone inbox controls. The two providers keep their own messages,
+   permissions and actions. */
+'use strict';
+window.FarmInbox=(()=>{
+  function node(parent,tag,css,text){
+    const element=document.createElement(tag);
+    if(css)element.className=css;
+    if(text!==undefined)element.textContent=text;
+    parent?.append(element);
+    return element;
+  }
+  function button(parent,text,click,css=''){
+    const b=node(parent,'button',css,text);
+    b.type='button';
+    b.onclick=click;
+    return b;
+  }
+  function when(at){
+    if(!at)return '';
+    const d=new Date(at);
+    return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):
+      d.toLocaleDateString([],{month:'short',day:'numeric'});
+  }
+  function tabs(box,label,prefix,world,change){
+    const tabs=node(box,'div','em-tabs');
+    tabs.setAttribute('role','tablist');
+    tabs.setAttribute('aria-label',label);
+    for(const [key,name] of [['new','New World'],['old','Old World']]){
+      const tab=button(tabs,name,()=>{
+        if(world===key)return;
+        change(key);
+        box.querySelector('#'+prefix+'-'+key)?.focus({preventScroll:true});
+      });
+      tab.id=prefix+'-'+key;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls',prefix+'-messages');
+      tab.setAttribute('aria-selected',String(world===key));
+      tab.tabIndex=world===key?0:-1;
+      tab.onkeydown=e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        e.preventDefault();
+        const next=e.key==='Home'?'new':e.key==='End'?'old':world==='new'?'old':'new';
+        if(world!==next)box.querySelector('#'+prefix+'-'+next).click();
+      };
+    }
+    return tabs;
+  }
+  function star(parent,on,click){
+    const b=button(parent,'',click,'em-star');
+    b.setAttribute('aria-label',on?'Unstar':'Star');
+    b.setAttribute('aria-pressed',String(!!on));
+    return b;
+  }
+  return {node,button,when,tabs,star};
+})();
