@@ -71,6 +71,7 @@
 }
 .creator-still{flex:none;height:var(--still);position:relative;background:#0d0a16}
 .creator-still img{display:block;width:100%;height:100%;object-fit:cover}
+.creator-cut[data-work="my-eyes"] img{object-position:50% 28%}
 .creator-cut[data-work="100-years"] img{object-position:50% 45%}
 .creator-cut[data-work="milk-honey"] img{object-position:50% 40%}
 .creator-archive .creator-cut[data-work="elastic-heart"] img{object-position:50% 39%}
