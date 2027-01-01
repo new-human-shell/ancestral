@@ -11,6 +11,7 @@ def run(browser):
     p, errors = household(browser, 10, 0)
     p.set_default_timeout(6000)
     p.context.set_offline(True)
+    assert p.evaluate("FarmABCTablets.install()")
     p.emulate_media(reduced_motion='reduce')
 
     def back():

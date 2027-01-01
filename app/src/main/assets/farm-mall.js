@@ -28,7 +28,8 @@ window.FarmMall=(()=>{
   wing('food-plaza',[
     ['cookie','COOKIE CAKE','The Really Big Cookie Cake Company'],
     ['games','ARCADE','Last Quarter Arcade'],
-    ['books','BOOKS','Paperback Island']
+    ['books','BOOKS','Paperback Island'],
+    ['gamestop','GAMESTOP','GameStop']
   ]);
   // The arcade keeps its route and saved map pin as the tenant changes.
   const withTilt={...stores,games:{...stores.games,sign:'TILT',name:'Tilt',tilt:true}};
@@ -46,6 +47,7 @@ window.FarmMall=(()=>{
   function make(id,t){
     if(id==='food-mall')return FarmMallFront.make(t);
     if(id==='food-court')return FarmCourt.make(t);
+    if(id==='food-gamestop')return FarmGameStop.make(id);
     if(id==='food-games'&&FarmTilt.era(t))return FarmTilt.make(t);
     return (shop(id)?FarmMallShops:FarmMallWings).make(id,t);
   }
@@ -53,10 +55,11 @@ window.FarmMall=(()=>{
     if(id==='food-mall')return FarmMallFront.locals(t,local);
     if(!open(t))return [];
     if(id==='food-court')return FarmCourt.locals(t,local);
+    if(id==='food-gamestop')return FarmGameStop.locals(id,local);
     if(id==='food-games'&&FarmTilt.era(t))return FarmTilt.locals(t,local);
     return (shop(id)?FarmMallShops:FarmMallWings).locals(id,t,local);
   }
-  const handler=o=>o.tilt?FarmTilt:o.wing?FarmMallWings:o.store?FarmMallShops:o.court?FarmCourt:FarmMallFront;
+  const handler=o=>o.gameStop?FarmGameStop:o.tilt?FarmTilt:o.wing?FarmMallWings:o.store?FarmMallShops:o.court?FarmCourt:FarmMallFront;
   const meet=(p,t)=>handler(p).meet(p,t),use=(o,t)=>handler(o).use(o,t);
   function places(make,t){
     const shops=directory(t);
@@ -65,7 +68,7 @@ window.FarmMall=(()=>{
         make(id,name,'street',name,'mall shopping Wilmington'),
         ...Object.entries(shops).filter(([,s])=>s.wing===id).map(([k,s])=>
           make('food-'+k,s.sign,'flat',s.name,'Independence Mall Wilmington '+name+' '+k+
-            (k==='pink'?' lingerie ribbons pajamas':k==='games'?' arcade video games':'')))
+            (k==='gamestop'?' Game Stop video games On Time cartridge food court':k==='pink'?' lingerie ribbons pajamas':k==='games'?' arcade video games':'')))
       ]),
       make('food-court','Food court','diner','Independence Mall · Food court','Wilmington Italian Eat pizza Orange Julius Sarku Japan teriyaki café sweet tea')];
   }

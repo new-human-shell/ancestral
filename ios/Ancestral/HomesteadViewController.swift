@@ -892,7 +892,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             let portraits = ["original","charles","mickey","garden","jack","archie"]
             let archive = args[0] == "https://history.dog/" || args[0] == "https://history.dog/history-dog.pdf"
                 || portraits.contains(where: { "https://history.dog/order?cover=" + $0 == args[0] })
-            if (archive || ideaSource || args[0] == "https://ld0.org/bts-ideas/" || args[0] == "https://ld0.org/bts-house/" || args[0] == "https://ld0.org/order?book=samuel" || editions.contains(where: { "https://www.amazon.com/dp/" + $0 == args[0] })),
+            if (archive || ideaSource || args[0] == "https://ld0.org/go-stroke-yourself/"
+                || args[0] == "https://ld0.org/bts-ideas/" || args[0] == "https://ld0.org/bts-house/" || args[0] == "https://ld0.org/order?book=samuel" || editions.contains(where: { "https://www.amazon.com/dp/" + $0 == args[0] })),
                let url = URL(string:args[0]) { UIApplication.shared.open(url) }
         case "maury" where args.isEmpty && message.webView === web:
             UIApplication.shared.open(URL(string:"https://titansoftalk.com/maury/")!)

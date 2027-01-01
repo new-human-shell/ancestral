@@ -580,6 +580,83 @@ window.FarmJunction=(()=>{
         grove(x,y-8);stamp('fence',x-31,y-21);stamp('fence',x+31,y-21);
       }
     }
+    // South 17th Street. A recessed glass entrance, two brick wings and
+    // the blue H above the tower keep the front door visible at map scale.
+    function hospital(x,y){
+      d.save();d.translate(x,y);
+      const stone='#e0b28f',brick='#b96550',shade='#824456',glass='#3f92aa';
+      e(1,-7,56,8,'#34434566');
+      // Roof plant, radio mast and the upper floors of the inpatient tower.
+      box(-21,-85,25,9,'#9ca8a6',ink,milk);
+      for(let u=-18;u<1;u+=3)r(u,-82,2,3,navy);
+      box(11,-82,12,5,stone,ink,milk);
+      r(18,-92,1,11,ink);r(15,-89,7,1,ink);r(17,-94,3,3,'#e84945');
+      box(-33,-78,67,58,brick,ink,milk);
+      r(-32,-73,3,42,stone);r(28,-73,5,41,shade);
+      box(-35,-79,71,6,stone,ink,milk);
+      function windowRow(u,v,n){
+        r(u-1,v-1,n*8+1,9,shade);
+        for(let i=0;i<n;i++){
+          const lit=night&&noise(u+i,v)%3!==0,dx=u+i*8;
+          r(dx,v,7,7,navy);r(dx+1,v+1,5,5,lit?sun:night?'#27557a':glass);
+          r(dx+1,v+1,5,1,lit?milk:'#92d4d4');
+          r(dx+2,v+2,1,3,lit?'#ef924f':'#67c5cf');
+          r(dx+3,v+1,1,5,navy);
+        }
+        r(u-1,v+7,n*8+1,1,stone);
+      }
+      for(const v of [-70,-59,-48])windowRow(-27,v,7);
+      // A projecting blue-glass stairwell and its illuminated wayfinding sign.
+      box(-10,-82,21,48,navy,ink,milk);
+      for(let v=-60;v<-36;v+=6){
+        r(-8,v,17,5,glass);r(-7,v,3,5,'#95e1df');r(4,v,2,5,'#76c7d6');r(0,v,1,5,navy);
+      }
+      box(-11,-82,23,21,'#206b9b',ink,'#a4e4fa');
+      box(-9,-80,19,17,'#265999',milk);
+      for(const u of [-6,3])r(u,-77,4,11,'#fffef0');
+      r(-3,-73,7,3,'#fffef0');
+      for(const u of [-52,23]){
+        box(u,-54,30,44,brick,ink,milk);
+        box(u-1,-56,32,5,stone,ink,milk);
+        r(u+25,-51,4,40,shade);
+        for(const v of [-48,-37,-26])windowRow(u+3,v,3);
+        r(u+1,-17,28,6,stone);
+      }
+      // Portico, automatic doors, lamps and two planters.
+      box(-24,-32,49,26,navy,ink);
+      for(let u=-18;u<18;u+=9){
+        r(u,-21,8,13,night?'#f0b263':glass);
+        r(u+1,-19,2,9,night?milk:'#92e1df');
+        r(u,-15,8,1,milk);
+      }
+      r(-12,-7,25,2,'#e8c299');r(-13,-5,27,2,'#997370');
+      for(const side of [-1,1]){
+        box(side*21-2,-23,5,17,stone,ink,milk);
+        r(side*21-1,-21,1,13,milk);
+        r(side*15-2,-23,5,2,'#fffad3');
+        lamps.push([x+side*15,y-22]);
+        const u=side*30;
+        box(u-5,-10,11,5,brick,ink,milk);
+        e(u,-13,6,4,'#1a6048');e(u-1,-15,4,3,'#65a548');
+        for(const dx of [-3,0,3])r(u+dx,-14+dx%2,2,2,dx?milk:sun);
+      }
+      box(-47,-38,95,16,'#ede2c4',ink,milk);
+      box(-45,-36,91,12,'#52345e',ink,'#915e91');
+      signs.push({x,y:y-33,name:'NEW HANOVER HOSPITAL'});
+      r(-1,-21,2,13,navy);r(-3,-14,1,3,milk);r(2,-14,1,3,milk);
+      // Ambulance at the curb with a pair of rooftop beacons.
+      e(-41,-5,17,3,'#34533f88');
+      box(-56,-23,21,17,'#f4f6e6',ink,'#fff');
+      f([[-36,-20],[-30,-20],[-26,-15],[-24,-14],[-24,-6],[-36,-6]],ink);
+      f([[-35,-19],[-31,-19],[-27,-14],[-25,-13],[-25,-7],[-35,-7]],milk);
+      r(-55,-12,30,3,'#d54139');r(-51,-20,10,6,navy);
+      r(-50,-19,8,2,glass);r(-46,-20,1,6,milk);
+      r(-34,-18,4,5,navy);r(-30,-15,2,2,glass);
+      r(-37,-22,2,14,ink);r(-26,-12,2,2,sun);
+      for(const u of [-51,-31]){e(u,-7,3,3,ink);e(u,-7,1,1,milk);}
+      box(-45,-26,9,4,'#387acc',ink);r(-43,-25,3,2,'#fc5852');
+      d.restore();
+    }
     const clocks=[];
     for(const [i,site] of sites.entries()){
       const {x,y,name}=site;
@@ -590,6 +667,7 @@ window.FarmJunction=(()=>{
         FarmPyongyangArt.palace(a,0,0,FarmDogs.day(t));d.restore();
         plaque(x,y-11,name,navy);continue;
       }
+      if(kind==='hospital'){hospital(x,y);continue;}
       if(kind==='teeter'){FarmLongLeaf.front(a,x,y,t);continue;}
       if(kind==='school'){school(site);continue;}
       if(kind==='jarrod'||kind==='parents'){
@@ -719,8 +797,7 @@ window.FarmJunction=(()=>{
     // Rotate the landmarks in each park by city. Sparse districts have
     // distinct walks rather than rows of the same market stall or pond.
     const offset=noise(c.id.charCodeAt(0),c.id.length)%9;
-    // One public fishing spot per local habitat. Wilmington has no vacant
-    // blocks, so the freshwater pool fits in the lawn south of the last road.
+    // On full blocks the freshwater pool fits in the lawn south of the last road.
     const available=['fresh','salt','tidal'].filter(k=>FarmFish.list(c.id,k).length&&
       (k==='fresh'||!blocks.some(b=>b.habitat===k)));
     const sitesByWater=slots.concat([{x:103,y:h+3},{x:241,y:h+3},{x:517,y:h+3}]);

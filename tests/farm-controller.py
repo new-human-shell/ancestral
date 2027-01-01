@@ -54,6 +54,7 @@ def run(browser):
         press(confirm)
         assert page.evaluate('window.answer')==2
         page.evaluate('closeModal()')
+    assert page.evaluate('FarmABCTablets.install()')
     equip('phone')
     press(7,440)
     equip('axe')

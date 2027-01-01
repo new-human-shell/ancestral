@@ -18,7 +18,7 @@ def run(browser):
 
     stores = ev('FarmMall.stores')
     route = ev('FarmMall.route')
-    assert len(stores) == 13 and len(route) == 6
+    assert len(stores) == 14 and len(route) == 6
     ev("FarmTowns.walk('wilmington')")
     page.clock.run_for(350)
     ev("FarmOverworld.open()")
@@ -76,6 +76,8 @@ def run(browser):
             assert shops == ['food-pants','food-more-pants','food-denim','food-pretzel']
             assert [stores[k]['name'] for k in ('pants','more-pants','denim')] == [
                 'Pants','More Pants','I Can’t Believe It’s Still Pants']
+        elif area == 'food-plaza':
+            assert shops == ['food-cookie','food-games','food-books','food-gamestop']
         else:
             assert len(shops) == 3
         assert stores['twist']['name'] == 'Pants With A Twist'
@@ -100,4 +102,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS Wilmington mall map searches, four wings, thirteen shops and food court')
+    print('PASS Wilmington mall map searches, four wings, fourteen shops and food court')

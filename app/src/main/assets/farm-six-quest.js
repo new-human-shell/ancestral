@@ -162,7 +162,7 @@ window.FarmSixQuest=(()=>{
   const saveKey='sixFeetApart',read=()=>FarmLife.get(saveKey,null);
   const reunited=()=>!!read()?.reunion||!!FarmLife.get('sixFeetApartManual',null)?.reunion||
     (FarmLife.get('sixFeetApartSavesV1',null)||[]).some(file=>file.state?.reunion);
-  const season=t=>FarmLife.role==='jason'&&FarmJarrod.christmas2026(t||FarmDay.time());
+  const season=t=>(window.FarmOnTimeTrip?.active()||FarmLife.role==='jason')&&FarmJarrod.christmas2026(t||FarmDay.time());
   const take='sixOpeningCalls';
   const canStart=t=>season(t)&&(!read()||!FarmLife.get(take,false));
   const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','dante','mandi','judy','sarah','overton','deputy'];
@@ -363,7 +363,11 @@ window.FarmSixQuest=(()=>{
       window.removeEventListener('pagehide',close);
       cancelAnimationFrame(frame);field?.close();score.close();
     }
-    function quit(){close();closeModal();if(!origin?.())returnToList?.();}
+    function quit(){
+      close();closeModal();
+      if(!rehearsal&&!picking&&s.ended&&window.FarmOnTimeTrip?.finish())return;
+      if(!origin?.())returnToList?.();
+    }
     function leave(afterSave){
       if(picking)return quit();
       if(rehearsal)return confirmChange('Leave this scene?', 'This is a test. Your place here won’t be saved.',

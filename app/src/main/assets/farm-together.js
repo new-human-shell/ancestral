@@ -627,7 +627,8 @@ window.FarmTogether=(()=>{
     if(!FarmTowns.routable(key)||['bus','laptop-outlet','family-nc'].includes(key))return;
     const city=FarmTowns.cityFor(key);
     if(!city)return;
-    const label=({'iv-street':'Isla Vista','iv-plaza':'Bagel Cafe','iv-beehive':'The Beehive',
+    const label=({nhrmc:'New Hanover Regional Medical Center','nhrmc-head':'New Hanover · Head','nhrmc-heart':'New Hanover · Heart',
+      'nhrmc-mind':'New Hanover · Mind','nhrmc-body':'New Hanover · Body','iv-street':'Isla Vista','iv-plaza':'Bagel Cafe','iv-beehive':'The Beehive',
       'cep-court':'UCSB · Psychology','cherokee-lisa':'Chicken Lisa’s','neighbor-scott':'Scott and Sheila’s',
       'neighbor-nash':'Nash and Taylor’s','boone-walker':'Walker Hall',ualberta:'University of Alberta',
       town:'Pflugerville',school:'Preschool',yard:'The backyard',upstairs:'Home · Upstairs'})[key]||place(key);

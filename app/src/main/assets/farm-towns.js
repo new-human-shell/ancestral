@@ -88,11 +88,11 @@ window.FarmTowns=(()=>{
   const route=(from,to)=>journeys.get(from)?.get(to)||[];
   const known={
     austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|cowboys|jing-.*|call-.*|laptop-outlet|bus)$/,
-    wilmington:/^(teeter|parents.*|neighbor.*|food-.*|family-nc|winter-park|roland-grise|hoggard|wrightsville|cfcc)$/,
+    wilmington:/^(nhrmc(?:-heart|-head|-body|-mind)?|teeter|parents.*|neighbor.*|food-.*|family-nc|winter-park|roland-grise|hoggard|wrightsville|cfcc)$/,
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
-    losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry)$)/,
+    losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry|gamestop)$)/,
     pyongyang:/^pyongyang-/,seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^(san-diego-|exchange-office$)/,
@@ -143,6 +143,7 @@ window.FarmTowns=(()=>{
   paths('neighbor-jarrod','neighbor-jarrod-up');
   paths('food-row','food-star food-fries food-crown food-mall food-downtown food-pine-valley');
   paths('food-downtown','food-riverwalk food-gi cfcc');
+  paths('nhrmc','nhrmc-heart:nhrmc-elevator nhrmc-head:nhrmc-elevator nhrmc-body:nhrmc-elevator nhrmc-mind:nhrmc-elevator');
   for(let i=1;i<FarmMall.route.length;i++)paths(FarmMall.route[i-1],FarmMall.route[i]);
   for(const [key,s] of Object.entries(FarmMall.stores))paths(s.wing,'food-'+key);
   paths('neighbor-gage','neighbor-campbell');
@@ -150,6 +151,7 @@ window.FarmTowns=(()=>{
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
   paths('grandma','oakhurst:album briar-pasture');
   paths('newyork-street','trading:exchange exchange-street');
+  paths('exchange-street','exchange-gamestop:gamestop');
   paths('losangeles-street','losangeles-monterey');
   paths('losangeles-monterey','losangeles-elac');
   paths('fujian-village','fujian-home');
@@ -185,7 +187,7 @@ window.FarmTowns=(()=>{
   paths('san-diego-zoo','san-diego-friends');
   paths('escondido','escondido-house');
   paths('escondido-house','escondido-low');
-  const routable=k=>k==='wrightsville'||k==='teeter'||k==='neighbor-street'||parent.has(k)||window.FarmSchoolDays?.ids.includes(k)||
+  const routable=k=>k==='nhrmc'||k==='wrightsville'||k==='teeter'||k==='neighbor-street'||parent.has(k)||window.FarmSchoolDays?.ids.includes(k)||
     all.some(c=>c.left===k||c.right===k)||k==='parents';
   let guiding='',stop='',steps=[];
   function guide(id,place='',title=''){
@@ -219,6 +221,7 @@ window.FarmTowns=(()=>{
       const direct=toward(stop);
       if(direct)return direct;
     }
+    if(k.startsWith('nhrmc-'))return byId('nhrmc-elevator');
     if(k==='airport')return byId('exit');
     if(k==='town-walk')return byId(local&&stop==='airport'?'exit':'town');
     if(k==='crossroads'){

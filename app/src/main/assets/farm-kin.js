@@ -43,7 +43,7 @@ window.FarmKin=(()=>{
       localStorage.setItem('ancestral.chosen.v1','1');
     }catch{return toast('Couldn’t save your place.');}
     Homestead.leaveAccount();Homestead.open();
-    if(id&&!FarmGame.inspect().asleep&&FarmGame.inspect().sitting!=='bed'){
+    if(id&&!window.FarmOnTimeTrip?.active()&&!FarmGame.inspect().asleep&&FarmGame.inspect().sitting!=='bed'){
       if(FarmTowns.vacation(FarmDay.time()))FarmGame.visitParents();
       else FarmGame.goHome();
     }

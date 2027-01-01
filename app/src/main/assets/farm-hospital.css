@@ -1,0 +1,68 @@
+/* The two brass fixtures are part of the game, including its normal back button. */
+body.farm-active #modal:is([data-kind=life-nh-lift],[data-kind=life-nh-desk]){
+  width:min(510px,calc(100% - 14px));max-height:96dvh;overflow:auto;
+}
+#modal[data-kind=life-nh-lift] .dialog-inner{padding:10px}
+#modal[data-kind=life-nh-lift] .dialog-head{margin:0 0 6px}
+#modal .nh-panel{
+  background:repeating-linear-gradient(0deg,#fff9cd16 0 1px,transparent 1px 3px),linear-gradient(96deg,#ac693e,#f3c471 28%,#c0884f 84%,#eeb760);
+  box-shadow:inset 0 0 0 2px #ffe794,inset 0 -4px #81472f;
+  border:3px solid #412937;border-radius:7px;padding:clamp(7px,2.2vw,14px);
+  font:22px/1 var(--farm-pixel);color:#283238
+}
+.nh-indicator{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.nh-indicator span{color:#553832;text-shadow:0 1px #ffdf96;font-size:1.1em;letter-spacing:.05em}
+.nh-indicator output{border:3px solid #653533;background:#132d36;padding:5px 10px 4px;text-align:center;min-width:51%;color:#ffdc77;box-shadow:inset 0 2px 0 #060c1e,0 2px 0 #ffdc8a;text-shadow:0 0 6px #ef8a37;font-size:1.13em;text-transform:uppercase}
+.nh-floors{display:grid;gap:6px}
+#modal .nh-panel button{
+  display:grid;grid-template-columns:46px minmax(57px,22%) 1fr;align-items:center;
+  width:100%;border:2px solid #4c3330;box-shadow:0 2px #81502f,inset 0 1px #769192;
+  border-radius:4px;padding:6px 5px;gap:7px;min-height:66px;text-align:left;
+  background:linear-gradient(115deg,#203c45,#284b50 65%,#183039);color:#fff5d1;
+  font:23px/1 var(--farm-pixel);transition:background-color .12s
+}
+#modal .nh-panel .nh-key{
+  display:grid;place-items:center;width:43px;height:43px;aspect-ratio:1;
+  border:2px solid #151c2d;border-radius:50%;box-shadow:0 2px #11212b,0 0 0 1px #ffda87,inset 0 2px #fff8dd,inset 0 -3px #8d6037;
+  background:linear-gradient(135deg,#f6d386,#fff5cd 48%,#d29854 52%,#efce84);
+  font-size:30px;line-height:1;color:#292634;text-shadow:0 1px #fff4cb
+}
+#modal .nh-panel .nh-floor{color:var(--lamp);font-size:1.1em}
+#modal .nh-panel .nh-depts{font-size:clamp(17px,4.6vw,20px);line-height:1.02}
+#modal .nh-panel button[aria-current]{background:#132931}
+#modal .nh-panel button:is([aria-current],.nh-pushed,:active) .nh-key{
+  background:var(--lamp);box-shadow:0 0 8px var(--lamp),inset 0 0 0 2px #fff9d4,0 2px #1f2427
+}
+#modal .nh-panel button:is(:focus-visible,.nh-pushed){outline:3px solid white;outline-offset:0}
+#modal .nh-speaker{display:grid;grid-template-columns:clamp(66px,19vw,90px) 1fr;gap:12px;align-items:center;font:22px/1.05 var(--farm-pixel);color:#372736}
+#modal .nh-speaker p{margin:4px 0 0;line-height:1.1}
+#modal .nh-speaker strong{color:#15584f;font-weight:400}
+#modal .nh-speaker canvas{width:100%;border:3px solid #523238;box-shadow:0 3px #ae7950;image-rendering:pixelated}
+#modal .nh-offer{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:14px 0 0;padding:12px;background:#193a3a;color:#fff5cc;border:2px solid #302635;font:19px/1.08 var(--farm-pixel)}
+#modal .nh-offer strong{color:#ffcd62;font-size:1.28em;font-weight:400}
+#modal .nh-offer canvas{width:54px;image-rendering:pixelated;grid-row:span 2;align-self:center}
+#modal [data-choice^=stroke-]{color:#fff7d6;background:#156257;border-color:#203d3d;box-shadow:inset 0 2px #54a684,0 2px #2d342a;text-align:center}
+@media(max-width:380px){
+  #modal .nh-panel button{grid-template-columns:38px 52px 1fr;gap:5px;padding:5px 4px;min-height:58px;font-size:20px}
+  #modal .nh-panel .nh-key{width:35px;height:35px;font-size:26px}
+  #modal .nh-panel .nh-depts{font-size:16px}
+}
+@media(orientation:landscape) and (min-width:590px) and (max-height:510px){
+  body.farm-active #modal[data-kind=life-nh-lift]{width:min(790px,98%)}
+  .nh-floors{grid-template-columns:1fr 1fr}
+  #modal .nh-panel{padding:8px}
+  #modal .nh-panel button{padding:4px 6px;min-height:57px;font-size:20px;grid-template-columns:39px 56px 1fr;gap:5px}
+  #modal .nh-panel .nh-depts{font-size:17px}
+  #modal .nh-panel .nh-key{width:36px;height:36px;font-size:24px}
+  .nh-indicator{margin-bottom:6px}
+  .nh-indicator output{padding:2px 6px;font-size:20px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .nh-panel{animation:nh-closeup .2s ease-out}
+  @keyframes nh-closeup{from{transform:scale(.84);opacity:.65}}
+}
+.nh-panel [data-floor="lobby"]{--lamp:#80dbbb}
+.nh-panel [data-floor="heart"]{--lamp:#ff9483}
+.nh-panel [data-floor="head"]{--lamp:#ffcc62}
+.nh-panel [data-floor="body"]{--lamp:#9dd1ff}
+.nh-panel [data-floor="mind"]{--lamp:#cfafff}

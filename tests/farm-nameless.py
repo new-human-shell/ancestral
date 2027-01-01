@@ -64,6 +64,8 @@ def run(browser,base):
     p.get_by_text('You’re up to date.').wait_for()
     assert not p.locator('[data-choice=apply-update]').count()
     ev("closeModal()")
+    assert not ev("FarmABCTablets.installed()")
+    assert ev("FarmABCTablets.install()")
     ev("FarmLife.open('phone')")
     assert not p.locator('[data-app=invite],[data-app=familyBook],[data-app=gpt]').count()
     assert ev("modal.querySelector('.pocket-pins').children[2].dataset.app==='spacetime'")

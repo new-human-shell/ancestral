@@ -11,6 +11,7 @@ def run(browser):
     p, errors = farm["household"](browser, 10, 0)
     p.set_default_timeout(5000)
     p.context.set_offline(True)
+    assert p.evaluate("FarmABCTablets.install()")
     p.evaluate("""() => {
       window.said=[];
       Object.defineProperty(window,'speechSynthesis',{value:{

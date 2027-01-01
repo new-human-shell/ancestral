@@ -91,6 +91,8 @@ def run(browser):
     assert not ev('document.querySelector("dialog[open]")')
     tag.tap()
     step()
+    page.tap('[data-choice=abc-play]')
+    step()
     assert page.locator('#abc-house[open]').count() == 1
     ev('ABCHouse.back()')
     step()

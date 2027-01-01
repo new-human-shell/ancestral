@@ -834,6 +834,7 @@ window.ABCHouse=(()=>{
     if(dialog?.open)return;
     if(suspended)close();
     edition=app==='btsHouse'?'btsHouse':'abcHouse';
+    if(!bts())window.FarmABCTablets?.beforePlay();
     if(!dialog)build();
     savedFocus=document.activeElement;
     return start();

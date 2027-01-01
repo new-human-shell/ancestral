@@ -441,6 +441,7 @@ window.FarmGame=(()=>{
     if(!ui)build();
     seedBags=[];
     actorSprites.clear();cfg=options;model={visiting:!!options.visiting,houseKey:!!options.houseKey,profile:options.profile||{id:'self',name:'You'},houses:sortedHouses(options.houses)};
+    window.FarmOnTimeTrip?.switching(model);
     FarmLife.start(model);
     FarmYard.mount();
     time=FarmNight.timeFor(model);
@@ -470,6 +471,7 @@ window.FarmGame=(()=>{
     paint();schedule();
     // A linked profile can finish opening after the browser load event.
     window.FarmUpdates?.restore();
+    window.FarmOnTimeTrip?.resume();
     FarmKin.welcome(ui.stage);
     ABCHouse.shortcut(ui.head);
     ui.canvas.focus({preventScroll:true});
@@ -559,6 +561,7 @@ window.FarmGame=(()=>{
   function refresh(data={}){
     if(!model||model.visiting)return;
     if(data.profile)model.profile=data.profile;
+    window.FarmOnTimeTrip?.switching(model);
     FarmLife.start(model);
     castHouses(data.houses?sortedHouses(data.houses):model.alone);
     time=FarmNight.timeFor(model);
@@ -1789,7 +1792,7 @@ window.FarmGame=(()=>{
     if(t.kind==='seeds')return pickSeeds(t);
     if(t.abcTablet){
       FarmFollow.stop();clearInput();
-      return window.ABCHouse.open();
+      return FarmABCTablets.play();
     }
     if(FarmHands.busy)return;
     if(t.snapshot)return FarmElsewhere.talk({id:t.id,person:t.snapshot},time);
@@ -1888,7 +1891,7 @@ window.FarmGame=(()=>{
   }
   function updateHud(){
     if(!ui||!model)return;
-    const transformed=!cartridge&&window.FarmSixChurch?.form();
+    const transformed=!cartridge&&!window.FarmOnTimeTrip?.active()&&window.FarmSixChurch?.form();
     const showSigns=!!map?.pyongyangStep&&!cartridge;
     if(ui.translate.hidden===showSigns)ui.translate.hidden=!showSigns;
     ui.lookAround.hidden=!!cartridge||!['parents','parents-loft','parents-up'].includes(area);
@@ -2716,7 +2719,7 @@ window.FarmGame=(()=>{
     if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
     if(person.weKeeper)return FarmSixChurch.keeper(d,p,actor);
     if(person.meeting==='gpt'||person.meeting==='yhwh')return FarmSixChurch.player(d,actor,animTime,person.meeting);
-    const form=self&&window.FarmSixChurch?.form();
+    const form=self&&!window.FarmOnTimeTrip?.active()&&window.FarmSixChurch?.form();
     if(form==='yhwh'||form==='gpt'){
       if(!sitting&&!FarmHands.busy)return FarmSixChurch.player(d,actor,animTime,form);
     }else if(form)person=FarmSixChurch.actor(form,time);
@@ -2916,7 +2919,7 @@ window.FarmGame=(()=>{
     if(stairFlight){
       ui.labels.hidden=true;ui.prompt.textContent='';
       ui.place.textContent=stairFlight.target.id==='loft'?'Loft stairs':'Main stairs';
-      const traveler=FarmSixChange.dress(FarmYears.player(model.profile,area));
+      const traveler=window.FarmOnTimeTrip?.player()||FarmSixChange.dress(FarmYears.player(model.profile,area));
       return stairFlight.paint(ui.d,width,height,(d,p,pose)=>{
         if(pose.face!=='down')FarmHands.draw(d,p,pose,clock,traveler.appearance);
         character(d,p,traveler,pose,true);
@@ -2985,9 +2988,9 @@ window.FarmGame=(()=>{
     if(!squareMile)FarmClimate.paint(p,area||scene,time,clock,player,camera,width,height);
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:
       sitting?.id==='wilm-tent'?{...player,role:'luna',seat:0,asleep:true}:player;
-    const traveler=FarmSixChange.dress(FarmYears.player(model.profile,area));
+    const traveler=window.FarmOnTimeTrip?.player()||FarmSixChange.dress(FarmYears.player(model.profile,area));
     const sky=weather.prepare({d,p,area:area||scene,map,camera,width,height,clock,time,day:sharedDay(),dropSeeds,
-      role:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,profile:traveler,actors:visible});
+      role:window.FarmOnTimeTrip?.view()||window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,profile:traveler,actors:visible});
     prayer=sky?.prayer;
     if(prayer?.target===player&&(sitting||FarmHands.busy))prayer=null;
     if(!embracing?.has(player))sprites.push({y:player.y,draw:()=>{
@@ -3069,7 +3072,7 @@ window.FarmGame=(()=>{
   }
   function inspect(){
     const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='yard'?{resource:t.resource,...(t.habitat?{habitat:t.habitat,townId:t.townId}:{}),...(t.material?{material:t.material,work:t.work,tool:t.tool,drop:t.drop,amount:t.amount}:{})}:{}),...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
-    return {scene,area,houseId,stairs:stairFlight?.inspect(),place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:visibleActors().map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),walk:window.FarmAlongRoad?.inspect(),camera:{...camera,w:width,h:height},width,height};
+    return {scene,area,houseId,stairs:stairFlight?.inspect(),place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmOnTimeTrip?.view()||window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:visibleActors().map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),walk:window.FarmAlongRoad?.inspect(),camera:{...camera,w:width,h:height},width,height};
   }
   function roomPlan(canvas){
     if(!map?.w||!map.h||map.w*map.h>4000000)return false;

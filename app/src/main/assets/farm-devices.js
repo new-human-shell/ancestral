@@ -4,6 +4,7 @@
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
+    goStrokeYourself:['Stroke','#ffbf32','Go Stroke Yourself'],onTimeGame:['On Time','#178c99'],
     historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],btsIdeas:['BTS Ideas','#462576'],telepathy:['Telepathy','#44217c'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],ideas:['Ideas','#98702f'],
@@ -101,7 +102,7 @@ window.FarmDevices=(()=>{
   }
   function iconCanvas(id,star=false){
     const icon=document.createElement('canvas');
-    icon.width=icon.height=['gpt','what','score','creator','abcHouse','switch','visit','telepathy','nature'].includes(id)?36:18;
+    icon.width=icon.height=['gpt','what','score','creator','abcHouse','switch','visit','telepathy','goStrokeYourself','onTimeGame','nature'].includes(id)?36:18;
     icon.setAttribute('aria-hidden','true');
     appIcon(icon,id,star);
     return icon;
@@ -221,6 +222,56 @@ window.FarmDevices=(()=>{
       heart(16,14,'#f8cdff','#e599ff','#ae58e7');
       r(24,6,2,6,'#fff5be');r(22,8,6,2,'#fff5be');
       r(10,22,1,5,'#cabcff');r(8,24,5,1,'#cabcff');
+      d.restore();
+    }else if(id==='onTimeGame'){
+      // Notched gray cartridge, brass contacts and a clock on the label.
+      d.save();d.scale(.5,.5);
+      const ink='#102446',ice='#eefbfc',gold='#ffbe42',sun='#fff494';
+      r(8,6,20,24,ink);r(6,8,24,22,ink);r(7,8,21,20,'#8792a9');
+      r(8,7,19,20,'#c3ccd6');r(8,7,18,1,ice);r(7,9,1,17,ice);
+      for(const x of [8,26])for(let y=10;y<15;y+=2)r(x,y,2,1,'#707f99');
+      r(10,9,16,15,ink);r(11,10,14,13,'#225793');r(11,10,14,5,'#2dc3c4');
+      r(11,19,14,4,'#1a3767');r(11,21,14,1,'#3167a5');
+      e(18,16,6,6,ink);e(18,16,5,5,gold);e(18,15,4,4,sun);
+      r(17,12,2,5,ink);r(19,16,2,1,ink);r(20,17,1,1,ink);r(17,15,2,2,'#aa571e');
+      r(10,26,16,4,ink);for(let x=11;x<26;x+=2){r(x,27,1,2,gold);r(x,27,1,1,sun);}
+      d.restore();
+    }else if(id==='goStrokeYourself'){
+      // The standalone app's grinning comedy mic, down to the two sparks.
+      d.save();d.scale(.5,.5);
+      const ink='#192920',light='#fff8df',shade='#e7c875';
+      e(18,17,12,12,'#ee502a');
+      const mic=[
+        '.......oooooo.......',
+        '......owwwwwwo......',
+        '.....owwwwwwwso.....',
+        '.....owwwwwwwso.....',
+        '.....oooowwoooo.....',
+        '.....owwwwwwwso.....',
+        '..oo.owwwwwwwso.oo..',
+        '.owo.oooowwoooo.owo.',
+        '.owo.owwwwwwwso.owo.',
+        '.owo.owowwwowso.owo.',
+        '.owo.owwooowwso.owo.',
+        '.owo.owwwwwwwso.owo.',
+        '..owo.owwwwwso.owo..',
+        '..owo..oooooo..owo..',
+        '...owo........owo...',
+        '....owoooooooowo....',
+        '.....owwwwwwwwo.....',
+        '......oooooooo......',
+        '........ooso........',
+        '........ooso........',
+        '.......oooooo.......',
+        '.....oowwwwwwoo.....',
+        '....oooooooooooo....'
+      ];
+      const colors={o:ink,w:light,s:shade};
+      mic.forEach((row,j)=>[...row].forEach((v,i)=>{
+        if(v!=='.')r(8+i+Math.round((16-j)/5),5+j,1,1,colors[v]);
+      }));
+      r(8,6,2,7,light);r(6,8,6,2,light);
+      r(30,13,1,5,light);r(28,15,5,1,light);
       d.restore();
     }else if(id==='btsIdeas'){
       // The standalone icon's speech bubble and spark, at phone scale.
@@ -423,7 +474,8 @@ window.FarmDevices=(()=>{
         if(id==='updates')alert=window.FarmUpdates?.ready();
         caption.data=apps[id][0]+(alert?' •':'');
         b.toggleAttribute('data-starred',star);
-        const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][0];
+        const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][2]||apps[id][0];
+        if(apps[id][2])b.title=label;
         b.setAttribute('aria-label',label+(alert?', new activity':'')+(star?', starred':''));
         if(id==='messages')FarmMessages.badge(b);
         if(id==='what')FarmWhat.badge(b);
@@ -624,12 +676,40 @@ window.FarmDevices=(()=>{
       FarmNavigation.replace();home();
     }
   });
+  // A personal in-game shortcut. Keep the standalone app's save in its own
+  // origin and follow its current release instead of bundling a second copy.
+  const strokeApp=(()=>{
+    const url='https://ld0.org/go-stroke-yourself/';
+    function allowed(){
+      const {profile,role}=FarmLife;
+      if(!profile||role==='luna'||FarmYears.future()||FarmTogether.tabletActive()||FarmFamilyKeys.seat()==='luna')return false;
+      const age=currentAge(profile);
+      return age===null||age>=18;
+    }
+    const installed=()=>FarmLife.get('goStrokeYourselfInstalled')===true&&allowed();
+    function install(){
+      return installed()||(allowed()&&FarmLife.merge({goStrokeYourselfInstalled:true}));
+    }
+    function open(){
+      if(!installed())return false;
+      if(window.AncestralNative?.openBook)AncestralNative.openBook(url);
+      else window.open(url,'_blank','noopener,noreferrer');
+      return true;
+    }
+    return {allowed,installed,install,open};
+  })();
   function quick(root,ids){
+    if(FarmABCTablets.installed())ids.push('abcHouse');
+    if(window.FarmCartridge?.owned())ids.push('onTimeGame');
+    if(strokeApp.installed())ids.push('goStrokeYourself');
     if(FarmBtsIdeas.installed())ids.push('btsIdeas');
     if(FarmTelepathy.installed())ids.push('telepathy');
     root.closest('form').addEventListener('farm-resume',()=>{
       // A suspended launcher may have missed an invitation or a family install.
-      if(FarmBtsIdeas.installed()!==ids.includes('btsIdeas')||
+      if(FarmABCTablets.installed()!==ids.includes('abcHouse')||
+        !!window.FarmCartridge?.owned()!==ids.includes('onTimeGame')||
+        strokeApp.installed()!==ids.includes('goStrokeYourself')||
+        FarmBtsIdeas.installed()!==ids.includes('btsIdeas')||
         FarmTelepathy.installed()!==ids.includes('telepathy')){FarmNavigation.replace();home();}
     });
     const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
@@ -637,10 +717,12 @@ window.FarmDevices=(()=>{
       switch:()=>open('switch'),visit:()=>open('visit'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
+    actions.onTimeGame=()=>FarmCartridge.play();
+    actions.goStrokeYourself=strokeApp.open;
     actions.nature=()=>FarmFieldGuides.open();
     // Only offer Wobot the apps present on this phone. Opening one still uses
     // its normal screen, permissions and Back stack. No borrowed phones.
-    actions.wobot=()=>FarmWobot.open(ids.filter(id=>id!=='wobot').map(id=>({id,name:apps[id][0],open:actions[id]})));
+    actions.wobot=()=>FarmWobot.open(ids.filter(id=>id!=='wobot').map(id=>({id,name:apps[id][2]||apps[id][0],open:actions[id]})));
     launcher(root,ids.map(id=>({id,click:actions[id],alert:
       (id==='calls'||id==='voicemail')&&FarmPocket.missed()||
       id==='messages'&&FarmIV.phone(FarmDay.time())})),'phone');
@@ -669,8 +751,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','nature','spacetime','news','roads','field','dates','score','creator','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch','visit']:[]),'news','familyBook','camera','record','images','videos','creator','score','updates','notes','ideas',
+    if(window.FarmNameless?.active)return quick(root,['btsHouse','historyDog','system','updates','wobot','cloudflare','nature','spacetime','news','roads','field','dates','score','creator','images','videos','globe','flights','cars','camera']);
+    quick(root,['btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch','visit']:[]),'news','familyBook','camera','record','images','videos','creator','score','updates','notes','ideas',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
@@ -1070,7 +1152,7 @@ window.FarmDevices=(()=>{
     return home(id);
   }
   FarmLife.register({phone,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,iconCanvas,
+  return {home,strokeApp,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,iconCanvas,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };

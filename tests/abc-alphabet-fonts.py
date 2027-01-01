@@ -31,6 +31,7 @@ decks = [
 def run(browser):
     p, errors = farm['household'](browser, 10, 0)
     p.context.set_offline(True)
+    assert p.evaluate("FarmABCTablets.install()")
     p.set_default_timeout(6000)
     p.tap('#farm-telephone')
     if os.getenv('SNAPS'):

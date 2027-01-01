@@ -33,6 +33,7 @@ window.FarmSpaceAtlas=(()=>{
   const landmarks=[
     ['neighbor-jarrod-yard','Jarrod’s house','Wilmington','house'],
     ['neighbor-scott','Pine Street','Wilmington','cottage'],
+    ['nhrmc','New Hanover Regional Medical Center','Wilmington · Hospital','hospital'],
     ['food-pine-valley','Pine Valley Library','Wilmington','library'],
     ['food-riverwalk','Riverwalk','Downtown Wilmington','boat'],
     ['briarwood','Briarwood Farm','Waxhaw · Helen’s farmhouse','barn'],

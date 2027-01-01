@@ -66,13 +66,50 @@ window.FarmABCTablets=(()=>{
       for(const [,x,y] of spots)sprites.push({y,draw:()=>room==='parents'?d.drawImage(stamp||(stamp=makeStamp()),x-11,y-15,23,16):draw(d,p,x,y,clock)});
     };
   }
+  // Older saves predate the install choice. Keep existing lessons and shortcuts.
+  // Playing at the school, on a shared tablet or in a duel mustn't add an app.
+  function installed(){
+    if(FarmLife.role==='luna'||FarmTogether.tabletActive())return true;
+    const {get}=FarmLife;
+    return get('abcHouseInstalled')??!!(get('abcHouse')||get('abcHouseFour')||get('abcHouseAge')||
+      ['phonePins','appStars.phone'].some(k=>Array.isArray(get(k))&&get(k).includes('abcHouse')));
+  }
+  function beforePlay(){
+    if(FarmLife.get('abcHouseInstalled')==null)FarmLife.set('abcHouseInstalled',installed());
+  }
+  const install=()=>installed()||FarmLife.merge({abcHouseInstalled:true});
+  function play(){
+    if(installed())return window.ABCHouse.open();
+    const {show,canvas,animate,text}=FarmPage;
+    const leave=()=>FarmNavigation.pop()||closeModal();
+    const root=show('ABC House',canvas(144,48,'The yellow ABC tablet on a desk beside a stack of books')+
+      text('Trace letters, count and match. Your progress goes with you.'),[
+      ['Play here',()=>{leave();window.ABCHouse.open();},'abc-play'],
+      ['Add to my phone',()=>{if(install()){leave();toast('ABC House added to your phone.');}},'abc-install','Free · Play anywhere, even offline']
+    ],'abc-tablet');
+    animate(root,(p,n,d)=>{
+      const {rect:r,ellipse:e}=p;
+      r(0,0,144,48,'#8accc1');r(0,30,144,3,'#9c5d42');r(0,33,144,15,'#e3ac68');
+      for(let x=0;x<144;x+=12)r(x,0,2,30,'#70b8b3');
+      e(26,38,17,2,'#ab714c');e(115,38,10,2,'#ab714c');
+      ['#b64251','#425786',sun].forEach((color,i)=>{
+        const x=13+i*2,y=33-i*6;
+        r(x,y,24,6,ink);r(x+1,y+1,22,4,color);r(x+4,y+2,19,2,cream);
+      });
+      r(115,18,2,14,'#2d6e56');e(111,22,5,3,'#458457');e(120,17,5,3,'#397357');
+      r(109,28,14,10,ink);r(110,29,12,8,'#d45a46');r(108,28,16,3,'#ff9872');
+      draw(d,p,72,39,n/6);
+    },160);
+  }
+  const caption=()=>installed()?'Trace, count and match':'Play or add to phone';
   function entry(){
-    return ['ABC House',()=>window.ABCHouse.open(),'abc-house','Trace, count and match'];
+    return ['ABC House',play,'abc-house',caption()];
   }
   function markEntry(root){
-    const icon=makeStamp();
+    const icon=makeStamp(),button=root.querySelector('[data-choice=abc-house]');
     icon.setAttribute('aria-hidden','true');
-    root.querySelector('[data-choice=abc-house]').prepend(icon);
+    button.prepend(icon);
+    root.closest('form').addEventListener('farm-resume',()=>{button.querySelector('small').textContent=caption();});
   }
-  return {place,makeStamp,entry,markEntry};
+  return {place,makeStamp,entry,markEntry,installed,install,beforePlay,play};
 })();

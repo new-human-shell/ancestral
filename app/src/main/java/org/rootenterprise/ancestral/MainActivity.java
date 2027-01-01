@@ -512,10 +512,11 @@ public final class MainActivity extends Activity {
                     && !url.equals("https://history.dog/") && !url.equals("https://history.dog/history-dog.pdf")
                     && !url.matches("https://history\\.dog/order\\?cover=(?:original|charles|mickey|garden|jack|archie)")
                     && !url.equals("https://ld0.org/bts-house/") && !url.equals("https://ld0.org/order?book=samuel")
+                    && !url.equals("https://ld0.org/go-stroke-yourself/")
                     && !url.equals("https://ld0.org/bts-ideas/") && !btsIdeasSource(url))) return;
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
-                catch (RuntimeException e) { toast("Could not open the book in a browser."); }
+                catch (RuntimeException e) { toast("Could not open the link in a browser."); }
             });
         }
         @JavascriptInterface public void openMaury() {

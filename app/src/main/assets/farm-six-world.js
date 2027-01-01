@@ -45,7 +45,7 @@ window.FarmSixWorld=(()=>{
     // Save identity comes from the encounter, not the order of the map icons.
     // Existing cartridges already identify the last battle as 10.
     const canYahweh=()=>window.FarmSixChurch?.canPlay()??FarmSpaceTime.allowed();
-    const homeLead=()=>window.FarmSixChurch?.active()&&canYahweh()?'yhwh':
+    const homeLead=()=>window.FarmOnTimeTrip?.active()?'jason':window.FarmSixChurch?.active()&&canYahweh()?'yhwh':
       ['jason','mei','ramya','jarrod','luna','gpt'].includes(FarmLife.role)?FarmLife.role:'jason';
     const outside=window.FarmSixOutside?.create({root,button,fx,score,rehearsal,checkpoint:()=>checkpoint()});
     const cast=()=>s.street?[homeLead()]:s.atCollege?[s.college.route||s.college.lead]:Object.keys(names).filter(id=>{

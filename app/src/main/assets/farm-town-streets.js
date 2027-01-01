@@ -13,6 +13,7 @@ window.FarmTownStreets=(()=>{
       ['parents','MARK AND SUSIE','parents'],['neighbor-jarrod-yard','JARROD','jarrod'],
       ['neighbor-gage','GAGE','porch'],['neighbor-nash','NASH','lodge'],['neighbor-scott','SCOTT','porch'],
       ['wrightsville','WRIGHTSVILLE','water'],['food-riverwalk','RIVERWALK','water'],['food-downtown','DOWNTOWN','walk'],
+      ['nhrmc','NEW HANOVER HOSPITAL','hospital'],
       ['teeter','HARRIS TEETER','teeter'],['food-mall','INDEPENDENCE MALL','deco'],['food-pine-valley','PINE VALLEY LIBRARY','college'],
       ['winter-park','WINTER PARK','school'],['roland-grise','ROLAND-GRISE','school'],['hoggard','HOGGARD','school'],
       ['food-star','YELLOW STAR','cafe'],['food-crown','THE CROWN','market'],['food-fries','GOLDEN FRIES','mercado']],
@@ -109,7 +110,9 @@ window.FarmTownStreets=(()=>{
     });
     const mapped=sites.filter(s=>s.east!=null),local=sites.filter(s=>s.east==null).sort((a,b)=>Number(b.home)-Number(a.home)||Number(a.kind==='walk')-Number(b.kind==='walk'));
     const nx=sites.length>6?5:4;
-    let ny=sites.length>6?4:3;
+    // The public map and the unmarked house lots must all fit. Wilmington
+    // filled its fourth row before the medical center joined the map.
+    let ny=Math.max(sites.length>6?4:3,Math.ceil(sites.length/nx));
     if(!project(mapped,nx,ny)){
       // Additional addresses in a later edition can require another block.
       ny++;
@@ -160,7 +163,7 @@ window.FarmTownStreets=(()=>{
     const traffic=c.id==='wilmington'&&FarmWilmingtonCars.street(t,w,spawn.y);
     const korea=c.id==='pyongyang';
     const targets=sites.map(({x,y,id,name,kind,to})=>{
-      const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='teeter'?56:kind==='jarrod'||kind==='parents'?60:airport?33:47;
+      const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='teeter'||kind==='hospital'?56:kind==='jarrod'||kind==='parents'?60:airport?33:47;
       const label=airport?(korea?'평양국제비행장':c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code):name;
       if(!walk)blocks.push({key:id,x:x-wide,y:y-(airport?44:68),w:wide*2,h:airport?37:61});
       const doorX=kind==='jarrod'?x-21:x;

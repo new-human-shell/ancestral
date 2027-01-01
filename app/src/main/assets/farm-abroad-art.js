@@ -107,10 +107,12 @@ window.FarmAbroadArt=(()=>{
     box(301,107,82,22,teal);box(309,110,66,16,ink);
     for(let i=0;i<4;i++)r(310,117+3*i,64,1,slate);
     for(const x of [304,379]){r(x,87,4,38,ink);e(x+2,87,5,5,cream);e(x+2,85,5,3,moss);}
-    box(308,94,71,15,ink);text(344,99,'WALL STREET');
+    box(308,94,71,15,ink);text(344,99,'EXCHANGE');
     lamp(a,t,26,133);
     m.door('home','newyork-home','Up the stoop',211,136,'up',50,60);
-    m.door('exchange','trading','Subway · Wall Street',342,136,'up',79,53);
+    m.door('exchange','trading','Subway · The trading floor',342,136,'up',79,53);
+    sign(250,214,'WALL STREET',teal);
+    m.door('exchange-street','exchange-street','Wall Street · Charging Bull and GameStop',250,224,'down',72,28);
     m.prop('empire','Empire State Building',78,139,68,110);
     m.prop('deli','Corner deli',139,139,38,58);
   }

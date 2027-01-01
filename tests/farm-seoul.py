@@ -25,6 +25,7 @@ def run(browser):
     def shot(id):
         if folder:=os.getenv('SEOUL_SHOTS'):
             p.screenshot(path=Path(folder)/(id+'.png'))
+    assert ev('FarmABCTablets.install()')
     ev('FarmTowns.airport()')
     step()
     ev("FarmLife.open('phone')")

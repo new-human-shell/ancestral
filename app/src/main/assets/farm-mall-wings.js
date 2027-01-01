@@ -14,7 +14,7 @@ window.FarmMallWings=(()=>{
       trim:'#943946',bands:'#ffad65',stone:'#e9b183',light:'#ffe4a4',tile:'#bb6b57',dark:'#894039',host:'Hugh',line:'The little brass band is supposed to come out on the hour. There’s a button round the back for impatient people.'},
     'food-gallery':{name:'Neon Gallery',stop:'The photo booth',keys:['twist','pink','music'],
       trim:violet,bands:'#ef84b2',stone:'#b4b2d1',light:'#f1dddb',tile:'#9083b8',dark:'#53487b',host:'June',line:'Four pictures. In the first one I’m always blinking. In the last one I’m trying not to blink.'},
-    'food-plaza':{name:'Garden Plaza',stop:'Indoor koi pond',keys:['cookie','games','books'],
+    'food-plaza':{name:'Garden Plaza',stop:'Indoor koi pond',keys:['cookie','games','books','gamestop'],
       trim:'#296350',bands:'#acd55e',stone:'#d4cb90',light:'#fff0b3',tile:'#a7b66c',dark:'#556752',host:'Al',line:'The big orange one likes to hide under the lily pad. Watch what happens when you take out the food.'}
   };
   const route=['food-mall',...Object.keys(wings),'food-court'];
@@ -28,14 +28,14 @@ window.FarmMallWings=(()=>{
     const shopsX=wing.keys.map((_,j)=>150+j*262),W=shopsX.at(-1)+150;
     const surface=Object.assign(document.createElement('canvas'),{width:W,height:H});
     const a=FarmPlacesArt.kit(surface);
-    const back=route[i-1],next=route[i+1],main=i%2?280:544,side=W-main;
+    const back=route[i-1],next=route[i+1],main=i%2?280:544,side=id==='food-plaza'?W-280:W-main;
     const open=FarmMall.open(t),shops=FarmMall.directory(t);
     const paintTilt=id==='food-plaza'&&shops.games.tilt&&FarmTiltArt.front(FarmTilt.state(t));
     hall(a,wing,t,i);
     for(const [index,key] of wing.keys.entries()){
       const x=shopsX[index],item=shops[key],to='food-'+key;
       if(!item.tilt){
-        shop(a,x,key,item.sign);
+        shop(a,x,key,item.sign,open);
         if(!open)shutter(a,x);
       }
       // Keep the same return point and walking directions when the door
@@ -351,7 +351,8 @@ window.FarmMallWings=(()=>{
     a.f([[x-13,y-9],[x-6,y-3],[x,y-12],[x+6,y-3],[x+13,y-9],[x+9,y+2],[x-9,y+2]],gold);
     a.r(x-9,y+3,18,2,cream);a.e(x,y-3,2,2,red);
   }
-  function shop(a,x,key,title){
+  function shop(a,x,key,title,open){
+    if(key==='gamestop')return FarmGameStop.front(a,x,141,false,open);
     const {r,box,e,line,f}=a;
     const [base,trim,wall]=themes[key];
     box(x-87,45,174,96,base,ink,trim);

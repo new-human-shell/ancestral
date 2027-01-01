@@ -130,29 +130,38 @@ window.FarmExchangeArt=(()=>{
   function street(a){
     const {w,h,r,box}=a;
     a.fade(0,125,[deep,denim,rose,amber]);skyline(a,w,86,true);
-    for(const [x,v,dx,c] of [[-4,-7,103,plum],[91,12,130,oak],[420,0,115,deep],[538,29,115,plum]]){
+    for(const [x,v,dx,c] of [[-4,-7,103,plum],[91,12,130,oak],[420,0,115,deep],[538,29,115,plum],[650,6,93,deep],[743,16,110,plum],[853,-7,176,deep]]){
       cityBlock(a,x,v,dx,126-v,c);
     }
     r(0,119,w,h-119,slate);
     for(let i=0;i<4;i++){
       const y=122+i*25;
       r(0,y,w,2,ink);
-      for(let j=-1;j<16;j++)box(j*46+i%2*23,y+1,46,27,'#736b88',slate,'#b8a7a6');
+      for(let j=-1;j*46<w;j++)box(j*46+i%2*23,y+1,46,27,'#736b88',slate,'#b8a7a6');
     }
     r(0,224,w,4,cream);r(0,229,w,29,ink);
-    for(let i=0;i<22;i++)r(7+i*31,251,16,3,gold);
+    for(let i=0;i*31<w;i++)r(7+i*31,251,16,3,gold);
     for(let i=0;i<240;i++){
       const x=noise(i,1)%w,y=138+noise(i,11)%84;
       r(x,y,2+noise(i,3)%11,1,i%3?'#c4e9fe66':'#48415eaa');
     }
     colonnade(a,314,123);
-    for(const x of [111,233,395,529]){
+    for(const x of [111,233,395,529,649,844]){
       box(x-3,58,6,67,marine,ink);box(x-6,112,12,14,marine);
       box(x-7,47,14,18,amber);box(x-9,42,18,7,ink);light(a,x,55);
     }
     // At the two lamps bracketing the exchange entrance.
     a.sign(226,65,'WALL ST',teal);
     a.sign(404,65,'BROAD ST',teal);
+    a.sign(819,56,'WALL ST',teal);
+    a.sign(748,h-28,'JUNCTION',teal);
+    a.sign(925,h-28,'UPTOWN',teal);
+    a.text(696,h-24,'EXCHANGE',cream);
+    a.text(800,h-24,'GAMESTOP',cream);
+    a.f([[825,h-22],[817,h-27],[817,h-17]],gold);
+    a.f([[671,h-22],[679,h-27],[679,h-17]],gold);
+    a.text(565,h-24,'GAMESTOP',cream);
+    a.f([[591,h-22],[583,h-27],[583,h-17]],gold);
   }
   function ticker(a,x,y,w){
     const {r,box}=a;
@@ -258,6 +267,9 @@ window.FarmExchangeArt=(()=>{
     const {box,r,e,table,line,sign}=a;
     switch(id){
       case 'cart':cartArt(a,x,y);break;
+      case 'gamestop':FarmGameStop.front(a,x,y,true);break;
+      case 'bull':FarmGameStop.bull(a,x,y);break;
+      case 'fearless':FarmGameStop.girl(a,x,y);break;
       case 'news':
         box(x-37,y-61,74,61,teal);box(x-32,y-55,64,34,ink);
         for(let j=0;j<4;j++)sheet(a,x-29+j*15,y-43,15,26);
@@ -332,11 +344,12 @@ window.FarmExchangeArt=(()=>{
     const layer=makeCanvas(w,h),a=kit(layer);
     if(place==='street')street(a);else if(place==='ferry')pier(a);else floors(a,place);
     for(const [key,,x,y] of objects)still(a,key,x,y);
-    a.sign(w/2,h-19,({office:'IHOP',street:'WEST',balcony:'FLOOR'})[place]||'STREET',place==='darkroom'?plum:teal);
+    const center=place==='street'?325:w/2;
+    a.sign(center,h-(place==='street'?28:19),({office:'IHOP',street:'WEST',balcony:'FLOOR'})[place]||'STREET',place==='darkroom'?plum:teal);
     const edges=({office:['DESK','EAST'],street:['COFFEE','PHOTO'],floor:['PASSES','BELL'],ferry:['PEN','IHOP']})[place];
     if(edges){
       for(const i of [0,1]){
-        const dir=i?1:-1,x=w/2+dir*56,y=234;
+        const dir=i?1:-1,x=center+dir*56,y=234;
         a.text(x,y,edges[i],cream);
         a.f([[x+dir*17,y-2],[x+dir*24,y+2],[x+dir*17,y+7]],gold);
       }

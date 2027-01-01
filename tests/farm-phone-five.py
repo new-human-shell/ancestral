@@ -76,6 +76,8 @@ def run(browser):
         step()
 
     assert ev("FarmLife.role==='jason'&&!FarmTogether.active()&&FarmSpaceTime.allowed()")
+    # Legacy ABC House progress keeps its phone icon across the upgrade.
+    assert ev("FarmLife.set('abcHouseFour',{tickets:7})")
     open_phone(household)
     for w, h in ((320, 568), (390, 844), (740, 340)):
         p.set_viewport_size(dict(width=w, height=h))
@@ -196,6 +198,8 @@ def run(browser):
         ev("name=>FarmGame.refresh({profile:state.members.find(m=>m.name===name)})", name)
         eligible = name in ('Mei', 'Ramya', 'Luna')
         assert ev('FarmSpaceTime.allowed()') == eligible, name
+        assert ev("FarmABCTablets.installed()") == (name == 'Luna'), name
+        assert ev("FarmABCTablets.install()")
         open_phone(household if eligible else ordinary)
         # Open from a fresh phone, without a flight, ticket or concert visit.
         before = ev('FarmDay.position()')

@@ -13,7 +13,7 @@ window.FarmExchange=(()=>{
   const draw=(root,f,delay)=>animate(root,(_,n,d)=>f(kit(d.canvas),n),
     matchMedia('(prefers-reduced-motion: reduce)').matches?0:delay);
   const inside=k=>'exchange-'+k;
-  const has=k=>typeof k==='string'&&k.startsWith('exchange-')&&Object.hasOwn(rooms,k.slice(9));
+  const has=k=>k==='exchange-gamestop'||typeof k==='string'&&k.startsWith('exchange-')&&Object.hasOwn(rooms,k.slice(9));
   const dest=k=>Object.hasOwn(rooms,k)?inside(k):k;
   const cast={
     west:['Jason · before dawn',34,'Male','jason',{shirtColor:'#324762',facial:8}],
@@ -30,13 +30,15 @@ window.FarmExchange=(()=>{
       ['street','First flight east',338,115,74,106,'street'],
       ['archive','The other monitor',62,214,84,61],['invitation','In the pigeonhole',338,214,73,47]
     ]],
-    street:['Lower Manhattan · before nine',650,'office',['ken','mo'],[
+    street:['Wall Street · Lower Manhattan',1030,'office',['ken','mo'],[
       ['cart','Ken’s cart · Wall Street',65,147,99,75],['news','Mo’s early edition',175,135,77,93],
       ['floor','The exchange · Broad Street',314,126,140,110,'floor'],
       ['darkroom','One hour photo',469,124,99,107,'darkroom'],
       ['ferry','Whitehall Terminal',589,123,85,107,'ferry'],
       ['taxi','Cab to the ticker tape',126,226,118,48,'trading'],
-      ['steam','Steam from a grate',535,227,68,24]
+      ['steam','Steam from a grate',535,227,68,24],
+      ['bull','Charging Bull',718,149,124,82],['fearless','Fearless Girl',813,149,44,68],
+      ['gamestop','GameStop · On Time',937,127,170,100,'exchange-gamestop']
     ]],
     floor:['The paper exchange',424,'street',['bev','parker'],[
       ['visitor','Bev’s visitor passes',66,112,74,55],['tickets','Parker’s practice orders',212,116,108,78],
@@ -60,13 +62,19 @@ window.FarmExchange=(()=>{
     ]]
   };
   function make(id,t){
+    if(id==='exchange-gamestop')return FarmGameStop.make(id);
     const k=id.slice(9),[name,w,next,people,objects]=rooms[k],h=258,targets=[],blocks=[];
     const exit=next==='ihop'?'Coffee at IHOP':rooms[next][0];
     function portal(key,label,x,y,to,hitbox,up){
       targets.push({kind:'portal',id:key,label,x,y,to:dest(to),dir:up?'up':'down',
         arrival:{x,y:y+(up?18:-23)},hitbox});
     }
-    portal('exit',exit,w/2,237,next,{x:w/2-33,y:226,w:66,h:24},false);
+    const west=k==='street'?325:w/2;
+    portal('exit',exit,west,237,next,{x:west-33,y:226,w:66,h:24},false);
+    if(k==='street'){
+      portal('junction','New York streets',748,237,'crossroads',{x:723,y:226,w:50,h:25},false);
+      portal('manhattan','Uptown · Manhattan',925,237,'newyork-street',{x:886,y:226,w:78,h:25},false);
+    }
     for(const [id,label,x,y,dx,dy,to] of objects){
       const hitbox={x:x-dx/2,y:y-dy,w:dx,h:dy};
       blocks.push({key:id,x:x-dx/2,y:y-Math.min(24,dy),w:dx,h:Math.min(24,dy)});
@@ -79,9 +87,10 @@ window.FarmExchange=(()=>{
       return {x,y,path:[{x,y},{x:to,y:y+7}]};
     });
     return {name,w,h,blocks,targets,seats,spots:{},bounds:{x:9,y:k==='street'?120:100,w:w-18,h:k==='street'?128:148},
-      spawn:targets[0].arrival,paint:A.make(k,w,h,objects,read,away)};
+      spawn:k==='street'?{x:748,y:197,face:'up'}:targets[0].arrival,paint:A.make(k,w,h,objects,read,away)};
   }
   function locals(id,t,local){
+    if(id==='exchange-gamestop')return FarmGameStop.locals(id,local);
     const k=id.slice(9);
     return rooms[k][3].map(key=>({...local('exchange-'+key,...cast[key]),exchange:key}));
   }
@@ -121,6 +130,7 @@ window.FarmExchange=(()=>{
       ['Down to the cart',inside('street'),'cart'],back]);
   }
   function meet(p){
+    if(p.gameStop)return FarmGameStop.meet(p);
     const s=read(),k=p.exchange,bell=away().rang;
     const words={
       west:s.note?'I used to put a little star next to a good result. Tonight I put a star next to the second envelope.':
@@ -271,11 +281,13 @@ window.FarmExchange=(()=>{
     if(p)A.photo(kit(root.querySelector('canvas')),p);
   }
   function use(target){
+    if(target.gameStop)return FarmGameStop.use(target);
     const key=typeof target==='string'?target:target.id;
     const call={terminal:F.terminal,result:F.verdict,archive:old('ticker'),
       invitation:()=>scene('An envelope with my name on it','A drawing of the exchange on Broad Street. Six columns, five strips of deep shadow.',[
         ['The old visitor passes',old('name-tag'),'old'],['The flight east',inside('street'),'street'],back]),
-      cart,news,steam:()=>scene('Broad Street','The steam smells like the inside of a pencil sharpener. '+(raining()?'The cobblestones shine with rain. ':'')+'Everybody disappears up to the knee.',[
+      cart,news,bull:()=>FarmGameStop.statue('bull'),fearless:()=>FarmGameStop.statue('fearless'),
+      steam:()=>scene('Broad Street','The steam smells like the inside of a pencil sharpener. '+(raining()?'The cobblestones shine with rain. ':'')+'Everybody disappears up to the knee.',[
         ['Follow a pair of blue shoes',inside('floor'),'shoes'],['Cross to the cart',cart,'cart'],back]),
       visitor:old('name-tag'),tickets:stacks,ticker:old('ticker'),next:stacks,camera,ring:bellMenu,prints:strip,
       rail:()=>scene('At the railing',away().rang?'A small half moon where somebody gripped the rail. My thumbnail fits exactly.':

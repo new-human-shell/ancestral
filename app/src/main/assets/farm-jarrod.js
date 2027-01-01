@@ -7,7 +7,7 @@ window.FarmJarrod=(()=>{
   const ink='#202333',white='#fff7df',trim='#d4d7cd',red='#ba392e',siding='#2c3646';
   const noise=(x,y)=>FarmArt.noise(x,y,31);
   const end=['See you later',()=>closeModal(),'done'];
-  const asJason=()=>FarmLife.role==='jason'&&!FarmYears.future();
+  const asJason=()=>window.FarmOnTimeTrip?.active()||FarmLife.role==='jason'&&!FarmYears.future();
   function christmas2026(t){
     const date=FarmDogs.day(t);
     return date>=20261220&&date<=20270102;
@@ -332,7 +332,7 @@ window.FarmJarrod=(()=>{
   }
   function meet(p,t=FarmDay.time()){
     const isJarrod=p.id==='past:neighbor-jarrod';
-    if(isJarrod&&(['jason','ramya','mei','jarrod','luna','gpt'].includes(FarmLife.role)||window.FarmSixChurch?.active())){FarmSixQuest.open();return true;}
+    if(isJarrod&&(window.FarmOnTimeTrip?.active()||['jason','ramya','mei','jarrod','luna','gpt'].includes(FarmLife.role)||window.FarmSixChurch?.active())){FarmSixQuest.open();return true;}
     const holiday=christmas2026(t),gig=!holiday&&FarmWilmingtonMusic.showtime(t);
     if(gig?.live&&!isJarrod)return FarmPage.scene(p.name,'“He’s playing guitar on '+gig.name+' until ten. You can still catch them.”',[end]);
     const line=holiday&&!isJarrod?'He’s upstairs. I took him a cup of tea an hour ago. Bet it’s still there.':FarmPage.turn(p.id,isJarrod?[
