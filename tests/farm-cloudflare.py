@@ -22,26 +22,28 @@ def exercise(browser):
             e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().bottom<=innerHeight)""")
     tap('#farm-telephone')
     tap('[data-app=cloudflare]')
-    assert page.is_checked('#cf-grog')
-    assert 'Grog learn' in page.inner_text('#cf-guide')
+    assert page.is_checked('#cf-grug')
+    assert page.inner_text('.cf-mode').strip()=='Grug'
+    assert 'Complexity bad.' in page.inner_text('#cf-guide')
+    assert page.evaluate("!JSON.stringify(FarmCloudflareBook()).toLowerCase().includes('grog')")
     assert page.locator('#cf-guide section').count()==10
     assert page.locator('#cf-guide tbody tr').count()==64
     assert page.locator('#cf-guide pre').count()==3
     fit()
     page.select_option('#cf-chapter','3')
     page.clock.run_for(50)
-    tap('#cf-grog')
+    tap('#cf-grug')
     assert page.input_value('#cf-chapter')=='3'
     assert 'How the hell Ancestral multiplayer works' in page.inner_text('#cf-guide')
     assert 'The single most important term for you to learn is Durable Objects.' in page.inner_text('#cf-guide')
     assert page.locator('#cf-guide tbody tr').count()==64
-    assert not page.is_checked('#cf-grog')
+    assert not page.is_checked('#cf-grug')
     tap('.cf-tools [data-cf-index]')
     assert page.locator('#cf-list details').count()==79
     page.fill('#cf-query','epoll')
     tap('#cf-list details:first-child summary')
     normal = page.inner_text('#cf-list details:first-child p')
-    tap('#cf-grog')
+    tap('#cf-grug')
     assert page.input_value('#cf-query')=='epoll'
     assert normal!=page.inner_text('#cf-list details:first-child p')
     tap('#cf-list details:first-child [data-cf-copy]')
@@ -55,16 +57,26 @@ def exercise(browser):
     for w,h in [(320,568),(740,360),(390,844)]:
         page.set_viewport_size(dict(width=w,height=h))
         fit()
-    tap('#cf-grog')
+    tap('#cf-grug')
     page.select_option('#cf-chapter','9')
     tap('#cf-guide [data-cf-copy]')
     assert page.evaluate('copies.at(-1)[0].startsWith("Build this entirely on Cloudflare")')
     tap('.game-return')
     assert page.evaluate("document.activeElement.dataset.app==='cloudflare'")
     tap('[data-app=cloudflare]')
-    assert not page.is_checked('#cf-grog')
+    assert not page.is_checked('#cf-grug')
     tap('#cf-guide [data-cf-index]')
     tap('[data-cf-guide]')
+    tap('.game-return')
+    # Upgrading preserves an explicit choice. The new key takes precedence.
+    page.evaluate('''localStorage.removeItem('ancestral.cloudflare.grug')
+                     localStorage.setItem('ancestral.cloudflare.grog','0')''')
+    tap('[data-app=cloudflare]')
+    assert not page.is_checked('#cf-grug')
+    tap('#cf-grug')
+    tap('.game-return')
+    tap('[data-app=cloudflare]')
+    assert page.is_checked('#cf-grug')
     tap('.game-return')
     tap('[data-app=wobot]')
     assert page.is_checked('#wb-grug')
@@ -75,4 +87,4 @@ def exercise(browser):
 if __name__=='__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         exercise(browser)
-    print('PASS Cloudflare reader, Grog, offline dictionary, prompt copy and Back')
+    print('PASS Cloudflare reader, Grug, offline dictionary, prompt copy and Back')

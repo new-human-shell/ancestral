@@ -1,7 +1,7 @@
 /* Local documentation only. The two readings share chapter, paragraph and term IDs. */
 'use strict';
 window.FarmCloudflare=(()=>{
-  const setting='ancestral.cloudflare.grog';
+  const setting='ancestral.cloudflare.grug';
   const diagram='<figure class="cf-map" aria-label="Three phones connected to one Durable Object">'+
     '<div><span>Jason’s phone</span><span>Mei’s phone</span><span>Ramya’s phone</span></div>'+
     '<div class="cf-wires" aria-hidden="true"><span>↕</span><span>↕</span><span>↕</span></div>'+
@@ -38,10 +38,13 @@ window.FarmCloudflare=(()=>{
     const book=by('guide'),chapter=by('chapter'),dictionary=by('dictionary'),list=by('list'),query=by('query');
     const toolbar=chapter.parentElement, label=document.createElement('label');
     label.className='cf-mode';
-    label.innerHTML='<input id="cf-grog" type="checkbox" checked> Grog';
+    label.innerHTML='<input id="cf-grug" type="checkbox" checked> Grug';
     modal.querySelector('.dialog-head h2').after(label);
     const toggle=label.firstElementChild;
-    try{toggle.checked=localStorage.getItem(setting)!=='0';}catch{}
+    try{
+      // Honor the spelling used by the first release until the user picks a mode.
+      toggle.checked=(localStorage.getItem(setting)??localStorage.getItem('ancestral.cloudflare.grog'))!=='0';
+    }catch{}
     const read=pair=>pair[Number(toggle.checked)]??pair[0];
     function render(){
       chapter.replaceChildren();
@@ -72,7 +75,7 @@ window.FarmCloudflare=(()=>{
         fragment.append(row);
       });
       list.replaceChildren(fragment);
-      if(!list.children.length)list.textContent=toggle.checked?'Grog find nothing. Try shorter word.':'No matches. Try a shorter search.';
+      if(!list.children.length)list.textContent=toggle.checked?'Grug find nothing. Try shorter word.':'No matches. Try a shorter search.';
       translateTerms();
       list.scrollTop=0;
     }
