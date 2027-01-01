@@ -81,6 +81,22 @@ def run(browser):
     tap('.wt-quote')
     p.fill('#wt textarea','Unsent')
     hold(move=True)
+    # A short landscape viewport can be within the auto-scroll threshold
+    # even at the top. Make a regular poll finish during the hold.
+    p.set_viewport_size(dict(width=640,height=360))
+    ev('window.delayPoll=true')
+    p.clock.run_for(1800)
+    ev('document.querySelector(".wt-log").scrollTop=0')
+    p.clock.run_for(150)
+    assert ev('''()=>{const el=document.querySelector('.wt-log');
+        const left=el.scrollHeight-el.clientHeight;
+        return left>0&&left<65;}''')
+    ev('setTimeout(()=>{window.delayPoll=false;releasePoll();},150)')
+    hold()
+    assert ev('document.querySelector(".wt-log").scrollTop===0')
+    ev('handleBack()')
+    p.set_viewport_size(dict(width=320,height=568))
+    p.clock.run_for(200)
     hold()
     ev('handleBack()')
     assert picker.is_hidden() and p.input_value('#wt textarea')=='Unsent'

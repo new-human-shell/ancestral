@@ -600,7 +600,10 @@ window.FarmWhat=(()=>{
       el.tabIndex=0;el.setAttribute('aria-keyshortcuts','Enter');
       viewport.observe(el);
     }
-    return {close,watch,observe,merge,paint,get version(){return version;}};
+    return {close,watch,observe,merge,paint,
+      get active(){return !!held||!!layer;},
+      get version(){return version;}
+    };
   }
   function chat(data,target,title){
     const group=!!target.participants||target.room?.startsWith('g.');
@@ -883,7 +886,8 @@ window.FarmWhat=(()=>{
         after=el;
       }
       if(older)log.scrollTop=log.scrollHeight-bottom-log.clientHeight;
-      else if(initial||stick)log.scrollTop=log.scrollHeight;
+      // Keep the bubble under the finger when a poll lands mid-press.
+      else if(initial||stick&&!reactions.active)log.scrollTop=log.scrollHeight;
       requestAnimationFrame(seen);
     }
     async function refresh(older=false,own=false){
