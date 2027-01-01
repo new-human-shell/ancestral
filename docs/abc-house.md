@@ -94,7 +94,7 @@ Tap a picture to play. You can switch games using the smaller pictures and retur
 
 - **Build** lets you choose a project with **Models**. Try the boat with a pink pig, castle, car, barn with a pig and cow, Yay Yay Yay House, or Mark and Susie’s House. These use four to six pieces at age 3 and six to eight at age 4. The little house, truck, rocket and train are also on the shelf. Drag a block or tap the block and then its spot. At age 4, use the small color picture to fill the silhouettes.
 
-- **Cutie Sort** starts with two groups of red cats. Tap the ones on the left, then the ones on the right. Gather six of a color and watch them leap home. An empty perch accepts any color. Later puzzles hide some colors until the cats in front move.
+- **Cutie Sort** starts with two groups of red cats. Tap the ones on the left, then the ones on the right. Gather six of a color and watch them leap home. From level 26, the six take a nap on their perch. An empty perch accepts any color. Later puzzles hide some colors until the cats in front move.
 
 ### Numbers
 
@@ -116,7 +116,13 @@ For number names, choose **English**, **Both** or **中文** in ABC House. BTS H
 
 ### Cutie Sort
 
-Use **Hint** to see a move, **Undo** to take one back or **Perch** to add space. No timer, ads or purchases. The first board follows the supplied illustration. Later puzzles are generated locally from the level number. Each starts with a known solution. Every fifth puzzle resets the difficulty a little. Unlock room colors at levels 4, 10, 20 and 35.
+Tap **Hint** to see a move and **Undo** to take one back. The first 25 levels introduce matching groups of six, hidden colors and spare perches. Unlock rooms at levels 4, 10, 20 and 35. Every puzzle has a solution without spending fish. There are no ads, timers or real-money purchases.
+
+From level 26, a full set curls up on its perch. Use a chair to move just one cat, even from a group. Tap the chair again and choose a matching or empty perch. Clear the cats in front of a gift to open it. A second chair arrives at 34 and a third at 50. The optional locked perch appears at 42 and the fourth chair at 58. Starting at 62, some colors need two sets of six. Level 88 has 78 cats across 16 perches, including one locked perch. Use the light bulb for hints.
+
+Each win earns 50 fish. In the later levels, each row completed while its color wears a crown adds 10 more. Tap the fish balance for details. Each new advanced board gives you three undos and one shuffle. Shuffle mixes the awake cats and leaves sleeping rows in place. Extra undos cost 25 fish, shuffles 100, the fourth chair 150, the locked perch 250 and a separate six-slot perch 1,000. Confirm before spending. Restart keeps unlocked slots for that board. The next level resets the slots and free boosts.
+
+An older saved board keeps its original rules until you restart or advance. Earlier wins count toward the fish balance. The gear has **Sound**, **Music**, **Haptics**, **Restart** and **Home**. Tap feedback depends on device support.
 
 Tap **Album** to see your collection. **Regular** has 146 numbered portraits. The first three are waiting for you. Later cards show their unlock levels, including 81, 86 and 91 for cards 28–30. A saved game gets credit for all levels reached. In **Limited**, win a level during each calendar month to keep that month's cat, even offline. Tap any collected portrait for a closer look.
 

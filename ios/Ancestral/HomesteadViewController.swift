@@ -578,6 +578,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             }
         case "camera" where args.isEmpty && message.webView === web:
             openCamera()
+        case "catHaptic" where args.isEmpty && message.webView === web:
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case "clipPart" where args.count == 4 && message.webView === web:
             guard let offset = Int(args[1]), let size = Int(args[2]), ["mp4","webm","png"].contains(args[0]),
                   size > 0, size <= 24 * 1024 * 1024, args[3].utf8.count <= 131072,

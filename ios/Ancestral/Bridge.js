@@ -100,6 +100,7 @@
     composeEmail:address=>send('emailCompose',address),
     openDialer:phone=>send('phonePrompt',phone),
     openCamera:()=>send('camera'),
+    catHaptic:()=>send('catHaptic'),
     clipPart:(ext,offset,size,raw)=>send('clipPart',ext,String(offset),String(size),raw),
     smsAccess:()=>JSON.stringify({read:false,send:false,roleAvailable:false,roleHeld:false,composerOnly:true}),
     mailRequest:(id,op,json)=>send('mail',id,op,json)

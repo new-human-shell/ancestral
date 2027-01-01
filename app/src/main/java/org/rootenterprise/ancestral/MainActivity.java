@@ -337,6 +337,12 @@ public final class MainActivity extends Activity {
     }
 
     private final class LocalStore {
+        @JavascriptInterface public void catHaptic() {
+            runOnUiThread(() -> {
+                if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+                web.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+            });
+        }
         @JavascriptInterface public void speakQuest(String part, String text) {
             if (part == null || (!"court".equals(part) && !"abc".equals(part) && !"abcPig".equals(part)
                     && !part.matches("abc-(?:ko|en)-[1-9][0-9]{0,9}"))) return;

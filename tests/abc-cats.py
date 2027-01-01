@@ -158,6 +158,7 @@ def play(browser):
       ABCCats.open(document.querySelector('#abc-house'),
         {tickets:0,kittens:{board:ABCCatEngine.save(ABCCatEngine.create(46))}},()=>{});""")
     action('extra')
+    action('buy')
     assert p.locator('.cs-shelves [data-coat="10"]').count()
     for w,h in ((320,568),(568,320),(844,390),(1024,768),(390,844)):
         layout(w,h)
