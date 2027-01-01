@@ -61,7 +61,12 @@ def play(browser):
     assert p.locator('.cs-raised').count()==3
     assert p.locator('[data-perch="1"]').get_attribute('aria-pressed')=='true'
     assert p.locator('#abc-cats').get_attribute('data-style')=='soft'
-    pick(4)
+    # Hold the press so we catch a line that disappears on release.
+    target=p.locator('[data-perch="4"]')
+    target.hover()
+    p.mouse.down()
+    assert target.evaluate("b=>b.matches(':active') && getComputedStyle(b).boxShadow==='none'")
+    p.mouse.up()
     assert record()['board']['turns']==[17]
     # A second play can overlap the red cats' flight without cutting it short.
     p.locator('[data-home="0"].cs-open').wait_for()
