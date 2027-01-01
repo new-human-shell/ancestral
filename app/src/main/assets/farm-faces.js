@@ -32,7 +32,10 @@ window.FarmFaces=(()=>{
   function pages(){
     const first=featured.filter(valid);
     const parents=id=>profile(id)?.parents||[];
-    const partners=id=>[profile(id)?.spouse,...profile(id)?.partners||[]].filter(Boolean);
+    const partners=id=>{
+      const p=profile(id);
+      return [p?.spouse,...p?.partners||[],...(p?.spouses||[]).map(s=>s.id)].filter(Boolean);
+    };
     const direct=(a,b)=>partners(a).includes(b)||partners(b).includes(a)||
       parents(a).includes(b)||parents(b).includes(a)||
       parents(a).some(p=>parents(b).includes(p))||
@@ -258,9 +261,9 @@ window.FarmFaces=(()=>{
   }
   function facts(id){
     const p=entry(id),groups=[];
-    function group(title,lines){
+    function group(title,lines,position=groups.length){
       const visible=lines.filter(Boolean);
-      if(visible.length)groups.push('<section><h4>'+esc(title)+'</h4>'+visible.join('')+'</section>');
+      if(visible.length)groups.splice(position,0,'<section><h4>'+esc(title)+'</h4>'+visible.join('')+'</section>');
     }
     const line=(title,value)=>value?'<div class="faces-fact"><b>'+esc(title)+'</b><span>'+esc(String(value))+'</span></div>':'';
     if(p.headline){
@@ -315,7 +318,6 @@ window.FarmFaces=(()=>{
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
       line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',(!p.headline||p.region)&&p.home?.place),
       line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive||p.headline?'':id==='luna'?'Mommy’s number':knownNumber(id)),
-      id==='ramya'&&'<div class="faces-fact"><b>Marital status</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
@@ -347,19 +349,26 @@ window.FarmFaces=(()=>{
       group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
     }
     const links=[];
-    const link=(role,other)=>{
+    const link=(role,other,since)=>{
       if(!other)return;
       if(!valid(other)){links.push(line(role,other));return;}
       links.push('<button type="button" data-person="'+escAttr(other)+'"><b>'+esc(role)+'</b><span>'+
-        esc(label(other))+'</span><i aria-hidden="true">›</i></button>');
+        esc(label(other))+(since?'<small>Since '+esc(date(since))+'</small>':'')+'</span><i aria-hidden="true">›</i></button>');
     };
     link('Spouse',p.spouse);
-    for(const k of p.partners||[])link(id==='ramya'||k==='ramya'?'Household':'Partner',k);
+    for(const spouse of p.spouses||[])link('Married to',spouse.id,spouse.since);
+    for(const k of p.partners||[])link('Partner',k);
+    for(const k of p.livesWith||[])link('Lives with',k);
     for(const k of p.former||[])link('Former spouse',k);
     for(const m of p.marriages||[])link((m.order===1?'First':m.order===3?'Third':'')+' marriage'+(m.longest?' · longest':''),m.id);
+    // A named relationship on this card takes precedence over an inferred child row.
+    const children=ids.filter(k=>profile(k).parents?.includes(id)&&!p.livesWith?.includes(k));
+    if(p.parentRole)for(const k of children)link(p.parentRole,k);
     for(const k of p.parents||[])link('Parent',k);
-    for(const k of ids)if(profile(k).parents?.includes(id))link('Child',k);
-    group('Family',[line('Married',date(p.married)),...links,line('Relatives',p.relatives?.join(', ')),line('Pets',p.pets?.join(', '))]);
+    if(!p.parentRole)for(const k of children)link('Child',k);
+    // Keep both marriages in view ahead of long work histories.
+    const position=p.spouses?0:groups.length;
+    group('Family',[line('Married',date(p.married)),...links,line('Relatives',p.relatives?.join(', ')),line('Pets',p.pets?.join(', '))],position);
     return groups.join('');
   }
   function open(first,switching=false){
@@ -497,14 +506,6 @@ window.FarmFaces=(()=>{
           });
         }
       }
-      const ink=shell.querySelector('[data-marital]');
-      if(ink)ink.onclick=()=>{
-        const show=ink.getAttribute('aria-expanded')!=='true';
-        ink.setAttribute('aria-expanded',String(show));
-        ink.textContent=show?'Married to Jason Wilkes. But that’s apparently illegal in the old world. So it’s time to build something new. Let’s start here.':'';
-        if(show)ink.removeAttribute('aria-label');
-        else ink.setAttribute('aria-label','Reveal marital status');
-      };
       const campus=window.FarmAlumni?.canVisit(id)?()=>FarmAlumni.visit(id):
         FarmSpaceTime.allowed()&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller','pearson'].includes(id)?
         ()=>FarmSpaceTime.school(id):null;

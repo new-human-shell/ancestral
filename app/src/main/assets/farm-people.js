@@ -6,7 +6,7 @@
 window.FarmPeople=(()=>{
   const texas={city:'austin',place:'Pflugerville, TX'};
   const profiles={
-    jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
+    jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],parentRole:'Father of',
       headline:'CEO of LD',affiliation:['LD','University of California, Santa Barbara'],
       region:'Austin, Texas Metropolitan Area',connections:'500+',
       aboutPreview:'Tech generalist. Entrepreneur. Author of Burn Math Class.',
@@ -91,13 +91,17 @@ window.FarmPeople=(()=>{
     sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah Kinlaw','Kathy Ann Kinlaw'],site:'kinlaw.co',instagram:'sarahkinlaw'},
     mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
     jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
-    mei:{first:'Mei Mei',family:'Wilkes',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['mei-father','mei-mother'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
+    mei:{first:'Mei Mei',family:'Wilkes',native:'梅玫',born:19950411,gender:'Female',home:texas,from:'Beijing, China',
+      lived:['Isla Vista, CA'],parents:['mei-father','mei-mother'],parentRole:'Mother of',livesWith:['ramya'],
+      jobs:[['PhD student · UC Santa Barbara',20180924]],
+      education:[['UC Santa Barbara',201509,201706],['East Los Angeles College'],['Beijing Chaoyang Foreign Language School']],
+      study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
     kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',aliases:['Kite'],personality:'INTP-T',born:20030917,
       home:{city:'changchun',place:'Changchun, Jilin'},
       study:{city:'christchurch',place:'Christchurch, New Zealand',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
-    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['satish','roopa'],partners:['jason','mei'],
+    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['satish','roopa'],livesWith:['mei','luna'],
       pronouns:'She/Her',headline:'COO of LD',affiliation:['LD','University of Waterloo'],
       region:'Austin, Texas Metropolitan Area',connections:161,mutual:'Makoto, Victor and 51 others',
       highlights:['Ramya and Jason both work at LD. They started in the same month.'],
@@ -374,6 +378,14 @@ window.FarmPeople=(()=>{
       ]
     }
   };
+  // Record a marriage once for both profiles. Each date belongs to that pair.
+  function married(a,b,since){
+    (profiles[a].spouses??=[]).push({id:b,since});
+    (profiles[b].spouses??=[]).push({id:a,since});
+  }
+  married('jason','mei',20210104);
+  married('jason','ramya');
+
   const profile=id=>profiles[id]||album[id];
   const facesIds=Object.freeze([...Object.keys(profiles),...Object.keys(album)]);
   // These are story dates. Unknown schools, spouses, jobs and cities stay

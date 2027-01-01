@@ -28,6 +28,16 @@ def run(browser):
     def body():
         return p.locator('.faces-app').inner_text()
 
+    def family(who, expected):
+        article = p.locator(f'[data-profile="{who}"]')
+        assert article.locator('h4').first.inner_text() == 'Family'
+        rows = article.locator('section [data-person]').evaluate_all("""els => els.map(b=>[
+            b.dataset.person,b.querySelector('b').innerText,
+            b.querySelector('span').firstChild.textContent,b.querySelector('small')?.innerText||''
+        ])""")
+        assert [r for r in rows if r[1]!='Parent'] == expected, rows
+        assert not article.locator('[data-marital]').count()
+
     def reveal(selector):
         p.locator(selector).evaluate("el=>el.scrollIntoView({block:'center'})")
         tap(selector)
@@ -208,7 +218,33 @@ def run(browser):
     tap('[data-person=jason]')
     assert '555' not in body() and 'Hoggard' in body() and 'Appalachian State' in body()
     assert 'University of Alberta' in body() and 'UC Santa Barbara' in body()
+    anniversary = 'Since January 4, 2021'
+    family('jason', [
+        ['mei','Married to','Mei Mei Wilkes',anniversary],
+        ['ramya','Married to','Ramya Kottapalli',''],
+        ['luna','Father of','Luna Wilkes','']
+    ])
+    assert ev("""()=>{
+      const faces = modal.querySelector('.faces-app');
+      return ['mei','ramya'].every(id => faces.querySelector('[data-person="'+id+'"]').getBoundingClientRect().bottom
+        <= faces.getBoundingClientRect().bottom);
+    }""")
     snap('jason')
+    tap('[data-person=mei]')
+    family('mei', [
+        ['jason','Married to','Jason Wilkes',anniversary],
+        ['ramya','Lives with','Ramya Kottapalli',''],
+        ['luna','Mother of','Luna Wilkes','']
+    ])
+    assert 'whom to trust' not in body() and 'who to trust' not in body()
+    assert all(s in body() for s in ['April 11, 1995','Isla Vista, CA','Beijing, China','Female',
+        'UC Santa Barbara','September 2015 – June 2017','East Los Angeles College','Psychology',
+        'Beijing Chaoyang Foreign Language School','PhD student','September 24, 2018'])
+    snap('mei')
+    tap('[data-person=jason]')
+    assert p.locator('[data-profile=jason]').count()==1
+    tap('[data-faces-back]')
+    tap('[data-faces-back]')
     assert p.locator('.faces-banner img').get_attribute('src')==ev("FarmAlbumPortraits.image('jason-now')")
     assert p.locator('[data-face-link=github]').get_attribute('href')=='https://github.com/notarealdeveloper'
     assert p.locator('[data-face-link=root]').get_attribute('href')=='https://ld0.org/'
@@ -228,21 +264,27 @@ def run(browser):
     assert '3.98' not in body()
     tap('[data-person=ramya]')
     assert 'University of Waterloo' in body() and 'Computer science' in body()
-    assert "Married to Jason" not in body()
+    family('ramya', [
+        ['jason','Married to','Jason Wilkes',''],
+        ['mei','Lives with','Mei Mei Wilkes',''],
+        ['luna','Lives with','Luna Wilkes','']
+    ])
     assert 'Aicadium' in body() and 'Seattle' in body()
     assert p.locator('[data-profile=ramya] h4').all_text_contents()==[
-        'Highlights','About','Activity','Experience','Education','Skills','Honors & awards','Personal','Family']
+        'Family','Highlights','About','Activity','Experience','Education','Skills','Honors & awards','Personal']
     assert p.locator('[data-profile=ramya] .faces-position strong').all_text_contents()[:7]==[
         'COO','Senior Generative AI Engineer','Generative AI Engineer','Data Scientist',
         'Deep Learning Developer Co-op','Deep Learning Developer','Data Analyst']
     assert all(s in body() for s in ['COO of LD','The embedding of the empty string.','I like computer.',
         'Sep 2018 – Oct 2022','Bioinformatics Specialization','Aug 2020','Apr 2020'])
     assert p.locator('[data-profile=ramya] [data-person=luna]').count()==1
-    tap('[data-marital]')
-    assert "Married to Jason Wilkes." in body() and "Let’s start here." in body()
     snap('ramya')
-    tap('[data-marital]')
-    assert "Married to Jason" not in body()
+    tap('[data-person=mei]')
+    assert p.locator('[data-profile=mei]').count()==1
+    tap('[data-person=luna]')
+    assert p.locator('[data-profile=luna]').count()==1
+    tap('[data-faces-back]')
+    tap('[data-faces-back]')
     ev('handleBack()')
     step()
     assert p.locator('[data-profile=jason]').count()

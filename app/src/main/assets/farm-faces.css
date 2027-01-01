@@ -53,13 +53,6 @@ body.farm-active #modal[data-kind=life-faces] .little-life .faces-app :is(button
   font-family:system-ui,sans-serif;
 }
 body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
-.faces-app article .faces-fact button.faces-ink {
-  display:block;width:100%;min-height:36px;min-width:0;border:0;border-radius:2px;
-  background:#09090b;color:white;padding:7px 9px;box-shadow:none;
-  overflow-wrap:anywhere;line-height:1.3;text-align:left;white-space:normal;
-}
-.faces-app article .faces-fact button.faces-ink[aria-expanded=true] {background:#d9edff;color:#163b59}
-.faces-app article .faces-fact button.faces-ink:focus-visible {outline:3px solid #377dca}
 
 #modal .faces-pages{display:flex;gap:6px;padding:3px 9px 9px;background:#e8f3fc}
 #modal .faces-pages button{flex:1;justify-content:center;white-space:nowrap;padding-inline:2px}
@@ -73,6 +66,7 @@ body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
 #modal .faces-app :is(.faces-banner,.faces-intro) button[data-switch-to]:disabled{background:#e6e0fb;color:#3e2867;border-color:#d3c9ec;opacity:1;box-shadow:none}
 
 #modal .faces-app .faces-intro{padding:0 15px 13px;background:white;font-weight:600;line-height:1.38}
+#modal .faces-app section + .faces-intro{padding-top:12px}
 #modal .faces-app .faces-intro small{font-size:14px;font-weight:400}
 #modal .faces-app .faces-intro button{display:flex;justify-content:center;margin-top:9px;background:#eff7fe}
 #modal .faces-app .faces-intro summary{padding:13px 0 7px;cursor:pointer;color:var(--face-blue);font-size:15px}
