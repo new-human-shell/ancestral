@@ -43,8 +43,7 @@ window.ABCPorch=(()=>{
     puppies:['Puppies',null,'wave','Listen to the question. Tap a picture to hear more about it.'],
     dress:['Dress up',null,'pig','Tap the clothes to try them on!']
   };
-  // The band uses the original wording. A third field gives Piggy's caption
-  // when her recording uses a different word or spelling.
+  // ABC recordings use the alternate captions in the third field.
   const movie=['Can you find me a movie about a pig?'];
   const ideas=[
     ['Can you find something pink in your room?', 'cats'],
@@ -135,6 +134,17 @@ window.ABCPorch=(()=>{
     ['Pick three toys for your band. Who will sing? Who will keep the beat?', 'count'],
     ['Make up two dance moves. Can someone do them in the same order?', 'twins']
   ];
+  const fanIdeas=[
+    ['Jung Kook is our bunny. Make two bunny ears. Say “two, two” like 兔兔!', 'count'],
+    ['Find three Kims in one block. Look for 김 in Syllables.', 'trace'],
+    ['Find something purple for V. Say “I purple you!”', 'cats'],
+    ['Tap RM, Jin, SUGA, j-hope, Jimin, V and Jung Kook in order.', 'music'],
+    ['Try to get two Mochis. Can you find both Jimins?', 'twins'],
+    ['Make a stage big enough for all seven members.', 'build'],
+    ['Can you grow two flowers for Jimin and V?', 'garden'],
+    ['Listen for a cat. Who would you pick for the cat in BTS?', 'find'],
+    ['Pack a snack for seven. Did you save some for the bunny?', 'picnic']
+  ];
   const titles={trace:'Learn the Alphabet',garden:'How things grow',picnic:'Poopsie’s Picnic',find:'Listen',music:'Bird Band'};
   const symbol=(d)=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const outIcon=symbol('M14 7 5 16l9 9M6 16h21');
@@ -154,6 +164,18 @@ window.ABCPorch=(()=>{
     for(const n of [102,198]){
       c.beginPath();c.moveTo(n,10);c.lineTo(n,290);c.moveTo(10,n);c.lineTo(290,n);c.stroke();
     }
+    if(ABCHouse.bts()){
+      const lineup=ABCCatArt.lineup(ABCCatSudoku.names);
+      BTSHouse.photos().then(frames=>{
+        for(let i=0;i<9;i++){
+          const group=lineup[i].members,duo=group.length>1;
+          group.forEach((member,n)=>c.drawImage(frames[member],
+            96*(i%3)+(duo?8+33*n:13),96*Math.floor(i/3)+(duo?10+20*n:13),duo?64:82,duo?64:82));
+        }
+        tile.dataset.lineup='ot7';
+      },()=>{});
+      return tile;
+    }
     [0,null,1,2,3,null,null,4,5].forEach((coat,i)=>{
       if(coat!==null)c.drawImage(ABCCatArt.sprite(false,coat),0,0,160,140,13+i%3*96,18+Math.floor(i/3)*96,82,72);
     });
@@ -161,7 +183,10 @@ window.ABCPorch=(()=>{
   }
   function icon(key){
     const index=rooms[key][1];
-    if(key==='trace'&&window.ABCHouse?.bts())return BTSHouse.tile();
+    if(window.ABCHouse?.bts()&&key!=='count'){
+      if(key==='trace')return BTSHouse.tile();
+      return BTSHouse.avatar(BTSHouse.rooms[key][1]);
+    }
     if(key==='count')return ABCPlay.numberFriend(7);
     if(key==='puppies')return sprite('wave');
     return index===null?sprite(key==='cats'?'poopsie':key):sheet('icons',index,3);
@@ -226,7 +251,27 @@ window.ABCPorch=(()=>{
       <button type="button" aria-label="Hear this idea again"><i class="abc-speaker"></i> Again</button>
       <button type="button" aria-label="Next idea">${symbol('M11 7 20 16l-9 9M3 16h17')}</button>
       <button type="button" aria-label="Close idea">×</button>`;
-    function refresh(){doll.innerHTML=ABCDressing.portrait('luna');}
+    function refresh(){
+      doll.innerHTML=ABCHouse.bts()?BTSHouse.avatar(ABCDressing.member()):ABCDressing.portrait('luna');
+    }
+    // The two apps share a single dialog. Restore both rows of buttons
+    // on edition changes, including the row inside a running lesson.
+    const labels=new WeakMap();
+    function reskin(band){
+      for(const b of [...board.children,...$('rooms').children,...cast.querySelectorAll('[data-visit]')]){
+        const id=b.dataset.visit||b.dataset.room;
+        if(id==='sudoku'||!rooms[id])continue;
+        if(!labels.has(b))labels.set(b,[b.querySelector('b').innerHTML,b.getAttribute('aria-label')]);
+        const [label,aria]=labels.get(b);
+        const title=band?BTSHouse.rooms[id][0]:null;
+        b.querySelector('b').innerHTML=title||label;
+        b.setAttribute('aria-label',band?(id==='trace'?'Learn Hangul and the alphabet':title):aria);
+        if(id!=='dress')b.querySelector('span').innerHTML=
+          !band&&b.dataset.room==='count'?ABCPlay.art('carrot').outerHTML:icon(id);
+      }
+      kittens.replaceChildren();
+      board.querySelector('[data-visit=sudoku] span')?.replaceChildren();
+    }
     function clearTip(){
       clearTimeout(timer);caption.hidden=true;replay.remove();
       board.querySelector('.ah-idea')?.classList.remove('ah-idea');
@@ -244,7 +289,8 @@ window.ABCPorch=(()=>{
       cast.hidden=cats;kittens.hidden=!cats;
       if(cats&&!kittens.childElementCount){
         // Reuse Cutie Sort's art without moving its cached canvases into the yard.
-        for(const coat of [0,5,1,2,3,4]){
+        if(ABCHouse.bts())kittens.append(...BTSHouse.names.slice(0,7).map((_,i)=>BTSHouse.face(i,128)));
+        else for(const coat of [0,5,1,2,3,4]){
           const picture=ABCCatArt.sprite(false,coat);
           const cat=picture.cloneNode();
           cat.getContext('2d').drawImage(picture,0,0);
@@ -258,16 +304,14 @@ window.ABCPorch=(()=>{
     };
     function tip(line,target){
       clearTip();
-      if(ABCHouse.bts()&&line===rooms.picnic[3]){
-        line='Help '+BTSHouse.name('everly')+' and Poopsie pack a picnic.';
-        tools.speak(line);
-      }else tools.say(['directions',line]);
+      if(ABCHouse.bts())tools.speak(line);
+      else tools.say(['directions',line]);
       caption.textContent=line;caption.hidden=false;
       if(target)board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
       timer=setTimeout(clearTip,7600);
     }
     function bounce(b){
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      if(!ABCHouse.bts()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
         b.animate([{transform:'translateY(0)'},{transform:'translateY(-10%) rotate(-5deg)',offset:.38},{transform:'translateY(0)'}],{duration:380,easing:'ease-out'});
     }
     const pig=cast.querySelector('[data-host=pig]');
@@ -317,11 +361,12 @@ window.ABCPorch=(()=>{
       if(key==='angry')return;
       toolbar.insertBefore(together,toolbar.lastElementChild);
       together.innerHTML='<span>'+sprite('everly')+'</span><b>Play together</b>';
-      host=rooms[key][2];
-      const label=key==='trace'&&ABCHouse.bts()?'Hangul':rooms[key][0];
+      const band=ABCHouse.bts()?BTSHouse.rooms[key]:null;
+      host=band?band[1]:rooms[key][2];
+      const label=band?band[0]:rooms[key][0];
       guide.innerHTML='<span>'+sprite(host)+'</span><b>'+label+'</b><i class="abc-speaker"></i>';
       guide.setAttribute('aria-label','Hear how to play '+label);
-      guide.onclick=()=>{bounce(guide.firstChild);tip(rooms[key][3]);};
+      guide.onclick=()=>{bounce(guide.firstChild);tip(band?band[2]:rooms[key][3]);};
       ABCFamily.enter(key);
     }
     function home(){setPage('yard');}
@@ -359,6 +404,7 @@ window.ABCPorch=(()=>{
       const four=window.ABCHouse.age()===4;
       const band=ABCHouse.bts(),sign=porch.querySelector('.ah-sign');
       board.querySelector('[data-visit=angry], [data-visit=fling]')?.remove();
+      reskin(band);
       if(!band&&paged&&window.AngryBTS&&window.FamilyFling){
         const tile=document.createElement('button');
         tile.dataset.visit='fling';tile.type='button';
@@ -377,20 +423,7 @@ window.ABCPorch=(()=>{
       sign.querySelectorAll('span').forEach((b,i)=>b.textContent=(band?'BTS':'ABC')[i]);
       pig.setAttribute('aria-label',band?'Concert play ideas':'Piggy’s play ideas');
       pig.firstChild.innerHTML=sprite('pig');
-      cast.querySelector('[data-visit=puppies] span').innerHTML=sprite('wave');
-      for(const b of [board.querySelector('[data-visit=trace]'),d.querySelector('[data-room=trace]')]){
-        b.setAttribute('aria-label',band?'Learn Hangul and the alphabet':titles.trace);
-        b.querySelector('span').innerHTML=icon('trace');
-        b.querySelector('b').textContent=band?'Hangul':'ABC';
-      }
-      d.querySelector('[data-room=puppies] span').innerHTML=icon('puppies');
-      d.querySelector('[data-room=count] span').innerHTML=band?icon('count'):ABCPlay.art('carrot').outerHTML;
-      deck=four?missions:starters;
-      if(window.ABCHouse.bts()){
-        // Use a name the child can choose for the clapping game.
-        deck=(four?concertMissions:concertStarters).concat(deck.map(pair=>
-          pair===ideas[6]?['Clap the beats in your name!', 'music']:pair));
-      }
+      deck=band?fanIdeas.concat(four?concertMissions:concertStarters):four?missions:starters;
       book=saved;ABCDressing.use(book);focus=null;
       if(paged){
         pages.firstElementChild.textContent=band?'Kids':'Page 1';

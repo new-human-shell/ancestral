@@ -150,6 +150,9 @@ def run(browser):
     p.tap('#abc-exit')
     expect(p.locator('#abc-house')).not_to_be_visible()
     p.reload(timeout=90000)
+    if not p.locator('#abc-shortcut').is_visible():
+        p.tap('[data-tablet=luna]')
+        p.tap('[data-choice=luna-play]')
     p.tap('#abc-shortcut')
     assert saved()['garden']['plot']==[1,2]
     assert saved()['music']['song']==[0,2,3,None]

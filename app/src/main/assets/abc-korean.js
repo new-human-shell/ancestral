@@ -52,6 +52,8 @@ window.ABCKorean=(()=>{
     ['정호석','Jung','Ho','Seok'],['박지민','Park','Ji','Min'],['김태형','Kim','Tae','Hyung'],
     ['전정국','Jeon','Jung','Kook']
   ];
+  const chant=members.map(([name])=>name);
+  const matches=ch=>chant.flatMap((name,i)=>name.includes(ch)?[i]:[]);
   function syllables(){
     // One card per block. Keep all the examples when a name is shared.
     const spellings=new Map();
@@ -160,5 +162,5 @@ window.ABCKorean=(()=>{
     });
   }
   const notice=(lang='ko-KR')=>'Add a local '+(lang.startsWith('en')?'English':'Korean')+' voice';
-  return {decks,cards,word,prompts,context,example,speak,stop,finish,notice};
+  return {decks,cards,chant,matches,word,prompts,context,example,speak,stop,finish,notice};
 })();

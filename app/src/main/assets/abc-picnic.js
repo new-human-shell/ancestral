@@ -99,9 +99,11 @@ window.ABCPicnic=(()=>{
 
   function mount(host,api){
     const bts=window.ABCHouse.bts();
-    const names=bts?Object.fromEntries(Object.keys(family).map(id=>[id,id==='poopsie'?'Poopsie':BTSHouse.name(id)])):family;
+    const members={everly:0,mark:1,mena:2,luna:3,susie:4,wave:5,poopsie:6};
+    const names=bts?Object.fromEntries(Object.entries(members).map(([id,i])=>[id,BTSHouse.names[i]])):family;
+    const ears=svg('<g fill="#fff9fe" stroke="#633d81" stroke-width="5"><ellipse cx="25" cy="47" rx="15" ry="42" transform="rotate(-12,25,47)"/><ellipse cx="75" cy="47" rx="15" ry="42" transform="rotate(12,75,47)"/></g><path stroke="#f8a4cb" stroke-width="13" d="M20 24L29 68M80 24L71 68"/>');
     const root=document.createElement('div');
-    root.className='pp-book';
+    root.className=bts?'pp-book pp-tour':'pp-book';
     root.innerHTML=`<div class="pp-scene"></div><div class="pp-story">
       ${button('voice','voice','Hear the story again',speak)}
       <div class="pp-text"><span role="status"></span><div class="pp-pages"></div></div>
@@ -110,6 +112,10 @@ window.ABCPicnic=(()=>{
     const $=sel=>root.querySelector(sel);
     const scene=$('.pp-scene'),message=$('.pp-text span'),next=$('.pp-next');
     function player(who,box,crowned=false){
+      if(bts){
+        const badge='<span class="pp-body pp-star" data-pp-member="'+members[who]+'"><b>'+names[who]+'</b>';
+        return wrap('actor',badge+(crowned?wrap('hat',hat):'')+'</span>',box);
+      }
       const pet=who==='poopsie'||who==='mena';
       const image=api.friend(who)+(crowned?wrap('hat',hat):'');
       return wrap('actor',wrap(pet?'body pp-pet':'body',image),box);
@@ -128,13 +134,15 @@ window.ABCPicnic=(()=>{
       const {page,picked}=state,{total,words,each,hide}=plan;
       switch(page){
         case 0:
-          if(ready())return `${cap(nums[total])} ${words}s! Let's find Poopsie.`;
+          if(ready())return `${cap(nums[total])} ${words}s! Let's find ${names.poopsie}.`;
+          if(!picked.length&&bts)return `Help RM and j-hope pick ${nums[total]} ${words}s for the picnic!`;
           if(!picked.length)return `Hi, I'm ${names.everly}! Let's pick ${nums[total]} ${words}s for our picnic.`;
           return `${cap(nums[picked.length])} in the basket. Pick ${nums[total-picked.length]} more!`;
         case 1:
-          if(ready())return `There you are, Poopsie! Behind the ${['basket','bush','stump'][hide]}!`;
+          if(ready())return `There you are, ${names.poopsie}! Behind the ${['basket','bush','stump'][hide]}!`;
+          if(!four()&&!state.round&&bts)return "Where’s Jung Kook? Look for bunny ears!";
           if(!four()&&!state.round)return "Where's Poopsie? Look for a striped tail!";
-          return [`Find Poopsie next to ${names.susie}, far from ${names.mark}.`,`Find Poopsie between ${names.susie} and ${names.mark}.`,`Find Poopsie next to ${names.mark}, far from ${names.susie}.`][hide];
+          return [`Find ${names.poopsie} next to ${names.susie}, far from ${names.mark}.`,`Find ${names.poopsie} between ${names.susie} and ${names.mark}.`,`Find ${names.poopsie} next to ${names.mark}, far from ${names.susie}.`][hide];
         case 2:
           if(ready())return `A ${marks[plan.pattern.at(-1)][0]}! ${names.mena}'s blanket is ready.`;
           return `${names.mena}'s blanket is missing a patch. What comes next?`;
@@ -142,7 +150,7 @@ window.ABCPicnic=(()=>{
           if(ready())return `${cap(nums[each])} ${words}${each===1?'':'s'} each! Everybody has the same.`;
           if(!stock())return 'Who has the fewest? Tap their plate to share.';
           return `Tap the plates. Give everyone the same number of ${words}s.`;
-        case 4:return wearing==='poopsie'?`Poopsie's wearing ${names.mark}'s hat! Tap a friend.`:'Tap a friend to pass the hat.';
+        case 4:return wearing==='poopsie'?`${names.poopsie}'s wearing ${names.mark}'s hat! Tap a friend.`:'Tap a friend to pass the hat.';
       }
     }
     function cluster(n,slots=n){
@@ -172,10 +180,10 @@ window.ABCPicnic=(()=>{
       const {hide}=plan;
       return player('susie',at(10,9,28,48))+player('mark',at(62,9,28,48),true)+
         [basket,shrub,stump].map((prop,i)=>{
-          const clue=i===hide&&(!four()||mistakes)?wrap('tail',tail):'';
+          const clue=i===hide&&(!four()||mistakes)?wrap('tail',bts?ears:tail):'';
           const pos=at(2+i*33,43,30,54);
           if(i===hide&&state.found)return wrap('found',player('poopsie'),pos);
-          return button('hider',i,'Look behind the '+['basket','bush','stump'][i]+(clue?', striped tail':''),wrap('hide-box',clue+wrap('place',prop)),pos);
+          return button('hider',i,'Look behind the '+['basket','bush','stump'][i]+(clue?(bts?', bunny ears':', striped tail'):''),wrap('hide-box',clue+wrap('place',prop)),pos);
         }).join('');
     }
     function blanket(){
@@ -202,7 +210,7 @@ window.ABCPicnic=(()=>{
         (stock()?wrap('tray',basket+cluster(stock())):wrap('balanced',ready()?svg('<path stroke="#fff9da" stroke-width="15" d="M20 46L44 72 82 26"/>'):'?'));
     }
     function finale(){
-      const cast=['susie','everly','mark','luna','poopsie','mena'];
+      const cast=bts?Object.keys(members):['susie','everly','mark','luna','poopsie','mena'];
       const dish=wrap('dish',cluster(plan.each));
       const feast=wrap('feast',juice+dish+(plan.guests.length===3?dish:basket)+dish+juice);
       return wrap('cloth','')+`<div class="pp-cast">${cast.map(n=>button('pal',n,'Give '+names[n]+' the hat',
@@ -218,6 +226,9 @@ window.ABCPicnic=(()=>{
     function paint(){
       scene.dataset.page=state.page;
       scene.innerHTML=meadow(state.page)+[pick,peek,blanket,share,finale][state.page]();
+      if(bts)for(const badge of scene.querySelectorAll('[data-pp-member]')){
+        badge.prepend(BTSHouse.face(Number(badge.dataset.ppMember)));
+      }
       layout();
       $('.pp-pages').innerHTML=repeat(5,i=>`<i class="${i<=state.page?'pp-read':''}"></i>`);
       next.hidden=!ready();
@@ -277,7 +288,7 @@ window.ABCPicnic=(()=>{
           if(i!==plan.hide){
             if(four()&&mistakes===0){mistakes++;paint();bounce($('.pp-tail'));}
             else bounce(b);
-            tell('Look for a tail behind the '+['basket','bush','stump'][plan.hide]+'.');return;
+            tell('Look for '+(bts?'bunny ears':'a tail')+' behind the '+['basket','bush','stump'][plan.hide]+'.');return;
           }
           state.found=true;break;
         case 2:
@@ -312,13 +323,21 @@ window.ABCPicnic=(()=>{
         case 4:
           from=$('.pp-hat').getBoundingClientRect();
           wearing=key;to='.pp-hat';
-          line={
+          line=bts?{
+            everly:"RM! Is that a hat or a tiny museum?",
+            mark:"One giant hat for Jin, The Astronaut!",
+            mena:"SUGA! Is that a hat or a cat bed?",
+            luna:"j-hope! Hope it fits!",
+            susie:"Jimin! Can a mochi wear a hat?",
+            wave:"V! I purple your hat!",
+            poopsie:"Jung Kook! Is there room for bunny ears?"
+          }[key]:{
             luna:`${names.luna}! Can you balance a sock on your head?`,
             mark:`${names.mark}! Where did you get that hat?`,
             susie:`${names.susie}! What else could be a hat?`,
             everly:`I'm ${names.everly}! Let's trade hats.`,
             poopsie:"Poopsie! Can you purr like a cat?",
-            mena:bts?`${names.mena}! Can you sing a song about a hat?`:"Mena! How would you put on a hat with a trunk?"
+            mena:"Mena! How would you put on a hat with a trunk?"
           }[key];
           break;
       }
@@ -326,7 +345,7 @@ window.ABCPicnic=(()=>{
       if(state.page!==4)save();
       paint();
       if(to)fly(drop||from,$(to));
-      if(state.page===1)bounce($('.pp-found'));
+      if(!bts&&state.page===1)bounce($('.pp-found'));
       if(ready()&&state.page!==4)bounce(next);
       if(keyboard){
         const target=ready()&&state.page!==4?next:scene.querySelector('[data-pick="'+key+'"]')||scene.querySelector('button');

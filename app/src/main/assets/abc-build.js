@@ -105,6 +105,26 @@ window.ABCBuild=(()=>{
     };
     const order=older?['Castle','Truck','Rocket','Train',austin,'Boat','House','Car','Barn',wilmington]:
       ['Boat','House','Truck','Rocket',austin,'Castle','Car','Barn',wilmington,'Train'];
+    if(ABCHouse.bts()){
+      // Give each set a photocard piece. Keep duplicate pieces interchangeable.
+      const headliners={
+        Boat:{'Pink pig':1},Castle:{'Brown door':5},Car:{'Purple wheel':6},
+        Barn:{'Pink pig':4,'Spotted cow':5},House:{'Brown door':0},
+        Truck:{'Green cargo':3},Rocket:{'Purple body':1},Train:{'Blue window':2},
+        [austin]:{'Red brick garage':0},[wilmington]:{Garage:4}
+      };
+      for(const [title,pieces] of Object.entries(kits)){
+        for(const piece of pieces){
+          const member=headliners[title][piece.name];
+          if(member==null)continue;
+          if(piece.shape==='pig'||piece.shape==='cow'){
+            piece.shape='box';piece.color=member===5?'plum':'rose';
+          }
+          piece.member=member;
+          piece.name=BTSHouse.names[member]+' '+(piece.shape==='disc'?'wheel':'photocard');
+        }
+      }
+    }
     return {kits,order};
   }
   function canvas(w,h){
@@ -113,7 +133,22 @@ window.ABCBuild=(()=>{
     c.getContext('2d').scale(scale,scale);
     return c;
   }
-  function paint(piece,guide=false,plain=false){
+  // A single inset print is used on the tray, the finished model and the shelf.
+  function printPhoto(canvas,piece,x=0,y=0){
+    const {member,w,h}=piece;
+    if(member==null)return;
+    canvas.dataset.head=BTSHouse.ids[member];
+    BTSHouse.photos().then(faces=>{
+      const ctx=canvas.getContext('2d'),side=Math.min(w,h)-6;
+      const cx=x+w/2,cy=y+h/2;
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,side/2,0,Math.PI*2);
+      ctx.fillStyle=BTSHouse.colors[member];ctx.fill();
+      ctx.strokeStyle=cream;ctx.lineWidth=1.7;ctx.stroke();ctx.clip();
+      ctx.drawImage(faces[member],cx-side/2,cy-side/2,side,side);
+      ctx.restore();
+    });
+  }
+  function paint(piece,guide=false,plain=false,partOfPicture=false){
     const {shape,w,h,color,detail}=piece,c=canvas(w,h),d=c.getContext('2d');
     const [light,face,edge]=colors[color],cx=w/2,cy=h/2;
     function gradient(top,bottom,y=0,height=h){
@@ -375,11 +410,15 @@ window.ABCBuild=(()=>{
       d.setLineDash([2.1,1.6]);
     }
     d.strokeStyle=guide?'#528398':edge;d.lineWidth=guide?1.1:1.35;d.stroke(shapePath);
+    if(!guide&&!partOfPicture)printPhoto(c,piece);
     return c;
   }
   function picture(pieces){
     const c=canvas(W,H),d=c.getContext('2d');
-    for(const p of pieces)d.drawImage(paint(p),p.x,p.y,p.w,p.h);
+    for(const p of pieces){
+      d.drawImage(paint(p,false,false,true),p.x,p.y,p.w,p.h);
+      printPhoto(c,p,p.x,p.y);
+    }
     return c;
   }
   function icon(){
@@ -390,6 +429,12 @@ window.ABCBuild=(()=>{
   function play(board,n,win,hint,choose,fromShelf){
     const older=ABCHouse.age()===4,{kits,order}=plans(older);
     const name=order[n%order.length],pieces=kits[name];
+    const sets=ABCHouse.bts()?{
+      Boat:'Super Tuna',Castle:'Winter Bear',Car:'GOLDEN',Barn:'Friends',
+      House:'Magic Shop',Truck:'Hope World',Rocket:'The Astronaut',Train:'Spring Day',
+      [austin]:'Indigo',[wilmington]:'FACE'
+    }:{};
+    const titleFor=model=>sets[model]||model;
     const shapeOnly=older||n>=order.length;
     const panel=board.parentElement;
     board.innerHTML=`
@@ -411,10 +456,10 @@ window.ABCBuild=(()=>{
     const [kit,shelf]=board.firstElementChild.children;
     const card=kit.querySelector('.abc-postcard'),dots=card.querySelector('.abc-dots');
     const mat=kit.querySelector('.abc-mat'),bin=kit.querySelector('.abc-bin');
-    card.firstElementChild.textContent=name;
-    card.classList.toggle('abc-long',name.length>8);
+    card.firstElementChild.textContent=titleFor(name);
+    card.classList.toggle('abc-long',titleFor(name).length>8);
     dots.before(picture(pieces));
-    mat.setAttribute('aria-label',name+' outlines');
+    mat.setAttribute('aria-label',titleFor(name)+' outlines');
     bin.dataset.pieces=String(pieces.length);
 
     // Keep the current mat intact when browsing or closing. Choosing a
@@ -425,11 +470,11 @@ window.ABCBuild=(()=>{
         for(const [title,kitPieces] of Object.entries(kits)){
           const b=document.createElement('button');
           b.type='button';b.dataset.model=title;
-          b.setAttribute('aria-label',title);
+          b.setAttribute('aria-label',titleFor(title));
           b.setAttribute('aria-current',String(title===name));
           const label=document.createElement('b'),size=document.createElement('small');
           size.textContent=kitPieces.length+' blocks';
-          label.textContent=title;label.append(size);
+          label.textContent=titleFor(title);label.append(size);
           b.append(picture(kitPieces),label);
           b.onclick=e=>{
             const keyboard=e.detail===0;
@@ -455,7 +500,7 @@ window.ABCBuild=(()=>{
     // Tabbing visits the blocks first. Keyboard selection moves to the matching outline.
     let selected=null,drag=null,count=0;
     const slots=[],buttons=[],startHint='Drag or tap a block';
-    const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion=()=>!ABCHouse.bts()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
     function button(parent,label,i){
       const el=document.createElement('button');
       el.type='button';el.setAttribute('aria-label',label);el.dataset.piece=String(i);

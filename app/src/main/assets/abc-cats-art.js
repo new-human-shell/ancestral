@@ -511,5 +511,29 @@ window.ABCCatArt=(()=>{
     }
     return a.toDataURL();
   }
-  return {sprite,airborne,icon,scene,names,labels,coats,portrait,head};
+  // Both games keep their original coat IDs (and therefore old puzzles).
+  // Match by color because Sudoku and Cutie Sort use different orders.
+  function lineup(colors){
+    const cast={
+      Red:[1],Orange:[2],Gold:[6],Green:[0],Blue:[3],Violet:[5],Mint:[4],
+      Pink:[0,1],Slate:[2,3],White:[4,5]
+    };
+    const tags={Orange:'Tangerine',Gold:'GOLDEN',Green:'Namjooning',Blue:'Blue Side',
+      Violet:'보라해',Pink:'Namjin',Slate:'SOPE',White:'Friends'};
+    const alias={Yellow:'Gold',Brown:'Mint',Black:'Slate'};
+    return colors.map(name=>{
+      const color=alias[name]||name,members=cast[color];
+      if(!members)return null; // Mystery cats keep their identities hidden.
+      return {members,label:members.map(i=>BTSHouse.names[i]).join(' + '),
+        tag:tags[color]||BTSHouse.tag(members[0])};
+    });
+  }
+  function badge(members,coat,size=96){
+    const badge=document.createElement('span');badge.className='cat-band';
+    badge.setAttribute('aria-hidden','true');
+    badge.style.backgroundColor=coat;
+    for(const i of members)badge.append(BTSHouse.face(i,size));
+    return badge;
+  }
+  return {sprite,airborne,icon,scene,names,labels,coats,portrait,head,lineup,badge};
 })();

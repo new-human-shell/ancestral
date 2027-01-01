@@ -167,3 +167,24 @@
 .pp-tray .pp-piece {position:relative;cursor:grab}
 #abc-house .pp-book .pp-lift {overflow:visible;z-index:3;transform:none}
 #abc-house .pp-book .pp-lift svg {cursor:grabbing}
+
+.pp-tour .pp-story{background:#fff6ff;box-shadow:0 -3px #9363ad}
+.pp-tour .pp-pages .pp-read{background:#8253b4}
+.pp-tour .pp-meadow{background:linear-gradient(#c8abff,#fff2ee 43%,#fff8a6)}
+.pp-star canvas{display:block;width:100%;height:80%;object-fit:contain}
+.pp-star b{
+  display:block;width:max-content;margin:auto;padding:.14em .4em .18em;border-radius:1em;
+  font:800 clamp(9px,min(14cqw,10cqh),25px)/1 var(--round,system-ui),sans-serif;
+  color:white;background:#55336e;white-space:nowrap;
+}
+.pp-star .pp-hat{left:9%;top:-15%;width:80%;height:33%}
+.pp-tour .pp-cast{grid-template-columns:repeat(8,minmax(0,1fr));gap:8% 1%}
+.pp-tour .pp-pal{grid-column:span 2}
+.pp-tour .pp-pal:nth-child(5){grid-column:2 / span 2}
+.pp-tour .pp-scene[data-page="1"] .pp-body{top:0}
+.pp-tour .pp-tail{top:-10%}
+#abc-house .pp-tour button:is(.pp-pal,.pp-guest):active{transform:none}
+@container picnicScene (min-aspect-ratio:17/10){
+  .pp-tour .pp-cast{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .pp-tour .pp-cast .pp-pal{grid-column:auto}
+}

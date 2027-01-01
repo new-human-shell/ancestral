@@ -206,6 +206,8 @@ window.ABCCats=(()=>{
   function open(dialog,book,save){
     if(active)return;
     const old=book.kittens||{},bts=ABCHouse.bts();
+    const band=bts?A.lineup(A.names):null;
+    const coatName=k=>band?.[k]?A.names[k]+' '+band[k].label:A.names[k];
     const start=old.board?E.restore(old.board):E.create(ABCHouse.age()===4?2:1);
     let s=start,selected=null,guide=null,feedback='',screen='',focus=null;
     const prefs={pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
@@ -216,6 +218,7 @@ window.ABCCats=(()=>{
     const persist=()=>{book.kittens={...prefs,seasons,board:E.save(s)};save();};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const root=document.createElement('div');root.id='abc-cats';root.dataset.game='cats';
+    if(bts)root.dataset.band='bts';
     root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
     root.innerHTML='<canvas class="cs-wall" aria-hidden="true"></canvas><div class="cs-main">'+
       '<div class="cs-tools"></div><div class="cs-attic"></div><div class="cs-level"></div>'+
@@ -235,6 +238,21 @@ window.ABCCats=(()=>{
     const reached=()=>s.level+Number(s.won);
     const hasMonth=i=>!!(seasons & 1<<(i-1));
     const countRegular=()=>regular.filter((_,i)=>arrives(i+1)<=reached()).length;
+    // Album numbers are stable across sessions. Keep every print matched
+    // to the same member in the album, close-up and victory screen.
+    const guests={Mochi:4,Tangerine:2,Cheese:6,Blueberry:3,Matcha:0,'Purple Potato':5,
+      Moonbeam:1,Mooncake:1,Sunny:3,Sunflower:3,Clover:0,Mocha:4};
+    function photocard(container,i,seasonal){
+      if(!bts)return;
+      const name=(seasonal?limited:regular)[i-1],member=guests[name]??(i-1)%7;
+      const svg=container.querySelector('.cs-portrait'),card=document.createElement('span');
+      card.className='cs-photocard';
+      svg.replaceWith(card);
+      card.append(svg,A.badge([member],'#ffe5b9',container.classList.contains('cs-inspect')?256:96));
+      const title=container.querySelector('strong');
+      if(title)title.textContent=BTSHouse.names[member]+' · '+name;
+      return BTSHouse.names[member];
+    }
     function openAlbum(next='regular',reveal=0,returning=false){
       const wasOpen=screen==='album';
       if(!wasOpen)albumTabs.length=0;
@@ -261,7 +279,11 @@ window.ABCCats=(()=>{
         (seasonal?'<div class="cs-season">'+month(current)+' · '+t(hasMonth(current)?'Collected!':'Win a level this month')+'</div>':'')+
         '<div class="cs-pages" tabindex="0"></div><div class="cs-tabs">'+ribbon('regular','Regular')+ribbon('limited','Limited')+'</div></section>';
       const pages=$('.cs-pages');
-      const draw=card=>card.querySelector('.cs-photo').innerHTML=A.portrait(+card.dataset.card,seasonal);
+      const draw=card=>{
+        const photo=card.querySelector('.cs-photo'),i=+card.dataset.card;
+        photo.innerHTML=A.portrait(i,seasonal);
+        if(bts)card.setAttribute('aria-label',photocard(photo,i,seasonal)+' · '+list[i-1]);
+      };
       // Load artwork near the viewport only. All cards have a fixed footprint.
       if(window.IntersectionObserver)reader=new IntersectionObserver(entries=>{
         for(const entry of entries)if(entry.isIntersecting){
@@ -297,6 +319,7 @@ window.ABCCats=(()=>{
       detail.innerHTML='<div>'+button('close','Close',svg('close'))+A.portrait(i,seasonal)+
         '<strong>'+(seasonal?limited:regular)[i-1]+'</strong><span>'+
         (seasonal?new Date(2024,i-1,1).toLocaleString(root.lang,{month:'long'}):level(arrives(i)))+'</span></div>';
+      photocard(detail,i,seasonal);
       $('.cs-album').inert=true;
       panel.append(detail);detail.querySelector('button').focus({preventScroll:true});
     }
@@ -320,6 +343,7 @@ window.ABCCats=(()=>{
       // Every kitten with the same coat shares one decoded sprite.
       const img=new Image();img.alt='';img.draggable=false;
       img.src=kittenImage(prefs.pixel,k,blink);result.append(img);
+      if(band?.[k])result.append(A.badge(band[k].members,A.coats[k][1]));
       if(prefs.marks&&k!==10){const tag=document.createElement('b');tag.textContent=A.labels[k];result.append(tag);}
       return result;
     }
@@ -332,7 +356,8 @@ window.ABCCats=(()=>{
         button('album','Album',svg('album')+'<span>'+t('Album')+'</span>')+
         button('settings','Settings',svg('settings'));
       $('.cs-actions').innerHTML=[['undo','Undo'],['hint','Hint'],['extra','Perch'],['restart','Restart']]
-        .map(([id,name])=>button(id,name,(id==='hint'?ABCPorch.sprite('poopsie'):svg(id))+'<span>'+t(name)+'</span>')).join('');
+        .map(([id,name])=>button(id,name,(id==='hint'?(bts?'':ABCPorch.sprite('poopsie')):svg(id))+'<span>'+t(name)+'</span>')).join('');
+      if(bts)$('[data-cat=hint]').prepend(BTSHouse.face(2,80));
       scenery();
     }
     function houses(){
@@ -362,7 +387,7 @@ window.ABCCats=(()=>{
         const right=i>=orig&&!(s.extra&&i===s.rows.length-1);
         const b=document.createElement('button');b.type='button';b.dataset.perch=i;
         b.setAttribute('aria-label',(right?'Right ':'Left ')+(sides[+right].children.length+1)+', '+
-          (r.map((k,j)=>A.names[j<s.hidden[i]?10:k]).join(' ')||'empty'));
+          (r.map((k,j)=>coatName(j<s.hidden[i]?10:k)).join(' ')||'empty'));
         const group=document.createElement('span');group.className='cs-group';b.append(group);
         for(let j=0;j<r.length;j++)group.append(kitten(j<s.hidden[i]?10:r[j]));
         b.append(Object.assign(document.createElement('span'),{className:'cs-wood'}));
@@ -389,6 +414,10 @@ window.ABCCats=(()=>{
         stuck?(s.extra?'Undo to find another path':'Undo or add a perch'):blocked?'Try another perch':selected!==null?'Choose a matching color or an empty perch':
         s.level===8&&!s.moves?'Hidden cats wake up as you move':s.level<3?'Make a row of six':'');
       const prompt=$('.cs-prompt');prompt.textContent=t(msg);prompt.hidden=!msg||s.won;
+      if(bts&&msg==='Choose a matching color or an empty perch'){
+        const {tag}=band[s.rows[selected].at(-1)];
+        prompt.textContent=tag+' · '+(prefs.zh?'같은 색이나 빈 선반을 골라요':'Match or use an empty perch');
+      }
       for(const id of ['undo','hint','extra','restart']){
         const b=$('[data-cat='+id+']');
         b.disabled=s.won||(id==='undo'&&!E.canUndo(s))||(id==='extra'&&s.extra);
@@ -432,11 +461,14 @@ window.ABCCats=(()=>{
         const family=['jason','mei','ramya','susie','mark'];
         const helper=document.createElement('span');
         helper.className='af-sort';
-        helper.innerHTML=bts?BTSHouse.avatar((s.level-1)%8):ABCFamilyArt.portrait(family[(s.level-1)%family.length],'cheer');
+        if(bts)helper.append(BTSHouse.face((s.level-1)%7,144));
+        else helper.innerHTML=ABCFamilyArt.portrait(family[(s.level-1)%family.length],'cheer');
         const box=paper.querySelector('.cs-box');
         box.prepend(helper);
-        if(found||prize)box.insertAdjacentHTML('afterbegin','<span class="cs-cat">'+A.portrait(found||prize,!found)+'</span>');
-        else box.prepend(kitten(s.level%10));
+        if(found||prize){
+          box.insertAdjacentHTML('afterbegin','<span class="cs-cat">'+A.portrait(found||prize,!found)+'</span>');
+          photocard(box,found||prize,!found);
+        }else box.prepend(kitten(s.level%10));
         if(!reduced.matches){
           const confetti=document.createElement('div');confetti.className='cs-confetti';
           confetti.setAttribute('aria-hidden','true');
@@ -473,7 +505,9 @@ window.ABCCats=(()=>{
       if(held?.index===selected&&held.group.isConnected)return;
       if(held)for(const cat of held.group.children)cat.classList.remove('cs-raised');
       held=null;
-      if(selected===null||screen||reduced.matches)return;
+      // Keep photocards on the shelf. Use the static move path instead of
+      // replacing them with generic airborne sprites while selected.
+      if(bts||selected===null||screen||reduced.matches)return;
       const row=s.rows[selected],count=E.run(row);
       const group=$('[data-perch="'+selected+'"] .cs-group');
       const spots=seats(selected,row.length).slice(-count).reverse();
@@ -644,7 +678,7 @@ window.ABCCats=(()=>{
     const resize=new ResizeObserver(refresh);resize.observe(root);
     reduced.addEventListener('change',refresh);
     const blink=setInterval(()=>{
-      if(document.hidden||screen||flights.length||reduced.matches)return;
+      if(bts||document.hidden||screen||flights.length||reduced.matches)return;
       const cats=shelves.querySelectorAll('.cs-cat');
       if(!cats.length)return;
       const cat=cats[Math.floor(Math.random()*cats.length)];

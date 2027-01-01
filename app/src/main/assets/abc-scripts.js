@@ -84,6 +84,7 @@ window.ABCScripts=(()=>{
     panel.innerHTML='<section><header><button id="as-back" aria-label="Back">‹</button>'+
       '<h2 id="as-title"></h2><button id="as-close" aria-label="Close">×</button></header></section>';
     $('title').textContent=title;
+    if(api.korean)$('title').prepend(BTSHouse.face(0,96));
     $('back').onclick=back;$('close').onclick=finish;
     return panel.firstElementChild;
   }
@@ -168,6 +169,10 @@ window.ABCScripts=(()=>{
       '<div id="as-choices"></div></div><footer><button id="as-draw">Trace it</button>'+
       '<strong role="status" id="as-result"></strong><button id="as-next">Next ›</button></footer>');
     draw($('shape'),deck,row[0]);
+    if(api.korean){
+      const members=deck===api.meaning[2]?ABCKorean.matches(row[0]):[];
+      $('title').firstChild.replaceWith(BTSHouse.face(members[0]??index%7,96));
+    }
     const caption=label(deck,row);
     $('clue').textContent=mixed?caption:name;
     const prompt=()=>{

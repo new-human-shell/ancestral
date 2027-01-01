@@ -504,6 +504,10 @@ window.ABCHouse=(()=>{
     const context=ko&&ABCKorean.context?.(current());
     $('example').hidden=!context;
     $('example').textContent=context||'';
+    if(context&&deck===2){
+      const photos=ABCKorean.matches(ch).map(i=>BTSHouse.face(i,88));
+      $('example').prepend(...photos);
+    }
     $('example').onclick=()=>{
       const word=ABCKorean.example?.(current());
       if(word)say(['korean',word]);
@@ -594,6 +598,12 @@ window.ABCHouse=(()=>{
       b.innerHTML='<span></span><small></small><em></em>';
       b.children[0].lang=lang(which);b.children[0].style.fontFamily=font(which);
       b.children[0].textContent=glyph(ch);b.children[1].textContent=en;b.children[2].textContent=sound()?'':zh;
+      if(bts()&&!sound()&&which===2){
+        const group=document.createElement('div');
+        group.className='ot7-syllable';
+        for(const member of ABCKorean.matches(ch))group.append(BTSHouse.face(member,80));
+        b.append(group);
+      }
       if(book.stamps.includes(ch))b.classList.add('done');
       b.onclick=()=>{rememberTrace();deck=which;show(i);};
       tiles.append(b);

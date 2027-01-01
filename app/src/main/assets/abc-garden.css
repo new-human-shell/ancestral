@@ -37,3 +37,18 @@
   #abc-house .ag-foot button[data-grow]{min-height:44px;padding:.25em .55em;font-size:14px}
   #abc-house .ag-toolbar button{font-size:14px;padding:.3em}
 }
+
+.ag-spring .ag-head{transition:none}
+.ag-spring .ag-head canvas{
+  position:absolute;inset:13%;width:74%;height:74%;border-radius:50%;
+  object-fit:contain;background:#fff5dd;pointer-events:none;
+}
+.ag-spring .ag-pot{
+  width:min(75cqw,38cqh);flex-direction:column;font-size:clamp(13px,7.5cqh,50px);
+  text-shadow:0 1px 1px #301844;box-shadow:inset 0 -4px #0002,0 4px 6px #32184633;
+}
+.ag-spring .ag-pot small{font-size:clamp(10px,min(11cqw,4.8cqh),27px)}
+.ag-spring .ag-pink:not(.ag-correct) .ag-pot{background:#ab3561}
+.ag-spring .ag-blue:not(.ag-correct) .ag-pot{background:#623d98}
+.ag-spring .ag-pot:before{background:#523662}
+#abc-house .ag-spring button[aria-pressed=true]{background:#623d98;box-shadow:0 3px #41215d}

@@ -20,9 +20,13 @@ window.ABCFamily=(()=>{
     "added": "How many carrots did you add?"
 };
   const portrait=(id,pose='wave')=>ABCHouse.bts()?BTSHouse.avatar(id,pose):ABCFamilyArt.portrait(id,pose);
-  const line=id=>ABCHouse.bts()&&id==='picnic'?'Take turns packing the picnic. Can you tell the story together?':ideas[id];
+  function line(id){
+    if(!ABCHouse.bts())return ideas[id];
+    if(id==='added')return 'How many photocards did you add?';
+    return BTSHouse.rooms[id]?.[2]||ideas[id];
+  }
   const bands={trace:'rm',count:'jin',find:'suga',twins:'hope',puppies:'jimin',
-    build:'v',picnic:'jk',music:'ramya',garden:'jimin',dress:'v'};
+    build:'v',picnic:'jk',music:'hope',garden:'jimin',dress:'v'};
   let people=family,adults=Object.keys(people);
   let house,api,key,adult,button,overlay,tip,team=false,grown=false,fade;
   const cycles={abcHouse:0,btsHouse:0};
@@ -48,7 +52,7 @@ window.ABCFamily=(()=>{
     const turns=team&&!panel()?.setTeam;
     const child=turns&&!grown;
     const label=child?'Your turn':people[adult];
-    button.innerHTML='<span>'+(child?ABCDressing.portrait('luna'):portrait(adult))+'</span><b>'+label+'</b>';
+    button.innerHTML='<span>'+(child?ABCHouse.bts()?BTSHouse.avatar(ABCDressing.member()):ABCDressing.portrait('luna'):portrait(adult))+'</span><b>'+label+'</b>';
     button.setAttribute('aria-label',(turns?label+(grown?'’s turn':'')+'. ':'')+'Get help from '+people[adult]);
     button.classList.toggle('af-team',turns);
     button.classList.toggle('af-child',child);
@@ -57,7 +61,7 @@ window.ABCFamily=(()=>{
     people=ABCHouse.bts()?Object.fromEntries(BTSHouse.ids.map(id=>[id,BTSHouse.name(id)])):family;
     adults=Object.keys(people);
     key=id;adult=(ABCHouse.bts()?bands:original)[id];button.hidden=false;
-    if(key==='trace')adult=adults[cycles[house.dataset.edition]%adults.length];
+    if(key==='trace')adult=adults[cycles[house.dataset.edition]%(ABCHouse.bts()?7:adults.length)];
     showTurn();
   }
   function pass(){
@@ -220,7 +224,11 @@ window.ABCTicketShop=(()=>{
     {id:'five',name:'5 more minutes',cost:6,minutes:5,art:clock},
     {id:'ten',name:'10 more minutes',cost:12,minutes:10,art:clock}
   ];
-  const art=item=>item.art||ABCPorch.sheet('words',item.word,4,3);
+  // RM hosts the collection. Keep IDs, prices and the approval flow unchanged.
+  const member={bunny:6,kitten:2,bird:4,kite:1,ball:3,puppy:5};
+  const card=item=>ABCHouse.bts()&&!item.minutes;
+  const title=item=>card(item)?BTSHouse.names[member[item.id]]:item.name;
+  const art=item=>card(item)?BTSHouse.avatar(member[item.id]):item.art||ABCPorch.sheet('words',item.word,4,3);
   const ticket='<i class="ts-ticket" aria-hidden="true">★</i>';
   const handoff='Take this to your mommy and daddy and ask them if they approve the purchase.';
   const timeLeft=until=>Math.max(0,Math.ceil((until-Date.now())/1000));
@@ -280,7 +288,8 @@ window.ABCTicketShop=(()=>{
     shop.oncancel=e=>{e.preventDefault();back();};
     function frame(){
       stop();
-      shop.innerHTML=`<div class="ts-bar"><b>Ticket Shop</b>
+      shop.classList.toggle('ts-band',ABCHouse.bts());
+      shop.innerHTML=`<div class="ts-bar"><b>${ABCHouse.bts()?'Photo Shop':'Ticket Shop'}</b>
         <span aria-label="${book.tickets} tickets">${ticket} ${book.tickets}</span>
         <button aria-label="Back" class="ts-close">‹</button></div><div class="ts-body"></div>`;
       shop.querySelector('.ts-close').onclick=back;
@@ -290,6 +299,12 @@ window.ABCTicketShop=(()=>{
     function play(item){
       const toy=shop.querySelector('[data-play="'+item.id+'"]');
       if(!toy)return;
+      if(card(item)){
+        const i=member[item.id];
+        shop.querySelector('.ts-tip').textContent=title(item)+' · '+ABCKorean.chant[i]+' · '+BTSHouse.tag(i);
+        ABCHouse.say(['speech',title(item)],['korean',ABCKorean.chant[i]]);
+        return;
+      }
       if(item.clip)ABCHouse.say(['english',item.clip]);
       else speak(item.name);
       if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -308,27 +323,28 @@ window.ABCTicketShop=(()=>{
     }
     function shelf(newItem){
       const body=frame();
-      body.innerHTML=`<div class="ts-field" role="group" aria-label="My meadow">
-          <div class="ts-sun">${ABCPorch.sheet('words',3,4,3)}</div>
-          <div class="ts-child">${ABCDressing.portrait()}</div></div>
+      body.innerHTML=`<div class="ts-field" role="group" aria-label="${ABCHouse.bts()?'My BTS lineup':'My meadow'}">
+          <div class="ts-sun">${ABCHouse.bts()?'★':ABCPorch.sheet('words',3,4,3)}</div>
+          <div class="ts-child">${ABCHouse.bts()?BTSHouse.avatar(0):ABCDressing.portrait()}</div></div>
         <div class="ts-tip" role="status"></div>
         <div class="ts-grid"></div><div class="ts-time"></div>`;
       const [field,tip,grid,times]=body.children;
       tip.textContent=book.shop.owned.length?'Tap a friend or toy to play!':'Pick a friend or toy for your meadow!';
+      if(ABCHouse.bts())tip.textContent=book.shop.owned.length?'Tap a photocard to hear the name.':'Collect six photocards to join RM!';
       if(timeLeft(until))tick();
       for(const item of stock){
         const owned=book.shop.owned.includes(item.id);
         const b=document.createElement('button');
         b.dataset.item=item.id;
-        b.setAttribute('aria-label',owned?'Play with '+item.name:item.name+', '+item.cost+' tickets');
-        b.innerHTML=art(item)+'<b>'+item.name+'</b><span>'+(owned?'✓ Play':ticket+' '+item.cost)+'</span>';
+        b.setAttribute('aria-label',owned?'Play with '+title(item):title(item)+', '+item.cost+' tickets');
+        b.innerHTML=art(item)+'<b>'+title(item)+'</b><span>'+(owned?'✓ Play':ticket+' '+item.cost)+'</span>';
         if(item.minutes){
           b.dataset.time=item.minutes;b.disabled=!!timeLeft(until);times.append(b);
         }else grid.append(b);
         if(owned){
           b.className='ts-owned';
           const toy=document.createElement('button');
-          toy.dataset.play=item.id;toy.setAttribute('aria-label','Play with '+item.name);
+          toy.dataset.play=item.id;toy.setAttribute('aria-label','Play with '+title(item));
           toy.innerHTML=art(item);field.append(toy);
           toy.onclick=b.onclick=()=>play(item);
         }else b.onclick=()=>preview(item);
@@ -341,12 +357,12 @@ window.ABCTicketShop=(()=>{
       const detail=document.createElement('div');
       detail.className='ts-preview';
       body.append(detail);
-      detail.innerHTML=art(item)+`<b>${item.name}</b>
+      detail.innerHTML=art(item)+`<b>${title(item)}</b>
         <span class="ts-price">${ticket} ${item.cost} tickets</span>`;
       const message=document.createElement('p');
       const missing=item.cost-book.tickets;
       message.textContent=!enough?'Earn '+missing+' more ticket'+(missing===1?'':'s')+'!':
-        ask?handoff:'Add this to your meadow?';
+        ask?handoff:card(item)?'Add this photocard to your lineup?':'Add this to your meadow?';
       detail.append(message);
       let answer,field;
       if(ask){
@@ -385,7 +401,7 @@ window.ABCTicketShop=(()=>{
         actions.append(buy);
       }
       if(ask)ABCHouse.say(['directions',handoff]);
-      else speak(item.name+'. '+item.cost+' tickets. '+message.textContent);
+      else speak(title(item)+'. '+item.cost+' tickets. '+message.textContent);
     }
     open.onclick=()=>{
       if(!current()||shop.open||house.dataset.page!=='yard')return;

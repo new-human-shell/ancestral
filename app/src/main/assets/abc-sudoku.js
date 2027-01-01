@@ -90,7 +90,19 @@ window.ABCCatSudoku=(()=>{
   let active;
   function open(dialog,book,save){
     if(active)return;
-    const old=book.sudoku||{};
+    const old=book.sudoku||{},band=ABCHouse.bts()?ABCCatArt.lineup(names):null;
+    const label=i=>names[i]+' cat'+(band?', '+band[i].label:'');
+    const caption=v=>names[v-1]+(band?' · '+band[v-1].tag:' cat');
+    function catFace(v,style,small=false){
+      const art=portrait(v,style);
+      if(!band)return art;
+      // Decorate the clone, keeping the shared ABC artwork clean.
+      const wrapper=document.createElement('span');
+      wrapper.className='sud-face sud-band';
+      art.classList.remove('sud-face');
+      wrapper.append(art,ABCCatArt.badge(band[v-1].members,coats[v-1][1],small?32:112));
+      return wrapper;
+    }
     let game=restore(old),theme=valid(old.theme,3)?old.theme:0,tags=old.tags===true;
     let selected=-1,brush=0,pencil=false,overlay='',returnFocus;
     const won=()=>game.board.every((v,i)=>v===game.solution[i]);
@@ -129,14 +141,14 @@ window.ABCCatSudoku=(()=>{
       b.setAttribute('aria-label',label);$(parent).append(b);return b;
     }
     const cells=game.board.map((_,i)=>tile('.sud-board','cell',i,''));
-    const keys=names.map((name,i)=>tile('.sud-keys','color',i+1,name+' cat'));
+    const keys=names.map((name,i)=>tile('.sud-keys','color',i+1,label(i)));
     const styles=themes.map((name,i)=>{
       const b=tile('.sud-themes','theme',i,name);
-      b.append(portrait(2,i),name);return b;
+      b.append(catFace(2,i),name);return b;
     });
     const mascot=$('.sud-kitten');
     function face(b,v){
-      b.replaceChildren(portrait(v,theme));
+      b.replaceChildren(catFace(v,theme));
       if(tags){
         const label=document.createElement('small');label.textContent=letters[v-1];b.append(label);
       }
@@ -145,7 +157,7 @@ window.ABCCatSudoku=(()=>{
       root.dataset.theme=theme;
       styles.forEach((b,i)=>b.setAttribute('aria-pressed',String(theme===i)));
       keys.forEach((b,i)=>face(b,i+1));
-      mascot.querySelector('.sud-face')?.remove();mascot.prepend(portrait(2,theme));
+      mascot.querySelector('.sud-face')?.remove();mascot.prepend(catFace(2,theme));
     }
     function draw(status=''){
       const {board:values,notes,given}=game;
@@ -167,7 +179,7 @@ window.ABCCatSudoku=(()=>{
         const stamp=[theme,tags,v,notes[i]].join('/');
         if(b.dataset.stamp===stamp)return;
         b.dataset.stamp=stamp;
-        let desc=v?names[v-1]+' cat'+(given[i]?', clue':''):'empty';
+        let desc=v?label(v-1)+(given[i]?', clue':''):'empty';
         if(v)face(b,v);
         else{
           b.replaceChildren();
@@ -175,8 +187,8 @@ window.ABCCatSudoku=(()=>{
             const marks=document.createElement('span');marks.className='sud-marks';desc='notes';
             names.forEach((name,j)=>{
               if(notes[i]&(1<<j)){
-                const cat=portrait(j+1,theme);
-                cat.style.gridArea=(Math.floor(j/3)+1)+' / '+(j%3+1);marks.append(cat);desc+=', '+name;
+                const cat=catFace(j+1,theme,true);
+                cat.style.gridArea=(Math.floor(j/3)+1)+' / '+(j%3+1);marks.append(cat);desc+=', '+(band?label(j):name);
               }
             });
             b.append(marks);
@@ -194,12 +206,12 @@ window.ABCCatSudoku=(()=>{
       action('notes').disabled=action('hint').disabled=done;
       message.classList.toggle('warn',bad.size>0);
       message.textContent=done?'All 81 cats are home!':bad.size?'Matching cats in the red squares':status||
-        (brush?names[brush-1]+' cat · Tap a square':pencil?'Tap cats to jot down possibilities':
-          selected<0?'Tap a square, then a cat':given[selected]?names[chosen-1]+' cat · Fixed clue':
-          chosen?names[chosen-1]+' cat':'Choose a cat');
+        (brush?caption(brush)+' · Tap a square':pencil?'Tap cats to jot down possibilities':
+          selected<0?'Tap a square, then a cat':given[selected]?caption(chosen)+' · Fixed clue':
+          chosen?caption(chosen):'Choose a cat');
     }
     function animate(b){
-      if(reduced.matches)return;
+      if(band||reduced.matches)return;
       b.animate([{transform:'translateY(6%) scale(.72)'},{transform:'translateY(-12%) scale(1.09)'},{transform:'none'}],
         {duration:260,easing:'ease-out'});
     }
@@ -258,6 +270,7 @@ window.ABCCatSudoku=(()=>{
       if(kind==='help'){
         paper.innerHTML=heading('How to play')+
           '<p>Use each of the nine cats once in every row, column and 3 × 3 box.</p>'+
+          (band?'<p>Seven solo cats and two duos make nine. Black is SOPE (SUGA and j-hope). White is Friends (Jimin and V). Each duo counts as one cat.</p>':'')+
           '<p>Pick a square and a cat in either order. Cats on cream squares are clues. You can change the ones with a teal corner.</p>'+
           '<p>Use Notes to try several cats in a square. Hint places one cat or fixes a mistake.</p>'+
           button('tags','Color initials')+button('dismiss','Got it');
@@ -271,7 +284,7 @@ window.ABCCatSudoku=(()=>{
         paper.innerHTML=heading('All cats home!')+'<div class="sud-parade"></div>'+
           '<p>'+title(game.level)+' solved · +3 tickets</p>'+button('again','Play again')+button('dismiss','See my board');
         const parade=$('.sud-parade');
-        for(const v of game.board.slice(0,9))parade.append(portrait(v,theme));
+        for(const v of game.board.slice(0,9))parade.append(catFace(v,theme));
       }
       paper.scrollTop=0;paper.querySelector('button').focus({preventScroll:true});
     }
@@ -324,7 +337,7 @@ window.ABCCatSudoku=(()=>{
     };
     const resize=new ResizeObserver(()=>skyline($('.sud-sky')));resize.observe(root);
     const wink=setInterval(()=>{
-      if(document.hidden||overlay||reduced.matches||theme===2)return;
+      if(band||document.hidden||overlay||reduced.matches||theme===2)return;
       const image=mascot.querySelector('img');
       if(!image)return;
       const src=image.src;
@@ -341,5 +354,5 @@ window.ABCCatSudoku=(()=>{
     action('back').focus({preventScroll:true});
   }
   function back(){if(!active)return false;active();return true;}
-  return {open,back,close:()=>active?.(true)};
+  return {open,back,names,close:()=>active?.(true)};
 })();

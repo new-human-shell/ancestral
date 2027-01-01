@@ -43,7 +43,7 @@ window.ABCPlay=(()=>{
     b.onclick=click;parent.append(b);return b;
   }
   function hop(el){
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(ABCHouse.bts()||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     el.animate([{transform:'translateY(0)'},{transform:'translateY(-8px)'},{transform:'translateY(0)'}],{duration:300});
   }
   // Hints always leave the last move to the child. The mitten points at a
@@ -67,8 +67,36 @@ window.ABCPlay=(()=>{
     }
   }
   const digits='一二三四五六七八九十';
+  // BTS uses the same countable targets for tracing, sums and arrays.
+  // Three rappers, four singers, V for five and all seven in chant order.
+  const fanLines=[
+    'Zero cards in the album.', 'One leader · RM', 'Jung Kook · two bunny ears',
+    'Three on the rap line', 'Four on the vocal line', 'V is five in Roman numerals.',
+    'Six cards. One more for the set!', 'All seven · OT7', 'Two rows of four',
+    'Three rows of three', 'Two rows of five'
+  ];
+  const fanSets={2:[6,6],3:[0,2,3],4:[1,4,5,6],5:[5,0,1,2,3],6:[0,1,2,3,4,5]};
+  const fanMember=(n,i)=>fanSets[n]?.[i]??i%7;
+  function fanPhoto(i,size=90,x=5){
+    return '<g class="an-pc" transform="translate('+x+' '+x+') scale('+size/100+')" pointer-events="none">'+BTSHouse.avatar(i)+'</g>';
+  }
+  function fanTile(n,i){
+    const member=fanMember(n,i);
+    return '<rect x="3" y="3" width="94" height="94" rx="22" fill="'+BTSHouse.colors[member]+'" stroke="#543887" stroke-width="5"/>'+fanPhoto(member);
+  }
+  function fanCount(n){
+    const cols=[1,1,2,3,2,3,3,4,4,3,5][n]||5,rows=Math.max(1,Math.ceil(n/cols));
+    const units=Array.from({length:n},(_,i)=>{
+      const r=Math.floor(i/cols),offset=r===rows-1?(rows*cols-n)/2:0;
+      return '<g data-unit="'+(i+1)+'" transform="translate('+((i%cols+offset)*100)+' '+r*100+')">'+fanTile(n,i)+'</g>';
+    }).join('');
+    const zero='<ellipse cx="50" cy="50" rx="33" ry="43" fill="#f7ebff" stroke="#8553bf" stroke-width="9"/>';
+    return '<svg class="an-friend" aria-hidden="true" viewBox="0 0 '+cols*100+' '+rows*100+'">'+(units||zero)+'</svg>';
+  }
+
   // Count from the bottom, reading each row from left to right.
   function numberFriend(n){
+    if(window.ABCHouse?.bts())return fanCount(n);
     const svg=(w,h,body)=>`<svg class="an-friend" viewBox="0 0 ${w} ${h}" aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
     const ink='#311c32';
@@ -260,7 +288,7 @@ window.ABCPlay=(()=>{
         const border=k===10&&color===paint[10]?'#ed4656':'#24375042';
         cells+=`<g data-unit="${++count}" transform="translate(${i*32},0)">
           <rect width="29" height="29" rx="6" fill="${color}" stroke="${border}" stroke-width="2"/>
-          <path d="M5 6H22" stroke="white" opacity=".42" stroke-width="3" stroke-linecap="round"/></g>`;
+          <path d="M5 6H22" stroke="white" opacity=".42" stroke-width="3" stroke-linecap="round"/>${ABCHouse.bts()?fanPhoto(count===22?6:(count-1)%7,27,1):''}</g>`;
       }
       return `<g data-group="${r+1}" data-count="${count}" transform="translate(2 ${2+35*r})">${cells}</g>`;
     });
@@ -273,6 +301,10 @@ window.ABCPlay=(()=>{
     const seq=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
     function axis(n,index){
       const top=index===1,source=document.createElement('template');
+      if(ABCHouse.bts()){
+        const portraits=seq(n,i=>`<g data-axis-unit="${i+1}" transform="translate(${top?100*i:0} ${top?0:100*i})">${fanTile(n,i)}</g>`);
+        return `<g role="button" tabindex="0" data-operand="${index}" aria-label="${n} ${top?'across':'down'}" transform="${top?'translate(0 -137)':'translate(-137 0)'}">${portraits}</g>`;
+      }
       source.innerHTML=numberFriend(n);
       const units=[...source.content.querySelectorAll('[data-unit]')];
       // The face, crown and hair are drawn on top of the last block. Move
@@ -311,6 +343,7 @@ window.ABCPlay=(()=>{
           <g class="an-ink">
             <rect x="9" y="9" width="82" height="82" rx="11" fill="${['#4fdbc0','#70d5f8','#c8abff','#ffafba','#ffcf62'][r%5]}"/>
             <path d="M18 42V26Q18 18 26 18H64" stroke="white" opacity=".65" stroke-width="8"/>
+            ${solved&&ABCHouse.bts()?fanPhoto(k===22?6:(k-1)%7,80,10):''}
           </g>
           <circle class="an-dot" cx="50" cy="50" r="14" fill="#245267"/>
         </g>`;
@@ -349,6 +382,10 @@ window.ABCPlay=(()=>{
       }else{
         const k=Number(item.dataset.unit);
         count(k);hear(k);
+        if(ABCHouse.bts()){
+          const cue=host.parentElement.querySelector('.an-cue');
+          if(cue)cue.textContent=k===22?'22 · 兔兔 · Jung Kook':solved?'★  +3 tickets':'Tap the answer';
+        }
       }
     }
     host.onclick=e=>{
@@ -395,6 +432,7 @@ window.ABCPlay=(()=>{
   }
   function numberRoom(initial,goal,book,save,award,say){
     if(closeMath)return;
+    const concert=ABCHouse.bts(),pieces=concert?'photos':'blocks';
     const house=document.getElementById('abc-house'),focus=document.activeElement;
     // In standalone mode Escape only closes activities, never the yard.
     const fromYard=house.dataset.page==='yard';
@@ -402,7 +440,7 @@ window.ABCPlay=(()=>{
     const siblings=[...house.children].filter(c=>!c.inert);
     for(const c of siblings)c.inert=true;
     const room=document.createElement('section');
-    room.id='abc-math';room.setAttribute('role','dialog');room.setAttribute('aria-label','Number friends');
+    room.id='abc-math';room.setAttribute('role','dialog');room.setAttribute('aria-label',concert?'Count In':'Number friends');
     room.setAttribute('aria-modal','true');
     // Multiple Escapes must each unwind a single view, even if the native
     // dialog would otherwise dismiss itself on the second cancellation.
@@ -415,7 +453,7 @@ window.ABCPlay=(()=>{
     let mode,friend=goal,first=10,second=7,pick=null,result=false,busy=false,task,misses=0,dispose;
     const tabs=[];
     const hear=n=>say(...numberSounds(n,book.mathVoice));
-    const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced=()=>concert||matchMedia('(prefers-reduced-motion: reduce)').matches;
     const writing=()=>mode==='write'||mode==='hanzi';
     const roundKey=()=>mode==='quiz'?'numbers':mode;
     const current=()=>book.rounds[roundKey()]||0;
@@ -489,7 +527,7 @@ window.ABCPlay=(()=>{
       const choices=document.createElement('div');
       stage.append(choices);
       for(const [id,symbol,name] of [
-        ['meet',numberFriend(7),'Meet 0–10'],['carrots',art('carrot').outerHTML,'Count carrots'],
+        ['meet',numberFriend(7),'Meet 0–10'],concert?['carrots',numberFriend(2),'Count photos']:['carrots',art('carrot').outerHTML,'Count carrots'],
         ['sum','+','Make a sum'],['groups','×','Make groups'],['quiz','+ ×','Mixed quiz']
       ]){
         const b=button(choices,name,()=>{
@@ -515,9 +553,9 @@ window.ABCPlay=(()=>{
     }
     function lesson(stage){
       const {a,b,op,answer,choices}=task,times=op==='×';
-      const question=times?a+' rows of '+b+'. How many squares?':'How many blocks altogether?';
+      const question=times?a+' rows of '+b+'. How many squares?':'How many '+pieces+' altogether?';
       const spoken=times?smallWords[a]+' rows of '+smallWords[b]+'. How many squares?':
-        smallWords[a]+' plus '+smallWords[b]+'. How many blocks altogether?';
+        smallWords[a]+' plus '+smallWords[b]+'. How many '+pieces+' altogether?';
       const ask=()=>ABCHouse.speak(spoken+' Tap the answer.');
       stage.classList.add('an-problem',times?'an-multiply':'an-add');
       const questionBar=button(stage,result?'Hear the answer':'Hear the question',()=>result?hear(answer):ask());
@@ -538,7 +576,7 @@ window.ABCPlay=(()=>{
         scene.className='an-eq';
         for(const [index,n] of [a,b].entries()){
           if(index)scene.insertAdjacentHTML('beforeend','<b>+</b>');
-          const card=button(scene,'Count '+n+' blocks',e=>{
+          const card=button(scene,'Count '+n+' '+pieces,e=>{
             const block=e.target.closest('[data-unit]');
             const count=block?(index?a:0)+Number(block.dataset.unit):n;
             scene.querySelectorAll('[data-unit]').forEach((u,i)=>u.classList.toggle('an-dim',!!block&&i>=count));
@@ -575,7 +613,7 @@ window.ABCPlay=(()=>{
           if(busy||!stage.isConnected)return;
           if(n!==answer){
             option.classList.add('an-retry');hop(option);
-            const hint=times?'Count the squares.':'Count both friends’ blocks.';
+            const hint=times?'Count the squares.':concert?'Count both sets of photos.':'Count both friends’ blocks.';
             cue.textContent=hint+' Try again!';
             ABCHouse.speak(hint+' Try again!');
             if(++misses>=2)pointAt(actions.querySelector('[data-choice="'+answer+'"]'));
@@ -619,7 +657,7 @@ window.ABCPlay=(()=>{
       stage.classList.add('an-meet');
       const poster=document.createElement('div');
       poster.className='an-poster';stage.append(poster);
-      const face=button(poster,'Count the blocks',e=>{
+      const face=button(poster,'Count the '+pieces,e=>{
         const unit=e.target.closest('[data-unit]');
         const pos=unit?Number(unit.dataset.unit):friend;
         for(const u of face.querySelectorAll('[data-unit]'))u.classList.toggle('an-dim',Number(u.dataset.unit)>pos);
@@ -633,7 +671,7 @@ window.ABCPlay=(()=>{
       });
       title.className='an-name';title.innerHTML=numberLabel(friend);
       const line=document.createElement('strong');
-      line.textContent=lines[friend];stage.append(line);
+      line.textContent=(concert?fanLines:lines)[friend];stage.append(line);
       picker(stage);hop(face);
     }
     function arithmetic(stage){
@@ -641,7 +679,7 @@ window.ABCPlay=(()=>{
       stage.classList.add('an-sum');
       const instruction=document.createElement('strong');
       instruction.textContent=result?(op==='×'?b+' groups of '+a:a+' and '+b+' together'):
-        'Tap a friend to change it. Tap Join to see the answer.';
+        concert?'Tap a photo set to change it. Tap Join to see the answer.':'Tap a friend to change it. Tap Join to see the answer.';
       stage.append(instruction);
       const eq=document.createElement('div');
       eq.className='an-eq';stage.append(eq);
@@ -698,11 +736,12 @@ window.ABCPlay=(()=>{
         const display=document.createElement('div');
         display.className='an-display';stage.append(display);
         const clue=instruction.textContent;
-        const grid=button(display,'Count the blocks',e=>{
+        const grid=button(display,'Count the '+pieces,e=>{
           const block=e.target.closest('[data-unit]');
           const upto=block?Number(block.dataset.unit):answer;
           const name=numberName(upto);
-          instruction.textContent=block?upto+' · '+name.en+' · '+name.glyph+' · '+name.reading:clue;
+          instruction.textContent=concert&&upto===22?'22 · 兔兔 · Jung Kook':
+            block?upto+' · '+name.en+' · '+name.glyph+' · '+name.reading:clue;
           for(const u of grid.querySelectorAll('[data-unit]'))u.classList.toggle('an-dim',Number(u.dataset.unit)>upto);
           hear(upto);
           if(block&&!reduced())block.animate([{filter:'brightness(1.5)'},{filter:'brightness(1)'}],{duration:400});
@@ -757,6 +796,8 @@ window.ABCPlay=(()=>{
     }
   }
   function picnic(board,n,say,win,hint,book,save,turn,previous,award){
+    const concert=ABCHouse.bts();
+    const added=concert?'How many photos did you add?':'How many carrots did you add?';
     const [start,goal]=countingTask(n),ch=digits[goal-1],extra=goal-start;
     const framed=goal>5||start>0;
     let count=start,asking=false,done=false,misses=0,requests=0;
@@ -779,21 +820,21 @@ window.ABCPlay=(()=>{
       say(...words(digits[count],voice()));
     }
     const prompt=()=>{
-      if(asking)return ABCHouse.speak('How many carrots did you add?');
+      if(asking)return ABCHouse.speak(added);
       say(...words(ch,voice()));
     };
     function showCarrot(){
       pointAt(patch.querySelector('button:not(:disabled)'));
     }
-    const bunny=button(lawn,'Hear '+smallWords[goal]+' or rabbit',e=>{
+    const bunny=button(lawn,'Hear '+smallWords[goal]+(concert?'':' or rabbit'),e=>{
       hop(bunny);
-      if(e.target.closest('.ah-guest'))say(...words('兔',voice()));
+      if(!concert&&e.target.closest('.ah-guest'))say(...words('兔',voice()));
       else say(...numberSounds(goal,voice()));
       if(!done)showCarrot();
     });
     bunny.className='picnic-bunny';
     bunny.innerHTML=numberFriend(goal);
-    bunny.append(art('兔'));
+    if(!concert)bunny.append(art('兔'));
     const bubble=button(lawn,'Hear '+goal,()=>{
       if(!done&&!asking&&++requests>=2)showCarrot();
       prompt();
@@ -804,13 +845,13 @@ window.ABCPlay=(()=>{
     function equation(){
       const a=start||5;
       bubble.dataset.sum=a+' + '+(asking?'?':goal-a)+' = '+goal;
-      bubble.setAttribute('aria-label',asking?'How many carrots did you add?':'Hear '+goal+'. '+bubble.dataset.sum);
+      bubble.setAttribute('aria-label',asking?added:'Hear '+goal+'. '+bubble.dataset.sum);
     }
     function finish(){
       done=true;asking=false;
       clearHints(board);
       if(framed)equation();
-      bunny.lastElementChild.replaceWith(art('兔',true));
+      if(!concert)bunny.lastElementChild.replaceWith(art('兔',true));
       win(ch,voice());
     }
     function ask(){
@@ -828,7 +869,7 @@ window.ABCPlay=(()=>{
             pick.classList.add('ad-tried');
             if(++misses>=2)help();
             else{
-              hint('Count the new flowers!');
+              hint(concert?'Count the pink cards!':'Count the new flowers!');
               for(const flower of patch.querySelectorAll('[data-new]'))hop(flower);
               say(...words(digits[k-1],voice()));
             }
@@ -844,18 +885,18 @@ window.ABCPlay=(()=>{
       clearHints(board);requests=0;
       b.disabled=true;
       const carrot=b.firstChild;
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      if(!concert&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         const from=b.getBoundingClientRect(),to=bunny.getBoundingClientRect();
         const x=to.left+to.width*.5-from.left-from.width*.5,y=to.top+to.height*.7-from.top-from.height*.5;
         const flight=carrot.animate([{transform:'scale(1)'},{transform:'translate('+x*.48+'px,'+(y*.65-24)+'px) rotate(24deg)'},{transform:'translate('+x+'px,'+y+'px) scale(.15)'}],{duration:360,easing:'ease-in-out'});
         flight.onfinish=()=>carrot.remove();
-      }else carrot.remove();
+      }else if(!concert)carrot.remove();
       b.dataset.picked=String(++count);
       const unit=bunny.querySelector('[data-unit="'+count+'"]');
-      if(unit&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      if(unit&&!concert&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
         unit.animate([{filter:'brightness(1)'},{filter:'brightness(1.75)'},{filter:'brightness(1)'}],{duration:530});
-      b.setAttribute('aria-label','Fed '+count);
-      b.append(art('花'));
+      b.setAttribute('aria-label',(concert?'Collected ':'Fed ')+count);
+      if(!concert)b.append(art('花'));
       if(start)b.dataset.new='';
       hop(bunny);
       if(count===goal&&!start)return finish();
@@ -865,15 +906,18 @@ window.ABCPlay=(()=>{
       say(...words(digits[count-1],voice()));
     }
     for(let i=0;i<goal;i++){
-      const b=button(patch,'Feed carrot '+(i+1),()=>feed(b));
+      const member=fanMember(goal,i);
+      const b=button(patch,(concert?'Collect '+BTSHouse.names[member]+' photo ':'Feed carrot ')+(i+1),()=>feed(b));
+      if(concert)b.append(BTSHouse.face(member));
       if(i<start){
         b.disabled=true;b.dataset.picked=i+1;
-        b.setAttribute('aria-label','Already fed '+(i+1));
-        b.append(art('花'));
-      }else b.append(art('carrot'));
+        b.setAttribute('aria-label',(concert?'Collected ':'Already fed ')+(i+1));
+        if(!concert)b.append(art('花'));
+      }else if(!concert)b.append(art('carrot'));
     }
     if(framed)for(let i=goal;i<10;i++)patch.append(document.createElement('i'));
     return {prompt,help,hint:start?start+' already. Make '+goal+'!':
+      concert?(goal===1?'Tap the photo!':goal>5?'5 + '+(goal-5)+' = '+goal:'Tap '+goal+' photos!'):
       goal===1?'Tap the carrot!':goal>5?'5 + '+(goal-5)+' = '+goal:'Tap '+goal+' carrots!'};
   }
   // Listen uses spoken vocabulary. Keep the ID mapping used by Twins, races
@@ -929,15 +973,22 @@ window.ABCPlay=(()=>{
     holder.innerHTML='<svg aria-hidden="true" class="ah-guest" viewBox="0 0 100 100" stroke="#694352" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">'+drawing[ch]+'</svg>';
     return holder.firstChild;
   }
+  // Alternate the fan chant with familiar Korean words on sticker cards.
+  // Jin's Moon and Super Tuna, Hobi's sunshine, Yoongi's cat, JK's bunny.
+  const stickerMembers={木:0,月:1,兔:6,日:3,鱼:1,狗:5,花:4,猫:2,山:0,鸟:4,牛:6,雨:5};
   function listen(board,n,say,win,hint,book,save,turn,previous){
     const concert=ABCHouse.bts(),older=four(),partner=concert?'korean':'mandarin';
-    const deck=concert||(!older&&n<12)?pictures:listenDeck;
-    const first=deck[(n-(deck===listenDeck&&!older?12:0))%deck.length];
+    const chant=concert&&n%2===0;
+    const deck=chant?pictures.slice(0,7):concert||(!older&&n<12)?pictures:listenDeck;
+    const offset=concert?Math.floor(n/2):n-(deck===listenDeck&&!older?12:0);
+    const first=deck[offset%deck.length];
     const length=older?(n<6?2:n<18?3:4):(n<12?1:n<24?2:3);
     const count=older||length===3?4:3;
     // The rain picture has a cloud too. Keep the two off the same board.
     const menu=previous||[first];
-    if(!previous)for(const ch of shuffle(deck.filter(i=>i!==first))){
+    if(chant&&!previous){
+      for(let i=1;i<count;i++)menu.push(deck[(offset+i)%7]);
+    }else if(!previous)for(const ch of shuffle(deck.filter(i=>i!==first))){
       if((ch==='云'&&menu.includes('雨'))||(ch==='雨'&&menu.includes('云')))continue;
       menu.push(ch);
       if(menu.length===count)break;
@@ -948,7 +999,7 @@ window.ABCPlay=(()=>{
     const index=()=>Math.min(step,length-1);
     const target=()=>menu[index()];
     const language=()=>book.language==='both'?((n+index())%2?partner:'english'):book.language;
-    const name=ch=>ch==='家'?'house':card(ch==='门'?'户':ch)[1];
+    const name=ch=>chant?BTSHouse.names[deck.indexOf(ch)]:ch==='家'?'house':card(ch==='门'?'户':ch)[1];
     const extra={点:'點',阳:'陽',台:'檯',爱:'愛',干:'幹',么:'麼',里:'裡',弯:'彎',谁:'誰',晒:'曬',们:'們',鳍:'鰭',顶:'頂',着:'著',会:'會',来:'來',轮:'輪',响:'響',进:'進',挥:'揮',个:'個',图:'圖',状:'狀',样:'樣',这:'這',试:'試'};
     const script=text=>book.traditional?Array.from(text,ch=>ABCTraditional[ch]||extra[ch]||ch).join(''):text;
     board.innerHTML='<div class="abc-languages" role="group" aria-label="Language"></div>'+
@@ -964,7 +1015,7 @@ window.ABCPlay=(()=>{
       const [zh,pinyin,enClue,zhClue]=listenCards[ch];
       const puzzle=lang==='mandarin'?zhClue:enClue;
       const clue=older&&!concert&&!finished()&&!misses&&requests<3&&(step>0||n>=3)&&puzzle;
-      const text=clue||(lang==='english'?'Tap the '+name(ch)+'.':
+      const text=chant?(lang==='korean'?ABCKorean.chant[deck.indexOf(ch)]:'Find '+name(ch)+'.'):clue||(lang==='english'?'Tap the '+name(ch)+'.':
         lang==='korean'?card(ch)[0]:'点一下'+zh+'。');
       const progress=length===1?'':'<i class="ad-series" aria-hidden="true">'+menu.slice(0,length).map((_,i)=>
         '<b'+(i<step?' class="ad-check"':i===step?' class="ad-current"':'')+'>'+(i<step?'✓':i+1)+'</b>').join('')+'</i>';
@@ -981,7 +1032,7 @@ window.ABCPlay=(()=>{
       hear.setAttribute('aria-label','Hear again. '+caption);
       hear.innerHTML='<i class="abc-speaker" aria-hidden="true"></i><strong lang="'+locale+'">'+caption+
         reading+'</strong>'+progress;
-      return [lang==='korean'?'korean':lang==='mandarin'?'listen-zh':'listen-en',text];
+      return [lang==='korean'?'korean':chant?'speech':lang==='mandarin'?'listen-zh':'listen-en',text];
     }
     function prompt(){
       const cue=update();
@@ -1025,21 +1076,53 @@ window.ABCPlay=(()=>{
         }
         turn();prompt();
       });
-      tiles.set(option,b);b.append(listenPicture(option));
+      tiles.set(option,b);
+      if(concert){
+        const member=chant?deck.indexOf(option):stickerMembers[option];
+        b.dataset.member=BTSHouse.ids[member];
+        b.append(BTSHouse.face(member));
+        if(chant){
+          const label=document.createElement('b'),hangul=document.createElement('small');
+          label.textContent=name(option);
+          hangul.lang='ko';hangul.textContent=ABCKorean.chant[member];
+          label.append(hangul);b.append(label);
+          b.setAttribute('aria-label',name(option)+' '+ABCKorean.chant[member]);
+        }else{
+          b.classList.add('fan-sticker');
+          b.append(listenPicture(option));
+        }
+      }else b.append(listenPicture(option));
     }
     // The success chime needs no spoken encore, especially in Mandarin.
     return {prompt,help,plan:menu,cheer:null,hint:'Tap one picture'};
   }
   function twins(board,n,say,win,hint,book,save,turn,previous){
     const pairs=Math.min(animals.length,four()?3+Math.floor(n/2):2+Math.floor(n/3));
-    const friends=shuffle(pairs<4?Array.from(animals):pictures.slice()).slice(0,pairs);
+    const concert=ABCHouse.bts();
+    const friends=shuffle(concert?[0,1,2,3,4,5,6]:pairs<4?Array.from(animals):pictures.slice()).slice(0,pairs);
+    const photo=(ch,happy=false)=>concert?BTSHouse.face(ch):art(ch,happy);
+    const speak=ch=>concert?say(['speech',BTSHouse.names[ch]],['korean',ABCKorean.chant[ch]]):say(...words(ch));
     const deck=previous||shuffle([...friends,...friends]);
     let open=[],matched=0,misses=0,guided=false;
     board.innerHTML='<div class="abc-doors"></div>';
     const doors=board.firstChild;
     doors.dataset.pairs=String(pairs);
+    if(concert){
+      const strip=document.createElement('div');
+      strip.className='fan-checklist';
+      for(const member of new Set(deck)){
+        const photo=BTSHouse.face(member);
+        photo.title=BTSHouse.names[member];strip.append(photo);
+      }
+      doors.before(strip);
+    }
     function close(b){
-      b.replaceChildren(art('door'));b.setAttribute('aria-label','Open door '+(b.index+1));b.className='';
+      if(concert){
+        b.textContent='BTS';
+        b.setAttribute('aria-label','Flip card '+(b.index+1));b.className='fan-back';
+      }else{
+        b.replaceChildren(art('door'));b.setAttribute('aria-label','Open door '+(b.index+1));b.className='';
+      }
     }
     function showPair(){
       const anchor=open[0]||doors.querySelector('button:not(.abc-match)');
@@ -1048,7 +1131,7 @@ window.ABCPlay=(()=>{
         if(deck[b.index]!==ch)continue;
         pointAt(b);
         if(open.includes(b))continue;
-        const peek=art(ch);
+        const peek=photo(ch);
         peek.classList.add('ad-peek');b.append(peek);
       }
       return ch;
@@ -1056,27 +1139,27 @@ window.ABCPlay=(()=>{
     function help(){
       if(matched===pairs){
         for(const b of doors.children)if(deck[b.index]===deck[0])hop(b);
-        return say(...words(deck[0]));
+        return speak(deck[0]);
       }
       guided=true;
       clearHints(board);
       hint('Find this pair!');
-      say(...words(showPair()));
+      speak(showPair());
     }
     function flip(b){
       const ch=deck[b.index];
-      if(b.classList.contains('abc-match'))return say(...words(ch));
+      if(b.classList.contains('abc-match'))return speak(ch);
       clearHints(board);
       // Leave two different animals visible until the child chooses to move on.
       if(open.length===2){open.forEach(close);open=[];}
       if(open[0]===b)return help();
-      b.replaceChildren(art(ch));b.setAttribute('aria-label',card(ch)[1]);b.className='abc-open';hop(b);
+      b.replaceChildren(photo(ch));b.setAttribute('aria-label',concert?BTSHouse.names[ch]:card(ch)[1]);b.className='abc-open';hop(b);
       open.push(b);
       if(open.length===2){
         if(deck[open[0].index]===ch){
-          for(const friend of open){friend.className='abc-match';friend.replaceChildren(art(ch,true));}
+          for(const friend of open){friend.className='abc-match';friend.replaceChildren(photo(ch,true));}
           open=[];matched++;misses=0;guided=false;
-          if(matched===pairs)return win(ch);
+          if(matched===pairs)return win(concert?undefined:ch);
           hint(pairs-matched===1?'One pair left!':(pairs-matched)+' pairs left!');
         }else{
           misses++;hint('Try two more!');
@@ -1085,15 +1168,15 @@ window.ABCPlay=(()=>{
         if(misses>=2||guided)return help();
       }else{
         turn();
-        hint('Find its twin!');
+        hint(concert?'Find the same member!':'Find its twin!');
         if(guided)showPair();
       }
-      say(...words(ch));
+      speak(ch);
     }
     deck.forEach((ch,i)=>{
       const b=button(doors,'',()=>flip(b));b.index=i;close(b);
     });
-    return {prompt:()=>{},help,plan:deck,hint:'Open two doors!'};
+    return {prompt:()=>{},help,plan:deck,hint:concert?'Flip two cards!':'Open two doors!'};
   }
   function teamBadge(foot){
     const badge=document.createElement('div');
@@ -1233,5 +1316,5 @@ window.ABCPlay=(()=>{
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach,art,words,card,pictures,shuffle,replayIcon,numberFriend,numberRoom,mathBack,closeMath:()=>closeMath?.(true)};
+  return {attach,art,words,card,pictures,stickerMembers,shuffle,replayIcon,numberFriend,numberRoom,mathBack,closeMath:()=>closeMath?.(true)};
 })();

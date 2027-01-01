@@ -13,6 +13,7 @@ CASES = {
     'farm-navigation': 'farm-navigation.js farm-devices.js',
     'farm-admin-back': 'farm-admin.js',
     'farm-media-back': 'farm-images.js farm-videos.js farm-notes.js',
+    'abc-band': 'abc-band.js abc-korean.js abc-porch.* abc-angry.js abc-play.js abc-music.js abc-dress.js abc-picnic.js abc-puppies.js abc-build.js abc-garden.js abc-sudoku.js abc-cats*.js abc-duel.js abc-family.js abc-scripts.js',
     'abc-soundtrack': 'abc-angry.js abc-porch.js',
     'farm-images-android': '',
     'abc-angry': 'abc-angry* abc-matter.js art/abc-angry.webp farm-kit.js',

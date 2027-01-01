@@ -3,20 +3,20 @@
 'use strict';
 window.ABCGarden=(()=>{
   const colors=['pink','blue'];
-  const names=['Pink','Blue'];
+  const pairs=[[4,5],[0,3],[1,2],[6,4],[5,6],[1,0]];
   const nums=['zero','one','two','three','four','five','six','seven','eight'];
   const steps=n=>nums[n]+(n===1?' step':' steps');
   const svg=body=>`<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
   const cloud=svg(`<path d="M22 57C-2 55-1 24 20 23C26-4 68-4 73 23C101 17 108 55 81 57Z" fill="#fff" stroke="#4b9dbc" stroke-width="4"/>
     <g fill="#2888b7"><ellipse cx="37" cy="28" rx="3" ry="5"/><ellipse cx="61" cy="28" rx="3" ry="5"/><path d="M42 36Q50 42 56 36Q51 52 42 36Z"/></g>
     <g fill="#429adf">${[21,49,77].map((x,i)=>`<path transform="translate(${x} ${i===1?73:62})" d="M0 0Q-15 20 0 21Q15 19 0 0"/>`).join('')}</g>`);
-  function face(i){
+  function face(i,bts){
     const a=i?'#5482d3':'#ec647c',b=i?'#93c7ff':'#ffb3c7';
     return svg(`<g stroke="${a}" stroke-width="2.8">${Array.from({length:9},(_,j)=>`<ellipse transform="rotate(${j*40} 50 50)" cx="50" cy="21" rx="14" ry="19" fill="${b}"/>`).join('')}</g>
       <circle cx="50" cy="50" r="29" fill="#ffdb64" stroke="#eb9740" stroke-width="3"/>
-      <g fill="#4d3831"><ellipse cx="40" cy="46" rx="3" ry="5"/><ellipse cx="60" cy="46" rx="3" ry="5"/>
+      ${bts?'':`<g fill="#4d3831"><ellipse cx="40" cy="46" rx="3" ry="5"/><ellipse cx="60" cy="46" rx="3" ry="5"/>
       <path d="M43 56Q50 60 57 56Q50 72 43 56Z"/></g>
-      <g fill="#ff9370"><circle cx="33" cy="55" r="4"/><circle cx="67" cy="55" r="4"/></g>`);
+      <g fill="#ff9370"><circle cx="33" cy="55" r="4"/><circle cx="67" cy="55" r="4"/></g>`}`);
   }
   function challenge(round){
     // Eventually make the most interesting case common. The shorter plant
@@ -38,6 +38,7 @@ window.ABCGarden=(()=>{
   // A new garden or a different player's save never inherits this Undo.
   const undoPlots=new WeakMap();
   function mount(el,api){
+    const bts=window.ABCHouse.bts(),names=['Pink','Blue'];
     const saved=api.book.garden;
     let round=Number.isSafeInteger(saved?.round)&&saved.round>=0?saved.round:0;
     let free=saved?.free===true;
@@ -45,10 +46,10 @@ window.ABCGarden=(()=>{
     let puzzle=free?saved.puzzle:saved,beforeReset=undoPlots.get(saved);
     const plot=Array.isArray(saved?.plot)&&saved.plot.length===2&&saved.plot.every(x=>Number.isInteger(x)&&x>=1&&x<=8)?saved.plot.slice():[1,1];
     let task,height,fresh,won=false,rained=false,line,again,answer;
-    el.innerHTML=`<div class="ah-garden">
-      <div class="ag-toolbar"><button data-grow="puzzle">Can you?</button><button data-grow="free">My garden</button></div>
+    el.innerHTML=`<div class="ah-garden${bts?' ag-spring':''}">
+      <div class="ag-toolbar"><button data-grow="puzzle">${bts?'Spring Day':'Can you?'}</button><button data-grow="free">My garden</button></div>
       <div class="ag-plants">${colors.map((c,i)=>`<button data-plant="${i}" class="ag-${c}">
-        <span class="ag-stalk"></span><span class="ag-head">${face(i)}</span>
+        <span class="ag-stalk"></span><span class="ag-head">${face(i,bts)}</span>
         <b class="ag-pot"></b><span class="ag-rain"></span></button>`).join('')}</div>
       <div class="ag-foot"><button data-grow="hear"><i class="abc-speaker"></i><span aria-live="polite"></span></button>
       <button data-grow="go"></button></div>
@@ -73,7 +74,13 @@ window.ABCGarden=(()=>{
         const n=height[i];
         p.style.setProperty('--ag-n',n);
         p.setAttribute('aria-label',names[i]+' flower, '+steps(n)+(allow&&!won&&(task.match||free)?', tap to water':''));
-        p.querySelector('.ag-pot').textContent=n;
+        const pot=p.querySelector('.ag-pot');
+        pot.textContent=n;
+        if(bts){
+          const label=document.createElement('small');
+          label.textContent=names[i];
+          pot.prepend(label);
+        }
         const stalk=p.querySelector('.ag-stalk');
         stalk.replaceChildren();
         for(let j=1;j<=n;j++){
@@ -98,6 +105,16 @@ window.ABCGarden=(()=>{
       return task.growth?'Which flower grew more in the rain?':'Which flower is taller now?';
     }
     function begin(restore=false){
+      if(bts){
+        // Start with the '95 and '94 lines. Keep each pair through the replay.
+        const pair=pairs[round%pairs.length];
+        plants.forEach((plant,i)=>{
+          names[i]=BTSHouse.names[pair[i]];
+          const head=plant.querySelector('.ag-head');
+          head.querySelector('canvas')?.remove();
+          head.append(BTSHouse.face(pair[i]));
+        });
+      }
       task=challenge(round);won=false;rained=false;again=[];fresh=[0,0];answer=-1;
       height=free?plot:task.start.slice();
       if(task.match){
@@ -143,6 +160,8 @@ window.ABCGarden=(()=>{
       if(!restoring)api.pass();
     }
     function finish(s){
+      if(bts&&round%pairs.length===0)s='The ’95 line! '+s;
+      if(bts&&round%pairs.length===1)s='The ’94 line! '+s;
       won=true;round++;paint();save();api.reward();say(s);api.pass();
     }
     function choose(i){

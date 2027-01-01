@@ -182,3 +182,10 @@
   #abc-sudoku .sud-line{gap:2px;font-size:.93em}
   #abc-sudoku .sud-line [role=status]{padding:.22em .4em}
 }
+
+/* Only BTS House wraps the cat art in a square photo holder. */
+#abc-sudoku .sud-band{position:relative;aspect-ratio:1}
+#abc-sudoku .sud-band>:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#abc-sudoku .sud-band .cat-band{left:10%;top:19%;width:80%;height:73%}
+#abc-sudoku .sud-keys .complete:has(.sud-band)::before{z-index:1}
+#abc-sudoku .sud-parade .sud-band.sud-face{animation:none}

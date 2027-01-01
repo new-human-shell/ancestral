@@ -83,3 +83,55 @@
   .pup-tally .pup-row>:nth-child(3){animation-delay:.86s}
   .pup-tally .pup-row>:nth-child(4){animation-delay:1.29s}
 }
+
+/* Photo games only in BTS House. Nested SVGs have a fixed local size so
+   thumbnails, arithmetic arrays and the large writing guide share one layout. */
+#abc-house[data-edition=btsHouse] :is(#abc-play,#abc-math,#abc-rooms,#abc-yard) .an-pc>svg.ah-guest{
+  x:0;y:0;width:100px;height:100px;position:static;filter:none;pointer-events:none
+}
+#abc-house[data-edition=btsHouse] #abc-play .abc-playboard canvas{image-rendering:auto}
+#abc-house[data-edition=btsHouse] #abc-play .ad-ten .abc-patch{
+  background:#563790;box-shadow:inset 0 3px #b79adf,0 4px #463171
+}
+#abc-house[data-edition=btsHouse] #abc-play .ad-ten .abc-patch>i{background:#412665;border-color:#977bcf}
+#abc-house[data-edition=btsHouse] #abc-play .abc-patch button:not(:disabled){
+  background:#f4e7ff;border-color:#fff1ff
+}
+#abc-house[data-edition=btsHouse] #abc-play .abc-patch button:disabled:not([data-new]){background:#bbe9dc}
+#abc-house[data-edition=btsHouse] #abc-play .abc-patch button[data-picked]:after{left:3%;bottom:3%}
+#abc-house[data-edition=btsHouse] #abc-play [data-game=twins] .abc-playboard{
+  grid-template-rows:minmax(30px,15%) minmax(0,1fr)
+}
+#abc-house[data-edition=btsHouse] #abc-play .fan-checklist{
+  display:flex;justify-content:center;min-height:0;gap:2%
+}
+#abc-house[data-edition=btsHouse] #abc-play .fan-checklist canvas{
+  background:#f8efff;border:2px solid #8869ca;width:auto;min-width:0;aspect-ratio:1;border-radius:50%
+}
+#abc-house[data-edition=btsHouse] #abc-play .abc-doors .fan-back{
+  background:linear-gradient(135deg,#795ac1,#493184);color:white;letter-spacing:.08em;
+  box-shadow:inset 0 0 0 3px #c3afff,0 3px #372657;font-weight:900;font-size:clamp(15px,4vmin,32px)
+}
+#abc-house[data-edition=btsHouse] #abc-play .abc-doors .ad-peek{
+  position:absolute;inset:3%;width:94%;height:94%;border-radius:12px;background:#fff5da
+}
+#abc-house[data-edition=btsHouse] #abc-play :is(.pup-choices,.abc-pictures) button[data-member]{
+  flex-direction:column;gap:3%;container-type:size
+}
+#abc-house[data-edition=btsHouse] #abc-play .abc-pictures button[data-member]:not(.abc-match){
+  background:linear-gradient(#f5ecff,#e1d1ff)
+}
+#abc-house[data-edition=btsHouse] #abc-play button[data-member]>canvas{height:0;flex:1}
+#abc-house[data-edition=btsHouse] #abc-play button[data-member]>b{
+  color:#432871;line-height:1.1;font-size:clamp(12px,min(17cqw,19cqh),34px)
+}
+#abc-house[data-edition=btsHouse] #abc-play button[data-member]>b small{
+  display:block;margin-top:.15em;font-size:.76em;color:#624992
+}
+#abc-house[data-edition=btsHouse] #abc-play .abc-pictures .fan-sticker>.ah-guest{
+  position:absolute;right:2%;bottom:2%;width:52%;height:52%;background:#fff;
+  border:2px solid #9c7bd0;border-radius:24%;pointer-events:none
+}
+#abc-house[data-edition=btsHouse] #abc-play .fan-sticker canvas{object-position:left top;max-width:82%;align-self:start}
+#abc-house[data-edition=btsHouse] #abc-math :is(.an-written .an-friend,.an-product .an-filled .an-ink),
+#abc-house[data-edition=btsHouse] #abc-play :is(.abc-happy .abc-mat,.pup-choices button.pup-guide){animation:none}

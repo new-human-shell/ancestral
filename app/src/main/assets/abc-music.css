@@ -157,3 +157,33 @@
 @keyframes am-blink{0%,68%,100%{visibility:visible}66%{visibility:hidden}}
 @keyframes am-shimmer{from{opacity:.46}to{opacity:1}}
 @keyframes am-eyeclosed{0%,68%,100%{visibility:hidden}66%{visibility:visible}}
+
+/* OT7 Studio uses a still portrait per note. Color and shape cues match the score. */
+.am-concert .am-garden{--am-sky:#5a409a;--am-horizon:#edb5db}
+.am-concert.am-night .am-garden{--am-sky:#16152e;--am-horizon:#6f53b2}
+.am-concert .am-twig{display:none}
+.am-concert .am-band{
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:minmax(0,1fr);
+  gap:clamp(3px,1.1cqmin,11px);align-items:center;padding:2px;
+}
+#abc-house .abc-music.am-concert [data-bird]{
+  display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+  height:min(98%,24cqw);width:100%;justify-items:center;align-items:center;align-self:center;
+  padding:3px;gap:1px;background:linear-gradient(#ffffffeb,#e8dcff);
+  border-radius:clamp(9px,3cqmin,28px);box-shadow:0 3px #503466;
+  font-size:clamp(10px,2.6cqw,20px);transform:none;
+}
+.am-concert .am-band canvas{width:100%;height:100%;object-fit:contain;min-height:0;pointer-events:none}
+#abc-house .abc-music.am-concert [data-bird] svg{
+  position:absolute;right:0;top:0;background:white;border-radius:50%;padding:1px;
+}
+#abc-house .abc-music.am-concert [data-bird]:is(.am-help,.am-sings,:active){
+  background:#ffdf63;box-shadow:0 0 0 3px white,0 0 16px #ffff80;
+}
+@container music (max-aspect-ratio:17/20) and (min-height:375px){
+  .am-concert .am-band{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  #abc-house .abc-music.am-concert [data-bird]{grid-row:2;grid-column:span 2;height:min(98%,40cqw);font-size:clamp(11px,3.5cqw,22px)}
+  #abc-house .abc-music.am-concert [data-bird="0"]{grid-row:1;grid-column:2/4}
+  #abc-house .abc-music.am-concert [data-bird="1"]{grid-row:1;grid-column:4/6}
+  #abc-house .abc-music.am-concert [data-bird="2"]{grid-row:1;grid-column:6/8}
+}

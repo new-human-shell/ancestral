@@ -346,3 +346,31 @@
 @media(max-width:355px) and (orientation:portrait){
   #abc-cats .cs-tools [data-cat=album] svg{display:none}
 }
+
+/* BTS House uses the same colored ears and coats in both cat games.
+   Twins share one coat and one slot. Keep photos smooth on pixel cats. */
+#abc-house .cat-band{
+  position:absolute;display:flex;align-items:center;justify-content:center;
+  border-radius:48%;pointer-events:none
+}
+#abc-house .cat-band>canvas{
+  display:block;flex:none;width:100%;height:100%;object-fit:contain;image-rendering:auto
+}
+#abc-house .cat-band>canvas:not(:only-child){width:64%;height:78%}
+#abc-house .cat-band>canvas+canvas{margin-left:-19%}
+#abc-cats[data-band] .cs-cat[data-coat]{container-type:size}
+#abc-cats .cs-cat[data-coat] .cat-band{
+  width:min(81cqw,72cqh);height:min(75cqw,67cqh);left:50%;translate:-50% 0;bottom:min(26cqw,23cqh)
+}
+#abc-cats[data-band] [data-perch][aria-pressed=true] .cs-wood{box-shadow:0 0 0 3px #8d47ad}
+#abc-cats [data-cat=hint] canvas{height:25px;width:25px;image-rendering:auto}
+#abc-cats .af-sort canvas{width:100%;height:100%;object-fit:contain;image-rendering:auto}
+#abc-cats .cs-photocard{position:relative;display:block;width:100%;aspect-ratio:1}
+#abc-cats .cs-photocard .cat-band{width:46%;height:36%;left:27%;top:18%}
+#abc-cats .cs-photo .cs-photocard{width:91%}
+#abc-cats .cs-photo .cs-photocard svg{inset:0;width:100%;height:100%}
+#abc-cats .cs-box .cs-photocard{top:13px}
+#abc-cats .cs-box .cs-photocard svg{transform:none}
+#abc-cats[data-band] .cs-victory,#abc-cats[data-band] .cs-victory .cs-box .cs-cat,
+#abc-cats[data-band] .cs-victory .af-sort,#abc-cats[data-band] .cs-inspect>div,
+#abc-cats[data-band] .cs-new .cs-photo svg{animation:none}

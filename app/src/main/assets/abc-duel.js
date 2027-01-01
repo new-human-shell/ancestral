@@ -23,6 +23,8 @@ window.ABCDuel=(()=>{
       pane.oncancel=e=>{e.preventDefault();back();};
       document.body.append(pane);
     }
+    if(ABCHouse.bts()&&title==='Picture race')title='BTS Picture Race';
+    pane.classList.toggle('race-band',ABCHouse.bts());
     pane.setAttribute('aria-label',(ABCHouse.bts()?'BTS':'ABC')+' House · Picture race');
     if(!pane.open)pane.showModal();
     pane.innerHTML='<header><button data-race="back" aria-label="Back">‹</button><b>'+esc(title)+'</b></header><section></section>';
@@ -194,6 +196,7 @@ window.ABCDuel=(()=>{
     for(const i of q.choices){
       const b=button(row,'pick-'+i,'',()=>answer(q,i,b));
       b.setAttribute('aria-label',prompt(i)[0][1]);b.append(art(pictures[i]));
+      if(ABCHouse.bts())b.prepend(BTSHouse.face(ABCPlay.stickerMembers[pictures[i]],168));
     }
     message(root,q.side<0?'Tap the picture!':q.side===side?'You got a star!':opponent+' got a star!');
     listen(q.target);

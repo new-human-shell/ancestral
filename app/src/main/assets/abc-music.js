@@ -9,6 +9,11 @@ window.ABCMusic=(()=>{
     ['Blue drop','G',392,'#5abffe','#3565bf','#9eeffe','M12 1C8 6 3 10 3 15C3 25 21 25 21 15C21 10 16 6 12 1Z'],
     ['Purple moon','A',440,'#c796ff','#8342b5','#f3c1ff','M14 2A10 10 0 1 0 22 16Q7 18 14 2Z']
   ];
+  // Keep the five existing notes and add two in the next octave for OT7.
+  const seven=birds.concat([
+    ['Mint diamond','High C',523.25,'#7ee5ec','#208889','#aeffff','M12 1L23 12L12 23L1 12Z'],
+    ['Pink flower','High D',587.33,'#ff91ca','#b3397b','#ffe0fa','M7 7C7 -1 17 -1 17 7C25 7 25 17 17 17C17 25 7 25 7 17C-1 17 -1 7 7 7Z']
+  ]);
   const crests=[
     'M28 31Q30 21 46 16Q56 13 59 3Q69 8 65 18L72 14Q73 24 67 28',
     'M46 25Q44 13 34 10C38 4 50 7 51 14Q56 2 66 9Q58 14 57 25',
@@ -35,7 +40,7 @@ window.ABCMusic=(()=>{
     night:'<path d="M15 2A10 10 0 1 0 22 15A10 10 0 0 1 15 2" fill="#fff1a5"/><path d="M19 5V9M17 7H21"/>'
   };
   const mark=name=>`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">${icons[name]}</svg>`;
-  const sign=n=>`<path d="${birds[n][6]}" fill="${birds[n][3]}" stroke="${birds[n][4]}" stroke-width="2" stroke-linejoin="round"/>`;
+  const sign=n=>`<path d="${seven[n][6]}" fill="${seven[n][3]}" stroke="${seven[n][4]}" stroke-width="2" stroke-linejoin="round"/>`;
   function bird(n){
     const [,,,body,shadow,light]=birds[n];
     return `<svg viewBox="0 0 100 108" aria-hidden="true" class="am-chick">
@@ -96,17 +101,17 @@ window.ABCMusic=(()=>{
   }
 
   const bounded=(x,max,fallback=0)=>Number.isInteger(x)&&x>=0&&x<=max?x:fallback;
-  function restore(data={}){
-    return {song:Array.isArray(data?.song)?data.song.slice(0,8).map(n=>bounded(n,4,null)):[],
+  function restore(data={},count){
+    return {song:Array.isArray(data?.song)?data.song.slice(0,8).map(n=>bounded(n,count-1,null)):[],
       tempo:bounded(data?.tempo,2,1),night:data?.night===true,
       echo:bounded(data?.echo,999),pattern:bounded(data?.pattern,999)};
   }
-  function riddle(mode,wins){
-    const pool=[0,1,2,3,4],pick=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+  function riddle(mode,wins,count){
+    const pool=Array.from({length:count},(_,i)=>i),pick=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
     const a=pick(),b=pick(),c=pick();
     if(mode==='echo'){
       const tune=[a,b];
-      while(tune.length<Math.min(8,2+Math.floor(wins/3)))tune.push(Math.floor(Math.random()*5));
+      while(tune.length<Math.min(8,2+Math.floor(wins/3)))tune.push(Math.floor(Math.random()*count));
       return tune;
     }
     // At least two full cycles precede the missing beat. The starting phase
@@ -117,26 +122,27 @@ window.ABCMusic=(()=>{
     return Array.from({length},(_,i)=>cycle[i%cycle.length]);
   }
   function mount(host,api){
-    const data=api.book.music=restore(api.book.music);
+    const bts=window.ABCHouse.bts(),notes=bts?seven:birds;
+    const data=api.book.music=restore(api.book.music,notes.length);
     const four=window.ABCHouse.age()===4;
     const scene=document.createElement('div');
-    scene.className='abc-music';
+    scene.className=bts?'abc-music am-concert':'abc-music';
     const control=(action,icon,label,extra='')=>`<button type="button" data-music="${action}" aria-label="${label}">${mark(icon)}${extra}</button>`;
     scene.innerHTML=`<div class="am-garden">
-      ${landscape()}
-      <div class="am-modes" role="group" aria-label="Bird games">
-        ${control('make','make','Make a song','Make')}${control('echo','echo','Echo the birds','Echo')}${control('pattern','pattern','What comes next?','Next?')}
+      ${bts?'':landscape()}
+      <div class="am-modes" role="group" aria-label="${bts?'OT7 Studio':'Bird games'}">
+        ${control('make','make','Make a song','Make')}${control('echo','echo',bts?'Echo the members':'Echo the birds','Echo')}${control('pattern','pattern','What comes next?','Next?')}
       </div>
       ${control('sun','day','Night bells')}
       ${control('hear','hear','Hear instructions','<span role="status"></span>')}
-      <div class="am-band" role="group" aria-label="Birds from low to high">
+      <div class="am-band" role="group" aria-label="${bts?'Fan chant order, low to high':'Birds from low to high'}">
         <svg class="am-twig" viewBox="0 0 560 88" preserveAspectRatio="none" aria-hidden="true">
           <path d="M23 32Q290 39 535 30C555 29 555 59 535 59Q324 72 23 63C8 63 7 32 23 32Z" stroke="#6f443e" stroke-width="4" fill="#bc6e54"/>
           <path d="M20 40Q286 45 537 37" stroke="#ffbe78" stroke-width="10" stroke-linecap="round"/>
           <path d="M42 53L110 55M253 52L296 52M400 50L468 49" stroke="#975947" stroke-width="4" stroke-linecap="round"/>
           ${sprig(15,8,.9,.85)}${sprig(545,6,-.9,.85)}
         </svg>
-        ${birds.map(([name,note],i)=>`<button type="button" data-bird="${i}" aria-label="${name} bird, ${note}">${bird(i)}${mark('make')}</button>`).join('')}
+        ${bts?notes.map(([name,note],i)=>`<button type="button" data-bird="${i}" aria-label="${BTSHouse.names[i]}, ${name}, ${note}"><b>${i===6?'JK':BTSHouse.names[i]}</b><svg aria-hidden="true" viewBox="0 0 24 24">${sign(i)}</svg></button>`).join(''):birds.map(([name,note],i)=>`<button type="button" data-bird="${i}" aria-label="${name} bird, ${note}">${bird(i)}${mark('make')}</button>`).join('')}
       </div>
       <div class="am-sheet">
         <div class="am-score" role="group" aria-label="Beats"></div>
@@ -151,6 +157,7 @@ window.ABCMusic=(()=>{
     const find=sel=>scene.querySelector(sel);
     const action=name=>find(`[data-music="${name}"]`);
     const band=Array.from(scene.querySelectorAll('[data-bird]'));
+    if(bts)band.forEach((pad,i)=>pad.prepend(BTSHouse.face(i)));
     const score=find('.am-score'),hint=find('[role="status"]');
     const undo=[],singers=[];
     const delays=[760,535,330],tempoNames=['Slow','Medium','Fast'];
@@ -159,7 +166,7 @@ window.ABCMusic=(()=>{
     const making=()=>mode==='make';
     const echo=()=>mode==='echo';
     const cue=()=>echo()?answer:prompt.length-1;
-    const demo=[0,2,3,4,3,2,1,0];
+    const demo=bts?[0,1,2,3,4,5,6,null]:[0,2,3,4,3,2,1,0];
     const empty=()=>!data.song.length;
     function song(){
       if(making())return empty()?demo:data.song;
@@ -168,15 +175,17 @@ window.ABCMusic=(()=>{
     function discovery(){
       if(echo())return 'You sang all '+prompt.length+' notes!';
       const period=prompt.length<7?2:3;
-      const colors=prompt.slice(0,period).map(n=>birds[n][0].split(' ')[0]).join(', ');
+      const colors=prompt.slice(0,period).map(n=>bts?BTSHouse.names[n]:birds[n][0].split(' ')[0]).join(', ');
       return colors+'! That repeats every '+period+' beats.';
     }
     function sentence(){
+      if(making()&&bts)return 'Play all seven in fan chant order, or make your own song. Tap a beat to change it.';
       if(making())return 'Tap the birds to make a song. Tap a beat to change it.';
       if(won)return discovery()+' Tap the arrow for another song.';
+      if(bts)return echo()?'Tap the members in the same order.':'Listen to the pattern. Who plays next?';
       return echo()?'Can you sing it back? Tap the birds in the same order.':'Listen to the pattern. Which bird sings next?';
     }
-    const message=()=>making()?data.song.length===8?'Tap a beat to change it':'Tap a bird to sing!':won?
+    const message=()=>making()?data.song.length===8?'Tap a beat to change it':bts?'Tap a member!':'Tap a bird to sing!':won?
       'You did it!':echo()?'Sing it back!':'Who sings next?';
     const describe=(button,name)=>button.setAttribute('aria-label',name);
     function paint(){
@@ -213,7 +222,7 @@ window.ABCMusic=(()=>{
         const hide=!making()&&!won&&(echo()?i>=answer&&data.echo>=(four?1:3)&&i!==beat:i===cue());
         const muted=echo()&&!won&&i>=answer&&!hide&&i!==beat;
         const glyph=hide?'?':n===undefined?'<i></i>':n===null?mark('rest'):`<svg aria-hidden="true" viewBox="0 0 24 24">${sign(n)}</svg>`;
-        const label=hide?'unknown':n===undefined?'empty':n===null?'rest':birds[n][0];
+        const label=hide?'unknown':n===undefined?'empty':n===null?'rest':bts?BTSHouse.names[n]:birds[n][0];
         item.innerHTML=glyph;
         item.classList.toggle('am-cursor',current&&!playing);
         item.classList.toggle('am-active',i===beat);
@@ -243,7 +252,7 @@ window.ABCMusic=(()=>{
       who.classList.add('am-sings');
       singers[n]=setTimeout(()=>who.classList.remove('am-sings'),Math.min(415,delays[data.tempo]-35));
       if(!mixer)return;
-      const time=ctx.currentTime,hz=birds[n][2],night=data.night;
+      const time=ctx.currentTime,hz=notes[n][2],night=data.night;
       window.FarmScore?.duck(750);
       for(const [multiple,volume,duration] of night?[[1,.13,.91],[2.01,.055,.6],[4.01,.016,.19]]:[[1,.135,.43],[2,.03,.29]]){
         const osc=ctx.createOscillator(),amp=ctx.createGain();
@@ -300,7 +309,7 @@ window.ABCMusic=(()=>{
       }else{
         // Age four starts with a three-note echo and a three-beat pattern.
         // Keep the first echo visible. Hear and Hint stay available forever.
-        prompt=riddle(mode,data[mode]+(four?(echo()?3:2):0));
+        prompt=riddle(mode,data[mode]+(four?(echo()?3:2):0),notes.length);
         api.speak(echo()?'Sing it back!':'Who sings next?');
         listen(1450);
       }
@@ -328,8 +337,8 @@ window.ABCMusic=(()=>{
       if(won){paint();return;}
       if(n!==prompt[cue()]){
         paint();show();
-        hint.textContent='Try the glowing bird';
-        api.speak('Try the '+birds[prompt[cue()]][0].toLowerCase()+'.');
+        hint.textContent=bts?'Try '+BTSHouse.names[prompt[cue()]]:'Try the glowing bird';
+        api.speak(bts?hint.textContent:'Try the '+birds[prompt[cue()]][0].toLowerCase()+'.');
         return;
       }
       api.pass();

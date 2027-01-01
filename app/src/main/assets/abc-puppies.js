@@ -144,19 +144,35 @@ window.ABCPuppies=(()=>{
           row(...Array(counts[name]).fill('paw')));break;
     }
   }
+  // Introduce all seven by name before asking younger players the solo clues.
+  function fanRound(n,four){
+    const solos=[
+      ['Whose album is a shade of blue?', 'RM named his album Indigo.'],
+      ['Who sings about a giant fish?', 'Jin sings Super Tuna!'],
+      ['Who also records as Agust D?', 'SUGA is Agust D.'],
+      ['Whose name hides inside Hope World?', 'Hope World is by j-hope!'],
+      ['Whose album is called FACE?', 'That’s Jimin’s FACE!'],
+      ['Who is five in Roman numerals?', 'V means five!'],
+      ['Who sings Seven?', 'Seven is by Jung Kook!']
+    ];
+    const i=n%7,name=BTSHouse.names[i];
+    const [question,fact]=!four&&Math.floor(n/7)%2===0?['Can you find '+name+'?',solos[i][1]]:solos[i];
+    const others=ABCPlay.shuffle(BTSHouse.names.slice(0,7).filter(m=>m!==name));
+    return [null,question,fact,name,...others.slice(0,four||n>=7?2:1)];
+  }
   function play(board,n,say,win,hint){
-    const four=ABCHouse.age()===4;
+    const four=ABCHouse.age()===4,concert=ABCHouse.bts();
     const step=n%(four?riddles.length:rounds.length+trail.length);
     const advanced=four||step>=rounds.length;
     const index=four||!advanced?step:step-rounds.length;
-    const challenge=advanced&&!four?trail[index]:null;
-    const [key,question,fact,correct,...others]=four?[null,...riddles[index]]:
+    const challenge=!concert&&advanced&&!four?trail[index]:null;
+    const [key,question,fact,correct,...others]=concert?fanRound(n,four):four?[null,...riddles[index]]:
       challenge?rounds.find(r=>r[0]===challenge[0]):rounds[index];
     const match=advanced&&(key==='moo'||key==='quack')?correct+' and sheep':correct;
     const answers=[match,...(challenge?challenge.slice(1):others)];
-    const ask=four?['speech',question]:['pup-voice',key];
-    const cheer=four?['speech',fact]:['pup-voice',key+'-answer'];
-    const count=four?'Riddle '+(index+1)+' of '+riddles.length:
+    const ask=concert||four?['speech',question]:['pup-voice',key];
+    const cheer=concert||four?['speech',fact]:['pup-voice',key+'-answer'];
+    const count=concert?'BTS · '+(n%7+1)+' / 7':four?'Riddle '+(index+1)+' of '+riddles.length:
       advanced?'Trail '+(index+1)+' of '+trail.length:(index+1)+' of '+rounds.length;
     let found=false,target,requests=0,misses=0;
     board.innerHTML='<button type="button" class="pup-question"><i class="abc-speaker" aria-hidden="true"></i><span></span></button><div class="pup-choices"></div>';
@@ -182,7 +198,13 @@ window.ABCPuppies=(()=>{
     for(const answer of ABCPlay.shuffle(answers)){
       const tile=document.createElement('button');
       tile.type='button';tile.setAttribute('aria-label',answer);
-      illustrate(tile,answer,advanced);
+      if(concert){
+        const member=BTSHouse.names.indexOf(answer);
+        tile.dataset.member=BTSHouse.ids[member];
+        const name=document.createElement('b');
+        name.textContent=answer;
+        tile.append(BTSHouse.face(member),name);
+      }else illustrate(tile,answer,advanced);
       if(answer===match)target=tile;
       tile.onclick=()=>{
         if(found)return prompt();
@@ -190,7 +212,7 @@ window.ABCPuppies=(()=>{
           tile.classList.add('pup-tried');
           if(++misses>=2)return help();
           hint("Let's look again!");
-          return four?prompt():say(['pup-voice','again'],ask);
+          return concert||four?prompt():say(['pup-voice','again'],ask);
         }
         found=true;
         tile.classList.remove('pup-guide');

@@ -91,7 +91,51 @@
 }
 #abc-family .af-match:has(> :nth-child(4)) button{width:23%;font-size:clamp(30px,min(14vw,13vh),96px)}
 
-#abc-house[data-edition=btsHouse][data-page=yard]::before{background-color:#9d83cd;background-blend-mode:soft-light}
+/* Stage lights behind the title and seven static portrait badges. */
+#abc-house[data-edition=btsHouse][data-page=yard]::before{
+  background:radial-gradient(ellipse at 18% 12%,#995bd5,transparent 58%),
+    linear-gradient(155deg,#49216e,#241544 64%,#6d49b2);background-blend-mode:normal
+}
+#abc-house[data-edition=btsHouse] .ah-front{
+  mask-image:none;
+  background:
+    radial-gradient(circle,#ffefba 0 1.3px,transparent 1.8px) 0 0/16% 27%,
+    radial-gradient(circle,#f9d8ff 0 1px,transparent 1.7px) 8% 8%/22% 21%,
+    conic-gradient(from 201deg at 96% 0,#fbd0ff50 0 16deg,transparent 19deg),
+    conic-gradient(from 142deg at 4% 0,#92f3ff55 0 15deg,transparent 19deg),
+    radial-gradient(ellipse at 50% 90%,#fa80ce66,transparent 60%)
+}
+#abc-house[data-edition=btsHouse] .ah-front:before{
+  content:"";position:absolute;top:39%;left:10%;width:80%;height:5%;pointer-events:none;
+  background:radial-gradient(circle,#fef5cf 0 14%,#ffda8166 18%,transparent 55%) 0 0/14.2857% 100%;
+}
+#abc-house[data-edition=btsHouse] .ah-sign{left:50%;top:17%;filter:drop-shadow(0 .062em #703996) drop-shadow(0 .1em .12em #290e53)}
+#abc-house[data-edition=btsHouse] .ah-kittens{bottom:11%}
+#abc-house[data-edition=btsHouse] .ah-kittens canvas{width:min(15.25cqw,29cqh)}
+#abc-house[data-edition=btsHouse] .ah-cast button>b{color:#422063;background:#fff7e6;box-shadow:0 3px #b59adf;font-size:clamp(10px,3.55cqw,23px)}
+#abc-house[data-edition=btsHouse] .ah-cast [data-host] svg{animation:none}
+#abc-house[data-edition=btsHouse] .ah-pages button[aria-pressed=true]{background:#6d36a4}
+#abc-house[data-edition=btsHouse] #abc-choices:not(.ah-puzzles) button:not([data-visit=angry]) b{font-size:clamp(10px,min(4.35cqmin,4.05cqw),31px)}
+#abc-house[data-edition=btsHouse] #abc-host{font-size:clamp(12px,3.1vmin,24px)}
+#abc-house[data-edition=btsHouse] #abc-rooms button b{overflow-wrap:anywhere}
+#abc-house[data-edition=btsHouse] #abc-example canvas{vertical-align:middle;height:1.55em;width:1.55em;margin-left:-.25em}
+#abc-house[data-edition=btsHouse] #abc-example canvas:last-of-type{margin-right:.25em}
+#abc-house .ot7-syllable{display:flex;height:26px;align-items:center;justify-content:center}
+#abc-house .ot7-syllable canvas{width:26px;height:26px;margin-inline:-3px}
+#abc-shop.ts-band .ts-field{background:radial-gradient(ellipse at bottom,#c388ee,#562e88 68%,#341966)}
+#abc-shop.ts-band .ts-sun{color:#ffdb65;font-size:2em;text-align:center}
+#abc-duel.race-band header{background:#613892}
+#abc-duel.race-band .race-pictures button{position:relative}
+#abc-duel.race-band .race-pictures button canvas{display:block;width:100%;height:min(21dvh,142px);object-fit:contain}
+#abc-duel.race-band .race-pictures button .ah-guest{position:absolute;bottom:0;right:0;width:49%;height:48%;filter:drop-shadow(0 1px white)}
+@media(max-aspect-ratio:11/10){
+  #abc-house[data-edition=btsHouse] .ah-sign{top:24%;font-size:min(12.8cqw,17cqh)}
+  #abc-house[data-edition=btsHouse] .ah-front:before{top:49%}
+}
+@media(max-height:570px) and (max-aspect-ratio:11/10){
+  #abc-house[data-edition=btsHouse] .ah-sign{top:29%;font-size:15.5cqh}
+  #abc-house[data-edition=btsHouse] .ah-cast{height:40%}
+}
 #abc-house[data-edition=btsHouse] .ah-sign{color:#572f8d}
 #abc-house[data-edition=btsHouse] .ah-sign span:nth-child(1){color:#8f45cc}
 #abc-house[data-edition=btsHouse] .ah-sign span:nth-child(2){color:#ea418c}
@@ -102,13 +146,6 @@
 #abc-family .af-faces:has(> :nth-child(8)) svg{height:min(12vw,8vh,72px)}
 @media(max-height:430px){
   #abc-family .af-faces:has(> :nth-child(8)) svg{height:9vh}
-}
-@media(prefers-reduced-motion:no-preference){
-  .band-friend .band-hop{animation:band-hop 1.36s ease-in-out infinite;transform-origin:60px 105px}
-  .band-friend .band-wave{animation:band-wave .68s ease-in-out infinite alternate;transform-origin:98px 73px}
-  .band-jin .band-hop,.band-jimin .band-hop,.band-jk .band-hop{animation-delay:-.68s}
-  @keyframes band-hop{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
-  @keyframes band-wave{to{transform:rotate(-17deg)}}
 }
 #abc-house .abc-tabs.abc-wide-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 #abc-house .abc-tabs.abc-wide-tabs button{font-size:clamp(12px,3.2vw,20px)}

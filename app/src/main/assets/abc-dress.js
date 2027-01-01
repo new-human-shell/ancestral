@@ -10,22 +10,23 @@ window.ABCDressing=(()=>{
   const luna=original('luna'),susie=original('susie-older'),mark=original('mark');
   const skins=[luna.skin||'#f3be98','#ffe1c8','#f7d19f','#dca16e','#bf7d54','#9d5f45','#774533','#533434'];
   const dyes=[luna.hairColor||'#352630','#7e4335','#d76733','#f3c455','#e5dee2','#de4e84','#7c51b9','#257899'];
-  const options={
+  const swatches={
     clothes:['Strawberries','Overalls','Rainbow','Astronaut','Bumblebee','Ballerina','Dinosaur','Sailor'],
     extra:['No extras','Bow','Cat ears','Glasses','Daisy','Crown','Sprout','Stars'],
     style:['Pigtails','Bob','Buns','Curls','Long hair','Short hair','Braids','No hair'],
     dye:['Black','Brown','Orange','Blond','Silver','Pink','Purple','Blue'],
     skin:skins.map((_,i)=>'Skin tone '+(i+1))
   };
-  const tabs=Object.keys(options);
-  const labels=['Clothes','Extras','Hair','Colors','Skin'];
+  const tabs=Object.keys(swatches);
+  const tabLabels=['Clothes','Extras','Hair','Colors','Skin'];
   // Ignore unknown fields and out-of-range choices from older or imported saves.
   function choices(){
     return Object.fromEntries(tabs.map(k=>{
       const i=book.look?.[k];
-      return [k,Number.isInteger(i)&&i>=0&&i<options[k].length?i:0];
+      return [k,Number.isInteger(i)&&i>=0&&i<swatches[k].length?i:0];
     }));
   }
+  const member=()=>choices().style%7;
   function person(who,look){
     if(who==='mark')return {skin:mark.skin||'#df9f79',hair:mark.hairColor||'#59515a',style:8,clothes:8,extra:3,adult:true};
     if(who==='susie')return {skin:susie.skin||'#efb18e',hair:susie.hairColor||'#66423b',style:9,clothes:9,extra:0,adult:true};
@@ -206,9 +207,19 @@ window.ABCDressing=(()=>{
   function mount(host,api){
     use(api.book);
     const four=window.ABCHouse.age()===4,bts=window.ABCHouse.bts();
+    // Keep the same five saved indices. BTS uses the last three for member,
+    // stage lights and backdrop, independent of the portrait's appearance.
+    const labels=bts?['Outfit','Extras','Member','Lights','Set']:tabLabels;
+    const options=bts?{...swatches,
+      style:BTSHouse.names.slice(0,7),
+      dye:['Purple','Gold','Mint','Pink','Blue','Peach','Silver','White'],
+      skin:['Magic Shop','Spring Day','Blue & Grey','Sunset','Butter','Black Swan','Sea','Dawn']
+    }:swatches;
+    const lights=['#bf8dff','#ffd36b','#74ffdb','#ff98cd','#80caff','#ff996d','#c4d3e6','#fff'];
+    const sets=['#4b2887','#b75080','#295da7','#b74739','#a86b05','#17172b','#15665b','#563e67'];
     const resetName=bts?'Reset my outfit':'Reset to Luna';
     const root=document.createElement('div');
-    root.className='abc-dressing';
+    root.className=bts?'abc-dressing dress-tour':'abc-dressing';
     root.innerHTML=`<div class="dress-room">
       <div class="dress-stage">
         <button type="button" aria-label="Wave hello" class="dress-doll"></button>
@@ -227,7 +238,34 @@ window.ABCDressing=(()=>{
     host.replaceChildren(root);
     const find=name=>root.querySelector('.dress-'+name);
     const doll=find('doll'),items=find('items'),bar=find('tabs');
-    let current='clothes';
+    let current=bts?'style':'clothes';
+    function paintDoll(){
+      if(!bts){doll.innerHTML=portrait();return;}
+      const look=choices(),i=member(),stage=find('stage');
+      stage.style.setProperty('--spot',lights[look.dye]);
+      stage.style.setProperty('--set',sets[look.skin]);
+      const p=person('luna',{...look,skin:0});
+      const neck=path('M74 91V111Q84 122 94 111V91',p.skin,ink,2);
+      doll.innerHTML=svg(extras(p.clothes)+arms(p)+clothes(p.clothes)+neck);
+      doll.append(BTSHouse.face(i));
+      doll.insertAdjacentHTML('beforeend',svg(accessory(p.extra)));
+      doll.setAttribute('aria-label',BTSHouse.names[i]+' on stage. Tap for the next member.');
+      const badge=document.createElement('span');
+      badge.textContent=i===1&&p.clothes===3?'The Astronaut':i===2&&p.extra===2?'Meowgust D':BTSHouse.tag(i);
+      doll.append(badge);
+      const tab=bar.children[tabs.indexOf('style')];
+      tab.querySelector('canvas')?.remove();
+      tab.prepend(BTSHouse.face(i));
+    }
+    function preview(k,i){
+      if(!bts)return item(k,i);
+      if(k==='style')return '<span>'+(i===6?'JK':BTSHouse.names[i])+'</span>';
+      if(k==='dye'||k==='skin'){
+        const color=(k==='dye'?lights:sets)[i];
+        return svg(dot(32,32,26,color,ink,2)+move(32,32,1.45,k==='dye'?star:sparkle),'0 0 64 64');
+      }
+      return item(k,i);
+    }
     // The invitation is optional. Every swatch still works at any time.
     const costumes=[[3,7],[4,4],[6,5],[7,3],[1,6],[5,2],[2,1],[0,4]];
     let clue,target,solved=false;
@@ -256,6 +294,7 @@ window.ABCDressing=(()=>{
       paintClue();api.speak(describe());
     }
     function wave(){
+      if(bts)return;
       doll.classList.remove('waving');
       void doll.offsetWidth;
       doll.classList.add('waving');
@@ -266,7 +305,7 @@ window.ABCDressing=(()=>{
       b.onclick=fn;parent.append(b);return b;
     }
     function markSelection(){
-      const chosen=choices()[current];
+      const chosen=bts&&current==='style'?member():choices()[current];
       [...items.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
     }
     function show(k){
@@ -274,9 +313,15 @@ window.ABCDressing=(()=>{
       [...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i]===k)));
       items.setAttribute('aria-label',labels[tabs.indexOf(k)]);
       items.replaceChildren();
-      options[k].forEach((label,i)=>pick(items,label,item(k,i),()=>{
-        change({...choices(),[k]:i},k==='skin'?'':label);
-      }));
+      options[k].forEach((label,i)=>{
+        const choice=pick(items,label,preview(k,i),()=>{
+          change({...choices(),[k]:i},!bts&&k==='skin'?'':label);
+        });
+        if(bts&&k==='style'){
+          choice.className='dress-member';
+          choice.prepend(BTSHouse.face(i));
+        }
+      });
       markSelection();
     }
     const [restore,mix,finish]=find('actions').children;
@@ -289,7 +334,7 @@ window.ABCDressing=(()=>{
       if(undo)undoLooks.set(next,undo);
       book.look=next;
       labelRestore();
-      doll.innerHTML=portrait();
+      paintDoll();
       wave();markSelection();
       if(four&&!solved){
         if(!missing()){
@@ -301,9 +346,9 @@ window.ABCDressing=(()=>{
       api.save();api.refresh();api.pass();
       if(line)api.speak(line);
     }
-    const icons=[item('clothes',0),item('extra',5),item('style',0),
+    const icons=[item('clothes',bts?3:0),item('extra',5),bts?'':item('style',0),
       svg(dot(14,14,9,'#eb5f81',ink,1.6)+dot(28,14,9,gold,ink,1.6)+dot(21,27,9,'#41baaa',ink,1.6),'0 0 42 42'),
-      svg(head({...person('luna',choices()),style:7,extra:0}),'20 7 128 128')];
+      bts?preview('skin',0):svg(head({...person('luna',choices()),style:7,extra:0}),'20 7 128 128')];
     tabs.forEach((k,i)=>pick(bar,labels[i],icons[i]+'<span>'+labels[i]+'</span>',()=>{
       if(k!==current){
         const previous=current;
@@ -324,7 +369,11 @@ window.ABCDressing=(()=>{
       change({...now,clothes:roll('clothes'),extra:roll('extra')},'Surprise!',undoLooks.get(book.look)||now);
     };
     finish.onclick=()=>api.home();
-    doll.onclick=()=>{wave();api.speak('Hello!');};
+    doll.onclick=()=>{
+      if(!bts){wave();api.speak('Hello!');return;}
+      const style=(member()+1)%7;
+      change({...choices(),style},BTSHouse.names[style]);
+    };
     host.hint=()=>{
       if(four){
         if(solved)return ABCFamily.point(clue);
@@ -332,11 +381,12 @@ window.ABCDressing=(()=>{
         show(k);ABCFamily.point(items.children[target[k]]);
         return api.speak('Try '+options[k][target[k]]+'!');
       }
-      const next=(choices()[current]+1)%options[current].length;
+      const now=bts&&current==='style'?member():choices()[current];
+      const next=(now+1)%options[current].length;
       ABCFamily.point(items.children[next]);
       api.speak('Can you try '+options[current][next]+'?');
     };
-    doll.innerHTML=portrait();show(current);
+    paintDoll();show(current);
     if(four){
       root.classList.add('dress-missions');
       clue=document.createElement('button');clue.type='button';clue.className='dress-clue';
@@ -346,5 +396,5 @@ window.ABCDressing=(()=>{
     }
     return ()=>root.remove();
   }
-  return {use,portrait,lunaHead,mount};
+  return {use,portrait,lunaHead,mount,member};
 })();

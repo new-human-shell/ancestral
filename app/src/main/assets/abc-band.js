@@ -1,56 +1,98 @@
-/* Seven original little instruments for the seven fan teams. The name badge
-   is the team's name. The animated characters are musical objects. */
+/* One sticker sheet for portraits, photo cards and the Angry BTS lineup. */
 'use strict';
 window.BTSHouse=(()=>{
   const ids=['rm','jin','suga','hope','jimin','v','jk','ramya'];
   const names=['RM','Jin','SUGA','j-hope','Jimin','V','Jung Kook','Ramya'];
   const colors=['#71dfce','#ffc0d6','#84caff','#ffb24e','#ffe268','#c7a3ff','#fd917f'];
-  const friends={everly:0,mark:1,mena:2,luna:3,susie:4,wave:5,pig:6,hop:3};
+  const friends={everly:0,mark:1,mena:2,luna:3,susie:4,wave:5,pig:6,hop:3,poopsie:2,music:3,garden:5};
   const index=id=>typeof id==='number'?id:friends[id]??ids.indexOf(id);
   const name=id=>names[index(id)];
-  const instruments=['headphones','tambourine','piano','drum','bell','record','microphone'];
+  const tag=id=>['Namjoon','WWH','Agust D','Hobi','Mochi','Tae','Kookie'][index(id)];
+  // Room name, featured member and the spoken help for that activity.
+  const rooms={
+    trace:['Hangul',0,'Trace the gray lines. Try the syllables in a BTS name.'],
+    music:['OT7 Studio',3,'Tap the seven members to play a tune. Can you play it back?'],
+    picnic:['BTS Picnic',6,'Help the band pack for a picnic. Look for someone with bunny ears.'],
+    count:['Count In',1,'Count photocards, write numbers and try a sum.'],
+    build:['Tour Sets',0,'Build the set with the matching pieces.'],
+    twins:['Photo Pairs',4,'Flip two cards to match a member.'],
+    garden:['Spring Day',5,'Tap to water the flowers. Tap a cloud to water both.'],
+    find:['Fan Chant',2,'Listen for a name or a picture, then tap its card.'],
+    puppies:['Who’s Who',1,'Pick the BTS member who matches the clue.'],
+    dress:['Stage Looks',4,'Pick a member and try on an outfit for the show.'],
+    cats:['Cutie Sort',2,'Bring cats with matching faces together.'],
+    sudoku:['Cat Sudoku',5,'Fit all nine cats into every row, column and box.']
+  };
+  // Centre, square size and cut line in the original 1455 × 1536 sticker sheet.
+  // The sheet is arranged by row, not in the order of the member buttons.
+  const heads={
+    suga:[250,343,450,'M99 368 Q72 333 75 289 Q69 202 135 160 Q202 111 248 143 Q256 125 285 138 Q385 151 421 250 Q433 277 417 359 L404 410 Q396 435 363 440 Q341 496 319 511 L252 550 Q190 570 157 526 Q126 488 115 454 Q88 431 99 368Z'],
+    hope:[714,337,426,'M584 359 Q518 270 596 187 Q623 130 709 150 Q759 129 783 143 Q869 191 873 274 Q875 299 860 324 Q883 350 844 399 L816 409 Q803 469 771 498 Q699 554 653 529 Q584 471 585 411Z'],
+    v:[1134,334,450,'M973 351 Q945 265 999 178 Q1033 108 1171 125 Q1256 142 1291 210 Q1324 286 1281 386 L1251 428 L1224 425 L1200 477 L1143 528 Q1044 565 1021 530 Q968 422 973 351Z'],
+    jk:[496,780,436,'M347 822 Q300 730 336 669 Q367 593 459 582 Q558 558 618 609 Q687 660 668 767 L651 798 Q661 846 647 883 Q633 918 605 960 Q589 1019 444 936 Q425 927 406 876 Q365 868 347 822Z'],
+    rm:[846,774,448,'M693 785 L679 698 Q690 616 776 582 Q820 565 842 570 Q873 552 885 572 Q913 562 921 594 Q956 592 985 632 Q1027 698 1000 777 Q1025 797 987 853 Q976 877 955 870 Q945 916 924 930 L890 963 L851 984 L814 984 Q740 955 719 875 Q692 863 693 831 Q680 800 693 785Z'],
+    jimin:[243,1121,458,'M96 1100 Q58 1006 138 939 Q187 901 221 916 Q293 883 357 946 Q428 1008 382 1122 Q390 1177 346 1211 Q315 1319 218 1337 Q173 1339 128 1249 L112 1195 Q81 1178 96 1100Z'],
+    jin:[1129,1115,444,'M961 1120 Q934 1000 1029 941 Q1091 897 1119 928 Q1158 875 1248 951 Q1336 1033 1287 1169 L1256 1238 L1242 1239 Q1191 1321 1113 1324 Q1038 1306 1001 1224 Q956 1213 961 1120Z']
+  };
+  // Load only when BTS House opens. Keep small textures, never a player's photos.
+  let stickers;
+  async function loadStickers(){
+    const sheet=new Image(),frames={};
+    sheet.src='art/abc-angry.webp';
+    await sheet.decode();
+    for(const [key,[x,y,size,outline]] of Object.entries(heads)){
+      const face=document.createElement('canvas');
+      face.width=face.height=256;
+      const c=face.getContext('2d'),path=new Path2D(outline);
+      c.translate(128,128);c.scale(256/size,256/size);c.translate(-x,-y);
+      c.strokeStyle='#fff';c.lineWidth=16;c.lineJoin='round';c.stroke(path);
+      c.clip(path);c.imageSmoothingQuality='high';
+      c.drawImage(sheet,0,0);
+      face.dataset.head=key;
+      frames[key]=face;
+    }
+    return frames;
+  }
+  function photos(){
+    return stickers??=loadStickers().then(frames=>ids.slice(0,7).map(key=>frames[key]))
+      .catch(error=>{stickers=null;throw error;});
+  }
+  function face(i,size=256,ready){
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=size;
+    tile.setAttribute('aria-hidden','true');
+    const c=tile.getContext('2d');
+    photos().then(frames=>{
+      c.imageSmoothingQuality='high';
+      c.drawImage(frames[i],0,0,size,size);
+      tile.dataset.head=ids[i];
+      ready?.();
+    },()=>{
+      c.fillStyle=colors[i];c.font='bold '+size*.18+'px sans-serif';c.textAlign='center';
+      c.fillText(names[i],size/2,size*.57,size*.95);
+      ready?.();
+    });
+    return tile;
+  }
+  let serial=0;
   function avatar(id,pose='wave'){
     const i=index(id);
     if(i===7)return ABCFamilyArt.portrait('ramya',pose);
     if(!names[i])return '';
-    const ink='#34254d',cream='#fff8da',gold='#ffcf4f',c=colors[i];
-    const path=(d,fill='none',sw=3,stroke=ink)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
-    const oval=(x,y,rx,ry,fill,stroke=ink,sw=3)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
-    const body=oval(60,61,40,37,c);
-    const art=[
-      body+path('M16 60C10 1 108 0 104 60','none',10)+path('M16 60C10 1 108 0 104 60','none',4,cream)+
-        oval(17,60,10,16,'#8861d6')+oval(103,60,10,16,'#8861d6'),
-      Array.from({length:8},(_,j)=>`<g transform="rotate(${j*45} 60 59)">${oval(60,18,10,7,gold)}</g>`).join('')+
-        oval(60,59,41,41,c)+oval(60,59,34,34,'#ffdae5','#b64571',2),
-      path('M18 40Q19 25 34 25H86Q102 25 102 41V82Q102 95 88 95H32Q18 95 18 82Z',c)+
-        path('M19 75H101V85Q101 96 90 96H30Q19 96 19 85Z',cream)+path('M32 75V95M46 75V95M60 75V95M74 75V95M88 75V95','none',2)+
-        path('M32 77V84M46 77V84M74 77V84M88 77V84','none',6),
-      path('M36 31 20 9M84 31 100 9','none',5)+oval(20,9,6,6,gold)+oval(100,9,6,6,gold)+
-        path('M18 36V83C18 106 102 106 102 83V36Z',c)+
-        oval(60,34,42,12,cream)+path('M19 81Q60 100 101 81','none',6,'#dc5e55')+
-        path('M22 79 31 88 40 84 50 94 60 86 70 94 80 84 89 88 98 79', 'none',2),
-      oval(60,24,10,11,cream)+oval(60,92,10,10,'#fd9b58')+
-        path('M24 57Q25 26 60 26Q95 26 96 57Q96 74 104 78Q113 93 93 93H27Q7 93 16 78Q24 74 24 57Z',c)+path('M18 81H102'),
-      oval(60,60,44,44,ink)+oval(60,60,39,39,ink,'#9379c4',1.5)+
-        path('M25 47Q31 31 47 26M95 73Q89 89 73 94','none',4,cream)+oval(60,60,30,30,c),
-      path('M43 76 48 100Q60 108 72 100L77 76Z','#9675e5')+oval(60,52,37,37,c)+
-        path('M34 28Q61 14 86 28M29 36Q61 21 91 36M44 22 49 33M55 18 57 31M66 18 65 31M77 22 74 33','none',2,'#bb5060')+
-        path('M53 95H67','none',4,cream)
-    ][i];
-    const up=pose==='cheer',eyes=up?path('M40 58Q45 49 50 58M70 58Q75 49 80 58'):
-      [45,75].map(x=>oval(x,56,4.2,6.3,ink,'none')+oval(x-1,54,1.5,2,cream,'none')).join('');
-    return `<svg class="ah-guest band-friend band-${ids[i]}" viewBox="0 0 120 120" role="img" aria-label="${names[i]} · ${instruments[i]}" stroke-linecap="round" stroke-linejoin="round">
-      <ellipse cx="60" cy="111" rx="39" ry="5" fill="#40205430"/>
-      <g class="band-hop">
-        ${path('M43 87V107M77 87V107','none',6)+oval(39,107,12,7,cream)+oval(81,107,12,7,cream)}
-        <g class="band-wave">${path('M89 72Q109 76 111 49','none',5)+oval(111,49,7,9,cream)}</g>
-        ${path(up?'M31 71Q12 76 9 49':'M29 69Q12 66 10 82','none',5)+oval(10,up?49:82,7,9,cream)}
-        ${art+eyes+path('M53 63Q60 67 67 63Q60 79 53 63Z','#ff7687',2.6)}
-        ${oval(36,65,6,3.5,'#ff608985','none')+oval(84,65,6,3.5,'#ff608985','none')}
-      </g></svg>`;
+    const key=ids[i],clip='ot7-'+(++serial),[x,y,size,outline]=heads[key];
+    return `<svg class="ah-guest band-friend band-${key}" viewBox="0 0 120 120" data-head="${key}" role="img" aria-label="${names[i]}">
+      <circle cx="60" cy="63" r="52" stroke="#49276a" stroke-width="4" fill="${colors[i]}"/>
+      <circle cx="60" cy="63" r="47" stroke="#fff9eb" stroke-dasharray="3 5" stroke-width="2" fill="none"/>
+      <g transform="translate(60 55) scale(${106/size}) translate(-${x} -${y})">
+        <defs><clipPath id="${clip}"><path d="${outline}"/></clipPath></defs>
+        <path d="${outline}" stroke="#fff" stroke-width="16" stroke-linejoin="round" fill="white"/>
+        <image width="1455" height="1536" clip-path="url(#${clip})" href="art/abc-angry.webp"/>
+      </g>
+      <path d="M98 71 Q99 86 113 87 Q100 89 98 103 Q96 89 83 87 Q96 85 98 71Z" fill="#fff7a8" stroke="#572d7b" stroke-width="2.5"/>
+    </svg>`;
   }
   function tile(){
-    return '<svg class="ah-guest" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 29Q9 19 22 16L73 6Q85 5 87 17L95 71Q96 83 85 85L30 94Q20 96 18 83Z" fill="#7646a8"/><rect x="13" y="14" width="73" height="73" rx="15" fill="#fff9da" stroke="#40255e" stroke-width="3"/><text x="50" y="69" font-size="56" font-family="Ancestral Hangul,sans-serif" fill="#874ab2" text-anchor="middle">한</text></svg>';
+    return avatar(0).replace('</svg>','<rect x="69" y="70" width="49" height="48" rx="11" fill="#fff9da" stroke="#482264" stroke-width="3"/><text x="94" y="106" font-size="35" font-family="Ancestral Hangul,sans-serif" fill="#7533a9" text-anchor="middle">한</text></svg>');
   }
-  return {ids,names,colors,index,name,avatar,tile};
+  return {ids,names,colors,index,name,avatar,tile,rooms,tag,photos,face};
 })();

@@ -26,7 +26,11 @@ On your Ancestral phone open **Flights → Book a flight → Asia → Seoul**. B
 
 The booth’s **Get the real app** option opens [BTS House](https://ld0.org/bts-house/) for a grown-up. Add it to your device’s home screen. After the initial download, the games work offline. Each standalone house has its own save.
 
-Tap one of seven musical mascots or Ramya for help. Try switching roles after each stroke. In **Hangul**, pick **Vowels**, **Consonants** or **Syllables**. Trace ㅏ and tap **ㅇ + ㅏ = 아** to hear the syllable. Initial ㅇ is silent. **Syllables** contains the 16 distinct blocks in the seven members’ Korean family and given names. Both ages get the same cards, alphabetized by English spelling. Look under J for 정 (Jung) and K for 국 (Kook). Tap the yellow example to hear each full name that uses the block. The card picker also has **Blocks** (아, 가, 간) and **Words**. Age 4 adds more vowels, consonants, blocks and vocabulary. For spoken Korean, use a Korean voice installed on the device. New spoken English directions use a local English voice.
+Tap a member’s photo or choose Ramya for help. Try switching roles after each stroke. In **Hangul**, pick **Vowels**, **Consonants** or **Syllables**. Trace ㅏ and tap **ㅇ + ㅏ = 아** to hear the syllable. Initial ㅇ is silent. **Syllables** contains the 16 distinct blocks in the seven members’ Korean family and given names. Both ages get the same cards, alphabetized by English spelling. Look under J for 정 (Jung) and K for 국 (Kook). Tap the yellow example to hear each full name that uses the block. The card picker also has **Blocks** (아, 가, 간) and **Words**. Age 4 adds more vowels, consonants, blocks and vocabulary. For spoken Korean, use a Korean voice installed on the device. New spoken English directions use a local English voice.
+
+The games share the seven cutouts from **Angry BTS**. Try the fan chant in **OT7 Studio**, find a name in **Fan Chant**, or turn up two copies of the same member in **Photo Pairs**. **Count In** uses photocards. Tap the 22nd square of a multiplication grid for the bunny joke. In **Stage Looks**, try cat ears on SUGA or put Jin in the astronaut suit. Collect the other six members in RM’s photo shop with your tickets.
+
+**Cutie Sort** keeps the mystery cats hidden until you uncover them. **Cat Sudoku** uses seven solo portraits and two pairs. SUGA and j-hope share black. Jimin and V share white. The nine colors stay distinct even when you change the cat style.
 
 ### Angry BTS
 
@@ -94,7 +98,7 @@ Tap rainbow Seven in ABC House to start with small sums. After four answers, the
 
 ### Number practice
 
-The **Count** game and the **Numbers** tile in BTS House also offer practice tools.
+The **Count** game and the **Count In** tile in BTS House also offer practice tools.
 
 - **123** asks for a number from 0 to 10. Draw with a finger, following the yellow dot. **Guide** switches between tracing and blank paper. Try **Undo** for a single stroke or **Erase** to start over. Tap the number below the prompt to choose another friend.
 - **中文** keeps the same friend and asks for the Chinese numeral. Try writing 7, then 七. The page checks the strokes when you lift your finger. Tap **Next** after a correct answer.
@@ -163,6 +167,7 @@ python3 tests/abc-handwriting.py
 python3 tests/abc-four-yard.py
 python3 tests/abc-four-play.py
 python3 tests/abc-korean.py
+python3 tests/abc-band.py
 python3 tests/farm-seoul.py
 python3 tests/abc-recovery.py
 python3 tests/abc-house.py
