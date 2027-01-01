@@ -356,7 +356,7 @@ window.FarmTubes=(()=>{
         previous?.remove();
         const cut=latest(track.source);
         if(!cut)return null;
-        const link=downloadLink(cut,'16-bit '+track.title);
+        const link=downloadLink(cut,'16-bit '+track.title+' · Version '+cut.version);
         link.className='tube-animated';
         link.innerHTML=arrow+'<span>16-bit</span>';
         return link;
@@ -661,7 +661,7 @@ window.FarmTubes=(()=>{
     // host for an attachment there, leaving the immutable player URL alone.
     link.href=cut.url+(new URL(cut.url).origin===location.origin?'':'?download=1');
     link.download=cut.name;
-    link.title='Download '+title+' · Version '+cut.version;
+    link.title='Download '+title;
     link.setAttribute('aria-label',link.title);
     link.innerHTML=arrow;
     return link;

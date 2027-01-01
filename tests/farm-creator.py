@@ -22,6 +22,19 @@ sources = ['pixel-milkshake', 'pixel-gods-perspective', 'pixel-100-years', 'pixe
            'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-chandelier-v3',
            'pixel-church', 'pixel-church-v2', 'pixel-church-v3']
 
+titles = {
+    'milkshake': ('I Drink Your Milkshake', '2:09'), 'gods-perspective': ('From God’s Perspective', '4:02'),
+    '100-years': ('100 Years', '1:42'), 'milk-honey': ('Milk & Honey', '1:33'), 'bound-2': ('Bound 2', '4:13'),
+    'elastic-heart': ('Elastic Heart', '5:07'), 'chandelier': ('Chandelier', '3:51'), 'church': ('Take Me to Church', '4:16')
+}
+latest = [('milkshake', 1), ('elastic-heart', 2), ('gods-perspective', 1), ('100-years', 1),
+          ('milk-honey', 1), ('bound-2', 1), ('chandelier', 3), ('church', 3)]
+earlier = [('elastic-heart', 1), ('chandelier', 1), ('chandelier', 2), ('church', 1), ('church', 2)]
+
+
+def index(key, version):
+    return sources.index('pixel-' + key + (f'-v{version}' if version > 1 else ''))
+
 
 def run(browser, clip):
     p = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
@@ -69,37 +82,89 @@ def run(browser, clip):
     p.goto(origin + '/index.html')
     p.tap('#farm-telephone')
     p.tap('[data-app=creator]')
-    expect(p.locator('#modal-title')).to_have_text('Creator')
+    heading = p.locator('#modal-title')
+    stair = p.locator('.creator-stair')
     cuts = p.locator('.creator-cut')
     expect(cuts).to_have_count(len(films))
-    links = p.locator('a.creator-save')
-    expect(links).to_have_count(len(films))
-    for i, film in enumerate(films):
-        with p.expect_download() as result:
-            links.nth(i).tap()
-        download = result.value
-        assert download.url == film + '?download=1'
-        assert download.suggested_filename == film.rsplit('/', 1)[-1]
-        assert download.path().read_bytes() == clip
-        assert p.url == origin + '/index.html'
-        expect(p.locator('.creator-banner')).to_be_visible()
-    p.wait_for_function('() => [...document.querySelectorAll(".creator-cut img")].every(i=>i.naturalWidth)')
-    for w, h in ((320, 568), (375, 667), (410, 630), (414, 736), (480, 640), (530, 320),
-                 (568, 320), (780, 360), (355, 768), (390, 844), (960, 510), (1024, 768)):
-        p.set_viewport_size(dict(width=w, height=h))
-        p.wait_for_function('''() => {
-          const screen=document.querySelector('.creator-screen').getBoundingClientRect();
-          if([...document.querySelectorAll('.creator-work h3')].some(h=>h.offsetHeight>32))return false;
-          return [...document.querySelectorAll('.creator-tile')].every(tile=>{
-            const b=tile.getBoundingClientRect();
-            const still=tile.querySelector('img').getBoundingClientRect();
-            const save=tile.querySelector('.creator-save').getBoundingClientRect();
-            if(tile.closest('.creator-archive') &&
-                (still.right>save.left+1 || still.width<35 || still.height<39 || save.width<32 || save.height<39))return false;
-            return b.width>0 && b.height>0 && b.left>=screen.left-1 && b.right<=screen.right+1 &&
-              b.top>=screen.top-1 && b.bottom<=screen.bottom+1;
-          });
-        }''')
+    expect(p.locator('a.creator-save')).to_have_count(len(films))
+
+    def poster(key, version):
+        return p.locator(f'.creator-cut[data-work="{key}"][data-version="{version}"]')
+
+    def save(key, version):
+        return p.locator(f'.creator-cut[data-work="{key}"][data-version="{version}"] + .creator-save')
+
+    def shelf(archive):
+        expect(heading).to_have_text('The Nth Stair' if archive else 'Creator')
+        expect(p.locator('.creator-archive' if archive else '.creator-premieres')).to_be_visible()
+        expect(p.locator('.creator-premieres' if archive else '.creator-archive')).to_be_hidden()
+        if not archive:
+            expect(stair).to_have_text('The Nth Stair')
+        visible = p.locator('.creator-cut:visible')
+        assert visible.evaluate_all('els=>els.map(e=>[e.dataset.work, +e.dataset.version])') == [
+            list(item) for item in (earlier if archive else latest)]
+
+    def check_layout():
+        p.evaluate('document.fonts.ready')
+        for w, h in ((320, 568), (375, 667), (410, 630), (414, 736), (480, 640), (530, 320),
+                     (568, 320), (780, 360), (355, 768), (390, 844), (960, 510), (1024, 768)):
+            p.set_viewport_size(dict(width=w, height=h))
+            # Short screens can scroll vertically. A wrapped title must not resize
+            # a banner, run off its tile, or disappear behind the download button.
+            p.wait_for_function("""() => {
+              const shelf=document.querySelector('.creator-shelf:not([hidden])');
+              const bounds=shelf.getBoundingClientRect();
+              if(!shelf.clientHeight || shelf.scrollWidth>shelf.clientWidth+1 ||
+                 bounds.top<0 || bounds.bottom>innerHeight+1)return false;
+              const tiles=[...document.querySelectorAll('.creator-tile')].filter(t=>t.offsetWidth);
+              const heights=t=>[t,t.querySelector('img'),t.querySelector('.creator-save')].map(e=>e.offsetHeight);
+              const first=heights(tiles[0]);
+              return tiles.every(tile=>{
+                const b=tile.getBoundingClientRect();
+                const still=tile.querySelector('img').getBoundingClientRect();
+                const save=tile.querySelector('.creator-save').getBoundingClientRect();
+                const range=document.createRange();
+                range.selectNodeContents(tile.querySelector('.creator-caption'));
+                return heights(tile).every((v,i)=>Math.abs(v-first[i])<=1) &&
+                  b.left>=-1 && b.right<=innerWidth+1 && still.height>0 && save.width>=32 && save.height>=32 &&
+                  [...range.getClientRects()].every(r=>r.left>=b.left-1 && r.right<=save.left+1 &&
+                    r.top>=still.bottom-2 && r.bottom<=b.bottom+2);
+              });
+            }""")
+
+    for archive, items in ((False, latest), (True, earlier)):
+        if archive:
+            stair.tap()
+        shelf(archive)
+        for key, version in items:
+            title, duration = titles[key]
+            credit = {'milkshake': 'YHWH & IX', 'gods-perspective': 'YHWH'}.get(key, 'YHWH & Abraham')
+            label = title + (f' · Version {version}' if archive else '')
+            cut = poster(key, version)
+            expect(cut).to_have_attribute('aria-label', label)
+            expect(cut.locator('.creator-title')).to_contain_text(title)
+            expect(cut.locator('.creator-caption small')).to_have_text(credit)
+            expect(cut.locator('time')).to_have_text(duration)
+            expect(cut.locator('img')).to_have_attribute('src', f'art/creator-{key}-{version}.webp')
+            if archive:
+                expect(cut.locator('.creator-version')).to_have_text(f'V{version}')
+            else:
+                expect(cut.locator('.creator-version')).to_have_count(0)
+            link = save(key, version)
+            expect(link).to_have_attribute('aria-label', 'Download ' + label)
+            with p.expect_download() as result:
+                link.tap()
+            download = result.value
+            film = films[index(key, version)]
+            assert download.url == film + '?download=1'
+            assert download.suggested_filename == film.rsplit('/', 1)[-1]
+            assert download.path().read_bytes() == clip
+            assert p.url == origin + '/index.html'
+            expect(p.locator('.creator-banner')).to_be_visible()
+        p.wait_for_function('() => [...document.querySelectorAll(".creator-cut img")].every(i=>i.naturalWidth)')
+        check_layout()
+    p.tap('.game-return')
+    shelf(False)
     assert loaded == []
     video = p.locator('.creator-slot video')
 
@@ -110,39 +175,25 @@ def run(browser, clip):
           return !v.paused && !v.muted && v.volume>0 && v.currentTime>0 && v.videoWidth>0;
         }''')
 
-    expect(cuts.first.locator('.creator-title small')).to_have_text('There Will Be Blood')
-    expect(cuts.first.locator('img')).to_have_attribute('src', 'art/creator-milkshake-1.webp')
-    for i, (title, duration) in enumerate((
-            ('I Drink Your Milkshake', '2:09'), ('From God’s Perspective', '4:02'),
-            ('100 Years', '1:42'), ('Milk & Honey', '1:33'), ('Bound 2', '4:13'))):
-        expect(cuts.nth(i)).to_have_attribute('aria-label', title+' · Version 1')
-        expect(links.nth(i)).to_have_attribute('aria-label', 'Download '+title+' · Version 1')
-        expect(cuts.nth(i).locator('time')).to_have_text(duration)
-        cuts.nth(i).tap()
-        playing(films[i])
-        expect(p.locator('.creator-bar span')).to_have_text(title)
-        expect(p.locator('.creator-bar button')).to_have_count(0)
-        expect(cuts.nth(i)).to_have_attribute('aria-current', 'true')
-    for key, title, length, count in (('elastic-heart', 'Elastic Heart', '5:07', 2),
-                                      ('chandelier', 'Chandelier', '3:51', 3),
-                                      ('church', 'Take Me to Church', '4:16', 3)):
-        work = p.locator('.creator-work').filter(has=p.locator(f'[data-work="{key}"]'))
-        expect(work.locator('h3 time')).to_have_text(length)
-        expect(work.locator('.creator-cut')).to_have_count(count)
-        for version in range(1, count + 1):
-            cut = work.locator(f'[data-version="{version}"]')
-            expect(cut).to_have_attribute('aria-label', f'{title} · Version {version}')
-            expect(cut.locator('img')).to_have_attribute('src', f'art/creator-{key}-{version}.webp')
-            expect(cut.locator('.creator-version')).to_have_text(f'V{version}')
-            expect(work.locator('.creator-save').nth(version-1)).to_have_attribute(
-                'aria-label', f'Download {title} · Version {version}')
+    for key, version in latest:
+        cut = poster(key, version)
+        cut.tap()
+        playing(films[index(key, version)])
+        expect(p.locator('.creator-bar span')).to_have_text(titles[key][0])
+        expect(p.locator('.creator-bar button:visible')).to_have_count(0)
+        expect(cut).to_have_attribute('aria-current', 'true')
+    # Inspect the earlier cuts from the current player without restarting it.
+    stair.tap()
+    shelf(True)
+    playing(films[index('church', 3)])
+    expect(p.locator('.creator-bar button:visible')).to_have_count(3)
     heart = sources.index('pixel-elastic-heart')
-    cuts.nth(heart).tap()
+    poster('elastic-heart', 1).tap()
     playing(films[heart])
     p.tap('.creator-bar button:last-child')
     playing(films[sources.index('pixel-elastic-heart-v2')])
     chandelier = sources.index('pixel-chandelier')
-    cuts.nth(chandelier).tap()
+    poster('chandelier', 1).tap()
     playing(films[chandelier])
     p.tap('[data-movie=toggle]')
     p.tap('[data-movie=forward]')
@@ -166,20 +217,23 @@ def run(browser, clip):
     p.tap('[data-movie=back]')
     expect(p.locator('.reel-theater')).to_have_count(0)
     church, church_v2 = sources.index('pixel-church'), sources.index('pixel-church-v2')
-    cuts.nth(church).tap()
+    poster('church', 1).tap()
     playing(films[church])
     tabs.nth(2).tap()
     playing(films[sources.index('pixel-church-v3')])
     tabs.nth(0).tap()
     playing(films[church])
     fail = True
-    cuts.nth(church_v2).tap()
+    poster('church', 2).tap()
     expect(p.locator('.creator-error')).to_be_visible()
     fail = False
     p.tap('.creator-error button')
     playing(films[church_v2])
     p.tap('.game-return')
     expect(p.locator('.creator-banner')).to_be_visible()
+    shelf(True)
+    p.tap('.game-return')
+    shelf(False)
     p.tap('.game-return')
     expect(p.locator('.pocket-main')).to_be_visible()
     p.tap('#modal .close')
@@ -233,33 +287,49 @@ def run(browser, clip):
     saves = p.locator('button.creator-save')
     expect(saves).to_have_count(len(films))
 
-    def check_saved(count):
-        for i in range(len(films)):
-            label = '^Saved' if i < count else '^Download'
-            expect(saves.nth(i)).to_have_attribute('aria-label', re.compile(label))
-
-    check_saved(0)
+    # Save originals first. They must not mark later editions as saved
+    # when returning to Creator with a freshly scanned inventory.
     expected = []
-    for i, film in enumerate(films):
-        saves.nth(i).tap()
-        expected.append(dict(folder='movies', format='mp4', name=film.rsplit('/', 1)[-1], source=sources[i]))
-        check_saved(i+1)
-        assert p.evaluate('transfers') == expected
-        if sources[i] in ('pixel-elastic-heart', 'pixel-chandelier', 'pixel-church-v2'):
-            # Earlier editions must never mark a later one as saved on a fresh inventory.
+    saved = {}
+
+    def check_saved():
+        for item in latest + earlier:
+            label = '^Saved' if item in saved else '^Download'
+            expect(save(*item)).to_have_attribute('aria-label', re.compile(label))
+
+    check_saved()
+    for archive, items in ((True, earlier), (False, latest)):
+        if archive:
+            stair.tap()
+        shelf(archive)
+        for item in items:
+            i = index(*item)
+            save(*item).tap()
+            expected.append(dict(folder='movies', format='mp4', name=films[i].rsplit('/', 1)[-1], source=sources[i]))
+            saved[item] = len(expected)
+            check_saved()
+            assert p.evaluate('transfers') == expected
+        if archive:
+            p.tap('.game-return')
             p.tap('.game-return')
             p.tap('[data-app=creator]')
-            check_saved(i+1)
+            check_saved()
     expect(video).to_have_count(0)
     assert loaded == []
-    for i in range(len(films)):
-        # The saved checkmark and poster both open the exact archived copy.
-        (saves if i < 2 else cuts).nth(i).tap()
-        playing('/tube-movies/'+str(i+1).zfill(36)+'.mp4')
+    for archive, items in ((False, latest), (True, earlier)):
+        if archive:
+            stair.tap()
+        for i, item in enumerate(items):
+            # The checkmark and poster both open the exact saved edition.
+            (save if i < 2 else poster)(*item).tap()
+            playing('/tube-movies/'+str(saved[item]).zfill(36)+'.mp4')
+        p.tap('.game-return')
     assert not any(url in films for url in loaded)
+    p.tap('.game-return')
+    shelf(False)
     # On damage fall back to exactly that cut online, without replacing it.
     p.evaluate('window.broken=true')
-    cuts.nth(0).tap()
+    poster('milkshake', 1).tap()
     playing(films[0])
     assert p.evaluate('released.length') == len(films)+1
     assert p.evaluate('transfers') == expected

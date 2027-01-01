@@ -177,11 +177,11 @@ def run(browser, clip):
                      {key:'shake',source:'pixel-milkshake',name:'I-Drink-Your-Milkshake-YHWH.mp4'});
           closeModal();FarmVideos.open()""")
     expect(rows).to_have_count(12)
-    for title,artist,key in [('Bound 2','Kanye West','bound'), ('100 Years','YHWH & Abraham','years'),
-                             ('Milk & Honey','YHWH & Abraham','milk'), ('Elastic Heart','Sia','heart'),
-                             ('Elastic Heart','Sia','heart2'),
-                             ('From God’s Perspective','Bo Burnham','piano'),
-                             ('I Drink Your Milkshake','There Will Be Blood','shake')]:
+    for title,artist,key in [('Bound 2','YHWH & Abraham','bound'), ('100 Years','YHWH & Abraham','years'),
+                             ('Milk & Honey','YHWH & Abraham','milk'), ('Elastic Heart','YHWH & Abraham','heart'),
+                             ('Elastic Heart','YHWH & Abraham','heart2'),
+                             ('From God’s Perspective','YHWH','piano'),
+                             ('I Drink Your Milkshake','YHWH & IX','shake')]:
         version=2 if key=='heart2' else 1
         film=rows.filter(has_text=f'{title} · Version {version}')
         expect(film).to_have_count(1)

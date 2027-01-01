@@ -2,37 +2,36 @@
    Only the small posters ship with the game. */
 'use strict';
 window.FarmCreator=(()=>{
+  const duo='YHWH & Abraham';
   const works=[
-    {id:'milkshake',title:'I Drink Your Milkshake',artist:'There Will Be Blood',length:'2:09',source:'YHWH_SHAKE1',
+    {id:'milkshake',title:'I Drink Your Milkshake',artist:'YHWH & IX',length:'2:09',source:'YHWH_SHAKE1',
       cuts:['https://ld0.org/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4']},
-    {id:'gods-perspective',title:'From God’s Perspective',artist:'Bo Burnham',length:'4:02',source:'YHWH_PIANO1',
-      cuts:['https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4']},
-    {id:'elastic-heart',title:'Elastic Heart',artist:'Sia',length:'5:07',source:'KWZGAExj-es',
+    {id:'elastic-heart',title:'Elastic Heart',artist:duo,length:'5:07',source:'KWZGAExj-es',
       cuts:[
         'https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4',
         'https://ld0.org/ancestral/tubes/v11/Elastic-Heart-YHWH-Abraham-V2.mp4'
       ]},
-    {id:'100-years',title:'100 Years',artist:'YHWH & Abraham',length:'1:42',source:'YHWH_SHORT2',
+    {id:'gods-perspective',title:'From God’s Perspective',artist:'YHWH',length:'4:02',source:'YHWH_PIANO1',
+      cuts:['https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4']},
+    {id:'100-years',title:'100 Years',artist:duo,length:'1:42',source:'YHWH_SHORT2',
       cuts:['https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4']},
-    {id:'milk-honey',title:'Milk & Honey',artist:'YHWH & Abraham',length:'1:33',source:'YHWH_SHORT1',
+    {id:'milk-honey',title:'Milk & Honey',artist:duo,length:'1:33',source:'YHWH_SHORT1',
       cuts:['https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4']},
-    {id:'bound-2',title:'Bound 2',artist:'Kanye West',length:'4:13',source:'BBAtAM7vtgc',
+    {id:'bound-2',title:'Bound 2',artist:duo,length:'4:13',source:'BBAtAM7vtgc',
       cuts:['https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4']},
-    {id:'chandelier',title:'Chandelier',artist:'Sia',length:'3:51',source:'2vjPBrBU-TM',
+    {id:'chandelier',title:'Chandelier',artist:duo,length:'3:51',source:'2vjPBrBU-TM',
       cuts:[
         'https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4',
         'https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4',
         'https://ld0.org/ancestral/tubes/v12/Chandelier-Yahweh-V3.mp4'
       ]},
-    {id:'church',title:'Take Me to Church',artist:'Hozier',length:'4:16',source:'PVjiKRfKpPI',
+    {id:'church',title:'Take Me to Church',artist:duo,length:'4:16',source:'PVjiKRfKpPI',
       cuts:[
         'https://ld0.org/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4',
         'https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4',
         'https://ld0.org/ancestral/tubes/v12/Take-Me-to-Church-Yahweh-V3.mp4'
       ]}
   ];
-  const singles=works.filter(work=>work.cuts.length===1);
-  const editions=works.filter(work=>work.cuts.length>1);
   // Append releases in order. The last cut is the one offered in Tubes.
   const catalog=new Map(works.map(work=>[work.source,work.cuts.map((url,i)=>({
     source:'pixel-'+work.id+(i?'-v'+(i+1):''),name:url.split('/').pop(),format:'mp4',version:i+1,url
@@ -81,21 +80,16 @@ window.FarmCreator=(()=>{
     }
     FarmWeather.drawCloud(d,162,40,113,0,true);
   }
-  function section(work){
-    const single=work.cuts.length===1;
-    const duration='<time>'+work.length+'</time>';
-    const label=work.title+'<small>'+work.artist+'</small>';
-    return '<section class="creator-work'+(single?' creator-solo':work.cuts.length===3?' creator-trio':'')+'">'+
-      (single?'':'<h3>'+label+duration+'</h3>')+
-      work.cuts.map((_,i)=>{
-        const version=i+1;
-        return '<div class="creator-tile"><button type="button" class="creator-cut" data-work="'+work.id+'" data-version="'+version+
-          '" aria-label="'+work.title+' · Version '+version+'">'+
-          '<span class="creator-still"><img src="'+poster(work,version)+'" alt="">'+
-            '<span class="creator-version">V'+version+'</span>'+(single?duration:'')+'</span>'+
-          (single?'<span class="creator-caption"><span class="creator-title">'+label+'</span></span>':'')+
-          '</button></div>';
-      }).join('')+'</section>';
+  function cutName(work,version){
+    return work.title+(version<work.cuts.length?' · Version '+version:'');
+  }
+  function tile(work,version){
+    const badge=version<work.cuts.length?'<span class="creator-version">V'+version+'</span>':'';
+    return '<div class="creator-tile"><button type="button" class="creator-cut" data-work="'+work.id+'" data-version="'+version+
+      '" aria-label="'+cutName(work,version)+'">'+
+      '<span class="creator-still"><img src="'+poster(work,version)+'" alt="">'+badge+'<time>'+work.length+'</time></span>'+
+      '<span class="creator-caption"><span class="creator-title">'+work.title+'</span><small>'+work.artist+'</small></span>'+
+      '</button></div>';
   }
   function open(){
     const box=FarmPage.show('Creator','<div class="creator-screen">'+
@@ -103,17 +97,33 @@ window.FarmCreator=(()=>{
       '<div class="creator-show" hidden><div class="creator-slot"></div>'+
         '<div class="creator-error" role="alert" hidden>Couldn’t load this film.<button type="button">Try again</button></div>'+
         '<div class="creator-bar"><span></span><div role="group" aria-label="Switch versions at this point"></div></div></div>'+
-      '<div class="creator-shelf"><div class="creator-premieres">'+singles.map(section).join('')+'</div>'+
-        '<div class="creator-archive">'+editions.map(section).join('')+'</div></div></div>',[],'creator');
+      '<div class="creator-shelf creator-premieres"><div class="creator-grid">'+works.map(w=>tile(w,w.cuts.length)).join('')+'</div></div>'+
+      '<div class="creator-shelf creator-archive" hidden><div class="creator-grid">'+
+        works.flatMap(w=>w.cuts.slice(0,-1).map((_,i)=>tile(w,i+1))).join('')+'</div></div></div>',[],'creator');
     const find=s=>box.querySelector(s);
     const banner=find('.creator-banner'),show=find('.creator-show'),slot=find('.creator-slot');
     const tabs=find('.creator-bar div'),error=find('.creator-error');
     const cuts=box.querySelectorAll('.creator-cut');
     const active=()=>modal.open&&box.isConnected;
+    const premieres=find('.creator-premieres'),archive=find('.creator-archive');
+    const heading=modal.querySelector('#modal-title'),stair=document.createElement('button');
+    stair.type='button';stair.className='creator-stair';stair.textContent='The Nth Stair';
+    stair.hidden=!archive.querySelector('.creator-cut');
+    heading.after(stair);
     let session;
+    function shelf(earlier){
+      premieres.hidden=stair.hidden=earlier;
+      archive.hidden=!earlier;
+      heading.textContent=earlier?stair.textContent:'Creator';
+      find('.creator-banner b').textContent=earlier?'How we got here':'YHWH';
+      if(session)tabs.hidden=!earlier||!tabs.childElementCount;
+      if(earlier)archive.querySelector('.creator-cut').focus();
+      else stair.focus({preventScroll:true});
+    }
+    stair.onclick=()=>shelf(true);
     function stage(playing){
       banner.hidden=playing;show.hidden=!playing;
-      banner.parentElement.classList.toggle('creator-featured',!playing&&singles.length>0);
+      banner.parentElement.classList.toggle('creator-featured',!playing);
     }
     stage(false);dusk(find('canvas'));
     const api=FarmTubes.creator,native=!!window.TubeFiles?.request,controls=new Map();
@@ -125,7 +135,7 @@ window.FarmCreator=(()=>{
         const here=saved.has(cut.source),busy=progress.busy&&progress.source===cut.source;
         button.disabled=!!progress.busy&&!here;
         button.classList.toggle('creator-saved',here);
-        button.title=(here?'Saved · Play ':busy?'Downloading ':'Download ')+work.title+' · Version '+cut.version;
+        button.title=(here?'Saved · Play ':busy?'Downloading ':'Download ')+cutName(work,cut.version);
         button.setAttribute('aria-label',button.title);
         button.innerHTML=here?check:busy?(progress.percent>=0?progress.percent+'%':'…'):api.arrow;
       }
@@ -165,7 +175,7 @@ window.FarmCreator=(()=>{
       const work=works.find(w=>w.id===poster.dataset.work);
       const cut=catalog.get(work.source)[+poster.dataset.version-1];
       poster.onclick=()=>play(work,cut.version);
-      const button=native?document.createElement('button'):api.downloadLink(cut,work.title);
+      const button=native?document.createElement('button'):api.downloadLink(cut,cutName(work,cut.version));
       button.className='creator-save';
       poster.after(button);
       if(!native)continue;
@@ -196,9 +206,9 @@ window.FarmCreator=(()=>{
       close(false);FarmMediaDock.stop();
       stage(true);error.hidden=true;
       find('.creator-bar span').textContent=work.title;
-      tabs.replaceChildren();tabs.hidden=work.cuts.length<2;
+      tabs.replaceChildren();tabs.hidden=archive.hidden||work.cuts.length<2;
       for(const b of cuts)b.setAttribute('aria-current',String(b.dataset.work===work.id&&+b.dataset.version===version));
-      const name=work.title+' · Version '+version;
+      const name=cutName(work,version);
       let lease='',timer;
       const movie=FarmHomeMovies.create(slot,{
         ready(){
@@ -220,7 +230,7 @@ window.FarmCreator=(()=>{
       }
       movie.dispose=()=>{clearTimeout(timer);dispose();release();};
       movie.video.poster=poster(work,version);
-      if(!tabs.hidden)for(let n=1;n<=work.cuts.length;n++){
+      if(work.cuts.length>1)for(let n=1;n<=work.cuts.length;n++){
         const b=document.createElement('button');
         b.type='button';b.textContent='V'+n;
         b.setAttribute('aria-pressed',String(n===version));
@@ -261,9 +271,10 @@ window.FarmCreator=(()=>{
     }
     FarmNavigation.onBack(()=>{
       if(FarmTubes.videos.dismiss(box))return true;
-      if(!session)return false;
       if(slot.querySelector('.reel-theater'))session.movie.theater(false);
-      else close(true);
+      else if(session)close(true);
+      else if(!archive.hidden)shelf(false);
+      else return false;
       return true;
     },box);
     const watch=new MutationObserver(()=>{
