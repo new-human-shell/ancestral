@@ -57,7 +57,7 @@ window.FarmEmail=(()=>{
     return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):
       d.toLocaleDateString([],{month:'short',day:'numeric'});
   }
-  function open(person){
+  function open(person,alert=false){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(!FarmFamilyKeys.authorized()||FarmLife.visiting)return toast('Open Email on your own phone.');
     const {words}=FarmGrug;
@@ -65,14 +65,17 @@ window.FarmEmail=(()=>{
     const root=FarmPage.show('Email','<div class="em-app"></div>',[],'email');
     const box=root.querySelector('.em-app'),state=current={box,owner:owner(),session:session(),previous:null};
     const ready=()=>active()&&current===state;
-    let version=0,note,account={},folder='INBOX',rows=[],end=0,filter='',search='',shortcut=person?.email||'';
+    let version=0,note,account={},shortcut=person?.email||'';
+    let world=alert?'old':'new',folder=alert?'INBOX':'',rows=[],end=0,cursors,people=[],loaded=false;
+    let filter='',search='',scroll=0;
     FarmNavigation.onBack(back,box);
     root.closest('form')?.addEventListener('farm-resume',()=>{if(!ready())closeModal();});
 
     function screen(previous){
       ++version;
       box.replaceChildren();
-      box.classList.remove('em-settings');
+      box.classList.remove('em-inbox');
+      box.scrollTop=0;
       state.previous=previous;
       note=node(box,'div','em-note');
       note.setAttribute('role','status');
@@ -145,7 +148,6 @@ window.FarmEmail=(()=>{
     }
     function setup(){
       screen(null);
-      box.classList.add('em-settings');
       node(box,'h3','',words('Add email','Connect your mailbox'));
       const select=node(box,'select');
       select.setAttribute('aria-label','Email provider');
@@ -200,7 +202,6 @@ window.FarmEmail=(()=>{
     }
     function settings(){
       screen(account.address?()=>inbox():null);
-      box.classList.add('em-settings');
       node(box,'h3','',account.address||words('My email','Email account'));
       if(typeof account.alerts==='boolean'){
         node(box,'p','em-info',words('Check mail now and then. Hide names and words.',
@@ -210,7 +211,7 @@ window.FarmEmail=(()=>{
       node(box,'p','em-info',words('Sign out? Phone forgets login and deletes draft. Mail stays with provider.',
         'Disconnecting removes your saved login and local draft from this phone. Your mailbox stays with your provider.'));
       button(box,words('Sign out','Disconnect'),e=>action('disconnect',{},()=>{
-        account={};rows=[];folder='INBOX';filter=search='';setup();
+        account={};reset('new');setup();
       },words('Signing out…','Disconnecting…'),e.currentTarget),'em-danger');
     }
     function alertButton(parent,css){
@@ -228,84 +229,148 @@ window.FarmEmail=(()=>{
       }
       paint();
     }
+    function reset(next,destination=''){
+      world=next;folder=destination;rows=[];end=0;cursors=undefined;people=[];loaded=false;
+      filter=search='';scroll=0;
+    }
     function folders(previous,move){
       screen(previous);
       node(box,'h3','',move?'Move to':'Folders');
       const list=node(box,'div','em-folders');
+      if(!move)button(list,'All mail',()=>{reset(world);inbox(true);});
       action('folders',{},result=>{
         for(const destination of ['INBOX',...result.folders]){
-          if(move&&destination===folder)continue;
+          if(move&&destination===move.folder)continue;
           button(list,destination==='INBOX'?'Inbox':destination,e=>{
             if(move)return action('move',{...pointer(move),destination},()=>{
-              rows=rows.filter(row=>row.uid!==move.uid);inbox();
+              rows=rows.filter(row=>!same(row,move));inbox();
             },'Moving…',e.currentTarget);
-            folder=destination;rows=[];filter=search='';inbox(true);
+            reset(world,destination);inbox(true);
           });
         }
       },'Checking folders…');
     }
-    const pointer=m=>({folder,uid:m.uid,valid:m.valid});
+    // UID and UIDVALIDITY are meaningful only inside the original folder.
+    const pointer=m=>({folder:m.folder||folder,uid:m.uid,valid:m.valid});
+    const same=(a,b)=>a.folder===b.folder&&a.valid===b.valid&&a.uid===b.uid;
     function flag(m,star,refresh,target){
       const key=star?'star':'seen',value=!m[key];
       action('flag',{...pointer(m),star,value},()=>{
         m[key]=value;
-        const row=rows.find(r=>r.uid===m.uid);
+        const row=rows.find(r=>same(r,m));
         if(row)row[key]=value;
         refresh();
       },'',target);
     }
     function starButton(parent,m,refresh){
-      const b=button(parent,m.star?'★':'☆',e=>flag(m,true,refresh,e.currentTarget),'em-star');
+      const b=button(parent,'',e=>flag(m,true,refresh,e.currentTarget),'em-star');
       b.setAttribute('aria-label',m.star?'Unstar':'Star');
       b.setAttribute('aria-pressed',m.star?'true':'false');
     }
     function inbox(refresh=false){
-      screen(folder==='INBOX'?null:()=>{folder='INBOX';rows=[];search=filter='';inbox(true);});
-      const tools=line(box);
-      button(tools,folder==='INBOX'?'Inbox ▾':folder+' ▾',()=>folders(()=>inbox()),'em-folder');
-      button(tools,'Refresh',()=>inbox(true));
-      button(tools,'Compose',()=>compose({},()=>inbox()),'em-main');
-      const profile=line(box);
-      button(profile,account.address,settings,'em-account');
-      if(typeof account.alerts==='boolean')alertButton(profile,'');
-      if(account.draft)button(profile,'Draft',e=>action('draft',{},draft=>compose({...draft,saved:true},()=>inbox()),'',e.currentTarget));
-      const query=input(box,'Search',search,'From, to or subject','search');
-      const filters=line(box);
-      for(const [value,name] of [['','All'],['unread','Unread'],['starred','Starred']]){
-        const b=button(filters,name,()=>{
-          filter=value;for(const el of filters.children)el.setAttribute('aria-pressed',String(el===b));render();
+      screen(folder?()=>{reset(world);inbox(true);}:null);
+      box.classList.add('em-inbox');
+      const tabs=node(box,'div','em-tabs');
+      tabs.setAttribute('role','tablist');
+      tabs.setAttribute('aria-label','Email');
+      for(const [key,name] of [['new','New World'],['old','Old World']]){
+        const tab=button(tabs,name,()=>{
+          if(world===key)return;
+          reset(key);inbox(true);box.querySelector('#em-'+key).focus({preventScroll:true});
         });
-        b.setAttribute('aria-pressed',String(filter===value));
+        tab.id='em-'+key;
+        tab.setAttribute('role','tab');
+        tab.setAttribute('aria-controls','em-messages');
+        tab.setAttribute('aria-selected',String(world===key));
+        tab.tabIndex=world===key?0:-1;
+        tab.onkeydown=e=>{
+          if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+          e.preventDefault();
+          const next=e.key==='Home'?'new':e.key==='End'?'old':world==='new'?'old':'new';
+          if(world!==next)box.querySelector('#em-'+next).click();
+        };
       }
+      const tools=node(box,'div','em-tools');
+      button(tools,(folder==='INBOX'?'Inbox':folder||'All mail')+' ▾',()=>folders(()=>inbox()),'em-folder');
+      const reload=button(tools,'Refresh',()=>inbox(true));
+      button(tools,'Compose',()=>compose({},()=>inbox()),'em-main');
+      const find=node(box,'div','em-find');
+      const query=node(find,'input');
+      query.type='search';query.value=search;query.placeholder='Search mail';query.autocomplete='off';
+      query.setAttribute('aria-label','Search from, to or subject');
+      const filters=node(find,'select');
+      filters.setAttribute('aria-label','Show messages');
+      for(const [value,name] of [['','All'],['unread','Unread'],['starred','Starred']])
+        node(filters,'option','',name).value=value;
+      filters.value=filter;
       const list=node(box,'div','em-list');
-      query.oninput=()=>{search=query.value;render();};
+      list.id='em-messages';
+      list.setAttribute('role','tabpanel');
+      list.setAttribute('aria-labelledby','em-'+world);
+      list.onscroll=()=>{if(list.isConnected)scroll=list.scrollTop;};
+      const profile=node(box,'div','em-profile');
+      button(profile,account.address,settings,'em-account');
+      if(account.draft)button(profile,'Draft',e=>action('draft',{},draft=>compose({...draft,saved:true},()=>inbox()),'',e.currentTarget));
+      if(typeof account.alerts==='boolean')alertButton(profile,'em-alert');
+      query.oninput=()=>{search=query.value;scroll=0;render();};
+      filters.onchange=()=>{filter=filters.value;scroll=0;render();};
       function render(){
         list.replaceChildren();
         const visible=rows.filter(m=>(filter==='unread'?!m.seen:filter==='starred'?m.star:true)&&
           (m.from+' '+m.to+' '+m.subject).toLowerCase().includes(search.trim().toLowerCase()));
         for(const m of visible){
-          const item=node(list,'div','em-row'+(m.seen?'':' em-new'));
+          const sent=(m.fromAddress||m.from||'').toLowerCase()===account.address.toLowerCase();
+          const item=node(list,'div','em-row'+(m.seen?'':' em-new')+(sent?' em-sent':''));
           const select=button(item,'',e=>action('message',pointer(m),message=>{
             m.seen=message.seen;reader(message);
           },'Opening…',e.currentTarget),'em-message');
-          const name=m.from?.includes(account.address)&&m.to?'To '+m.to:m.from||'Unknown sender';
-          node(select,'span','em-initial',name.replace(/^["' ]+/,'').slice(0,1).toUpperCase());
+          const name=sent?'To '+(m.to||'undisclosed recipients'):m.fromName||m.from||'Unknown sender';
+          node(select,'span','em-envelope').setAttribute('aria-hidden','true');
           node(select,'strong','',name);
           node(select,'time','',when(m.date));
           node(select,'span','em-subject',m.subject||'(No subject)');
+          if(!m.seen)select.setAttribute('aria-label','Unread, '+name+', '+(m.subject||'No subject'));
           starButton(item,m,render);
         }
-        if(!visible.length)node(list,'p','em-info',rows.length?'No matching messages on this page.':'This folder is empty.');
-        if(end>0)button(list,'Older messages',e=>load(end,e.currentTarget),'em-wide');
+        if(!visible.length&&loaded){
+          const empty=node(list,'div','em-empty');
+          if(search||filter)node(empty,'p','','No matches on this page.');
+          else if(world==='new'){
+            node(empty,'strong','',end?'No recent mail here.':'No mail here yet.');
+            node(empty,'p','','Mail you send here, replies and mail from your Ancestral contacts show up here.');
+          }else node(empty,'p','','No mail here yet.');
+        }
+        if(end>0)button(list,'Older messages',()=>load(end),'em-wide').disabled=loading;
+        list.scrollTop=scroll;
       }
-      function load(before,target){
-        action('list',{folder,end:before},result=>{
-          rows=before?rows.concat(result.rows.filter(m=>!rows.some(old=>old.uid===m.uid))):result.rows;
-          end=result.end;render();
-        },'Checking mail…',target);
+      let loading=false;
+      async function load(before){
+        if(loading)return;
+        loading=true;
+        const page=version;
+        reload.disabled=true;
+        const older=list.querySelector('.em-wide');
+        if(older)older.disabled=true;
+        if(!before&&world==='new'){
+          note.textContent='Checking mail…';
+          const emails=await FarmCards.joinedEmails().catch(()=>[]);
+          if(!ready()||page!==version)return;
+          people=emails.filter(address=>address!==account.address.toLowerCase());
+        }
+        const data={folder,world,end:before,cursors:before?cursors:undefined};
+        if(world==='new')data.contacts=people;
+        await action('list',data,result=>{
+          rows=before?rows.concat(result.rows.filter(m=>!rows.some(old=>same(old,m)))):result.rows;
+          if(result.cursors)rows.sort((a,b)=>b.date-a.date);
+          end=result.end;cursors=result.cursors;loaded=true;render();
+        },'Checking mail…');
+        loading=false;
+        reload.disabled=false;
+        const more=list.querySelector('.em-wide');
+        if(more)more.disabled=false;
       }
-      if(!refresh||rows.length)render();
-      if(refresh)load();
+      if(loaded)render();
+      if(refresh||!loaded){scroll=0;load();}
     }
     function reader(m){
       screen(()=>inbox());
@@ -374,7 +439,7 @@ window.FarmEmail=(()=>{
         if(!data.to&&!data.cc&&!data.bcc){note.textContent='Add a recipient.';to.focus();return;}
         action('send',{...data,file:file?.id},()=>{
           if(seed.saved)account.draft=false;
-          inbox(!rows.length);toast('Email sent.');
+          reset('new');inbox(true);toast('Email sent.');
         },'Sending…',e.currentTarget);
       },'em-main');
       button(bar,account.draft&&!seed.saved?'Replace draft':'Save draft',e=>{
@@ -393,14 +458,14 @@ window.FarmEmail=(()=>{
   function openAlert(){
     if(!FarmFamilyKeys.authorized()||FarmLife.visiting||window.FarmNameless?.active)return;
     if(modal.open&&modal.dataset.kind!=='life-phone'){
-      if(active()&&current.box.querySelector('.em-list'))return open();
+      if(active()&&current.box.querySelector('.em-list'))return open(null,true);
       const seat=owner(),key=session();
       modal.addEventListener('close',()=>{
         if(!modal.open&&seat===owner()&&key===session())openAlert();
       },{once:true});
       return;
     }
-    open();
+    open(null,true);
   }
   return {open,receive,active,back,openAlert};
 })();

@@ -1,86 +1,123 @@
-/* A small, paper-white mailbox inside the pixel phone. */
-#modal[data-kind=life-email] .em-app {
-  font:15px/1.45 system-ui,sans-serif;
-  color:#202930;
-  background:#fcfdff;
-  padding:13px;
-  border:2px solid #42516e;
-  border-radius:9px;
-  box-shadow:0 2px #29365155;
-  min-width:0;
-  user-select:text;
-  -webkit-user-select:text;
+/* The phone's post office. The list scrolls between the tabs and account.
+   The reader and composer get the entire space below the game controls. */
+#modal[data-kind=life-email] {
+  --post:#294767;--paper:#ffefc4;--edge:#603f30;--sea:#236159;
+  width:min(98vw,840px);max-width:98vw;height:97dvh;max-height:97dvh;
+  border:3px solid #402e2b;border-radius:3px;overflow:hidden;
+  background:var(--paper);box-shadow:0 3px #382124;
 }
-#modal[data-kind=life-email] .em-app :is(button,input,textarea,select) {
-  min-width:0;
-  font:inherit;
-  font-size:16px;
-  color:#202930;
-  border:1px solid #b7c5d9;
-  background:#fff;
-  border-radius:9px;
-  min-height:42px;
-  padding:8px 10px;
-  box-shadow:none;
-  max-width:100%;
-  text-align:left;
-  text-shadow:none;
-  box-sizing:border-box;
+#modal[data-kind=life-email] .dialog-inner {
+  height:100%;padding:0;display:grid;grid-template-rows:auto minmax(0,1fr);
 }
-#modal[data-kind=life-email] .em-app :is(input,textarea,select){display:block;width:100%}
-#modal[data-kind=life-email] .em-app textarea{min-height:10em;resize:vertical;white-space:pre-wrap}
-#modal[data-kind=life-email] .em-app button{font-size:14px;font-weight:600;background:#edf3fc;border-color:transparent;color:#174d94;text-align:center}
-#modal[data-kind=life-email] .em-app button:disabled{opacity:.6}
-#modal[data-kind=life-email] .em-app button.em-main{background:#1559b2;color:#fff}
-#modal[data-kind=life-email] .em-app button.em-danger{background:#ffe0da;color:#962219}
-#modal[data-kind=life-email] .em-app button[aria-pressed=true]{background:#d4e5ff;color:#103766}
-#modal[data-kind=life-email] .em-app button:active{background:#2860a4;color:#fff}
-#modal[data-kind=life-email] .em-app :focus-visible{outline:2px solid #1a66b9;outline-offset:1px}
-#modal[data-kind=life-email] .em-app h3{font:bold 19px/1.32 system-ui,sans-serif;margin:0 0 10px;color:#21324a;flex:1}
-.em-app .em-line{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:7px 0}
+#modal[data-kind=life-email] .dialog-head {
+  margin:0;background:var(--post);padding:5px 8px;border-bottom:3px solid #1c334a;
+  box-shadow:inset 0 2px #6792ad,inset 0 -2px #385777;
+}
+#modal[data-kind=life-email] #modal-title {
+  font:400 27px/1 var(--farm-pixel);color:#fff3c5;text-shadow:0 2px #162b47;letter-spacing:normal;
+}
+#modal[data-kind=life-email] .dialog-head :is(.game-return,.close) {
+  background:transparent;color:#fff3c5;box-shadow:none;border:0;
+}
+#modal[data-kind=life-email] :is(#editor,.little-life){height:100%;min-height:0;min-width:0;margin:0;padding:0}
+#modal[data-kind=life-email] .life-actions:empty,#modal .em-app [hidden],#modal .em-app .em-note:empty{display:none}
+#modal .em-app {
+  height:100%;min-width:0;overflow:auto;overscroll-behavior:contain;padding:12px;
+  background:linear-gradient(#fff0c392,#fff0c3a6),url('art/paper-grain.png') 0 0/64px 64px,var(--paper);
+  color:#442d2b;box-shadow:inset 0 0 0 2px #d79a56;user-select:text;-webkit-user-select:text;
+}
+#modal .em-app,#modal .em-app * {
+  box-sizing:border-box;font:400 20px/1.12 var(--farm-pixel);letter-spacing:normal;
+  font-synthesis:none;text-transform:none;text-shadow:none;
+}
+#modal .em-app :is(button,input,textarea,select) {
+  color:#412c26;border:2px solid #8e5e36;background:#fff9dd;border-radius:2px;
+  min-width:0;min-height:40px;max-width:100%;margin:0;padding:5px 8px;box-shadow:inset 0 2px #ebd6a6;
+}
+#modal .em-app :is(input,textarea,select){display:block;width:100%}
+#modal .em-app ::placeholder{color:#87684e}
+#modal .em-app textarea {resize:vertical;min-height:clamp(8em,36dvh,28em);white-space:pre-wrap;line-height:1.25}
+#modal .em-app button {
+  background:#ffd283;border-color:var(--edge);box-shadow:inset 0 2px #fff2bb,inset 0 -3px #ce8946;
+  text-align:center;cursor:pointer;overflow-wrap:anywhere;
+}
+#modal .em-app button.em-main,#modal .em-app button[aria-selected=true] {
+  color:#fff7d6;background:var(--sea);border-color:#153f3a;box-shadow:inset 0 2px #60a487,inset 0 -3px #16463e;
+}
+#modal .em-app button.em-danger {background:#ffb392;color:#63221c}
+#modal .em-app button:disabled{opacity:.65;cursor:wait}
+#modal .em-app button:active {box-shadow:inset 0 3px #422c2b55}
+#modal .em-app :focus-visible{outline:3px solid #137169;outline-offset:-3px}
+#modal .em-app h3{font-size:25px;color:var(--post);margin:0 0 6px;flex:1;min-width:0}
+#modal .em-app p{margin:10px 0}
+.em-app .em-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:7px 0}
 .em-app .em-line>*{flex:1 1 auto}
 .em-app .em-field{display:block;margin:8px 0}
-.em-app .em-field>span{display:block;color:#415678;font-size:13px;font-weight:600;margin-bottom:3px}
-.em-app .em-info,.em-app .em-note{color:#455770;font-size:14px;white-space:pre-line}
-.em-app .em-note:not(:empty){position:sticky;top:0;z-index:2;padding:9px;border-radius:6px;margin-bottom:8px;background:#dcebff}
-.em-app .em-note.em-error:not(:empty){background:#ffe4dc;color:#7d2116}
-.em-app .em-wide{width:100%;margin-top:7px}
-.em-app .em-folders,.em-app .em-suggestions:not(:empty){display:grid;gap:5px;max-height:42vh;overflow:auto}
-.em-app .em-row{display:flex;align-items:center;gap:2px;border-bottom:1px solid #d9e0ec;padding:4px 0}
-#modal[data-kind=life-email] .em-app button.em-message {
-  display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:3px 7px;flex:1;
-  padding:7px 1px;background:transparent;color:#45566c;text-align:left;font-weight:400;
+#modal .em-app .em-field>span{display:block;color:var(--post);margin-bottom:3px}
+#modal .em-app :is(.em-info,.em-note){color:#6b4936;font-size:18px;white-space:pre-line}
+#modal .em-app .em-note:not(:empty){position:sticky;top:0;z-index:2;padding:7px;background:#fff8da;color:var(--post);border-bottom:2px solid #b47d43}
+#modal .em-app .em-note.em-error:not(:empty){background:#ffe4c8;color:#832b1c}
+#modal .em-app .em-wide{width:100%;margin-top:7px}
+.em-app .em-folders,.em-app .em-suggestions:not(:empty){display:grid;gap:5px;margin:6px 0}
+.em-app .em-suggestions{max-height:42dvh;overflow:auto}
+#modal .em-app .em-body{border-block:2px dashed #cf9858;padding:14px 2px;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere}
+#modal .em-app.em-inbox{display:flex;flex-direction:column;gap:6px;padding:8px 9px 5px}
+.em-inbox>*{flex:none}
+.em-tabs,.em-tools,.em-find{display:grid;gap:5px}
+.em-tabs{grid-template-columns:1fr 1fr}
+#modal .em-app .em-tabs button {font-size:23px;min-height:45px}
+#modal .em-app .em-tabs button[aria-selected=false]{background:#ead09b;box-shadow:inset 0 2px #fff0bf,inset 0 -3px #bd945d}
+#modal .em-tabs [aria-selected=true]::before{
+  content:'';display:inline-block;vertical-align:2px;width:10px;height:10px;margin-right:9px;
+  background:#ffdb73;clip-path:polygon(30% 0,70% 0,70% 30%,100% 30%,100% 70%,70% 70%,70% 100%,30% 100%,30% 70%,0 70%,0 30%,30% 30%);
 }
-.em-app .em-message>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.em-app .em-subject{grid-column:2/4}
-.em-app .em-message time{font-size:12px}
-.em-app .em-message strong{font-weight:500}
-.em-app .em-message .em-initial{display:grid;place-items:center;grid-row:1/3;align-self:center;font:bold 17px system-ui;background:#dae9fd;color:#24529d;border-radius:50%;width:34px;height:34px}
-.em-app .em-row:nth-child(4n+2) .em-initial{background:#cfecdd;color:#20603e}
-.em-app .em-row:nth-child(4n+3) .em-initial{background:#ffe7ac;color:#7d4714}
-.em-app .em-row:nth-child(4n+4) .em-initial{background:#fddad7;color:#95352b}
-#modal[data-kind=life-email] .em-app .em-new button.em-message :is(strong,.em-subject){font-weight:750;color:#142440}
-#modal[data-kind=life-email] .em-app button.em-star{background:transparent;color:#627390;flex:0 0 33px;padding:2px;font-size:23px}
-#modal[data-kind=life-email] .em-app button.em-star[aria-pressed=true]{color:#a76400}
-#modal[data-kind=life-email] .em-app button.em-account{background:transparent;color:#36557f;font-size:13px;min-height:32px;text-align:left;padding:3px;overflow-wrap:anywhere}
-.em-app .em-body{border-top:1px solid #d3dce6;border-bottom:1px solid #d3dce6;padding:14px 1px;white-space:pre-wrap;overflow-wrap:anywhere}
-/* Retain the phone's pixel frame, with system text inside the mailbox. */
-body.farm-active #modal[data-kind=life-email] .little-life .em-app :is(button,label,p,h3,textarea,input,select) {
-  font-family:system-ui,sans-serif;
+.em-tools{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#modal .em-app .em-tools button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.em-find{grid-template-columns:minmax(0,1fr) 106px}
+#modal .em-app .em-list{
+  flex:1;min-height:88px;overflow:auto;overscroll-behavior:contain;border-block:2px solid #aa7845;
+  scroll-padding:6px;overflow-anchor:none;
 }
-body.farm-active #modal[data-kind=life-email] .little-life .em-app :is(button,label) {font-weight:600}
-body.farm-active #modal[data-kind=life-email] .little-life .em-app button.em-message {font-weight:400}
-body.farm-active #modal[data-kind=life-email] .little-life .em-app h3 {font-weight:700}
-body.farm-active #modal[data-kind=life-email] .little-life .em-app .em-account {font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.farm-active #modal[data-kind=life-email] .little-life .em-app .em-from {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* Keep the mailbox and message text unchanged outside account screens. */
-body.farm-active #modal[data-kind=life-email] .little-life .em-app.em-settings :is(button,label,span,p,.em-note,select,h3) {
-  font:400 18px/1.12 var(--farm-pixel);
-  overflow-wrap:anywhere;
+.em-row{display:flex;align-items:center;gap:1px;border-bottom:2px dotted #dbb379}
+#modal .em-app button.em-message {
+  display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:3px 8px;flex:1;
+  padding:10px 1px 9px;background:transparent;box-shadow:none;border:0;color:#503930;text-align:left;
 }
-body.farm-active #modal[data-kind=life-email] .little-life .em-app.em-settings h3 {font-size:23px}
-@media (max-width:360px) {
-  #modal[data-kind=life-email] .em-app{padding:9px}
-  #modal[data-kind=life-email] .em-app .em-line button:not(.em-star){padding:8px 6px}
-  #modal[data-kind=life-email] .em-app textarea{min-height:7em}
+#modal .em-app .em-message:active{background:#ffd887}
+.em-message>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal .em-app .em-message strong{font-size:21px;color:var(--post)}
+#modal .em-app .em-subject{grid-column:2/4;font-size:19px}
+#modal .em-app .em-message time{font-size:17px;align-self:center;color:#755236}
+#modal .em-app .em-new{background:#ffdf925e}
+#modal .em-app .em-new .em-message strong{color:#075248}
+#modal .em-app .em-new .em-message time{color:#75421c}
+#modal .em-app .em-sent strong{color:#81442b}
+.em-envelope{grid-row:1/3;align-self:center;justify-self:center;width:30px;height:26px;image-rendering:pixelated;
+  background:center/contain no-repeat url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 13'><path fill='%23725b45' d='M0 4h2V3h2V2h2V1h3v1h2v1h2v1h2v9H0z'/><path fill='%23fffce1' d='M2 4h11v7H2z'/><path fill='%23c6a374' d='M4 5h7v1H4zM4 7h5v1H4zM1 6h2v1h2v1h2v1h1V8h2V7h2V6h2v6H1z'/><path fill='%23eed19c' d='M1 7h2v1h2v1h2v1h1V9h2V8h2V7h2v5H1z'/></svg>")}
+.em-new .em-envelope{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 13'><path fill='%23683526' d='M0 2h15v10H0z'/><path fill='%23ffc450' d='M1 3h13v8H1z'/><path fill='%23fff2ae' d='M1 3h13v1h-2v1h-2v1H5V5H3V4H1z'/><path fill='%23975833' d='M1 4h2v1H1zm2 1h2v1H3zm2 1h5v1H5zm5-1h2v1h-2zm2-1h2v1h-2z'/><path fill='%23bc402e' d='M6 6h3v3H6z'/></svg>")}
+.em-sent .em-envelope{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 13'><path fill='%23283f55' d='M0 4h12v9H0z'/><path fill='%23a0d0d9' d='M1 5h10v7H1z'/><path fill='%23fbf8df' d='M1 5h10v1H9v1H7v1H5V7H3V6H1z'/><path fill='%23236159' d='M9 0h6v6h-2V3h-1v1h-1v1h-1v1H9V4h1V3h1V2H9z'/></svg>")}
+#modal .em-app button.em-star{flex:0 0 38px;display:grid;place-items:center;background:transparent;border:0;box-shadow:none;padding:0;min-height:44px}
+.em-star::before,.em-star::after{content:'';grid-area:1/1;width:22px;height:22px;background:#9e764e;clip-path:polygon(40% 0,60% 0,60% 20%,70% 20%,70% 30%,100% 30%,100% 50%,90% 50%,90% 60%,80% 60%,80% 100%,60% 100%,60% 90%,40% 90%,40% 100%,20% 100%,20% 60%,10% 60%,10% 50%,0 50%,0 30%,30% 30%,30% 20%,40% 20%)}
+.em-star::after{width:15px;height:15px;background:var(--paper)}
+.em-star[aria-pressed=true]::after{background:#ffb51e}
+.em-star[aria-pressed=true]::before{background:#88411c}
+#modal .em-app .em-empty{text-align:center;color:#775031;margin:clamp(20px,9dvh,100px) auto 8px;max-width:29ch}
+#modal .em-app .em-empty strong{font-size:23px;color:var(--sea)}
+.em-profile{display:flex;align-items:center;gap:5px}
+#modal .em-app .em-profile button{font-size:18px;min-height:38px;padding:4px 6px}
+#modal .em-app .em-profile .em-account{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:transparent;box-shadow:none;color:var(--post);text-align:left}
+#modal .em-app .em-alert[aria-pressed=true]{background:#c5e4c4;box-shadow:inset 0 2px #eef3ce,inset 0 -3px #9ac2a6}
+@media(max-width:365px),(max-height:480px){
+  #modal .em-app.em-inbox{padding:5px 6px;gap:4px}
+  #modal .em-app .em-tabs button{font-size:21px;min-height:40px}
+  #modal .em-app .em-tools button{font-size:18px;padding:4px}
+  #modal .em-app button.em-message{gap:2px 5px;padding:7px 1px}
+  #modal .em-app .em-profile button{font-size:16px}
+}
+@media(orientation:landscape) and (max-height:480px){
+  #modal .em-app.em-inbox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(88px,1fr)}
+  .em-inbox .em-note:not(:empty){grid-column:1/-1}
+  .em-inbox .em-list{grid-column:1/-1;grid-row:3}
+  .em-inbox:has(.em-note:not(:empty)) .em-list{grid-row:4}
+  #modal .em-app.em-inbox:has(.em-note:not(:empty)){grid-template-rows:auto auto auto minmax(88px,1fr)}
 }

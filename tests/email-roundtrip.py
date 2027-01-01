@@ -11,6 +11,7 @@ import email.policy
 import hashlib
 import os
 from pathlib import Path
+import re
 import socketserver
 import ssl
 import subprocess
@@ -87,16 +88,34 @@ class Peer(socketserver.StreamRequestHandler):
         tag, command, *_ = line.split()
         if command == 'CAPABILITY':
             self.send('* CAPABILITY IMAP4rev1')
+        elif command == 'LIST':
+            self.send(r'* LIST (\HasNoChildren) "/" "INBOX"')
+            self.send(r'* LIST (\HasNoChildren \All) "/" "Archiv"')
         elif command in ['SELECT', 'EXAMINE']:
-            self.send('* 1 EXISTS')
+            self.archive = line.endswith(('Archiv', '"Archiv"'))
+            if self.archive:
+                root = self.server.sent[0]['Message-ID']
+                # Same subject throughout. Only the actual SMTP ID and the parsed From address count.
+                self.letters = [
+                    ('test', root, None, None),
+                    ('person', '<reply@example.invalid>', root, None),
+                    ('person', '<later@example.invalid>', '<reply@example.invalid>', f'{root} <reply@example.invalid>'),
+                    ('Friend', '<friend@example.invalid>', None, None),
+                    ('test', '<outside@example.invalid>', None, None),
+                    ('promo', '<lookalike@example.invalid>', None, None),
+                    ('person', '<other@example.invalid>', '<outside@example.invalid>', None),
+                ]
+            self.send(f'* {len(self.letters) if self.archive else 1} EXISTS')
             self.send('* 1 RECENT')
             self.send('* FLAGS (\\Seen \\Flagged)')
-            self.send('* OK [UIDVALIDITY 10] Validity')
-            self.send('* OK [UIDNEXT 43] Next')
+            self.send(f'* OK [UIDVALIDITY {20 if self.archive else 10}] Validity')
+            self.send(f'* OK [UIDNEXT {101+len(self.letters) if self.archive else 43}] Next')
             mode = 'READ-ONLY' if command == 'EXAMINE' else 'READ-WRITE'
             return self.send(f'{tag} OK [{mode}] available')
         elif command == 'UID':
             self.send('* 1 FETCH (UID 42)')
+        elif command == 'FETCH' and self.archive:
+            self.archive_fetch(line)
         elif command == 'FETCH':
             if 'BODY.PEEK[' in line or 'BODY[' in line:
                 if '[TEXT]' in line:
@@ -119,6 +138,27 @@ class Peer(socketserver.StreamRequestHandler):
         elif command == 'LOGOUT':
             self.send('* BYE')
         self.send(tag + ' OK done')
+
+    def archive_fetch(self, line):
+        fields = re.search(r'HEADER\.FIELDS \(([^)]*)\)', line, re.I)
+        first, _, last = line.split()[2].partition(':')
+        for i in range(int(first), int(last or first)+1):
+            sender, mid, reply, refs = self.letters[i-1]
+            name = '"friend@example.invalid"' if sender == 'promo' else 'NIL'
+            addr = f'(({name} NIL "{sender}" "example.invalid"))'
+            to = 'person' if sender == 'test' else 'test'
+            parent = f'"{reply}"' if reply else 'NIL'
+            prefix = (f'* {i} FETCH (UID {100+i} FLAGS () RFC822.SIZE 120 INTERNALDATE "31-Dec-2026 22:00:0{i} +0000" '
+                      f'ENVELOPE ("Thu, 31 Dec 2026 22:00:0{i} +0000" "Notes" {addr} {addr} {addr} '
+                      f'((NIL NIL "{to}" "example.invalid")) NIL NIL {parent} "{mid}")')
+            if fields:
+                headers = {'message-id': mid, 'in-reply-to': reply, 'references': refs}
+                value = ''.join(f'{key}: {headers[key.lower()]}\r\n' for key in fields[1].split()
+                                if headers.get(key.lower())).encode() + b'\r\n'
+                self.send(f'{prefix} BODY[{fields[0]}] {{{len(value)}}}')
+                self.wfile.write(value + b')\r\n')
+            else:
+                self.send(prefix + ')')
 
     def smtp(self, line):
         cmd = line.split()[0].upper()
@@ -157,6 +197,7 @@ def run(work):
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(work / 'test.crt', work / 'test.key')
     with Server(ctx, 'imap') as imap, Server(ctx, 'smtp') as smtp:
+        imap.sent = smtp.sent
         try:
             source = (ROOT / 'app/src/main/java/org/rootenterprise/ancestral/InternetMail.java').read_text()
             # Substitute only the two privileged TCP ports. DNS, TLS and authentication still run.
@@ -174,6 +215,7 @@ def run(work):
             assert imap.marked and len(smtp.sent) == 1
             assert any('private@example.invalid' in r for r in smtp.recipients)
             msg = smtp.sent[0]
+            assert re.fullmatch(r'<[^<>\s@]+@[^<>\s@]+>', msg['Message-ID'])
             assert 'bcc' not in msg and msg['subject'] == 'Testing café' and '你好' in msg.get_body().get_content()
             assert msg['In-Reply-To'] == '<a@example.invalid>'
             assert next(msg.iter_attachments()).get_content() == bytes([1, 2, 3])
@@ -185,4 +227,4 @@ def run(work):
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as directory:
         run(Path(directory))
-    print('PASS TLS IMAP/SMTP login, read, mark seen, send, MIME, Unicode, Bcc and header validation')
+    print('PASS TLS IMAP/SMTP login, read, mark seen, send, MIME, Unicode, Bcc, header validation and both email worlds')

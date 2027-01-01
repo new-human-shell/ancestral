@@ -12,7 +12,8 @@ Open **What? → Notify my phone** on each receiving device. Allow notifications
 
 - **Android** checks periodically. Turn on **What? → Settings → Fast checks** to check about every 15 seconds outside the game. This uses more battery and data. Tap **Stop fast checks** on the quiet status notification to return to scheduled checks. Sleep and network conditions can delay delivery.
 - **SMS** uses your carrier. To receive blue pixel alerts on Android, choose **SMS → Main text app → Use Ancestral for texts** (or **Default SMS app → Make Ancestral my SMS app** with Grug off) and allow notifications. This changes the app that receives all your carrier texts. Keep your usual app if you rely on RCS or photo and group MMS.
-- **Email** connects directly to your account on Android. Tap **Notify my phone** in its inbox. Android checks periodically for new unread mail. Older messages stay quiet.
+- **Email** connects directly to your account on Android. **New World** opens first. It shows messages you send here, replies that reference those messages and mail from people who’ve joined Ancestral. It matches the address on their contact card. Tracking starts with mail sent from this version. **Old World** opens Gmail’s All Mail, including sent and archived mail. Pick a folder for Inbox, Spam or Trash. Switching tabs leaves your mail where it is.
+- Tap **Notify my phone** in Email to check periodically for new unread mail. Older messages stay quiet. A notification opens **Old World** in your Inbox.
 - **iPhone** uses Background App Refresh for What? and the family postbox. iOS chooses when to check. Messages and your email app handle incoming carrier texts and external mail.
 
 ## A place for the family

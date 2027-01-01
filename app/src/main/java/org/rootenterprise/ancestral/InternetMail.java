@@ -4,7 +4,10 @@ import com.sun.mail.imap.IMAPFolder;
 import com.sun.mail.imap.IMAPStore;
 import java.io.*;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.*;
+import java.util.regex.Pattern;
 import javax.activation.DataHandler;
 import javax.mail.*;
 import javax.mail.internet.*;
@@ -29,6 +32,8 @@ final class InternetMail {
     final Session session;
     final String address, imap, smtp, password;
     private final int port;
+    private final String idSuffix;
+    private final Pattern ownMessage;
     interface Authority { void check() throws Problem; }
     private final Authority authority;
 
@@ -38,6 +43,16 @@ final class InternetMail {
         address=settings.getString("address").trim();
         if(!address.equals(new InternetAddress(header(address),true).getAddress()) || !address.contains("@"))
             throw new Problem("Enter your full email address.");
+        // Scope the origin marker to this mailbox across devices. It is a
+        // filing hint, never a credential or proof of the sender's identity.
+        String mailbox=address.toLowerCase(Locale.ROOT);
+        byte[] digest=MessageDigest.getInstance("SHA-256").digest(
+            ("ancestral.email.v1:"+mailbox).getBytes(StandardCharsets.UTF_8));
+        StringBuilder tag=new StringBuilder(".");
+        for(int i=0;i<10;i++)tag.append(Integer.toHexString(256|(digest[i]&255)).substring(1));
+        String domain=mailbox.substring(mailbox.lastIndexOf('@')+1);
+        idSuffix=tag+"@"+(domain.matches("[a-z0-9.-]+")?domain:"mail.invalid")+">";
+        ownMessage=Pattern.compile("<[0-9a-f]{32}"+Pattern.quote(idSuffix));
         imap=server(settings.getString("imap"));
         smtp=server(settings.getString("smtp"));
         password=settings.optString("password");
@@ -143,32 +158,104 @@ final class InternetMail {
         }
         return out.toString();
     }
+    private static String senderAddress(Address[] from){
+        return from!=null&&from.length==1&&from[0] instanceof InternetAddress?
+            ((InternetAddress)from[0]).getAddress():"";
+    }
     private JSONObject summary(IMAPFolder folder, Message m) throws Exception {
         Address[] from=m.getFrom();
-        String sender=from!=null&&from.length>0&&from[0] instanceof InternetAddress?
-            ((InternetAddress)from[0]).toUnicodeString():addresses(from);
+        InternetAddress first=from!=null&&from.length>0&&from[0] instanceof InternetAddress?
+            (InternetAddress)from[0]:null;
+        String sender=first!=null?first.toUnicodeString():addresses(from);
         Date date=m.getSentDate();
         if(date==null)date=m.getReceivedDate();
         return new JSONObject().put("uid",folder.getUID(m)).put("valid",folder.getUIDValidity())
-            .put("from",sender).put("to",addresses(m.getRecipients(Message.RecipientType.TO)))
+            .put("folder",folder.getFullName()).put("fromAddress",senderAddress(from))
+            .put("from",sender).put("fromName",first==null?null:first.getPersonal())
+            .put("to",addresses(m.getRecipients(Message.RecipientType.TO)))
             .put("subject",m.getSubject()==null?"":m.getSubject()).put("date",date==null?0:date.getTime())
             .put("seen",m.isSet(Flags.Flag.SEEN)).put("star",m.isSet(Flags.Flag.FLAGGED));
     }
-    private JSONObject page(IMAPFolder folder,JSONObject input) throws Exception {
-        int count=folder.getMessageCount(),last=Math.min(count,input.optInt("end",count)),first=Math.max(1,last-29);
-        JSONArray rows=new JSONArray();
-        if(last>=first){
-            Message[] list=folder.getMessages(first,last);
-            FetchProfile profile=new FetchProfile();
-            profile.add(FetchProfile.Item.ENVELOPE);
-            profile.add(FetchProfile.Item.FLAGS);
-            profile.add(UIDFolder.FetchProfileItem.UID);
-            folder.fetch(list,profile);
-            for(int i=list.length-1;i>=0;i--)if(!list[i].isExpunged()&&!list[i].isSet(Flags.Flag.DELETED))
-                rows.put(summary(folder,list[i]));
+    private boolean newWorld(MimeMessage m,Set<String> people)throws Exception{
+        String sender=senderAddress(m.getFrom());
+        if(sender==null||sender.isEmpty())return false;
+        if(address.equalsIgnoreCase(sender)){
+            String id=m.getMessageID();
+            return id!=null&&ownMessage.matcher(id.trim()).matches();
         }
-        return new JSONObject().put("rows",rows).put("count",count).put("end",first-1)
-            .put("valid",folder.getUIDValidity()).put("next",folder.getUIDNext());
+        if(people.contains(sender.toLowerCase(Locale.ROOT)))return true;
+        for(String name:new String[]{"In-Reply-To","References"}){
+            String[] values=m.getHeader(name);
+            if(values!=null)for(String value:values)if(ownMessage.matcher(value).find())return true;
+        }
+        return false;
+    }
+    private JSONObject page(IMAPFolder folder,JSONObject input,int end) throws Exception {
+        int count=folder.getMessageCount(),last=Math.min(count,end);
+        boolean focused="new".equals(input.optString("world"));
+        Set<String> people=new HashSet<>();
+        JSONArray contacts=input.optJSONArray("contacts");
+        if(focused&&contacts!=null)for(int i=0;i<contacts.length();i++)
+            people.add(contacts.optString(i).trim().toLowerCase(Locale.ROOT));
+        JSONArray rows=new JSONArray();
+        FetchProfile profile=new FetchProfile();
+        profile.add(FetchProfile.Item.ENVELOPE);
+        profile.add(FetchProfile.Item.FLAGS);
+        profile.add(UIDFolder.FetchProfileItem.UID);
+        // Match locally. Never submit the player's contacts as search terms.
+        // Read just the threading headers, including for sparse pages.
+        if(focused){profile.add("References");profile.add("In-Reply-To");}
+        int batches=focused?3:1;
+        while(last>0&&batches-->0&&rows.length()==0){
+            authority.check();
+            int first=Math.max(1,last-(focused?99:29));
+            Message[] list=folder.getMessages(first,last);
+            folder.fetch(list,profile);
+            for(int i=list.length-1;i>=0&&rows.length()<30;i--){
+                last--;
+                Message m=list[i];
+                if(m.isExpunged()||m.isSet(Flags.Flag.DELETED))continue;
+                if(!focused||newWorld((MimeMessage)m,people))rows.put(summary(folder,m));
+            }
+        }
+        return new JSONObject().put("rows",rows).put("count",count).put("end",Math.max(0,last))
+            .put("folder",folder.getFullName()).put("valid",folder.getUIDValidity()).put("next",folder.getUIDNext());
+    }
+
+    // Gmail advertises the localized All Mail folder in LIST. Other servers
+    // may expose only individual folders. Keep their UID cursors independent.
+    private JSONObject mailbox(IMAPStore store,JSONObject input)throws Exception{
+        List<String> names=new ArrayList<>();
+        names.add("INBOX");
+        for(Folder item:store.getDefaultFolder().list("*")){
+            if((item.getType()&Folder.HOLDS_MESSAGES)==0)continue;
+            String name=item.getFullName();
+            Set<String> flags=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+            Collections.addAll(flags,((IMAPFolder)item).getAttributes());
+            if(flags.contains("\\All")||flags.contains("\\AllMail")||
+                    name.matches("(?i)\\[(gmail|google mail)\\]/all mail")){
+                names.clear();names.add(name);break;
+            }
+            if(flags.contains("\\Sent")||flags.contains("\\Archive")||
+                    name.matches("(?i)(?:inbox[./])?(sent|sent mail|sent items|archive)"))names.add(name);
+        }
+        JSONObject cursors=input.optJSONObject("cursors"),next=new JSONObject();
+        JSONArray rows=new JSONArray();
+        for(String name:names){
+            if(cursors!=null&&cursors.optInt(name,0)<=0)continue;
+            authority.check();
+            IMAPFolder folder=(IMAPFolder)store.getFolder(name);
+            folder.open(Folder.READ_ONLY);
+            try{
+                int end=cursors==null?input.optInt("end",Integer.MAX_VALUE):cursors.getInt(name);
+                JSONObject part=page(folder,input,end);
+                if(names.size()==1)return part;
+                JSONArray batch=part.getJSONArray("rows");
+                for(int i=0;i<batch.length();i++)rows.put(batch.get(i));
+                if(part.getInt("end")>0)next.put(name,part.getInt("end"));
+            }finally{if(folder.isOpen())folder.close(false);}
+        }
+        return new JSONObject().put("rows",rows).put("cursors",next).put("end",next.length()>0?1:0);
     }
 
     // Never insert a sender's HTML into the game. Read only bounded, decoded text.
@@ -227,11 +314,12 @@ final class InternetMail {
                         names.put(item.getFullName());
                 return new JSONObject().put("folders",names);
             }
+            if("list".equals(op)&&input.optString("folder").isEmpty())return mailbox(store,input);
             IMAPFolder folder=(IMAPFolder)store.getFolder(input.getString("folder"));
             boolean change="flag".equals(op)||"move".equals(op);
             folder.open("list".equals(op)||"download".equals(op)?Folder.READ_ONLY:Folder.READ_WRITE);
             try {
-                if("list".equals(op))return page(folder,input);
+                if("list".equals(op))return page(folder,input,input.optInt("end",Integer.MAX_VALUE));
                 if(folder.getUIDValidity()!=input.getLong("valid"))throw new Problem("Refresh this folder and try again.");
                 Message m=folder.getMessageByUID(input.getLong("uid"));
                 if(m==null||m.isExpunged())throw new Problem("This message has moved. Refresh the folder.");
@@ -299,6 +387,9 @@ final class InternetMail {
             m.setContent(multipart);
         }
         m.saveChanges();
+        // JavaMail generates a new ID during saveChanges. Replace it after
+        // that step so the SMTP copy and future reply headers agree.
+        m.setHeader("Message-ID","<"+UUID.randomUUID().toString().replace("-","")+idSuffix);
         return m;
     }
     void send(JSONObject data,byte[] file,String name,String mime) throws Exception {
