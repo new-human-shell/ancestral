@@ -83,9 +83,10 @@
       if(typeof view==='string' && typeof player==='string' && Number.isSafeInteger(latest) && latest>=0)
         send('whatConfigure',view,player,String(latest));
     },
-    whatRefresh(view,player,latest,unread,inboxVisible=true){
+    whatRefresh(view,player,latest,unread,inboxVisible=true,ids){
       if(typeof view==='string' && typeof player==='string' && Number.isSafeInteger(latest) && latest>=0)
-        send('whatRefresh',view,player,String(latest),unread===true?'1':'0',inboxVisible===false?'0':'1');
+        send('whatRefresh',view,player,String(latest),unread===true?'1':'0',inboxVisible===false?'0':'1',
+          ...(typeof ids==='string'&&ids.length<=16384?[ids]:[]));
     },
     configure(key,lastRead,enabled){
       if(enabled===true && typeof key==='string' && /^[a-f0-9]{64}$/.test(key)

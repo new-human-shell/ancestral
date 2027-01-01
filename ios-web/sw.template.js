@@ -104,9 +104,77 @@ async function foosballAlert(){
   await cache.put(gameReceipt,new Response(value));
   return true;
 }
-async function wake(){
-  try{if(await foosballAlert())return;}catch{}
+// The player key stays in the game. This worker can see only unread
+// message numbers for this one installation. The baseline skips old chats.
+const whatMarker=new URL('./what-bell',scope).href;
+const whatCache=()=>caches.open('ancestral-what-push');
+async function whatAlert(cache,marker){
+  const {id,token,key,latest}=marker;
+  if(!inviteId(id)||!inviteId(token)||typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key)||
+      !Number.isSafeInteger(latest)||latest<0)return false;
+  const active=async()=> (await (await cache.match(whatMarker))?.json())?.token===token;
+  const receipt=whatMarker+'/'+token;
+  const after=Math.max(latest,Number(await (await cache.match(receipt))?.text()||0));
+  if(!Number.isSafeInteger(after))return false;
+  const response=await fetch(new URL('./api/together',scope).href,{
+    method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id,family:true,key,op:'what-alert'})
+  });
+  if([401,403,410].includes(response.status)){
+    if(await active()){
+      await cache.delete(whatMarker);
+      await cache.delete(receipt);
+      if(self.registration.getNotifications)for(const n of await self.registration.getNotifications())
+        if(n.tag.startsWith('what:'+token+':'))n.close();
+      for(const client of await self.clients.matchAll({type:'window'}))
+        if(client.url.startsWith(scope))client.postMessage({type:'what-revoked',token});
+    }
+    return false;
+  }
+  if(!response.ok)throw Error('What? unavailable');
+  const {unreadIds}=await response.json();
+  if(!Array.isArray(unreadIds)||unreadIds.length>512||unreadIds.some(id=>!Number.isSafeInteger(id)||id<=0))return false;
+  let posted=0;
+  for(const id of [...new Set(unreadIds)].sort((a,b)=>a-b)){
+    if(id<=after)continue;
+    if(!await active())break;
+    const tag='what:'+token+':'+id;
+    await self.registration.showNotification('What?',{
+      body:'New message in What?',tag,icon,data:{token}
+    });
+    // A concurrent sign-out must not leave a late notification behind.
+    if(!await active()){
+      for(const n of await self.registration.getNotifications({tag}))n.close();
+      break;
+    }
+    await cache.put(receipt,new Response(String(id)));
+    posted++;
+  }
+  return posted;
+}
+let queued=0,covered=0;
+async function wake(ticket){
+  const cache=await whatCache();
+  let marker;
+  try{marker=await (await cache.match(whatMarker))?.json();}catch{}
+  const games=foosballAlert().catch(()=>false);
+  let posted=false;
+  if(marker){
+    try{posted=await whatAlert(cache,marker);}
+    catch{try{posted=await whatAlert(cache,marker);}catch{}}
+  }
+  // The first check can deliver several messages for pushes already
+  // queued together. Don't turn the other wakes into phantom mail.
+  const shown=Number(await games)+Number(posted);
+  if(shown){
+    covered=Math.min(queued,Math.max(ticket-1,covered)+shown);
+    return;
+  }
+  if(ticket<=covered)return;
   const mail=!!await (await caches.open('ancestral-mail-push')).match(new URL('./mail-bell',scope).href);
+  // A duplicate wake on the What? subscription isn't a porch ring.
+  if(marker&&!mail)return;
   await self.registration.showNotification('Ancestral',{
     body:mail?'You have new mail.':'Someone rang the bell at home.',tag:mail?'mail':'porch',icon
   });
@@ -114,7 +182,8 @@ async function wake(){
 // Serialize checks so a delayed invitation response cannot overwrite a cancellation.
 let pending=Promise.resolve();
 self.addEventListener('push',event=>{
-  pending=pending.then(wake,wake);
+  const ticket=++queued,check=()=>wake(ticket);
+  pending=pending.then(check,check);
   event.waitUntil(pending);
 });
 self.addEventListener('notificationclick',event=>{
@@ -122,6 +191,15 @@ self.addEventListener('notificationclick',event=>{
   event.waitUntil((async()=>{
     const list=await self.clients.matchAll({type:'window'});
     const home=list.find(c=>c.url.startsWith(scope));
+    if(event.notification.tag.startsWith('what:')){
+      const {token}=event.notification.data||{};
+      const marker=await (await whatCache()).match(whatMarker);
+      const open=inviteId(token)&&marker&&(await marker.json()).token===token;
+      if(!home)return self.clients.openWindow(scope+(open?'#what='+token:''));
+      await home.focus();
+      if(open)home.postMessage({type:'what-open',token});
+      return;
+    }
     if(event.notification.tag==='foosball'){
       const {id,kind}=event.notification.data||{};
       const cache=await gameCache();

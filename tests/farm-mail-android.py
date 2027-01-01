@@ -27,6 +27,9 @@ public class SharedPreferences{
     public boolean contains(String k){return values.containsKey(k);}
     public long getLong(String k,long def){return (Long)values.getOrDefault(k,def);}
     public String getString(String k,String def){return (String)values.getOrDefault(k,def);}
+    @SuppressWarnings("unchecked")
+    public Set<String> getStringSet(String k,Set<String> def){return (Set<String>)values.getOrDefault(k,def);}
+    public SharedPreferences putStringSet(String k,Set<String> set){values.put(k,new HashSet<>(set));return this;}
     public SharedPreferences edit(){return this;}
     public SharedPreferences clear(){values.clear();return this;}
     public SharedPreferences putLong(String k,long value){values.put(k,value);return this;}
@@ -61,11 +64,18 @@ public class PendingIntent{
 }''',
 'android.app.Notification':'''import android.content.Context;
 public class Notification{
-    public static final int DEFAULT_ALL=-1,VISIBILITY_SECRET=-1;
+    public static final int DEFAULT_ALL=-1,VISIBILITY_SECRET=-1,GROUP_ALERT_CHILDREN=2;
+    boolean summary;
+
     public static final String CATEGORY_MESSAGE="msg";
     public static class Builder{
         public Builder(Context c){}
         public Builder(Context c,String ch){}
+        boolean summary;
+        public Builder setGroup(String s){return this;}
+        public Builder setGroupSummary(boolean v){summary=v;return this;}
+        public Builder setOnlyAlertOnce(boolean v){return this;}
+        public Builder setGroupAlertBehavior(int behavior){assert behavior==GROUP_ALERT_CHILDREN;return this;}
         public Builder setDefaults(int n){return this;}
         public Builder setSmallIcon(int n){return this;}
         public Builder setContentTitle(String t){assert "Ancestral".equals(t);return this;}
@@ -74,7 +84,7 @@ public class Notification{
         public Builder setVisibility(int n){assert n==VISIBILITY_SECRET;return this;}
         public Builder setAutoCancel(boolean v){return this;}
         public Builder setContentIntent(PendingIntent p){return this;}
-        public Notification build(){return new Notification();}
+        public Notification build(){Notification n=new Notification();n.summary=summary;return n;}
     }
 }''',
 'android.app.NotificationChannel':'''public class NotificationChannel{
@@ -90,8 +100,9 @@ public class Notification{
     public void createNotificationChannel(NotificationChannel c){channel=c;}
     public NotificationChannel getNotificationChannel(String id){return channel;}
     public boolean areNotificationsEnabled(){return allowed;}
-    public void cancel(String tag,int id){posted=false;}
-    public void notify(String tag,int id,Notification note){count++;posted=true;}
+    public final java.util.Set<String> tags=new java.util.HashSet<>();
+    public void cancel(String tag,int id){tags.remove(tag);posted=!tags.isEmpty();}
+    public void notify(String tag,int id,Notification note){if(!note.summary)count++;tags.add(tag);posted=true;}
 }''',
 'android.app.job.JobInfo':'''import android.content.ComponentName;
 public class JobInfo{
@@ -228,23 +239,31 @@ class Probe{
             WhatAlerts.configure(host,view,self,40);
             assert WhatAlerts.enabled(host,view);
             int before=nm.count;
-            assert !WhatAlerts.foreground(host,view,self,40,true,false);
-            assert !WhatAlerts.foreground(host,view,self,41,true,true);
-            assert nm.count==before;
             String token=prefs.getString("grant",null);
-            WhatAlerts.update(host,token,42,true,false);
-            WhatAlerts.foreground(host,view,self,42,true,false);
-            assert nm.posted&&nm.count==before+1;
+            assert !WhatAlerts.foreground(host,view,self,40,true,false,"[40]");
+            assert nm.count==before;
+            // Two videos, one batch. Opening the list is not a read receipt.
+            bridge.whatRefresh(view,self,43,true,true,"[43,41,41]");
+            assert nm.count==before+2&&nm.tags.contains("what-alerts.41")&&nm.tags.contains("what-alerts.43");
+            java.util.TreeSet<Long> same=new java.util.TreeSet<>(java.util.Arrays.asList(41L,43L));
+            WhatAlerts.update(host,token,same);
+            assert nm.count==before+2;
             WhatAlerts.tap(host,PendingIntent.last);
-            assert WhatAlerts.foreground(host,view,self,42,true,false);
-            assert !nm.posted&&!WhatAlerts.foreground(host,view,self,42,true,false);
-            WhatAlerts.update(host,token,43,true,false);
-            assert nm.posted&&nm.count==before+2;
-            WhatAlerts.foreground(host,view,self,0,false,false);
+            assert WhatAlerts.foreground(host,view,self,43,true,false,"[43]");
+            assert !nm.tags.contains("what-alerts.41")&&nm.tags.contains("what-alerts.43");
+            assert !WhatAlerts.foreground(host,view,self,43,true,false,"[43]");
+            bridge.whatRefresh(view,self,45,true,false,"[0,45]");
+            assert nm.count==before+2;
+            WhatAlerts.update(host,token,new java.util.TreeSet<>(java.util.Arrays.asList(43L,4294967339L)));
+            assert nm.tags.contains("what-alerts.4294967339")&&nm.tags.contains("what-alerts.43");
+            assert nm.count==before+3;
+            WhatAlerts.foreground(host,view,self,0,false,false,"[]");
             assert !nm.posted;
-            WhatAlerts.foreground(host,view+"x",self,44,true,false);
+            WhatAlerts.foreground(host,view,self,4294967340L,true,false,"[4294967340]");
+            assert nm.count==before+4;
+            WhatAlerts.foreground(host,view+"x",self,44,true,false,"[44]");
             assert !WhatAlerts.enabled(host,view);
-            WhatAlerts.update(host,token,45,true,false);
+            WhatAlerts.update(host,token,same);
             assert !nm.posted&&scheduler.jobs.isEmpty();
         }
     }
@@ -270,7 +289,7 @@ if __name__=='__main__':
         STUBS[PKG+'PixelNotice']='''import android.app.Notification;
         class PixelNotice {
             static Notification.Builder style(android.content.Context c,Notification.Builder b,String kind,String text){
-                if(kind.equals("what")){assert text.equals("New message in What?");return b;}
+                if(kind.equals("what")){assert text.equals("New message in What?")||text.endsWith(" unread messages");return b;}
                 assert kind.equals("family");return b.setContentText(text);
             }
         }'''
@@ -285,12 +304,17 @@ if __name__=='__main__':
             static String whatKey(android.content.Context c,String role,String hash){return "local";}
         ''')
         STUBS['org.json.JSONArray']='''public class JSONArray{
-            public int length(){return 0;}
+            final java.util.List<Long> values=new java.util.ArrayList<>();
+            public JSONArray(){}
+            public JSONArray(String raw){if(!raw.equals("[]"))for(String n:raw.substring(1,raw.length()-1).split(","))values.add(Long.valueOf(n));}
+            public Object get(int i){return values.get(i);}
+            public int length(){return values.size();}
             public JSONObject getJSONObject(int i){throw new AssertionError();}
             public void put(long id){throw new AssertionError();}
         }'''
         STUBS['org.json.JSONObject']=STUBS['org.json.JSONObject'].replace('public JSONObject(){}','''
             public JSONObject(){}
+            public boolean has(String key){return data.containsKey(key);}
             public static String quote(String s){return s;}
             public boolean optBoolean(String k){return false;}
             public JSONArray getJSONArray(String k){throw new AssertionError();}

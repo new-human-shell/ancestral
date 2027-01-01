@@ -172,7 +172,10 @@ window.FarmTogether=(()=>{
       visitors=msg.visitors||{};heard=performance.now();
       if(typeof msg.wilmingtonStay==='boolean')state.wilmingtonStay=msg.wilmingtonStay;
       if(typeof msg.wilmingtonResident==='boolean')state.wilmingtonResident=msg.wilmingtonResident;
-      if(!hidden()&&state.accountId)window.FarmWhat?.sync();
+      if(!hidden()&&state.accountId){
+        window.FarmWhat?.sync();
+        window.FarmWhatPush?.sync(familyCacheId());
+      }
       if(msg.people)state.people=msg.people;
       if(msg.roster)state.roster=msg.roster;
       if(msg.removable)state.removable=msg.removable;
@@ -465,7 +468,7 @@ window.FarmTogether=(()=>{
     return results;
   }
   function what(op,fields={}){
-    if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media|picture|preview)$/.test(op))
+    if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media|picture|preview|bell|bell-key)$/.test(op))
       throw Error('Sign in with your own Ancestral account to use What?');
     const session=state;
     function send(payload){
@@ -490,6 +493,7 @@ window.FarmTogether=(()=>{
     return send(fields);
   }
   function familyLeave(send=true){
+    window.FarmWhatPush?.clear(state?.cacheId||savedView());
     window.AncestralMail?.whatConfigure?.('','',0);
     FarmFollow.end('',false);
     if(!state?.family)return;
@@ -514,6 +518,7 @@ window.FarmTogether=(()=>{
     window.AncestralMail?.whatConfigure?.('','',0);
     const id=state?.family?state.cacheId:savedView();
     if(state?.family)familyLeave(false);
+    else if(id)window.FarmWhatPush?.clear(id);
     if(!id)return;
     FarmWorld.forget(id);
     try{localStorage.removeItem('ancestral.message-reads.v1.'+id);}catch{}
@@ -770,7 +775,7 @@ window.FarmTogether=(()=>{
         const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
         // The room can remember an endpoint already replaced in Mail or a
         // different room. Never silence that service when stopping this bell.
-        if(session===state&&matchesBell(sub,ringKey)&&!await FarmFoosball.hasBell())await sub.unsubscribe();
+        if(session===state&&matchesBell(sub,ringKey)&&!await FarmFoosball.hasBell()&&!window.FarmWhatPush?.hasBell())await sub.unsubscribe();
         if(session===state){controls();hint('The bell is quiet.');}
         return;
       }
@@ -787,6 +792,7 @@ window.FarmTogether=(()=>{
       const cache=await caches.open('ancestral-mail-push'),marker=mailMarker(reg);
       if(session!==state)return;
       if(old&&!matchesBell(old,key)){
+        if(window.FarmWhatPush?.hasBell())throw Error('Turn off What? notifications before changing the browser notification channel.');
         if(await FarmFoosball.hasBell())throw Error('Turn off foosball alerts in Messages before changing the browser notification channel.');
         if(await cache.match(marker))throw Error('Turn off alerts in your mailbox first. This browser allows one notification channel per app.');
         if(!confirm('Replace the other Ancestral alerts on this browser with your porch bell?'))return hint('Other alerts are still on.');

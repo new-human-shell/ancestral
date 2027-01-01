@@ -260,13 +260,15 @@ def check_what(page):
       if(!api.whatEnabled(view)||api.whatEnabled(view+'x')||api.enabled())return false;
       api.whatRefresh(view,player,20,true,false);
       api.whatRefresh(view,player,20,false);
+      api.whatRefresh(view,player,23,true,true,'[21,23]');
       for(const seq of [-1, 1.5, '20', Infinity, Number.MAX_SAFE_INTEGER + 1])
         api.whatRefresh(view,player,seq,true,false);
       api.whatConfigure('','');
       const events=calls.slice(start).filter(c=>c.op.startsWith('what')).map(c=>[c.op,...c.args]);
       return !api.whatEnabled(view) && JSON.stringify(events)===JSON.stringify([
         ['whatConfigure',view,player,'19'],['whatRefresh',view,player,'20','1','0'],
-        ['whatRefresh',view,player,'20','0','1'],['whatConfigure','','','0']
+        ['whatRefresh',view,player,'20','0','1'],['whatRefresh',view,player,'23','1','1','[21,23]'],
+        ['whatConfigure','','','0']
       ]);
     }""")
 

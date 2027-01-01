@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import java.util.TreeSet;
 
 /** Explicit faster delivery for What? The quiet status card is independent
  * of message alerts. Stopping it leaves Android's scheduled checks intact. */
@@ -23,7 +24,8 @@ public final class WhatListener extends Service {
     static volatile boolean visible;
     private final Handler main=new Handler(Looper.getMainLooper());
     private volatile String grant;
-    private long delay=15000;
+    private static final long INTERVAL=5000;
+    private long delay=INTERVAL;
     private final Runnable next=this::check;
 
     static boolean listening(){return live!=null;}
@@ -54,7 +56,7 @@ public final class WhatListener extends Service {
                 (intent!=null&&(STOP+token).equals(intent.getAction()))){
             stop(this);stopSelf();return START_NOT_STICKY;
         }
-        if(token.equals(grant))return START_NOT_STICKY;
+        if(token.equals(grant))return START_STICKY;
         try{
             Notification.Builder b;
             if(Build.VERSION.SDK_INT>=26){
@@ -77,7 +79,7 @@ public final class WhatListener extends Service {
             live=this;grant=token;
             main.post(next);
         }catch(RuntimeException blocked){stop(this);stopSelf();}
-        return START_NOT_STICKY;
+        return START_STICKY;
     }
     private void check(){
         String token=grant;
@@ -86,17 +88,19 @@ public final class WhatListener extends Service {
         // While playing the normal in-game sync drives notifications.
         if(visible){main.postDelayed(next,5000);return;}
         new Thread(()->{
-            long result=-1;
+            TreeSet<Long> result=null;
+            boolean rejected=false;
             try{result=WhatAlerts.check(this,token,()->token.equals(grant)&&!visible);}
-            catch(SecurityException denied){result=-2;}
+            catch(SecurityException denied){rejected=true;}
             catch(Exception offline){/* Back off until the connection recovers. */}
-            final long latest=result;
+            final TreeSet<Long> ids=result;
+            final boolean revoked=rejected;
             main.post(()->{
                 if(!token.equals(grant)||!token.equals(WhatAlerts.prefs(this).getString("grant",null)))return;
                 try{
-                    if(latest==-2){WhatAlerts.disable(this);return;}
-                    if(latest>=0&&!visible)WhatAlerts.update(this,token,latest,latest>0,false);
-                    delay=latest<0?Math.min(300000,delay*2):15000;
+                    if(revoked){WhatAlerts.disable(this);return;}
+                    if(ids!=null&&!visible)WhatAlerts.update(this,token,ids);
+                    delay=ids==null&&!visible?Math.min(300000,delay*2):INTERVAL;
                     if(token.equals(grant))main.postDelayed(next,delay);
                 }catch(RuntimeException unavailable){stop(this);}
             });

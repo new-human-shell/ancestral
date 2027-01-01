@@ -21,6 +21,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONArray;
@@ -52,6 +56,7 @@ final class WhatAlerts {
     static void disable(Context c){
         pendingTap=null;
         WhatListener.stop(c);
+        for(String tag:prefs(c).getStringSet("active",Collections.emptySet()))notices(c).cancel(tag,JOB);
         prefs(c).edit().clear().apply();
         notices(c).cancel(CHANNEL,JOB);
         jobs(c).cancel(JOB);
@@ -78,6 +83,7 @@ final class WhatAlerts {
         JobInfo job=new JobInfo.Builder(JOB,new ComponentName(c,FamilyMailJob.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).setPeriodic(15*60*1000L).build();
         if(jobs(c).schedule(job)!=JobScheduler.RESULT_SUCCESS)disable(c);
+        else WhatListener.start(c); // Newly opted in. Stopping fast checks keeps scheduled checks.
     }
 
     // A tap waits for the same account to complete a foreground list request,
@@ -86,7 +92,7 @@ final class WhatAlerts {
         String grant=prefs(c).getString("grant",null);
         if(grant!=null&&intent!=null&&(OPEN+grant).equals(intent.getAction()))pendingTap=grant;
     }
-    static boolean foreground(Context c,String view,String self,long latest,boolean unread,boolean inboxVisible){
+    static boolean foreground(Context c,String view,String self,long latest,boolean unread,boolean inboxVisible,String raw){
         SharedPreferences p=prefs(c);
         String grant=p.getString("grant",null);
         if(grant==null)return false;
@@ -94,29 +100,82 @@ final class WhatAlerts {
             disable(c);return false;
         }
         if(!permitted(c))return false;
+        TreeSet<Long> ids;
+        try{
+            if(raw==null||"null".equals(raw)){
+                ids=new TreeSet<>();
+                if(unread&&latest>0&&latest<=9007199254740991L)ids.add(latest);
+            }else{
+                if(raw.length()>16384)return false;
+                ids=validated(new JSONArray(raw));
+            }
+        }catch(Exception invalid){return false;}
         boolean tapped=grant.equals(pendingTap);
         if(tapped)pendingTap=null;
-        update(c,grant,latest,unread,inboxVisible||tapped);
+        // Only obsolete single-alert builds used the unqualified channel tag.
+        if(inboxVisible||tapped)notices(c).cancel(CHANNEL,JOB);
+        update(c,grant,ids);
         return tapped;
     }
 
-    // All three paths share one cursor and run this decision on the main thread.
-    static void update(Context c,String grant,long latest,boolean unread,boolean silent){
+    private static TreeSet<Long> validated(JSONArray raw) throws Exception{
+        if(raw.length()>512)throw new IOException();
+        TreeSet<Long> result=new TreeSet<>();
+        for(int i=0;i<raw.length();i++){
+            Object value=raw.get(i);
+            if(!(value instanceof Number))throw new IOException();
+            long id=((Number)value).longValue();
+            if(id<1||id>9007199254740991L||((Number)value).doubleValue()!=id)throw new IOException();
+            result.add(id);
+        }
+        return result;
+    }
+
+    private static Notification card(Context c,String grant,int count){
+        boolean summary=count>0;
+        Intent intent=new Intent(c,MainActivity.class).setAction(OPEN+grant);
+        Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL)
+                :new Notification.Builder(c).setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH);
+        PixelNotice.style(c,b,"what",summary?count+" unread messages":"New message in What?")
+                .setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(c,JOB,intent,PendingIntent.FLAG_IMMUTABLE));
+        if(Build.VERSION.SDK_INT>=26){
+            b.setGroup(CHANNEL).setGroupSummary(summary).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN);
+            if(summary)b.setOnlyAlertOnce(true);
+        }
+        return b.build();
+    }
+
+    // One main-thread cursor for foreground, live and scheduled deliveries.
+    // Keep the full 53-bit message number in the tag. Read receipts are separate.
+    static void update(Context c,String grant,TreeSet<Long> ids){
         SharedPreferences p=prefs(c);
         if(!grant.equals(p.getString("grant",null)))return;
         if(!permitted(c)){disable(c);return;}
-        if(!unread||silent)notices(c).cancel(CHANNEL,JOB);
-        if(latest<=p.getLong("noticed",0))return;
-        if(unread&&!silent){
-            Intent intent=new Intent(c,MainActivity.class).setAction(OPEN+grant);
-            Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL)
-                    :new Notification.Builder(c).setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH);
-            PixelNotice.style(c,b,"what","New message in What?")
-                    .setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true)
-                    .setContentIntent(PendingIntent.getActivity(c,JOB,intent,PendingIntent.FLAG_IMMUTABLE));
-            notices(c).notify(CHANNEL,JOB,b.build());
+        long cursor=p.getLong("noticed",0);
+        Set<String> before=p.getStringSet("active",Collections.emptySet());
+        Set<String> active=new HashSet<>();
+        // Bound the tray on a long offline catch-up. The quiet group summary
+        // still counts the entire unread batch and other app channels have room.
+        int left=ids.size();
+        for(long id:ids){
+            String tag=CHANNEL+"."+id;
+            if(left--<=24&&(id>cursor||before.contains(tag)))active.add(tag);
         }
-        p.edit().putLong("noticed",latest).apply();
+        if(active.equals(before)){
+            if(ids.isEmpty())notices(c).cancel(CHANNEL,JOB);
+            return;
+        }
+        for(String tag:before)if(!active.contains(tag))notices(c).cancel(tag,JOB);
+        if(Build.VERSION.SDK_INT>=26&&!active.isEmpty())
+            notices(c).notify(CHANNEL,JOB,card(c,grant,ids.size()));
+        else notices(c).cancel(CHANNEL,JOB);
+        for(long id:ids.tailSet(cursor,false)){
+            String tag=CHANNEL+"."+id;
+            if(active.contains(tag))notices(c).notify(tag,JOB,card(c,grant,0));
+        }
+        p.edit().putStringSet("active",active)
+                .putLong("noticed",ids.isEmpty()?cursor:Math.max(cursor,ids.last())).apply();
     }
     static void identityChanged(Context c){
         String[] view=prefs(c).getString("view","").split("[.]");
@@ -173,58 +232,65 @@ final class WhatAlerts {
         }
         return ids;
     }
-    static long latestIncoming(JSONObject list,String self) throws Exception{
+    static TreeSet<Long> incoming(JSONObject list,String self,JSONArray pending) throws Exception{
         if(!self.equals(list.getString("self")))throw new SecurityException();
-        long newest=0;
+        if(list.has("unreadIds"))return validated(list.getJSONArray("unreadIds"));
+        // During rollout an older server only offers undelivered messages
+        // and the last sender in each chat. Merge both before acknowledging.
+        TreeSet<Long> ids=validated(pending);
         JSONArray threads=list.getJSONArray("threads");
         for(int i=0;i<threads.length();i++){
             JSONObject t=threads.getJSONObject(i);
             if(t.getInt("unread")<=0||self.equals(t.getString("sender")))continue;
             long id=t.getLong("latest");
             if(id<1||id>9007199254740991L||!t.getString("sender").matches(HEX))throw new IOException();
-            newest=Math.max(newest,id);
+            ids.add(id);
         }
-        return newest;
+        return ids;
     }
 
     interface Active { boolean current(); }
     // Live and scheduled delivery use the same validation. A failed delivery
     // receipt can be retried independently of an already confirmed arrival.
-    static long check(Context c,String grant,Active active) throws Exception{
+    static TreeSet<Long> check(Context c,String grant,Active active) throws Exception{
         SharedPreferences p=prefs(c);
         String[] view=p.getString("view","").split("[.]");
-        if(view.length!=5||!grant.equals(p.getString("grant",null)))return -1;
+        if(view.length!=5||!grant.equals(p.getString("grant",null)))return null;
         String key=PorchNative.whatKey(c,view[2],view[4]),self=p.getString("self","");
         if(key==null)throw new IOException();
         String tab=UUID.randomUUID().toString().replace("-","").substring(0,24);
         JSONObject packet=new JSONObject().put("id",view[1]).put("key",key).put("session",tab)
                 .put("as",view[2]).put("accountId",view[3]).put("family",true);
-        long newest=-1;
+        TreeSet<Long> batch=null;
         for(int page=0;page<4&&active.current();page++){
-            JSONObject list=request(packet.put("op","what-list"));
+            JSONObject list=request(packet.put("op","what-list").put("alertsOnly",true));
             JSONArray ids=delivered(list,self);
-            newest=latestIncoming(list,self);
-            if(!active.current()||!key.equals(PorchNative.whatKey(c,view[2],view[4])))return -1;
+            TreeSet<Long> pageIds=incoming(list,self,ids);
+            if(batch==null||list.has("unreadIds"))batch=pageIds;
+            else batch.addAll(pageIds);
+            if(!active.current()||!key.equals(PorchNative.whatKey(c,view[2],view[4])))return null;
             if(ids.length()==0)break;
             JSONObject ack=new JSONObject(packet.toString()).put("op","what-ack").put("ids",ids).put("read",false);
             try{if(!request(ack).optBoolean("ok")||ids.length()<28)break;}
             catch(IOException unavailable){break;}
         }
-        return newest;
+        return batch;
     }
     private void poll(JobParameters params,String grant){
-        long newest=-1;
-        try{newest=check(service,grant,()->current(params,grant));}
-        catch(SecurityException denied){newest=-2;}
+        TreeSet<Long> batch=null;
+        boolean rejected=false;
+        try{batch=check(service,grant,()->current(params,grant));}
+        catch(SecurityException denied){rejected=true;}
         catch(Exception offline){/* Retry during the next scheduled window. */}
-        final long latest=newest;
+        final TreeSet<Long> ids=batch;
+        final boolean revoked=rejected;
         new Handler(Looper.getMainLooper()).post(()->{
             if(running!=params)return;
             running=null;
             try{
                 if(!grant.equals(prefs(service).getString("grant",null)))return;
-                if(latest==-2||!permitted(service)){disable(service);return;}
-                if(latest>=0&&!WhatListener.visible)update(service,grant,latest,latest>0,false);
+                if(revoked||!permitted(service)){disable(service);return;}
+                if(ids!=null&&!WhatListener.visible)update(service,grant,ids);
             }catch(SecurityException denied){disable(service);}
             finally{service.jobFinished(params,false);}
         });

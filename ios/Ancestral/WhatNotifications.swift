@@ -3,16 +3,19 @@ import UIKit
 import UserNotifications
 
 /// One explicit opt-in per installation and signed-in player. The grant is a
-/// random notification ID. No sender, message or key is sent to iOS banners.
+/// random group ID. No sender, message or key is sent to iOS banners.
 @MainActor enum WhatNotifications {
     private static let credential = "what.background.v1"
     private static let grant = "what.grant"
     private static let noticed = "what.noticed"
+    private static let active = "what.notificationIDs"
+    private static let limit = 512
     private static let defaults = UserDefaults.standard
     private static let center = UNUserNotificationCenter.current()
     private static let safe = 0...9_007_199_254_740_991
     private static var revision = 0
     private static var pendingTap: String?
+    private static var posting: Task<Bool,Never>?
     private static var identifier: String? { defaults.string(forKey:grant) }
     static var enabled: Bool { identifier != nil }
 
@@ -56,15 +59,21 @@ import UserNotifications
 
     static func matches(_ view: String) -> Bool { account()?.view == view }
 
-    private static func dismiss(_ id: String) {
-        center.removePendingNotificationRequests(withIdentifiers:[id])
-        center.removeDeliveredNotifications(withIdentifiers:[id])
+    private static var activeIDs: [Int] { defaults.array(forKey:active) as? [Int] ?? [] }
+
+    private static func dismiss(_ ids: [String]) {
+        guard !ids.isEmpty else { return }
+        center.removePendingNotificationRequests(withIdentifiers:ids)
+        center.removeDeliveredNotifications(withIdentifiers:ids)
     }
 
     private static func disable() {
         revision += 1
         pendingTap = nil
-        if let id = identifier { dismiss(id) }
+        posting?.cancel()
+        posting = nil
+        if let id = identifier { dismiss([id] + activeIDs.map { "\(id).\($0)" }) }
+        defaults.removeObject(forKey:active)
         defaults.removeObject(forKey:grant)
         defaults.removeObject(forKey:noticed)
         try? Secrets.remove(credential)
@@ -98,41 +107,71 @@ import UserNotifications
         return false
     }
 
-    static func tap(_ id: String) {
-        if id == identifier { pendingTap = id }
+    static func tap(_ request: String) {
+        guard let id = identifier else { return }
+        // Accept a per-message tap as well as an older single notification.
+        if request == id || request.hasPrefix(id + ".") { pendingTap = id }
+    }
+
+    private static func validated(_ ids: [Int]) -> [Int]? {
+        guard ids.count <= limit, ids.allSatisfy({ $0 > 0 && safe.contains($0) }) else { return nil }
+        return Set(ids).sorted()
     }
 
     // Wait for the next authenticated list before delivering even a cold tap.
     // The foreground chat alone handles delivery and read receipts.
-    static func foreground(view: String, player: String, latest: Int, unread: Bool, visible: Bool) -> Bool {
+    static func foreground(view: String, player: String, latest: Int, unread: Bool, visible: Bool, ids: String?) -> Bool {
         guard let id = identifier, safe.contains(latest) else { return false }
         guard let user = account(), user.view == view, user.player == player else { disable(); return false }
+        let incoming: [Int]
+        let complete: Bool
+        if let ids, ids != "null" {
+            guard ids.utf8.count <= 16_384,
+                  let raw = try? JSONDecoder().decode([Int].self,from:Data(ids.utf8)),
+                  let list = validated(raw) else { return false }
+            incoming = list
+            complete = true
+        } else {
+            // Compatibility with a previous WebView that only reported a maximum.
+            incoming = unread && latest > 0 ? [latest] : []
+            complete = !unread
+        }
         let open = pendingTap == id
         pendingTap = nil
-        if visible || open || !unread {
-            defaults.set(max(latest,defaults.integer(forKey:noticed)),forKey:noticed)
-            dismiss(id)
-        } else {
-            Task { @MainActor in _ = await post(id,latest:latest) }
-        }
+        if visible || open { dismiss([id]) } // Previous single-alert format only.
+        _ = enqueue(id,incoming,complete:complete)
         return open
     }
 
-    private static func post(_ id: String, latest: Int) async -> Bool {
-        guard id == identifier, !Task.isCancelled else { return false }
-        let previous = defaults.integer(forKey:noticed)
-        guard latest > previous else { return true }
-        defaults.set(latest,forKey:noticed)
-        do {
-            try await PixelLetter.what.post(id)
-            if id != identifier { dismiss(id) }
-            return true
-        } catch {
-            if id == identifier && defaults.integer(forKey:noticed) == latest {
-                defaults.set(previous,forKey:noticed)
+    // A background check and the first foreground poll can overlap. Serialise
+    // requests across await points and only commit each successful message.
+    private static func enqueue(_ id: String, _ incoming: [Int], complete: Bool) -> Task<Bool,Never> {
+        let previous = posting
+        let work = Task<Bool,Never> { @MainActor in
+            _ = await previous?.value
+            guard id == identifier, !Task.isCancelled else { return false }
+            let old = Set(activeIDs)
+            let cursor = defaults.integer(forKey:noticed)
+            let fresh = incoming.filter { $0 > cursor }
+            let keep = complete ? old.intersection(incoming) : old
+            let current = Array(keep.union(fresh).sorted().suffix(limit))
+            let gone = old.subtracting(current)
+            if !gone.isEmpty { dismiss(gone.map { "\(id).\($0)" }) }
+            if !fresh.isEmpty || (complete && incoming.isEmpty) { dismiss([id]) }
+            // Register before posting so sign-out can clear in-flight requests.
+            if !fresh.isEmpty || !gone.isEmpty { defaults.set(current,forKey:active) }
+            for number in fresh {
+                guard id == identifier, !Task.isCancelled else { return false }
+                let request = "\(id).\(number)"
+                do { try await PixelLetter.what.post(request,thread:id) }
+                catch { return false }
+                guard id == identifier else { dismiss([request]); return false }
+                defaults.set(number,forKey:noticed)
             }
-            return false
+            return true
         }
+        posting = work
+        return work
     }
 
     static func refresh() async -> Bool {
@@ -144,7 +183,7 @@ import UserNotifications
         let fields = user.fields
         let tab = UUID().uuidString.replacingOccurrences(of:"-",with:"").lowercased().prefix(24)
         let request: [String:Any] = [
-            "op":"what-list","id":fields[1],"as":fields[2],"accountId":fields[3],
+            "op":"what-list","alertsOnly":true,"id":fields[1],"as":fields[2],"accountId":fields[3],
             "session":String(tab),"family":true,"key":user.key
         ]
         guard let data = try? JSONSerialization.data(withJSONObject:request) else { return false }
@@ -155,15 +194,30 @@ import UserNotifications
               let threads = result["threads"] as? [[String:Any]] else { return false }
         guard player == user.player else { disable(); return true }
         guard UIApplication.shared.applicationState == .background else { return true }
-        var latest = 0
-        for thread in threads {
-            guard let unread = thread["unread"] as? Int, unread > 0,
-                  let sender = thread["sender"] as? String, sender != player,
-                  let seq = thread["latest"] as? Int, safe.contains(seq) else { continue }
-            latest = max(latest,seq)
+        let incoming: [Int]
+        let complete: Bool
+        if let value = result["unreadIds"] {
+            guard let raw = value as? [Int], let list = validated(raw) else { return false }
+            incoming = list
+            complete = true
+        } else {
+            // Older servers offer only the delivery batch and thread summaries.
+            var ids = Set<Int>()
+            for row in result["pending"] as? [[String:Any]] ?? [] {
+                if let sender = row["sender"] as? String, sender != player,
+                   let number = row["id"] as? Int { ids.insert(number) }
+            }
+            let unread = threads.filter { ($0["unread"] as? Int ?? 0) > 0 }
+            for thread in unread {
+                if let sender = thread["sender"] as? String, sender != player,
+                   let number = thread["latest"] as? Int { ids.insert(number) }
+            }
+            guard let list = validated(Array(ids)) else { return false }
+            incoming = list
+            complete = unread.isEmpty && list.isEmpty
         }
-        if latest == 0 { dismiss(id); return true }
-        return await post(id,latest:latest)
+        let work = enqueue(id,incoming,complete:complete)
+        return await withTaskCancellationHandler(operation:{ await work.value },onCancel:{ work.cancel() })
     }
 }
 
@@ -172,10 +226,11 @@ import UserNotifications
 @MainActor enum PixelLetter {
     case what, mail
 
-    func post(_ identifier: String) async throws {
+    func post(_ identifier: String, thread: String? = nil) async throws {
         let content = UNMutableNotificationContent()
         content.title = self == .what ? "What?" : "Ancestral"
-        content.body = self == .what ? "You have new messages." : "You have new mail."
+        content.body = self == .what ? "You have a new message." : "You have new mail."
+        if let thread { content.threadIdentifier = thread }
         content.sound = .default
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
         defer { try? FileManager.default.removeItem(at:file) }

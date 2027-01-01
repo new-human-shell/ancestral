@@ -248,7 +248,7 @@ window.FarmMail=(()=>{
     // the porch subscription if the old marker survived a channel switch.
     const key=stored==='on'?(await api('mail-key',{},device)).public:stored;
     if(device!==read(deviceSlot))return;
-    if(matches(sub,pushKey(key))&&!await FarmFoosball.hasBell())await sub.unsubscribe();
+    if(matches(sub,pushKey(key))&&!await FarmFoosball.hasBell()&&!window.FarmWhatPush?.hasBell())await sub.unsubscribe();
     await cache.delete(marker(reg));
   }
   const alertsEnabled=()=>bridge?bridge.enabled():box?.bell&&Notification.permission==='granted';
@@ -273,10 +273,11 @@ window.FarmMail=(()=>{
       if(!current())return;
       if(enabled){
         await api('mail-bell',{endpoint:null,mailbox},device);
-        if(ours&&current()&&!await FarmFoosball.hasBell())await old.unsubscribe();
+        if(ours&&current()&&!await FarmFoosball.hasBell()&&!window.FarmWhatPush?.hasBell())await old.unsubscribe();
         if(current())await cache.delete(marker(reg));
       }else{
         if(old&&!ours){
+          if(window.FarmWhatPush?.hasBell())throw Error('Turn off What? notifications before changing the browser notification channel.');
           if(await FarmFoosball.hasBell())throw Error('Turn off foosball alerts in Messages before changing the browser notification channel.');
           if(!confirm('Replace the porch bell on this browser with mailbox notifications?'))return;
           await old.unsubscribe();

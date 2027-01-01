@@ -54,7 +54,7 @@ def run(browser):
     assert p.evaluate("actions.some(x=>x.op==='what-ack'&&!x.payload.read)&&!actions.some(x=>x.payload?.read)")
     assert p.evaluate("document.querySelector('#wt-new').getBoundingClientRect().bottom<=document.querySelector('#wt input').getBoundingClientRect().top")
     assert p.locator('.wt-row .wt-character img').count()==1
-    assert p.evaluate("JSON.stringify(alerts.at(-1))===JSON.stringify(['refresh','isolated-test','self',1,true,true])")
+    assert p.evaluate("JSON.stringify(alerts.at(-1))===JSON.stringify(['refresh','isolated-test','self',1,true,true,'[1]'])")
     tap('.wt-row .wt-face img')
     assert p.locator('.wt-full').bounding_box()['width']>240
     assert p.evaluate("getComputedStyle(document.querySelector('.wt-full')).imageRendering==='pixelated'")
@@ -63,6 +63,21 @@ def run(browser):
     tap('#wt-notify')
     assert p.evaluate("JSON.stringify(alerts.at(-1))===JSON.stringify(['configure','isolated-test','self',1])")
     assert p.locator('#wt-notify').is_hidden()
+    # Two completed video messages between checks, including a retry.
+    # The other device has ACKed delivery and our reply now heads this thread.
+    p.evaluate('''()=>{
+      const original=FarmTogether.what;
+      FarmTogether.what=async (op,payload)=>{
+        const page=await original(op,payload);
+        if(op==='what-list'){
+          page.pending=[];page.unreadIds=[3,5,5];
+          Object.assign(page.threads[0],{latest:6,sender:'self',unread:2});
+        }
+        return page;
+      };
+    }''')
+    p.clock.run_for(2800)
+    assert p.evaluate("JSON.stringify(alerts.at(-1))===JSON.stringify(['refresh','isolated-test','self',5,true,true,'[3,5]'])")
     tap('#wt-settings')
     assert p.is_checked('#wt-grug')
     assert p.inner_text('.wt-options small')=='Talk simple.'

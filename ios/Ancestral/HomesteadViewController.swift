@@ -623,9 +623,10 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 await WhatNotifications.configure(view:args[0],player:args[1],latest:Int(args[2]) ?? -1)
                 self.whatChanged()
             }
-        case "whatRefresh" where args.count == 5 && message.webView === web:
+        case "whatRefresh" where (5...6).contains(args.count) && message.webView === web:
             if WhatNotifications.foreground(view:args[0],player:args[1],latest:Int(args[2]) ?? -1,
-                                             unread:args[3]=="1",visible:args[4]=="1") {
+                                             unread:args[3]=="1",visible:args[4]=="1",
+                                             ids:args.count == 6 ? args[5] : nil) {
                 call("window.FarmWhat?.openAlert?.(view)",["view":args[0]])
             }
         case "mailConfigure" where args.count == 3 && message.webView === web:

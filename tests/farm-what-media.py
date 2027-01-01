@@ -43,8 +43,9 @@ def run(browser,folder):
         }
         if(op==='what-send'){
           sent.push(fields);
-          list.push({id:4,sender:'self',media:'video',body:fields.body,status:1,at:Date.now()});
-          return {room,id:4};
+          const id=list.length+1;
+          list.push({id,sender:'self',media:fields.media?'video':undefined,body:fields.body,status:1,at:Date.now()});
+          return {room,id};
         }
         throw Error(op);
       };
@@ -102,10 +103,52 @@ def run(browser,folder):
         f.truncate(8*1024*1024+1)
     picker.value.set_files(large)
     expect(p.locator('.wt-warn')).to_contain_text('8 MB')
+    # Use sparse stand-ins. Only current Tubes downloads can offer a link, and
+    # the user must choose it and then tap Send just like a typed message.
+    files=p.locator('.wt-compose [type=file]')
+    draft=p.locator('.wt-compose textarea')
+    action=p.locator('.wt-warn button')
+    def select(name,size):
+        path=folder/name
+        with path.open('wb') as f:
+            f.truncate(size)
+        files.set_input_files(path)
+    for name,size in [('Chandelier-Yahweh.mp4',193535683),('private.mp4',50870485)]:
+        select(name,size)
+        expect(p.locator('.wt-warn')).to_contain_text('8 MB')
+        expect(action).to_have_count(0)
+    files.set_input_files(movie)
+    expect(p.locator('.wt-quote img')).to_be_visible()
+    for i,(song,name,size,selected) in enumerate([
+        ('Chandelier','Chandelier-Yahweh.mp4',193535684,'Chandelier-Yahweh (1).mp4'),
+        ('Take Me to Church','Take-Me-to-Church-Yahweh.mp4',50870485,'Take-Me-to-Church-Yahweh.mp4')
+    ],1):
+        caption='Watch this' if i==1 else ''
+        draft.fill(caption)
+        select(selected,size)
+        expect(action).to_have_text('Use the Tubes link for '+song)
+        expect(p.locator('.wt-quote')).to_be_hidden()
+        expect(draft).to_have_value(caption)
+        assert ev('sent.length')==i
+        if i==1:
+            draft.fill('x'*4096)
+            action.tap()
+            expect(draft).to_have_value('x'*4096)
+            expect(p.locator('.wt-warn')).to_contain_text('Shorten')
+            draft.fill(caption)
+        action.tap()
+        url='https://ld0.org/ancestral/tubes/v4/'+name
+        body=(caption+'\n' if caption else '')+url
+        expect(draft).to_have_value(body)
+        assert ev('sent.length')==i
+        p.tap('#wt-send')
+        expect(p.locator('.mine .wt-link').last).to_have_attribute('href',url)
+        assert ev('sent.length')==i+1 and ev('sent.at(-1).body')==body
+        assert ev('!sent.at(-1).media && !sent.at(-1).poster')
     p.tap('.mine [data-kind=video] .wt-play')
     ev("window.lastClip=document.querySelector('.mine video')")
     p.tap('.game-return')
-    assert ev("lastClip.paused && !lastClip.getAttribute('src') && sent.length===1")
+    assert ev("lastClip.paused && !lastClip.getAttribute('src') && sent.length===3")
     assert not errors,errors
     p.close()
 
@@ -114,4 +157,4 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium')) as browser:
             run(browser,Path(tmp))
-    print('PASS What? voice and audio seeking, video posters, send limit and media cleanup')
+    print('PASS What? voice and audio seeking, video posters, send limit, Tubes links and media cleanup')

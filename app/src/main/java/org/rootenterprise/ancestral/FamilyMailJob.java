@@ -112,11 +112,11 @@ public final class FamilyMailJob extends JobService {
         private void whatChanged(){
             if(active())web.evaluateJavascript("window.dispatchEvent(new Event('ancestral-what-alerts'))",null);
         }
-        @JavascriptInterface public void whatRefresh(String view,String self,long latest,boolean unread,boolean inboxVisible){
+        @JavascriptInterface public void whatRefresh(String view,String self,long latest,boolean unread,boolean inboxVisible,String ids){
             host.runOnUiThread(()->{
                 if(!active())return;
                 try{
-                    if(WhatAlerts.foreground(host,view,self,latest,unread,inboxVisible))
+                    if(WhatAlerts.foreground(host,view,self,latest,unread,inboxVisible,ids))
                         web.evaluateJavascript("window.FarmWhat?.openAlert("+JSONObject.quote(view)+")",null);
                 }catch(RuntimeException unavailable){WhatAlerts.disable(host);}
             });
