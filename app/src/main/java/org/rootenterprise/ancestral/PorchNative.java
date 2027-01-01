@@ -156,6 +156,28 @@ final class PorchNative {
         return !workers.isShutdown()&&!host.isDestroyed()&&!host.isFinishing()&&LocalAssets.HOME.equals(view.getUrl());
     }
 
+    @JavascriptInterface public void openWhatLink(String url) {
+        if(url==null||url.length()>2048)return;
+        final Uri target;
+        try{
+            URI parsed=new URI(url);
+            if(!"https".equalsIgnoreCase(parsed.getScheme())||parsed.getHost()==null
+                    ||parsed.getRawUserInfo()!=null||parsed.getRawAuthority().endsWith(":")
+                    ||(parsed.getPort()!=-1&&parsed.getPort()!=443))return;
+            target=Uri.parse(parsed.toASCIIString()).normalizeScheme();
+            if(!parsed.getHost().equalsIgnoreCase(target.getHost())||target.getUserInfo()!=null
+                    ||target.getPort()!=parsed.getPort())return;
+        }catch(URISyntaxException|IllegalArgumentException invalid){return;}
+        host.runOnUiThread(()->{
+            if(!active()||!view.hasWindowFocus())return;
+            view.evaluateJavascript("navigator.userActivation && navigator.userActivation.isActive",gesture->{
+                if(!active()||!view.hasWindowFocus()||!"true".equals(gesture))return;
+                try{host.startActivity(new Intent(Intent.ACTION_VIEW,target).addCategory(Intent.CATEGORY_BROWSABLE));}
+                catch(RuntimeException unavailable){Toast.makeText(host,"Could not open the link.",Toast.LENGTH_SHORT).show();}
+            });
+        });
+    }
+
     private void reply(String id,int code,String packet) {
         String json=JSONObject.quote(packet).replace("\u2028","\\u2028").replace("\u2029","\\u2029");
         host.runOnUiThread(()->{

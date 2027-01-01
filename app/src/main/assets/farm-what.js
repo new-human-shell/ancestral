@@ -261,6 +261,46 @@ window.FarmWhat=(()=>{
       throw Error('Choose a smaller photo.');
     }finally{img.close();}
   }
+  // A recipient can see the first frame without fetching the whole video.
+  // Some phones can send formats their own web view can't decode.
+  async function videoFile(file){
+    if(!file.size)throw Error('This video is empty.');
+    if(file.size>8*1024*1024)throw Error('Choose a shorter video. The limit is 8 MB.');
+    const type=file.type||({mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime'})[file.name.split('.').pop().toLowerCase()];
+    if(!/^video\/(mp4|webm|quicktime)$/.test(type))throw Error('Choose an MP4, WebM or MOV video.');
+    const result=new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=()=>reject(Error('Could not read this video.'));
+      reader.readAsDataURL(file.slice(0,file.size,type));
+    });
+    const preview=new Promise(resolve=>{
+      const v=document.createElement('video');
+      v.muted=v.playsInline=true;v.preload='auto';
+      const done=poster=>{
+        clearTimeout(timeout);v.onerror=v.onloadeddata=v.onseeked=null;
+        URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load();resolve(poster);
+      };
+      const timeout=setTimeout(()=>done(),3500);
+      v.onerror=()=>done();
+      const draw=()=>{
+        try{
+          const c=document.createElement('canvas'),ratio=Math.min(1,360/Math.max(v.videoWidth,v.videoHeight));
+          c.width=Math.max(1,Math.round(v.videoWidth*ratio));c.height=Math.max(1,Math.round(v.videoHeight*ratio));
+          c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+          for(const quality of [.78,.55,.35]){
+            const uri=c.toDataURL('image/jpeg',quality);
+            if(uri.startsWith('data:image/jpeg;')&&uri.length<=45000)return done(uri);
+          }
+        }catch{}
+        done();
+      };
+      v.onloadeddata=()=>{if(v.duration>.3){v.onseeked=draw;v.currentTime=.25;}else draw();};
+      v.src=URL.createObjectURL(file);
+    });
+    const [content,poster]=await Promise.all([result,preview]);
+    return {content,poster};
+  }
   // One UTF-8 line per message. Escape separators, literal backslashes and
   // leading spreadsheet operators so a message never becomes a formula.
   function tsvCell(value){
@@ -325,10 +365,10 @@ window.FarmWhat=(()=>{
           button('group-photo','Group photo')+button('remove-photo','Remove photo'):'')+
         button('export','Export chat')+button('options','Settings')+'</div>'+
       '<div class="wt-log" role="log"></div><div class="wt-quote" hidden></div>'+
-      '<div class="wt-compose"><input hidden type="file" accept="image/*">'+button('photo','＋')+
+      '<div class="wt-compose"><input hidden type="file" accept="image/*,video/mp4,video/webm,video/quicktime">'+button('photo','＋')+
       '<textarea rows="1" maxlength="4096" aria-label="Message" placeholder="Message"></textarea>'+button('voice','Mic')+button('send','Send')+'</div>');
     const log=$('.wt-log'),msg=$('textarea'),send=$('#wt-send'),voice=$('#wt-voice'),file=$('.wt-compose [type=file]'),bar=$('.wt-quote');
-    let rows=[],quote=null,media=null,sentPhoto=null,more=false,sending=false,typing=0,lastAttempt,revision=0;
+    let rows=[],quote=null,media=null,poster,sentMedia=null,more=false,sending=false,typing=0,lastAttempt,revision=0;
     const menu=$('#wt-menu'),actions=$('#wt-actions'),save=$('#wt-export'),picture=pictures();
     const choose=$('#wt-group-photo'),remove=$('#wt-remove-photo'),pick=$('#wt-group-file');
     let version,pendingPhoto=null,editing=false;
@@ -389,18 +429,30 @@ window.FarmWhat=(()=>{
       finally{editing=choose.disabled=remove.disabled=send.disabled=false;}
     }
     resume(labels);
+    const mediaName=()=>media.startsWith('data:image')?'Photo':media.startsWith('data:video')?'Video':'Voice note';
     function draft(){
       bar.hidden=!quote&&!media;
-      bar.textContent=[quote?.body.slice(0,50),media&&(media.startsWith('data:image')?'Photo':'Voice note'),'×'].filter(Boolean).join(' · ');
-      if(media?.startsWith('data:image')){
-        const preview=new Image();preview.alt='';preview.src=media;bar.prepend(preview);
+      bar.textContent=[quote?.body.slice(0,50),media&&mediaName(),'×'].filter(Boolean).join(' · ');
+      if(poster||media?.startsWith('data:image')){
+        const preview=new Image();preview.alt='';preview.src=poster||media;bar.prepend(preview);
       }
-      bar.onclick=()=>{quote=media=null;draft();};
+      bar.onclick=()=>{quote=media=null;poster=undefined;draft();};
     }
-    const attach=uri=>{if(alive()&&!sending){media=uri;draft();warn('');}};
-    $('#wt-photo').ariaLabel='Attach a photo';
+    const attach=(uri,still)=>{if(alive()&&!sending){media=uri;poster=still;draft();warn('');}};
+    $('#wt-photo').ariaLabel='Attach a photo or video';
     $('#wt-photo').onclick=()=>file.click();
-    file.onchange=async()=>{try{if(file.files[0])attach(await photo(file.files[0]));}catch(e){warn(e);}file.value='';};
+    file.onchange=async()=>{
+      const chosen=file.files[0];file.value='';
+      if(!chosen||sending||editing)return;
+      editing=send.disabled=voice.disabled=$('#wt-photo').disabled=true;
+      try{
+        if(chosen.type.startsWith('video/')||!chosen.type&&/\.(mp4|webm|mov)$/i.test(chosen.name)){
+          warn('Preparing video…');
+          const {content,poster}=await videoFile(chosen);attach(content,poster);
+        }else attach(await photo(chosen));
+      }catch(e){warn(e);}
+      finally{editing=send.disabled=voice.disabled=$('#wt-photo').disabled=false;}
+    };
     voice.onclick=()=>FarmWhatVoice.record({button:voice,valid:alive,ready:attach,warn});
     msg.oninput=()=>typing=Date.now();
     msg.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send.click();}};
@@ -420,38 +472,66 @@ window.FarmWhat=(()=>{
       }catch(e){warn(e);}finally{reading=false;}
     }
     log.onscroll=seen;
-    // Keep media in this chat only. Fetch a photo once when its bubble
-    // comes into view, even across polls and pages of older messages.
+    // Fetch attachments when visible, only once per bubble across polls.
+    // The previous screen can stay on the navigation stack. Release media
+    // handles as soon as the chat is covered, and remount on return.
+    const clips=new Map();
     const previews=new IntersectionObserver(entries=>{
       for(const {target:b,isIntersecting} of entries)
-        if(isIntersecting&&alive()&&b.dataset.preview)loadMedia(b,{media:'photo',id:+b.dataset.preview});
+        if(isIntersecting&&alive()&&b.dataset.preview)loadMedia(b,{media:b.dataset.kind,id:+b.dataset.preview});
     },{root:log});
-    async function loadMedia(b,m,local){
+    const watch=new MutationObserver(()=>{
+      if(alive())return;
+      watch.disconnect();
+      for(const [box,release] of clips){
+        release();
+        box.dataset.preview=box.closest('article').dataset.id;
+        previews.observe(box);
+      }
+      clips.clear();
+    });
+    const observe=()=>watch.observe(modal,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+    observe();resume(observe);
+    async function loadMedia(b,m,local,play=false){
+      if(b.disabled)return;
       previews.unobserve(b);delete b.dataset.preview;
       b.disabled=true;
       try{
-        const content=local||(await api('media',{room:target.room,message:m.id})).content;
+        const preview=m.media==='video'&&!local&&!play;
+        const content=local||(await api('media',{room:target.room,message:m.id,preview:preview||undefined})).content;
         if(!alive()||!b.isConnected){
           // A photo viewer or settings sheet may have covered the thread.
-          if(m.media==='photo'){b.dataset.preview=m.id;previews.observe(b);}
+          b.dataset.preview=m.id;previews.observe(b);
           return;
         }
-        if(m.media==='photo'){
+        if(preview&&!/^data:video\//.test(content)){
+          b.innerHTML='<button type="button" aria-label="Play video" class="wt-poster"></button>';
+          const start=b.firstChild;
+          if(/^data:image\/jpeg;base64,/.test(content)){
+            const img=new Image();img.alt='';img.src=content;start.append(img);
+          }
+          start.onclick=e=>{
+            e.stopPropagation();
+            start.disabled=true;start.textContent='Loading…';
+            loadMedia(b,m,null,true);
+          };
+        }else if(m.media==='photo'){
           if(!/^data:image\/(jpeg|png|webp);base64,/i.test(content))throw Error('Invalid photo.');
           const img=new Image();img.alt='Photo';img.src=content;
           await img.decode();
           b.replaceChildren(img);b.setAttribute('aria-label','View photo');
           b.onclick=()=>{if(alive())showPicture('Photo',img.src);};
         }else{
-          const audio=document.createElement('audio');audio.controls=true;
-          const bytes=Uint8Array.from(atob(content.split(',')[1]),c=>c.charCodeAt(0));
-          audio.src=URL.createObjectURL(new Blob([bytes],{type:content.slice(5,content.indexOf(';'))}));
-          audio.onloadeddata=()=>URL.revokeObjectURL(audio.src);
-          b.replaceWith(audio);audio.play().catch(()=>{});
+          clips.set(b,FarmWhatVoice.player(b,m.media,content,warn));
+          if(play&&!document.hidden)b.querySelector('.wt-play').click();
         }
       }catch(e){
         if(m.media==='photo')b.textContent='Retry photo';
-        else warn(e);
+        else{
+          b.innerHTML='<button type="button">Retry</button>';
+          b.firstChild.onclick=event=>{event.stopPropagation();loadMedia(b,m,null,true);};
+          warn(e);
+        }
       }finally{b.disabled=false;}
     }
     function draw(older=false,own=false){
@@ -469,22 +549,27 @@ window.FarmWhat=(()=>{
           el=document.createElement('article');el.dataset.id=m.id;
           if(m.sender===data.self)el.className='mine';
           else if(!m.seen)el.dataset.unread=m.id;
+          const photo=m.media==='photo';
+          const caption=(m.media==='voice'&&m.body==='Voice note')||(m.media==='video'&&m.body==='Video')||
+            (m.media==='audio'&&m.body==='Audio')?'':m.body;
           el.innerHTML=(group?'<strong class="wt-author">'+character(data,m.sender)+esc(name(data,m.sender))+'</strong>':'')+
             (m.quote?'<blockquote>'+esc(name(data,m.author)+' · '+m.excerpt)+'</blockquote>':'')+
-            (m.media?'<button type="button">'+(m.media==='photo'?'View photo':'Play voice note')+'</button>':'')+
-            '<div dir="auto">'+esc(m.body)+'</div><footer></footer>';
+            (photo?'<button type="button" class="wt-thumb">View photo</button>':
+              m.media?'<div class="wt-media">Loading…</div>':'')+
+            '<div class="wt-body" dir="auto">'+esc(caption)+'</div><footer></footer>';
           if(after)after.after(el);else log.prepend(el);
-          const b=el.querySelector(':scope > button');
-          if(b)b.onclick=()=>loadMedia(b,m);
-          if(m.media==='photo'){
-            b.className='wt-thumb';
-            if(sentPhoto?.id===m.id&&m.sender===data.self){
-              loadMedia(b,m,sentPhoto.content);sentPhoto=null;
+          if(caption)window.FarmLinkPreview?.attach(el.querySelector('.wt-body'),caption,alive,target.room);
+          if(m.media){
+            const b=el.querySelector(':scope > .wt-thumb,:scope > .wt-media');
+            b.dataset.kind=m.media;
+            if(photo)b.onclick=()=>loadMedia(b,m);
+            if(sentMedia?.id===m.id&&m.sender===data.self){
+              loadMedia(b,m,sentMedia.content);sentMedia=null;
             }else{
               b.dataset.preview=m.id;previews.observe(b);
             }
           }
-          el.onclick=e=>{if(!sending&&!e.target.closest('button,audio')){quote=m;draft();msg.focus();}};
+          el.onclick=e=>{if(!sending&&!e.target.closest('button,a,input,audio,video,.wt-media')){quote=m;draft();msg.focus();}};
         }
         el.querySelector('footer').innerHTML=stamp(m.at)+status(m.status);
         after=el;
@@ -507,15 +592,17 @@ window.FarmWhat=(()=>{
     }
     send.onclick=async()=>{
       if(sending||editing||!alive()||(!msg.value.trim()&&!media))return;
-      const body=msg.value.trim()||(media.startsWith('data:image')?'Photo':'Voice note');
-      const fields={...target,body,quote:quote?.id,media:media||undefined},fingerprint=JSON.stringify(fields);
-      if(lastAttempt?.fingerprint!==fingerprint)lastAttempt={fingerprint,nonce:nonce()};
+      const body=msg.value.trim()||mediaName();
+      const fields={...target,body,quote:quote?.id,media:media||undefined,poster};
+      const fingerprint=JSON.stringify({...fields,media:undefined,poster:undefined});
+      if(lastAttempt?.fingerprint!==fingerprint||lastAttempt.media!==media)
+        lastAttempt={fingerprint,media,nonce:nonce()};
       sending=send.disabled=msg.disabled=true;send.textContent='…';revision++;warn('');
       try{
         const result=await api('send',{...fields,nonce:lastAttempt.nonce});
         if(!alive())return;
-        if(fields.media?.startsWith('data:image'))sentPhoto={id:result.id,content:fields.media};
-        target={room:result.room};lastAttempt=null;quote=media=null;typing=0;msg.value='';draft();
+        if(fields.media)sentMedia={id:result.id,content:fields.media};
+        target={room:result.room};lastAttempt=null;quote=media=null;poster=undefined;typing=0;msg.value='';draft();
         if(pendingPhoto){
           const src=pendingPhoto;pendingPhoto=null;
           try{

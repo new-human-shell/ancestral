@@ -2,8 +2,15 @@ package org.rootenterprise.ancestral;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.provider.OpenableColumns;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONArray;
@@ -19,6 +26,11 @@ final class TubeFiles {
     private final ExecutorService inventory = Executors.newSingleThreadExecutor();
     final TubeMovies movies;
     private String picking;
+    private final Map<String, Uri> pickedVideos = new HashMap<>();
+    private JSONObject soundtrack;
+    private long sampled;
+    private boolean visible;
+    private SoundtrackService.Track background;
 
     TubeFiles(Activity host, WebView web) {
         this.host = host;
@@ -26,21 +38,117 @@ final class TubeFiles {
         movies = new TubeMovies(host.getApplicationContext());
     }
 
-    void close() { worker.shutdownNow(); inventory.shutdownNow(); movies.close(); }
+    void close() {
+        clearSoundtrack();
+        pickedVideos.clear();
+        worker.shutdownNow(); inventory.shutdownNow(); movies.close();
+    }
 
     private boolean active() {
         return !worker.isShutdown() && !host.isFinishing() && !host.isDestroyed()
                 && LocalAssets.HOME.equals(web.getUrl());
     }
 
+    private void event(String name, JSONObject result, Runnable done) {
+        String data = JSONObject.quote(result.toString()).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+        host.runOnUiThread(() -> {
+            if (active()) web.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('" + name + "',{detail:JSON.parse(" + data + ")}))",
+                done == null ? null : ignored -> done.run());
+            else if (done != null) done.run();
+        });
+    }
+
     private void reply(String id, String key, Object value) {
         try {
-            JSONObject result = new JSONObject().put("id", id).put(key, value);
-            String data = JSONObject.quote(result.toString()).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
-            host.runOnUiThread(() -> {
-                if (active()) web.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('tubes-reply',{detail:JSON.parse(" + data + ")}))", null);
-            });
+            event("tubes-reply", new JSONObject().put("id", id).put(key, value), null);
+        } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
+    }
+
+    // Match the FileList to the selection in order. JS only receives a batch
+    // identifier and File metadata. A provider URI never crosses the bridge.
+    MediaChooser.VideoBatch picked(Uri[] files) {
+        String batch = UUID.randomUUID().toString();
+        JSONArray rows = new JSONArray();
+        String[] columns = {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
+        for (Uri file : files) {
+            JSONObject row = new JSONObject();
+            try (Cursor c = host.getContentResolver().query(file, columns, null, null, null)) {
+                if (c != null && c.moveToFirst()) {
+                    int size = c.getColumnIndex(OpenableColumns.SIZE);
+                    row.put("name", c.getString(c.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)))
+                        .put("size", size < 0 || c.isNull(size) ? -1 : c.getLong(size));
+                }
+            } catch (RuntimeException | org.json.JSONException ignored) { /* still usable in the WebView */ }
+            rows.put(row);
+        }
+        return ready -> {
+            pickedVideos.clear();
+            for (int i = 0; i < files.length; i++) pickedVideos.put("picked:" + batch + ":" + i, files[i]);
+            try {
+                event("soundtrack-picked", new JSONObject().put("batch", batch).put("files", rows), ready);
+            } catch (org.json.JSONException impossible) { ready.run(); }
+        };
+    }
+
+    private void clearSoundtrack() {
+        if (background != null) SoundtrackService.reclaim(background);
+        background = null;
+        soundtrack = null;
+    }
+
+    private Uri localFile(String url) {
+        return url.startsWith("picked:") ? pickedVideos.get(url) : movies.playbackUri(url);
+    }
+
+    private void sample(JSONObject payload, boolean stop) {
+        String url = payload.optString("url"), token = payload.optString("token");
+        boolean same = soundtrack != null && url.equals(soundtrack.optString("url"))
+            && token.equals(soundtrack.optString("token"));
+        if (stop) {
+            if (same) clearSoundtrack();
+            return;
+        }
+        if (!visible || token.isEmpty() || token.length() > 128 || localFile(url) == null) return;
+        if (!payload.optBoolean("playing")) {
+            if (same) clearSoundtrack();
+            return;
+        }
+        soundtrack = payload;
+        sampled = SystemClock.elapsedRealtime();
+    }
+
+    void pause() {
+        visible = false;
+        if (soundtrack == null || background != null || !active()) return;
+        Uri uri = localFile(soundtrack.optString("url"));
+        if (uri == null) { clearSoundtrack(); return; }
+        float volume = (float) soundtrack.optDouble("volume", 1);
+        float rate = (float) soundtrack.optDouble("rate", 1);
+        double seconds = soundtrack.optDouble("position", 0);
+        if (!(volume >= 0 && volume <= 1 && rate >= .5 && rate <= 2 && seconds >= 0 && seconds < 2147483)) return;
+        int position = (int) (seconds * 1000 + rate * Math.min(1000, SystemClock.elapsedRealtime() - sampled));
+        background = new SoundtrackService.Track(uri, soundtrack.optString("title", "Ancestral"),
+            soundtrack.optString("artist", ""), position, rate, volume);
+        // A muted video can continue when the screen returns without holding
+        // audio focus, waking the phone or running a silent service.
+        if (volume > 0 && !SoundtrackService.begin(host, background)) {
+            background.playing = false;
+            background.error = true;
+        }
+        event("soundtrack-pause", soundtrack, null);
+    }
+
+    void resume() {
+        visible = true;
+        SoundtrackService.Track track = background;
+        if (track == null) return;
+        JSONObject result = soundtrack;
+        clearSoundtrack();
+        try {
+            result.put("position", track.position / 1000.0).put("playing", track.playing)
+                .put("ended", track.ended).put("stopped", track.stopped).put("error", track.error);
+            event("soundtrack-state", result, null);
         } catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
     }
 
@@ -52,11 +160,17 @@ final class TubeFiles {
         if (!id.matches("tube-[0-9]{1,16}")) return;
         host.runOnUiThread(() -> {
             if (!active()) return;
+            if ("soundtrack".equals(op) || "soundtrackStop".equals(op)) {
+                sample(payload, "soundtrackStop".equals(op));
+                return;
+            }
             if ("state".equals(op)) {
                 reply(id, "state", TubeService.state());
                 return;
             }
             if ("release".equals(op)) {
+                if (soundtrack != null && payload.optString("url").equals(soundtrack.optString("url")))
+                    clearSoundtrack();
                 movies.release(payload.optString("url"));
                 reply(id, "released", true);
                 return;

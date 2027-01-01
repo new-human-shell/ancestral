@@ -1,4 +1,5 @@
 import UIKit
+import PhotosUI
 import Darwin
 import UniformTypeIdentifiers
 import AVFoundation
@@ -73,17 +74,76 @@ struct TubeMovie: Sendable {
     let size: Int
     let modified: Date?
     let source: String?
+    var temporary: LocalCopy?
     var format: String { url.pathExtension.lowercased() }
+    var mime: String {
+        switch format {
+        case "mp3": return "audio/mpeg"
+        case "mov": return "video/quicktime"
+        default: return "video/mp4"
+        }
+    }
 
     private static let keys: Set<URLResourceKey> = [.isRegularFileKey,.isSymbolicLinkKey,.isReadableKey,
         .fileSizeKey,.contentModificationDateKey,.ubiquitousItemDownloadingStatusKey]
     private static func attributes(_ file: URL) -> URLResourceValues? {
-        guard ["mp4","mp3"].contains(file.pathExtension.lowercased()),
+        guard file.isFileURL, ["mp4","mp3","mov","m4v"].contains(file.pathExtension.lowercased()),
               !file.lastPathComponent.hasPrefix("."),
               let info = try? file.resourceValues(forKeys:keys), info.isRegularFile == true,
               info.isSymbolicLink != true, info.isReadable != false, (info.fileSize ?? 0) > 0,
               info.ubiquitousItemDownloadingStatus != .notDownloaded else { return nil }
         return info
+    }
+
+    // Files returns security-scoped URLs. Keep them in memory only for the
+    // current Home movies queue, and never turn a cloud placeholder into a stream.
+    static func picked(_ urls: [URL]) async -> [TubeMovie] {
+        urls.compactMap { url in
+            guard url.isFileURL, ["mp4","mov","m4v"].contains(url.pathExtension.lowercased()) else { return nil }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let file = url.resolvingSymlinksInPath()
+            // A selection from Ancestral's own Documents needs no extra grant.
+            guard scoped || file.path.hasPrefix(URL.documentsDirectory.resolvingSymlinksInPath().path + "/") else { return nil }
+            guard let info = attributes(url), let size = info.fileSize else { return nil }
+            return TubeMovie(url:file,scope:scoped ? url : nil,size:size,
+                             modified:info.contentModificationDate,source:nil)
+        }
+    }
+
+    // The Photos picker lends its file only until the provider callback
+    // returns. Keep a private copy until the last handle or reader goes away.
+    final class LocalCopy: Sendable {
+        private static let directory: URL = {
+            let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+                .appendingPathComponent("HomeMovies",isDirectory:true)
+            try? FileManager.default.removeItem(at:root) // Left over after a process kill.
+            return root
+        }()
+        let file: URL
+        let name: String
+        init(_ source: URL) throws {
+            name = source.lastPathComponent
+            file = Self.directory.appendingPathComponent(UUID().uuidString).appendingPathExtension(source.pathExtension)
+            try FileManager.default.createDirectory(at:Self.directory,withIntermediateDirectories:true)
+            try FileManager.default.copyItem(at:source,to:file)
+        }
+        deinit { try? FileManager.default.removeItem(at:file) }
+    }
+
+    static func photoVideo(_ provider: NSItemProvider) async -> TubeMovie? {
+        await withCheckedContinuation { continuation in
+            provider.loadFileRepresentation(forTypeIdentifier:UTType.movie.identifier) { url,_ in
+                guard let url, ["mp4","mov","m4v"].contains(url.pathExtension.lowercased()),
+                      let original = attributes(url), let copy = try? LocalCopy(url),
+                      let info = attributes(copy.file), let size = info.fileSize, original.fileSize == size else {
+                    continuation.resume(returning:nil)
+                    return
+                }
+                continuation.resume(returning:TubeMovie(url:copy.file,scope:nil,size:size,
+                    modified:info.contentModificationDate,source:nil,temporary:copy))
+            }
+        }
     }
 
     // An async non-actor function keeps directory and provider I/O off the UI.
@@ -93,7 +153,8 @@ struct TubeMovie: Sendable {
         for item in saved { index[item.folder + "/" + item.name] = item }
         var found = [TubeMovie](), seen = Set<String>()
         func add(_ file: URL, key: String, scope: URL? = nil) {
-            guard !seen.contains(file.path), let info = attributes(file), let size = info.fileSize else { return }
+            guard ["mp4","mp3"].contains(file.pathExtension.lowercased()), !seen.contains(file.path),
+                  let info = attributes(file), let size = info.fileSize else { return }
             let receipt = index[key + "/" + file.lastPathComponent]
             let owner = receipt?.size == size && receipt?.modified == info.contentModificationDate ? receipt?.source : nil
             if scope != nil {
@@ -138,9 +199,13 @@ struct TubeMovie: Sendable {
     // between requests or read an entire movie into memory.
     actor Stream {
         private var scope: URL?
+        private var temporary: LocalCopy?
         private var file: FileHandle?
-        func open(_ movie: TubeMovie, offset: Int) throws {
+        // The background player keeps one access grant for the life of
+        // its AVPlayerItem. It gets the same validation as a WebKit range.
+        func localURL(_ movie: TubeMovie) throws -> URL {
             try Task.checkCancellation()
+            temporary = movie.temporary
             if let folder = movie.scope {
                 guard folder.startAccessingSecurityScopedResource() else { throw URLError(.noPermissionsToReadFile) }
                 scope = folder
@@ -150,6 +215,10 @@ struct TubeMovie: Sendable {
                   info.contentModificationDate == movie.modified,
                   url.deletingLastPathComponent().resolvingSymlinksInPath().path ==
                       movie.url.deletingLastPathComponent().path else { throw URLError(.fileDoesNotExist) }
+            return url
+        }
+        func open(_ movie: TubeMovie, offset: Int) throws {
+            let url = try localURL(movie)
             let fd = Darwin.open(url.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
             guard fd >= 0 else { throw URLError(.cannotOpenFile) }
             let handle = FileHandle(fileDescriptor:fd,closeOnDealloc:true)
@@ -173,9 +242,11 @@ struct TubeMovie: Sendable {
 // Keep Files bookmarks and paths on this device. Only a display label and
 // random handle cross the bridge. The system picker grants each new location.
 @MainActor
-final class TubeFiles: NSObject, UIDocumentPickerDelegate {
+final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControllerDelegate {
     private typealias Reply = ([String:Any]) -> Void
     private var picking: Reply?
+    private weak var videoPicker: UIDocumentPickerViewController?
+    private var selection: Task<Void,Never>?
     private let settings = "tubes.folders.v1"
     private var folders: [String:[String:Any]] {
         get { UserDefaults.standard.dictionary(forKey:settings) as? [String:[String:Any]] ?? [:] }
@@ -185,11 +256,27 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
     private var inventory: Task<Void,Never>?
     private var candidates = [String:TubeMovie]()
     private(set) var playing = [String:TubeMovie]()
+    private var videoHandles = Set<String>()
+    let soundtrack = LocalSoundtrack()
     func clearPlayback() {
         scan?.cancel()
         inventory?.cancel()
+        selection?.cancel()
+        picking = nil
+        soundtrack.stop()
         candidates.removeAll()
         playing.removeAll()
+        videoHandles.removeAll()
+    }
+    private func release(_ path: String) {
+        soundtrack.stop(url:path)
+        playing.removeValue(forKey:path)
+        videoHandles.remove(path)
+    }
+    private func register(_ file: TubeMovie) -> String {
+        let path = "/tube-movies/" + UUID().uuidString.lowercased() + "." + file.format
+        playing[path] = file
+        return path
     }
     private var task: Task<Void,Never>?
     private var transfer: UUID?
@@ -232,12 +319,17 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
         case "play":
             guard let key = body["key"] as? String, let file = candidates.removeValue(forKey:key)
             else { send(["error":"File unavailable."]); return }
-            let path = "/tube-movies/" + UUID().uuidString.lowercased() + "." + file.format
-            if playing.count >= 4, let old = playing.keys.first { playing.removeValue(forKey:old) }
-            playing[path] = file
-            send(["url":path])
+            if playing.count - videoHandles.count >= 4,
+               let old = playing.keys.first(where:{ !videoHandles.contains($0) }) { release(old) }
+            send(["url":register(file)])
+        case "soundtrack", "soundtrackStop":
+            guard let path = body["url"] as? String, let file = playing[path],
+                  let token = body["token"] as? String, (1...128).contains(token.utf8.count)
+            else { return }
+            if op == "soundtrackStop" { soundtrack.stop(url:path,token:token) }
+            else { soundtrack.update(body,url:path,token:token,movie:file) }
         case "release":
-            if let path = body["url"] as? String { playing.removeValue(forKey:path) }
+            if let path = body["url"] as? String { release(path) }
             send(["released":true])
         case "folders":
             let saved = folders.compactMap { (key, row) -> [String:String]? in
@@ -245,14 +337,12 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
                 return ["key":key, "label":label]
             }.sorted { ($0["label"] ?? "") < ($1["label"] ?? "") }
             send(["folders":[["key":"downloads", "label":"Downloads"]] + saved, "browse":false])
-        case "pick":
+        case "pick", "pickVideos":
             guard picking == nil, host.presentedViewController == nil, UIApplication.shared.applicationState == .active
             else { send(["error":"Close the other window and try again."]); return }
             picking = send
-            let picker = UIDocumentPickerViewController(forOpeningContentTypes:[.folder], asCopy:false)
-            picker.allowsMultipleSelection = false
-            picker.delegate = self
-            host.present(picker, animated:true)
+            if op == "pickVideos" { chooseVideos(from:host) }
+            else { openFiles(from:host,videos:false) }
         case "start":
             guard task == nil else { send(["error":"Finish the current download first."]); return }
             guard UIApplication.shared.applicationState == .active,
@@ -285,13 +375,87 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
         }
     }
 
-    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    private func openFiles(from host: UIViewController, videos: Bool) {
+        let types: [UTType] = videos ? [.mpeg4Movie,.quickTimeMovie,UTType(filenameExtension:"m4v") ?? .mpeg4Movie] : [.folder]
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes:types,asCopy:false)
+        if videos { videoPicker = picker }
+        picker.allowsMultipleSelection = videos
+        picker.delegate = self
+        host.present(picker,animated:true)
+    }
+
+    private func chooseVideos(from host: UIViewController) {
+        let sheet = UIAlertController(title:"Choose videos",message:nil,preferredStyle:.actionSheet)
+        sheet.addAction(UIAlertAction(title:"Photos",style:.default) { _ in
+            var config = PHPickerConfiguration()
+            config.filter = .videos
+            config.selectionLimit = 32
+            config.preferredAssetRepresentationMode = .current
+            let picker = PHPickerViewController(configuration:config)
+            picker.delegate = self
+            host.present(picker,animated:true)
+        })
+        sheet.addAction(UIAlertAction(title:"Files",style:.default) { _ in self.openFiles(from:host,videos:true) })
+        sheet.addAction(UIAlertAction(title:"Cancel",style:.cancel) { _ in self.cancelPicker() })
+        if let popover = sheet.popoverPresentationController {
+            popover.sourceView = host.view
+            popover.sourceRect = CGRect(x:host.view.bounds.midX,y:host.view.bounds.midY,width:1,height:1)
+            popover.permittedArrowDirections = []
+        }
+        host.present(sheet,animated:true)
+    }
+
+    private func cancelPicker() {
         picking?(["cancelled":true])
         picking = nil
     }
 
+    private func acceptVideos(_ files: [TubeMovie], expected: Int, reply: Reply) {
+        guard !Task.isCancelled else { return }
+        guard !files.isEmpty, files.count == expected else {
+            reply(["error":"Choose MP4, MOV or M4V videos already downloaded to this device."]); return
+        }
+        for path in videoHandles { release(path) }
+        let rows = files.map { file -> [String:String] in
+            let path = register(file)
+            videoHandles.insert(path)
+            return ["url":path,"name":file.temporary?.name ?? file.url.lastPathComponent]
+        }
+        reply(["files":rows])
+    }
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated:true)
+        guard let reply = picking else { return }
+        guard !results.isEmpty else { cancelPicker(); return }
+        picking = nil
+        selection?.cancel()
+        selection = Task {
+            var files = [TubeMovie]()
+            for result in results {
+                guard !Task.isCancelled, let movie = await TubeMovie.photoVideo(result.itemProvider) else { break }
+                files.append(movie)
+            }
+            acceptVideos(files,expected:results.count,reply:reply)
+        }
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        cancelPicker()
+    }
+
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         defer { picking = nil }
+        guard let respond = picking else { return }
+        if controller === videoPicker {
+            guard urls.count <= 32 else { respond(["error":"Choose up to 32 videos at a time."]); return }
+            selection?.cancel()
+            selection = Task {
+                let files = await TubeMovie.picked(urls)
+                acceptVideos(files,expected:urls.count,reply:respond)
+            }
+            return
+        }
         guard let url = urls.first, url.isFileURL, url.startAccessingSecurityScopedResource() else {
             picking?(["error":"Allow access to this folder in Files."]); return
         }

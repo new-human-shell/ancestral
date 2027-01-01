@@ -135,8 +135,7 @@ import UserNotifications
     }
 
     private func stream(_ task: WKURLSchemeTask, _ url: URL, _ movie: TubeMovie) {
-        let mime = movie.format == "mp4" ? "video/mp4" : "audio/mpeg"
-        guard let span = mediaResponse(task,url,mime:mime,size:movie.size) else { return }
+        guard let span = mediaResponse(task,url,mime:movie.mime,size:movie.size) else { return }
         guard !span.isEmpty else { task.didFinish(); return }
         let key = ObjectIdentifier(task)
         pending[key] = Task { @MainActor [weak self] in
@@ -353,6 +352,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private func recoverNavigation() {
         wobotReader.stop()
         stopRecord()
+        tubeFiles.clearPlayback()
         documentReady = false
         startupTimer?.invalidate()
         if !retriedNavigation {
@@ -409,8 +409,13 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         if !active && wobotReader.speaking { wobotReader.stop() }
         guard documentReady else { return }
         if active {
+            if let detail = tubeFiles.soundtrack.foreground() {
+                call("window.dispatchEvent(new CustomEvent('soundtrack-state',{detail}))", ["detail":detail])
+            }
             resumeSignIn()
             call("window.FarmSystem?.refresh?.()",[:])
+        } else if let detail = tubeFiles.soundtrack.background() {
+            call("window.dispatchEvent(new CustomEvent('soundtrack-pause',{detail}))", ["detail":detail])
         }
         call(active ? "window.FarmTogether?.foreground?.()" : "window.FarmTogether?.background?.()", [:])
     }
@@ -731,6 +736,15 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         case "porchShare" where args.count == 1 && message.webView === web:
             guard presentedViewController == nil, !args[0].isEmpty, args[0].utf8.count <= 4096 else { return }
             shareText(args[0])
+        case "openWhatLink" where args.count == 1 && message.webView === web:
+            let raw = args[0]
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil,
+                  raw.utf8.count <= 2048, raw.hasPrefix("https://"),
+                  raw.utf8.allSatisfy({ (33...126).contains($0) && $0 != 92 }),
+                  let parts = URLComponents(string:raw), parts.scheme == "https", parts.host?.isEmpty == false,
+                  parts.user == nil, parts.password == nil, parts.port == nil || parts.port == 443,
+                  let url = parts.url, url.absoluteString == raw else { return }
+            UIApplication.shared.open(url)
         case "gptStart" where args.count == 1 && message.webView === web:
             guard args[0].range(of:#"\A[A-Za-z0-9-]{5,96}\z"#,options:.regularExpression) != nil,
                   UIApplication.shared.applicationState == .active else { return }
@@ -970,6 +984,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         wobotReader.stop()
         finishSpeech()
         stopRecord(notify:true)
+        // Only the verified native item may keep playing while we're away.
+        web?.pauseAllMediaPlayback(completionHandler:nil)
     }
     private func speechLimit(_ seconds:TimeInterval) {
         let id = speechID

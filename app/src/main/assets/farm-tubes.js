@@ -114,7 +114,7 @@ window.FarmTubes=(()=>{
       }
       const timeout=setTimeout(()=>{
         finish();reject(Error('No response. Try again.'));
-      },op==='pick'?300000:20000);
+      },op==='pick'||op==='pickVideos'?300000:20000);
       window.addEventListener('tubes-reply',receive);
       try{window.TubeFiles.request(JSON.stringify({op,id,...fields}));}
       catch{finish();reject(Error('Downloads are unavailable on this device.'));}
@@ -496,5 +496,11 @@ window.FarmTubes=(()=>{
       disposed=true;clearTimeout(poll);document.removeEventListener('visibilitychange',scan);
     }};
   }
-  return {attach,fixNames,filename,matchMovie,replay};
+  // Position updates are one-way. Never keep a reply handler alive during sleep.
+  function soundtrack(op,fields){
+    try{window.TubeFiles.request(JSON.stringify({op,id:'tube-'+(++sequence),...fields}));}catch{}
+  }
+  const pickVideos=()=>request('pickVideos');
+  const releaseVideo=url=>request('release',{url}).catch(()=>{});
+  return {attach,fixNames,filename,matchMovie,replay,pickVideos,releaseVideo,soundtrack};
 })();

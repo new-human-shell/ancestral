@@ -234,6 +234,11 @@ final class TubeMovies {
 
     synchronized void release(String path) { playing.remove(path); }
 
+    synchronized Uri playbackUri(String path) {
+        Movie movie = playing.get(path);
+        return movie == null ? null : movie.uri;
+    }
+
     synchronized void close() {
         closed = true;
         choices.clear();

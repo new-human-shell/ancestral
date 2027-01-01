@@ -448,10 +448,46 @@ window.FarmTogether=(()=>{
     if(code!==200)throw Object.assign(Error(body?.error||'Check your connection.'),{code});
     return body;
   }
+  // Keep a clip inside the same per-request limits as a photo. Every part
+  // requires a live, unchanged account, and the message appears only once.
+  const videoChunk=150000,maxParts=75;
+  async function videoParts(first,total,request){
+    const results=[];
+    let next=first;
+    async function transfer(){
+      while(next<total){
+        const index=next++;
+        try{results[index]=await request(index);}
+        catch(e){next=total;throw e;}
+      }
+    }
+    await Promise.all([transfer(),transfer(),transfer()]);
+    return results;
+  }
   function what(op,fields={}){
-    if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media|picture)$/.test(op))
+    if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media|picture|preview)$/.test(op))
       throw Error('Sign in with your own Ancestral account to use What?');
-    return api(op,fields);
+    const session=state;
+    function send(payload){
+      if(state!==session||!familyActive()||FarmLife.visiting)throw Error('Reopen this chat.');
+      return api(op,payload,session);
+    }
+    if(op==='what-send'&&fields.media?.startsWith('data:video/')){
+      const {media,poster,...rest}=fields,parts=Math.ceil(media.length/videoChunk);
+      if(parts>maxParts)throw Error('Choose a video up to 8 MB.');
+      return videoParts(0,parts,part=>send({...rest,parts,part,media:media.slice(part*videoChunk,(part+1)*videoChunk)}))
+        .then(()=>send({...rest,parts,media:poster||undefined}));
+    }
+    if(op==='what-media'&&!fields.preview)return send(fields).then(async first=>{
+      if(!first.parts)return first;
+      if(!Number.isInteger(first.parts)||first.parts<1||first.parts>maxParts)throw Error('Invalid clip.');
+      const data=await videoParts(1,first.parts,part=>send({...fields,part}));
+      data[0]=first;
+      if(data.some((d,i)=>d.part!==i||d.parts!==first.parts||typeof d.content!=='string'||!d.content.length||d.content.length>videoChunk||i+1<first.parts&&d.content.length!==videoChunk))
+        throw Error('This video didn’t finish loading.');
+      return {content:data.map(d=>d.content).join('')};
+    });
+    return send(fields);
   }
   function familyLeave(send=true){
     window.AncestralMail?.whatConfigure?.('','',0);

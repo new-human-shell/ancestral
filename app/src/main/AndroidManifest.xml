@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="371" android:versionName="0.276.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="372" android:versionName="0.277.0">
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.READ_SMS"/>
@@ -10,6 +10,8 @@
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+ <uses-permission android:name="android.permission.WAKE_LOCK"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"/>
      <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
@@ -77,6 +79,7 @@
     <uses-feature android:name="android.hardware.uwb" android:required="false" />
     <application android:label="Ancestral" android:icon="@mipmap/launcher_0" android:allowBackup="false" android:theme="@style/AncestralWindow" android:usesCleartextTraffic="false">
     <service android:name=".TubeService" android:exported="false" android:foregroundServiceType="dataSync"/>
+    <service android:name=".SoundtrackService" android:exported="false" android:foregroundServiceType="mediaPlayback" android:stopWithTask="true"/>
     <provider android:name=".UpdateFile" android:authorities="org.rootenterprise.ancestral.update"
        android:exported="false" android:grantUriPermissions="true"/>
     <activity android:name="app.featurehost.FeaturePageActivity" android:exported="false" android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode" />

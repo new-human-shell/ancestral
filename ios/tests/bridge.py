@@ -317,6 +317,14 @@ def check_native_receipt(browser):
     }""", request)=={'op':'tubes','args':[request]}
     plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
     assert plist['UIFileSharingEnabled'] and plist['LSSupportsOpeningDocumentsInPlace']
+    assert 'audio' in plist['UIBackgroundModes']
+    assert 'LocalSoundtrack.swift in Sources' in (ROOT/'ios/Ancestral.xcodeproj/project.pbxproj').read_text()
+    assert page.evaluate("""() => {
+      for (const url of ['file:///tmp/video.mov','http://example.com/','https://me:pass@example.com/',
+        'https://example.com:8443/','https://example.com/'+'x'.repeat(2048),'https://example.com:443/clip'])
+        PorchNative.openWhatLink(url);
+      return calls.filter(c=>c.op==='openWhatLink');
+    }""")==[{'op':'openWhatLink','args':['https://example.com/clip']}]
     page.evaluate("""() => {
       Object.defineProperty(window.crypto,'subtle',{value:undefined});
       window.FarmTogether={familyActive:()=>false,transport:async()=>({code:0})};
@@ -337,6 +345,37 @@ def check_native_receipt(browser):
     assert page.evaluate('FarmAccess.allowed()')
     page.close()
 
+def check_local_media(browser,swift):
+    page=browser.new_page()
+    page.add_script_tag(content=HOST+(ROOT/'ios/Ancestral/Bridge.js').read_text())
+    for script in ('farm-tubes.js','farm-soundtrack.js'):
+        page.add_script_tag(content=(farm.ASSETS/script).read_text())
+    page.evaluate("""async () => {
+      const url='/tube-movies/01234567-89ab-4567-89ab-0123456789ab.mov';
+      const selected=FarmTubes.pickVideos(), request=JSON.parse(calls.pop().args[0]);
+      if(request.op!=='pickVideos')throw Error('Expected the native video chooser');
+      window.dispatchEvent(new CustomEvent('tubes-reply',{detail:{id:request.id,files:[{name:'Garden',url}]}}));
+      const [file]=(await selected).files;
+      const video=Object.assign(new EventTarget(),{currentTime:12,readyState:4,paused:false,
+        duration:80,playbackRate:1.25,pause(){this.paused=true;this.dispatchEvent(new Event('pause'));}});
+      const binding=FarmSoundtrack.bind({video},{url:file.url,title:file.name,play:()=>video.paused=false,volume:()=>0.7});
+      video.dispatchEvent(new Event('playing'));
+      window.track=JSON.parse(calls.at(-1).args[0]);
+      Object.assign(window,{video,binding});
+    }""")
+    assert page.evaluate("track.op==='soundtrack'&&track.position===12&&track.playing&&track.rate===1.25&&track.volume===0.7")
+    pause,state=[re.search(r'call\("([^"]+soundtrack-'+event+'[^"]+)"',swift)[1] for event in ('pause','state')]
+    page.evaluate('detail=>{'+pause+'}',page.evaluate('track'))
+    assert page.evaluate('video.paused && calls.length===1')
+    page.evaluate('detail=>{'+state+'}',page.evaluate("({...track,token:'stale',position:24})"))
+    assert page.evaluate('video.paused && video.currentTime===12')
+    page.evaluate('detail=>{'+state+'}',page.evaluate('({...track,playing:false,position:24})'))
+    assert page.evaluate('video.paused && video.currentTime===24')
+    page.evaluate('detail=>{'+state+'}',page.evaluate('({...track,playing:true,position:42})'))
+    assert page.evaluate('!video.paused && video.currentTime===42')
+    assert page.evaluate("binding.dispose(); JSON.parse(calls.at(-1).args[0]).op==='soundtrackStop'")
+    page.close()
+
 def main():
     # The JS bridge fixture uses file URLs. Also check the separate native
     # URL handler against the actual paths used by bundled CSS.
@@ -353,6 +392,7 @@ def main():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
         check_native_receipt(browser)
+        check_local_media(browser,swift)
         check_signed_out_startup(browser,swift)
         page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
         page.set_default_timeout(6000)

@@ -132,6 +132,7 @@ public final class MainActivity extends Activity {
         mediaChooser = new VoiceMediaChooser(this, web);
         web.setWebChromeClient(mediaChooser);
         tubes=new TubeFiles(this,web);
+        mediaChooser.videos=tubes::picked;
         // The first resume can precede script loading. Replay the current
         // state when the local page finishes, including after recreation.
         web.setWebViewClient(new LocalAssets(getAssets(), () -> {
@@ -968,6 +969,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        if(tubes!=null)tubes.resume();
         WhatListener.visible=true;
         if(WhatListener.requested(this))WhatListener.start(this);
         openEmailIfReady();
@@ -985,6 +987,7 @@ public final class MainActivity extends Activity {
         refreshSms();
     }
     @Override protected void onPause() {
+        if(tubes!=null)tubes.pause();
         closeReader();
         resumed=false;
         WhatListener.visible=false;

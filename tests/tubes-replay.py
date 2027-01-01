@@ -55,8 +55,10 @@ def run(browser, folder):
       window.AncestralGPT={
         playRecord:(...args)=>started.push(args),stopRecord:()=>stops++,recordFrame:()=>{},openRecord:()=>{}
       };
+      window.handoffs=[];
       window.TubeFiles={request(raw){
         const {op,id,key,source,url}=JSON.parse(raw);
+        if(op.startsWith('soundtrack')){handoffs.push(JSON.parse(raw));return;}
         function reply(data){
           const send=()=>window.dispatchEvent(new CustomEvent('tubes-reply',{detail:{id,...data}}));
           if(hold===op){window.late=send;window.hold='';}
@@ -243,6 +245,24 @@ def run(browser, folder):
     p.tap('#modal .close')
     p.wait_for_function('()=>!modal.open && !song.paused && song.currentTime>atBack+.2')
     assert ev('!released.includes(handlePath) && song.isConnected && !FarmScore.inspect().track')
+    # Native lifecycle handoff of the same top-bar song. Ignore stale
+    # replies and the WebView's auto-pause while the phone owns the audio.
+    ev("""()=>{
+      window.packet=handoffs.at(-1);
+      if(!packet.playing||packet.url!==handlePath)throw Error('Missing local snapshot');
+      window.signalTrack=(name,values={})=>dispatchEvent(new CustomEvent('soundtrack-'+name,{detail:{...packet,...values}}));
+      signalTrack('pause');
+    }""")
+    p.wait_for_timeout(160)
+    assert ev('song.paused && handoffs.at(-1)===packet')
+    ev("signalTrack('state',{token:'old',position:15,playing:true})")
+    assert ev('song.paused && song.currentTime<15')
+    ev("signalTrack('state',{position:7,playing:false})")
+    assert ev('song.paused && Math.abs(song.currentTime-7)<.1')
+    control('toggle')
+    p.wait_for_function('()=>!song.paused && song.currentTime>7.1 && handoffs.at(-1).playing')
+    ev("signalTrack('pause');signalTrack('state',{position:10,playing:true})")
+    p.wait_for_function('()=>!song.paused && song.currentTime>10.1')
     control('toggle')
     assert ev('song.paused')
     snap('dock')
@@ -267,6 +287,7 @@ def run(browser, folder):
     control('expand')
     control('stop')
     expect(dock).to_be_hidden()
+    assert ev("handoffs.at(-1).op==='soundtrackStop' && handoffs.at(-1).url===handlePath")
     assert ev('song.paused && released.filter(url=>url===handlePath).length===1')
     p.wait_for_function('()=>FarmScore.inspect().track')
 

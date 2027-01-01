@@ -46,6 +46,14 @@
     playerWrite:(name,value)=>disk('playerWrite',name,value)===true,
     reviewSignIn:code=>send('porchReview',code),
     checkout:url=>send('porchCheckout',url),
+    openWhatLink(raw){
+      if(window.navigator?.userActivation?.isActive===false||typeof raw!=='string'||raw.length>2048)return;
+      try{
+        const url=new URL(raw);
+        if(url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&url.href.length<=2048)
+          send('openWhatLink',url.href);
+      }catch{}
+    },
     draft:(phone,text)=>send('porchDraft',phone,text),
     email:(address,text)=>send('porchEmail',address,text),
     share:message=>send('porchShare',message),

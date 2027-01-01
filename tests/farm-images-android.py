@@ -35,13 +35,15 @@ public class WebChromeClient {
 'android.content.Intent': '''import android.net.Uri;
 public class Intent {
     public static final String ACTION_OPEN_DOCUMENT_TREE="tree",ACTION_OPEN_DOCUMENT="file",CATEGORY_OPENABLE="read",
-        EXTRA_LOCAL_ONLY="local",EXTRA_ALLOW_MULTIPLE="multiple";
+        EXTRA_LOCAL_ONLY="local",EXTRA_ALLOW_MULTIPLE="multiple",EXTRA_MIME_TYPES="types";
+    public String[] types;
     public static final int FLAG_GRANT_READ_URI_PERMISSION=1;
     public String action,type; public int flags; public Uri uri; public boolean local,multiple;
     public Intent(String value){action=value;}
     public Intent putExtra(String k,boolean v){
         if(k.equals(EXTRA_LOCAL_ONLY))local=v;if(k.equals(EXTRA_ALLOW_MULTIPLE))multiple=v;return this;
     }
+    public Intent putExtra(String k,String[] v){assert k.equals(EXTRA_MIME_TYPES);types=v;return this;}
     public Intent setType(String m){type=m;return this;}
     public Intent addCategory(String c){return this;}
     public Intent addFlags(int f){flags|=f;return this;}
@@ -88,7 +90,8 @@ public class Activity{
     public void startActivityForResult(Intent i,int code){last=i;request=code;}
     public int checkUriPermission(Uri u,int p,int uid,int mode){return u.id.endsWith("blocked")?-1:0;}
     public Activity getContentResolver(){return this;}
-    public String getType(Uri u){return u.id.startsWith("audio")?"audio/mpeg":u.id.equals("video")?"video/mp4":"image/jpeg";}
+    public String getType(Uri u){return u.id.startsWith("audio")?"audio/mpeg":u.id.equals("video")?"video/mp4":
+        u.id.startsWith("video/")?u.id:"image/jpeg";}
     public Cursor query(Uri u,String[] cols,Object a,Object b,Object c){
         assert u.id.equals("photos/children")&&cols[1].equals("mime");return new Cursor();
     }
@@ -108,6 +111,20 @@ public class Probe {
     static Activity host=new Activity();
     static WebView web=new WebView();
     static MediaChooser chooser=new MediaChooser(host,web);
+    static int movieBatches;
+    static void attach(String id,boolean separated) throws Exception{
+        String accepted="image/*,video/mp4,video/webm,video/quicktime";
+        assert chooser.onShowFileChooser(web,r->result=r,new FileChooserParams(accepted){
+            public int getMode(){return MODE_OPEN;}
+            public String[] getAcceptTypes(){return separated?type.split(","):new String[]{type};}
+        });
+        assert host.last.local&&!host.last.multiple&&host.last.type.equals("*/*");
+        assert java.util.Arrays.equals(host.last.types,accepted.split(","));
+        Intent data=new Intent("picked");data.uri=new Uri(id);
+        assert chooser.result(host.request,Activity.RESULT_OK,data);
+        host.finish();
+        assert movieBatches==1;
+    }
     static void pick(String mime,String id,boolean grant) throws Exception{
         assert chooser.onShowFileChooser(web,r->result=r,new FileChooserParams(mime));
         assert host.last.action.equals(mime.endsWith("folder")?"tree":"file");
@@ -119,8 +136,18 @@ public class Probe {
     }
     public static void main(String[] args) throws Exception{
         String folder="application/vnd.ancestral.photo-folder";
+        chooser.videos=files->ready->{movieBatches++;ready.run();};
         pick("image/*","one",true);assert result.length==1&&result[0].id.equals("one")&&Cursor.closed==0;
         pick("video/*","video",true);assert result.length==1&&result[0].id.equals("video");
+        assert movieBatches==1;
+        attach("one",true);assert result.length==1;
+        attach("video",true);assert result.length==1;
+        attach("video/webm",false);assert result.length==1;
+        attach("video/quicktime",true);assert result.length==1;
+        attach("video/3gpp",true);assert result==null;
+        attach("audio",false);assert result==null;
+        attach("blocked",true);assert result==null;
+        assert !chooser.onShowFileChooser(web,r->result=r,new FileChooserParams("image/*,video/mp4,video/webm,video/quicktime"));
         pick("audio/*","audio",true);assert result.length==1&&result[0].id.equals("audio");
         assert host.last.type.equals("audio/*")&&host.last.local&&!host.last.multiple;
         pick("audio/*","video",true);assert result==null;
