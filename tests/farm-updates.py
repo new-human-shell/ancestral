@@ -275,6 +275,9 @@ def native(browser, ios):
     page.goto((ROOT/'app/src/main/assets/index.html').as_uri())
     assert page.evaluate('firstCheck') == 'loading'
     assert page.evaluate('traces.length===1 && !modal.open && !FarmUpdates.ready()')
+    wifi = page.locator('[data-option=updateWifi]')
+    wifi_on = page.locator('[data-option=updateWifi][data-value=on]')
+    wifi_off = page.locator('[data-option=updateWifi][data-value=off]')
     if not ios:
         page.evaluate("FarmUpdates.reply('downloading','1.0.0','1.0.1'); FarmUpdates.resume()")
         assert not page.locator('#farm-settings[data-update-ready]').count()
@@ -289,10 +292,24 @@ def native(browser, ios):
         quick.click()
         assert page.evaluate('traces') == ['metered','install']
         page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
-        page.locator('.update-wifi input').check()
+        expect(page.locator('#modal input[type=checkbox], #modal [data-option=updateWifi]')).to_have_count(0)
+        page.locator('[data-choice=later]').click()
+        page.locator('#farm-settings').click()
+        page.locator('#kit-tab-system').click()
+        expect(wifi_off).to_have_attribute('aria-pressed','true')
+        expect(page.locator('#kit-updateWifi')).to_have_text('Wi-Fi only for automatic app updates')
+        wifi_on.click()
+        expect(wifi_on).to_have_attribute('aria-pressed','true')
         page.reload()
         assert page.evaluate('traces') == ['check']
+    page.evaluate("FarmKit.open('system')")
+    if ios:
+        expect(wifi).to_have_count(0)
+    else:
+        expect(wifi_on).to_have_attribute('aria-pressed','true')
+    page.evaluate('closeModal()')
     page.evaluate('FarmUpdates.open()')
+    expect(wifi).to_have_count(0)
     if ios:
         def messages(*commands):
             assert page.evaluate('traces.splice(0)') == [{'op':'release','args':[c]} for c in commands]
@@ -339,7 +356,6 @@ def native(browser, ios):
         messages('install')
     else:
         assert page.evaluate('traces') == ['check']
-        expect(page.locator('.update-wifi input')).to_be_checked()
         page.evaluate("FarmUpdates.reply('metered','1.0.0','1.0.1')")
         assert not page.locator('#farm-settings[data-update-ready]').count()
         expect(page.locator('#modal [role=status]')).to_contain_text('Data charges')
@@ -352,6 +368,26 @@ def native(browser, ios):
         assert page.evaluate('traces') == ['check','metered']
         page.locator('[data-choice=install-update]').click()
         assert page.evaluate('traces') == ['check','metered','install']
+        # Download now overrides Wi-Fi only once. Both settings paths share
+        # the device preference, and turning it off resumes a waiting update.
+        page.reload()
+        assert page.evaluate('traces') == ['check']
+        page.evaluate("FarmUpdates.reply('metered','1.0.0','1.0.1'); FarmSystem.open()")
+        expect(wifi_on).to_have_attribute('aria-pressed','true')
+        wifi_off.click()
+        expect(wifi_off).to_have_attribute('aria-pressed','true')
+        assert page.evaluate('traces') == ['check','metered']
+        page.reload()
+        assert page.evaluate('traces') == ['metered']
+        page.add_init_script("""{
+            const read = Storage.prototype.getItem;
+            Storage.prototype.getItem = function(key) {
+                if(key==='ancestral.updates.wifi-only')throw Error('Unavailable');
+                return read.call(this,key);
+            };
+        }""")
+        page.reload()
+        assert page.evaluate('traces') == ['metered']
     assert not errors, errors
     page.close()
 

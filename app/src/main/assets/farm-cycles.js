@@ -207,8 +207,8 @@ window.FarmCycles=(()=>{
         e.currentTarget.disabled=true;
         line(pane,'Remove flow, symptoms and notes for '+label(d)+'?');
         const confirm=row(pane);
-        button(confirm,'confirm','Remove',()=>store(true));
         button(confirm,'keep','Keep',()=>{confirm.previousElementSibling.remove();confirm.remove();actions.lastChild.disabled=false;});
+        button(confirm,'confirm','Remove',()=>store(true));
         confirm.scrollIntoView({block:'nearest'});
       });
     }
@@ -227,17 +227,18 @@ window.FarmCycles=(()=>{
       },on);
       hint(pane,'The estimate adds your cycle length to the latest start. Missing logs can shift it.');
       const actions=row(pane);
+      button(actions,'cancel','Cancel',refresh);
       button(actions,'save','Save',()=>{
         const n=cycle.valueAsNumber,m=duration.valueAsNumber;
         if(!Number.isInteger(n)||!Number.isInteger(m)||n<1||n>365||m<1||m>n)
           return fail('Enter whole days from 1 to 365. Flow cannot exceed cycle length.');
         save({...book,cycleLength:n,periodLength:m,estimates:on});
       });
-      button(actions,'cancel','Cancel',refresh);
       if(dates.length)button(pane,'clear','Clear period journal',e=>{
         e.currentTarget.disabled=true;
         line(pane,'Permanently erase this '+(real?'device':'game')+' journal for '+owner+'?');
         const confirm=row(pane);
+        button(confirm,'keep','Keep',settings);
         button(confirm,'confirm','Erase',()=>{
           const next={...days};
           for(const d of dates){
@@ -246,7 +247,6 @@ window.FarmCycles=(()=>{
           }
           save({...book,days:next});
         });
-        button(confirm,'keep','Keep',settings);
         confirm.scrollIntoView({block:'nearest'});
       });
     }

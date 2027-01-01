@@ -15,7 +15,7 @@ window.FarmUpdates=(()=>{
   const slot='ancestral.after-update';
   const wifiKey='ancestral.updates.wifi-only';
   let wifiOnly=false;
-  if(android)try{wifiOnly=localStorage.getItem(wifiKey)==='1';}catch{wifiOnly=true;}
+  if(android)try{wifiOnly=localStorage.getItem(wifiKey)==='1';}catch{}
   const period=15*60*1000;
   let step='idle',last=0,watchdog,webRequest,applying=false,noticed='';
   let rollouts=0;
@@ -61,7 +61,7 @@ window.FarmUpdates=(()=>{
       linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
       ios?'Ancestral checks automatically. Update in place to keep your sign-in and saved game.':
       android?'New updates download as you play. You choose when to install.':'';
-    const root=show(guest?'Update All':'Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
+    show(guest?'Update All':'Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
       '<div role="status">'+text(status[step])+'</div>'+fine(info),[
         step==='linux'&&['Linux downloads',()=>window.open('https://github.com/new-human-shell/ancestral/releases','_blank','noopener'),'linux-downloads'],
         (step==='web'||step==='refresh')&&[guest?'Update now':'Refresh now',apply,'apply-update'],
@@ -73,17 +73,6 @@ window.FarmUpdates=(()=>{
         !busy()&&step!=='local'&&step!=='refresh'&&['Check again',()=>check(),'check-update'],
         ['Keep playing',closeModal,'later']
       ],'updates');
-    if(android){
-      const label=document.createElement('label'),box=document.createElement('input');
-      label.className='update-wifi';box.type='checkbox';box.checked=wifiOnly;
-      label.append(box,'Only use Wi-Fi for automatic downloads');
-      root.append(label);
-      box.onchange=()=>{
-        wifiOnly=box.checked;
-        try{localStorage.setItem(wifiKey,wifiOnly?'1':'0');}catch{}
-        if(!wifiOnly&&step==='metered')check(true);
-      };
-    }
   }
   function badge(button){
     if(!button)return;
@@ -319,6 +308,13 @@ window.FarmUpdates=(()=>{
     else if(installable())install();
   }
   return {open,reply,resume,ready,quick,restore,badge,shortcut,
+    get wifiOnly(){return wifiOnly;},
+    set wifiOnly(enabled){
+      if(!android)return;
+      wifiOnly=enabled===true;
+      try{localStorage.setItem(wifiKey,wifiOnly?'1':'0');}catch{}
+      if(!wifiOnly&&step==='metered')check(true);
+    },
     get version(){return current||((android||ios)&&window.AncestralBundleVersion)||'';},
     get offered(){return next;},
     action:()=>({requested:'Try again',family:'Open family installs',metered:'Download update',permission:'Allow installs'})[step]||

@@ -102,9 +102,12 @@ window.FarmSixFinal=(()=>{
   const closing=[
     ['yhwh','Benjamin.',2.6],
     ['','…',1],
-    ['jarrod','Who’s that for?'],
-    ['yhwh','It’s a pun.'],
-    ['jason','No, I mean who gets it?'],
+    ['yhwh','Anyone?'],
+    ['jarrod','Dude, who’s the gift for?'],
+    ['yhwh','Ben… Yamin.'],
+    ['yhwh','Son of the right hand.'],
+    ['yhwh','Y’all read the Bible, right?'],
+    ['jason','The gift. Who gets it?'],
     answer
   ];
   // Older saves predate the battle journal. Unknown or incomplete entries
@@ -196,7 +199,10 @@ window.FarmSixFinal=(()=>{
     const age=()=>max(0,time-filmAt);
     const reaction=()=>stage==='giftTalk'&&dialogue[talkIndex]===answer;
     let replied=false;
-    const partySeconds=()=>FarmSixCelebration.duration(company);
+    // The audience applauds YHWH. He stays in the party and out of the seats.
+    const audience=company.filter(id=>id!=='yhwh');
+    if(!audience.length)audience.push('jarrod');
+    const partySeconds=()=>FarmSixCelebration.duration(audience);
     const panel=document.createElement('section'),deck=FarmSixBattle.deck;
     panel.className='sb-panel';controls.replaceChildren(panel);
     const served=new Set();
@@ -480,8 +486,8 @@ window.FarmSixFinal=(()=>{
           const [id,line,hold]=dialogue[talkIndex];
           passage.textContent=id?names[id]+' · '+(reaction()&&!replied?'…':line):'…';
           passage.classList.add('sf-transcript');
-          add(box,'next','Next');
           add(box,'skip-talk','Skip dialogue');
+          add(box,'next','Next');cursor=1;
           if(age()<hold)for(const b of buttons)b.disabled=true;
         }else if(stage==='gift'||stage==='celebration'){
           single(stage==='gift'?'YHWH · '+giftName:'Victory','skip-'+stage,
@@ -490,7 +496,7 @@ window.FarmSixFinal=(()=>{
           buttons[0].disabled=age()<.5;
         }else if(stage==='preview'){
           passage.textContent=preview==='gift'?'Only YHWH can take his last HP.':preview==='octet'?'Rescue all three friends in Call waiting. Spend 3 Bond to turn Double into All Eight once per fight.':quote(forecast());
-          add(box,'again','Replay');add(box,'battle','Fight Netanyahu');
+          add(box,'again','Replay');add(box,'battle','Fight Netanyahu');cursor=1;
         }else if(stage==='offer')single('Netanyahu · “I can finish both sides of this conversation. Would you like to hear it?”','listen','Go ahead.');
         else if(stage==='copy'){
           passage.textContent=names[cast.id]+' · “'+cast.loop+'”';
@@ -504,7 +510,7 @@ window.FarmSixFinal=(()=>{
           for(const text of ending?.label||[]){
             const line=document.createElement('span');line.textContent=text;passage.append(line);
           }
-          add(box,'finish','Put the sticker on');add(box,'epilogue','Epilogue');
+          add(box,'epilogue','Epilogue');add(box,'finish','Put the sticker on');cursor=1;
         }else if(stage==='lost')single('All eight lines have gone dead.','regroup','Regroup');
       }
       focus();
@@ -928,7 +934,7 @@ window.FarmSixFinal=(()=>{
         reaction:reaction()?{breath:elapsed-sighAt,speech:elapsed-answerAt}:null,
         party:company,portrait,drawHero,age:elapsed,still:reduced,post:dialogue===closing}:null;
       const gift=stage==='gift'?{...frame(giftSeconds),caster:'yhwh',drawHero,party:company}:null;
-      const celebration=stage==='celebration'?{...frame(partySeconds()),party:company,drawHero,portrait,getLook}:null;
+      const celebration=stage==='celebration'?{...frame(partySeconds()),party:audience,drawHero,portrait,getLook}:null;
       const actors=cast?[cast.friend,cast.id,...team.filter(id=>id!==cast.friend&&id!==cast.id).slice(0,5)]:
         line.map(h=>h.id);
       // The active pair stands in the middle of the row. The next friends

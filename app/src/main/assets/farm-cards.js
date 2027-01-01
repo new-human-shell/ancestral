@@ -486,7 +486,7 @@ window.FarmCards=(()=>{
       ['Saved contacts',savedContacts,'saved-contacts'],
       ['Import a contact file',()=>native?.importBackup?native.importBackup():$('#backup-file').click(),'load'],
       count&&['Remove all numbers',()=>show('Remove private numbers?',text('This removes the names, numbers and photos you added here. Your game contacts stay.'),[
-        ['Cancel',()=>FarmNavigation.pop()||settings(),'keep'],['Remove all',()=>{if(write(new Map()))contacts();},'clear']],'cards'),'reset'],
+        ['Remove all',()=>{if(write(new Map()))contacts();},'clear'],['Cancel',()=>FarmNavigation.pop()||settings(),'keep']],'cards'),'reset'],
       ['Back to Contacts',contacts,'contacts']
     ],'cards');
   }

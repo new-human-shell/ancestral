@@ -113,6 +113,7 @@ window.FarmSystem=(()=>{
       link(data,'backup',FarmKit.icon('family'),'Family backup',backup);
     }
     const updates=link(data,'updates',appIcon('updates'),guest?'Update All':'Updates',()=>FarmUpdates.open());
+    FarmKit.updateWifiRow(data);
     function showUpdate(){
       const ready=FarmUpdates.ready();
       updates.classList.toggle('sys-ready',ready);

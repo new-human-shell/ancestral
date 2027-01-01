@@ -174,7 +174,7 @@
   font:clamp(14px,4.6cqi,19px)/1.08 var(--farm-pixel);
 }
 #modal .sb-panel[data-final-stage=won] strong{font-size:clamp(22px,8cqi,32px);color:#ffdb87}
-#modal .sb-panel[data-final-stage=won] .sb-testimony{grid-template-columns:1.5fr 1fr}
+#modal .sb-panel[data-final-stage=won] .sb-testimony{grid-template-columns:1fr 1.5fr}
 #modal .sb-panel[data-final-stage=won] button{font-size:clamp(14px,5cqi,21px)}
 #modal .sb-panel[data-final-stage=won] [data-final=finish]{
   color:#ffe394;border-color:#ffdb87;background:linear-gradient(#345a69,#153342)

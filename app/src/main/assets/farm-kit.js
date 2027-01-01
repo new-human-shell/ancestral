@@ -400,6 +400,10 @@ window.FarmKit=(()=>{
     const years=FarmFamilyHistory.yearLabels(t);
     for(const b of panel.querySelectorAll('[data-option=calendar]'))b.textContent=years[b.dataset.value];
   }
+  function updateWifiRow(panel){
+    if(window.AncestralUpdates)switcher(panel,'updateWifi','Wi-Fi only for automatic app updates','star',['off','on'],
+      ()=>FarmUpdates.wifiOnly?'on':'off',v=>{FarmUpdates.wifiOnly=v==='on';});
+  }
   function system(panel,t){
     handRow(panel);
     yearRow(panel,t);
@@ -411,6 +415,7 @@ window.FarmKit=(()=>{
     panel.append(action(words('System','System settings'),()=>FarmSystem.open(),'system','system'));
     actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),
       !FarmLife.visiting&&action(words('Save or open','Save / load'),()=>FarmSave.menu(),'save-file','journal'));
+    updateWifiRow(panel);
     if(!FarmLife.visiting)panel.append(action('Home & projects',()=>FarmAdmin.open('home'),'admin','family'));
   }
   function purchaseIcon(name,snack,shirt){
@@ -679,5 +684,5 @@ window.FarmKit=(()=>{
     select(Object.hasOwn(tabs,first)?first:'settings',true);
   }
   const pad=(hit,a,b)=>modal.querySelector('.kit-case')?.pad?.(hit,a,b);
-  return {open,option,record,awards,pad,icon,purchases,beltRows,toggleBelt,controlRows,handRow,yearRow,musicRow};
+  return {open,option,record,awards,pad,icon,purchases,beltRows,toggleBelt,controlRows,handRow,yearRow,musicRow,updateWifiRow};
 })();

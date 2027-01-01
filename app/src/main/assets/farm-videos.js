@@ -105,7 +105,7 @@ window.FarmVideos=(()=>{
         api.manage(box,b,item.track,item.format,(_,id)=>{
           if(session?.movie.video.dataset.tubeCopy===id)closePlayer(false);
           refresh();
-        });
+        },item.version);
         const artist=document.createElement('small');artist.textContent=item.track.where;
         title.append(artist);b.append(cover);
       }

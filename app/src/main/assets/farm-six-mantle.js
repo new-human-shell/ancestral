@@ -560,8 +560,11 @@ window.FarmSixMantle=(()=>{
       const slack=last?6*inhale-11*out:0;
       gl.uniform4f(acting,max(eyelid,blink(5.34)),say*9.6+slack,
         last?3+5*turn-8*out:3*look,last?6-12*returning+6*out:4*look);
-      gl.uniform4f(gesture,.5+2*lift-1.85*flick,name?6-7*lift-4.3*flick+68*at(2.53,3.77):68,
-        -.26-.15*flick+.18*lift,last?4*out:0);
+      // Keep the two quick wrist beats low and just clear of the centered
+      // caption as the frame widens. The cuff follows the same arc.
+      const handX=name?-5-10*sat(w/h-1):.5;
+      gl.uniform4f(gesture,handX+2*lift-1.85*flick,name?9-7*lift-4.8*flick+68*at(2.53,3.77):68,
+        -.26-(name?.21:.15)*flick+.18*lift,last?4*out:0);
       for(const [vertices,faces,count] of batches){
         gl.bindBuffer(gl.ARRAY_BUFFER,vertices);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faces);
         for(const [index,length,offset] of fields)gl.vertexAttribPointer(index,length,gl.FLOAT,false,56,offset*4);

@@ -360,17 +360,17 @@ window.FarmDirectory=(()=>{
         const notice=document.createElement('small');
         notice.textContent='Allow these people to sign in with their saved email or mobile number.';
         batch.append(notice);root.append(batch);
+        button(batch,'Cancel',()=>{
+          selected.clear();
+          for(const row of records)row.update();
+          toolbar();
+        },'cancel-invites');
         send=button(batch,'',()=>{
           const count=selected.size;
           sync(true);
           if(count!==selected.size)return toast('Contacts changed. Check your selection.');
           if(count)FarmInvites.contacts([...selected.values()],goBack());
         },'send-invites');
-        button(batch,'Cancel',()=>{
-          selected.clear();
-          for(const row of records)row.update();
-          toolbar();
-        },'cancel-invites');
       }
       // Selection belongs to the directory, independent of filtering and
       // scrolling. Neither tapping a name nor opening the import tool sends.

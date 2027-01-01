@@ -196,12 +196,12 @@ final class TubeMovies {
             if (!(id instanceof String) || !knownSource((String)id)) return new JSONArray();
             ids.add((String)id);
         }
-        // The version picker opens with one recording ID. Include both saved
-        // handles even when a copy lives outside the normal media directories.
-        for (TubeFilm film : TubeFilm.values()) {
-            if (ids.contains(film.recording)) ids.add(film.source);
+        // A lookup can start from any edition. Resolve the recordings first
+        // so all sibling receipts are included regardless of enum order.
+        for (TubeFilm film : TubeFilm.values())
             if (ids.contains(film.source)) ids.add(film.recording);
-        }
+        for (TubeFilm film : TubeFilm.values())
+            if (ids.contains(film.recording)) ids.add(film.source);
         Map<String, Movie> next = new HashMap<>();
         JSONArray rows = new JSONArray();
         for (Movie movie : catalog(ids)) {

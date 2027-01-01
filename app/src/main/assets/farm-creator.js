@@ -14,6 +14,10 @@ window.FarmCreator=(()=>{
         'https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4'
       ]}
   ];
+  // Append releases in order. The last cut is the one offered in Tubes.
+  const catalog=new Map(works.map(work=>[work.source,work.cuts.map((url,i)=>({
+    source:'pixel-'+work.id+(i?'-v'+(i+1):''),name:url.split('/').pop(),format:'mp4',version:i+1,url
+  }))]));
   const poster=(work,version)=>'art/creator-'+work.id+'-'+version+'.webp';
   // One dusk over the lake, drawn on the same grid as YHWH's smoke.
   function dusk(canvas){
@@ -62,10 +66,10 @@ window.FarmCreator=(()=>{
     return '<section class="creator-work"><h3>'+work.title+'<small>'+work.artist+'</small></h3>'+
       work.cuts.map((_,i)=>{
         const version=i+1;
-        return '<button type="button" class="creator-cut" data-work="'+work.id+'" data-version="'+version+
+        return '<div class="creator-tile"><button type="button" class="creator-cut" data-work="'+work.id+'" data-version="'+version+
           '" aria-label="'+work.title+' · Version '+version+'">'+
           '<span class="creator-still"><img src="'+poster(work,version)+'" alt=""><time>'+work.length+'</time></span>'+
-          '<span class="creator-caption">Version '+version+'</span></button>';
+          '<span class="creator-caption">Version '+version+'</span></button></div>';
       }).join('')+'</section>';
   }
   function open(){
@@ -82,6 +86,74 @@ window.FarmCreator=(()=>{
     const active=()=>modal.open&&box.isConnected;
     let session;
     dusk(find('canvas'));
+    const api=FarmTubes.creator,native=!!window.TubeFiles?.request,controls=new Map();
+    const check='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
+      '<path d="M1 8h3v2h2v2h2v-2h2V8h2V6h2V4h3v4h-2v2h-2v2h-2v2H9v2H5v-2H3v-2H1z"/></svg>';
+    let saved=new Set(),progress={},poll,generation=0,inventoryScan=0;
+    function paint(){
+      for(const [button,{cut,work}] of controls){
+        const here=saved.has(cut.source),busy=progress.busy&&progress.source===cut.source;
+        button.disabled=!!progress.busy&&!here;
+        button.classList.toggle('creator-saved',here);
+        button.title=(here?'Saved · Play ':busy?'Downloading ':'Download ')+work.title+' · Version '+cut.version;
+        button.setAttribute('aria-label',button.title);
+        button.innerHTML=here?check:busy?(progress.percent>=0?progress.percent+'%':'…'):api.arrow;
+      }
+    }
+    async function scan(){
+      const token=++inventoryScan;
+      try{
+        const copies=await api.inventory();
+        if(token===inventoryScan&&active()){saved=copies;paint();}
+      }catch{/* The posters still stream if the file provider is unavailable. */}
+    }
+    // The phone owns the transfer even when the gallery is closed. A visit
+    // reattaches to an active save. Only a tap may start a new download.
+    async function update(cut){
+      clearTimeout(poll);
+      const token=++generation,watching=!!(cut||progress.busy);
+      if(cut){progress={busy:true,source:cut.source};paint();}
+      try{
+        const next=await (cut?api.start(cut):api.state());
+        if(!active()||generation!==token)return;
+        progress=next;
+        if(progress.busy)poll=setTimeout(()=>update(),650);
+        else if(watching){
+          if(progress.done)saved.add(progress.source);
+          else toast(progress.message||'Couldn’t save this video.');
+          scan();
+        }
+      }catch(e){
+        if(!active()||generation!==token)return;
+        progress={};
+        if(watching)toast(e.message);
+        scan();
+      }
+      paint();
+    }
+    for(const poster of cuts){
+      const work=works.find(w=>w.id===poster.dataset.work);
+      const cut=catalog.get(work.source)[+poster.dataset.version-1];
+      poster.onclick=()=>play(work,cut.version);
+      const button=native?document.createElement('button'):api.downloadLink(cut,work.title);
+      button.className='creator-save';
+      poster.after(button);
+      if(!native)continue;
+      controls.set(button,{cut,work});
+      button.type='button';
+      button.onclick=()=>{
+        if(saved.has(cut.source))poster.click();
+        else if(!progress.busy)update(cut);
+      };
+      FarmTubes.videos.manage(box,button,work,'film',(_,id)=>{
+        if(session?.movie.video.dataset.tubeCopy===id)close(false);
+        saved.delete(cut.source);paint();scan();
+      },cut.version);
+    }
+    function refresh(){
+      if(!native||!active()||document.hidden)return;
+      update();scan();
+    }
     function close(minimize){
       if(!session)return;
       const {movie}=session;
@@ -136,18 +208,16 @@ window.FarmCreator=(()=>{
         movie.video.crossOrigin='anonymous';
         movie.load(name,work.cuts[version-1]);
       }
-      // V1 can use a saved gold Tubes copy offline. A missing, damaged or
-      // slow Files provider never blocks a stream or switches to another cut.
-      if(version!==1||!window.TubeFiles?.request){stream();return;}
-      const item={format:'film',track:{source:work.source}};
+      // A slow Files provider never blocks a stream or switches editions.
+      if(!native){stream();return;}
+      const item={format:'film',version,track:work};
       timer=setTimeout(stream,1400);
       FarmTubes.videos.openDownload(item).then(({url,copyId})=>{
         clearTimeout(timer);
         if(!FarmSoundtrack.isLocal(url)||!url.startsWith('/tube-movies/'))throw Error();
-        // A future Tubes release may point this song at a different movie.
-        // Only the archived filename (including numbered imports) may stand in for V1.
+        // A numbered import may only stand in for the same edition.
         const file=copyId?.split('/').pop().replace(/\s*\(\d+\)(?=\.mp4$)/i,'').toLowerCase();
-        if(!current()||movie.video.hasAttribute('src')||file!==work.cuts[0].split('/').pop().toLowerCase()){
+        if(!current()||movie.video.hasAttribute('src')||file!==work.cuts[version-1].split('/').pop().toLowerCase()){
           FarmTubes.releaseVideo(url);
           if(current()&&!movie.video.hasAttribute('src'))stream();
           return;
@@ -159,19 +229,28 @@ window.FarmCreator=(()=>{
         if(!movie.video.hasAttribute('src'))stream();
       });
     }
-    for(const b of cuts)b.onclick=()=>play(works.find(w=>w.id===b.dataset.work),+b.dataset.version);
     FarmNavigation.onBack(()=>{
+      if(FarmTubes.videos.dismiss(box))return true;
       if(!session)return false;
       if(slot.querySelector('.reel-theater'))session.movie.theater(false);
       else close(true);
       return true;
     },box);
     const watch=new MutationObserver(()=>{
-      if(!active()){watch.disconnect();close(true);}
+      if(!active()){
+        watch.disconnect();close(true);generation++;clearTimeout(poll);
+        document.removeEventListener('visibilitychange',refresh);
+      }
     });
-    function observe(){watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});}
+    function observe(){
+      watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+      if(native){
+        document.addEventListener('visibilitychange',refresh);
+        paint();refresh();
+      }
+    }
     box.closest('#editor').addEventListener('farm-resume',observe);
     observe();
   }
-  return {open};
+  return {open,catalog};
 })();

@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
 const window={};
-for(const name of ['farm-records','farm-tubes']){
+for(const name of ['farm-records','farm-tubes','farm-creator']){
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../app/src/main/assets/',name+'.js'),'utf8'),{window,TextEncoder});
 }
 const {filename,matchMovie}=window.FarmTubes;
@@ -45,6 +45,17 @@ for(const format of ['mp4','mp3']){
     make(name(track)+'.f137'),make('.'+name(track)),make('../'+name(track)),make('not this song')),null);
   assert.equal(matchMovie({...track,title:'Sun'},[make('Sun'),make('Television - Sun'),make('Tele - Sunset')],format),null);
 }
+for(const [source,cuts] of window.FarmCreator.catalog){
+  const track=tracks.find(t=>t.source===source);
+  const original=file('YHWH playlist - '+track.title+'.mp4',source);
+  assert.equal(matchMovie(track,[original]),original);
+  for(const cut of cuts){
+    assert.equal(matchMovie(track,[file(cut.name)]),null);
+    assert.equal(matchMovie(track,[file(track.where+' - '+cut.name)]),null);
+    assert.equal(matchMovie(track,[file(cut.name,cut.source)]),null);
+  }
+}
+assert.equal(matchMovie(tracks.find(t=>t.source==='PVjiKRfKpPI'),[file('Hozier - Take Me to School.mp4')]),null);
 const t=tracks[0],video=file('custom.mp4',t.source);
 const song=window.FarmRecords.catalog['el-exodus'];
 for(const old of ['Song of the Sea - When You Believe.mp4','song-of-the-sea-when-you-believe.mp3']){

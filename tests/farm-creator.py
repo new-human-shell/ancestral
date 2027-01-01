@@ -1,6 +1,7 @@
-"""Exercise Creator's immutable catalog, streaming, local playback and media dock."""
+"""Exercise Creator's immutable catalog, downloads, streaming, local playback and media dock."""
 from pathlib import Path
 import os
+import re
 import subprocess
 import tempfile
 from urllib.parse import urlparse
@@ -12,6 +13,7 @@ origin = 'https://appassets.androidplatform.net'
 films = ['https://ld0.org/ancestral/tubes/' + path for path in (
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4')]
+sources = ['pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
 
 
 def run(browser, clip):
@@ -32,6 +34,10 @@ def run(browser, clip):
 
     def route(r):
         url = r.request.url
+        if url.endswith('?download=1') and url.removesuffix('?download=1') in films:
+            name = urlparse(url).path.rsplit('/', 1)[-1]
+            return r.fulfill(body=clip, content_type='video/mp4', headers={
+                'Content-Disposition': f'attachment; filename="{name}"'})
         if url in films or url.startswith(origin + '/tube-movies/'):
             loaded.append(url)
             if fail or 'badbad' in url:
@@ -52,13 +58,24 @@ def run(browser, clip):
                 return r.fulfill(path=path)
         r.abort()
 
-    p.route('**/*', route)
+    p.context.route('**/*', route)
     p.goto(origin + '/index.html')
     p.tap('#farm-telephone')
     p.tap('[data-app=creator]')
     expect(p.locator('#modal-title')).to_have_text('Creator')
     cuts = p.locator('.creator-cut')
     expect(cuts).to_have_count(4)
+    links = p.locator('a.creator-save')
+    expect(links).to_have_count(4)
+    for i, film in enumerate(films):
+        with p.expect_download() as result:
+            links.nth(i).tap()
+        download = result.value
+        assert download.url == film + '?download=1'
+        assert download.suggested_filename == film.rsplit('/', 1)[-1]
+        assert download.path().read_bytes() == clip
+        assert p.url == origin + '/index.html'
+        expect(p.locator('.creator-banner')).to_be_visible()
     p.wait_for_function('() => [...document.querySelectorAll(".creator-cut img")].every(i=>i.naturalWidth)')
     for w, h in ((320, 568), (780, 360), (355, 768)):
         p.set_viewport_size(dict(width=w, height=h))
@@ -111,29 +128,83 @@ def run(browser, clip):
     expect(p.locator('#mediaDock')).to_be_visible()
     p.evaluate('FarmMediaDock.stop()')
 
-    # Use the old download offline when present. On damage fall back to
-    # exactly that cut online, without deleting or replacing the file.
+    # Android should save each edition independently, without starting playback.
     p.evaluate("""()=>{
         window.broken=false;
         window.released=[];
+        window.transfers=[];
+        const copies=[],playable=new Map();
+        let state={busy:false};
         window.TubeFiles={request(raw){
           const {op,id,...args}=JSON.parse(raw);
           const send=data=>queueMicrotask(()=>dispatchEvent(new CustomEvent('tubes-reply',{detail:{id,...data}})));
-          if(op==='movies')send({movies:[{name:'Chandelier-Yahweh.mp4',source:'pixel-chandelier',key:'test'}]});
-          if(op==='play')send({url:'/tube-movies/'+(broken?'badbad':'abcdef')+'0'.repeat(30)+'.mp4'});
-          if(op==='release'){released.push(args);send({released:true});}
+          if(op==='inventory')return send({movies:copies.filter(f=>args.sources.includes(f.source))});
+          if(op==='movies'){
+            // Native lookups include sibling editions. Inventory keys cannot open a movie.
+            const song=source=>source.replace(/-v2$/,'');
+            const movies=copies.filter(f=>song(f.source)===song(args.source)).map(f=>{
+              const key=crypto.randomUUID();
+              playable.set(key,f.key);
+              return {...f,key};
+            });
+            return send({movies});
+          }
+          if(op==='start'){
+            transfers.push(args);
+            state={...args,busy:true,message:'Downloading…',percent:50};
+          }else if(op==='state'&&state.busy){
+            state={...state,busy:false,done:true,percent:100};
+            copies.push({name:state.name,source:state.source,key:String(copies.length+1),removable:true});
+          }else if(op==='play'){
+            const index=playable.get(args.key);
+            if(!playable.delete(args.key))return send({error:'Invalid key'});
+            const handle=broken?'badbad'+'0'.repeat(30):index.repeat(36);
+            return send({url:'/tube-movies/'+handle+'.mp4'});
+          }else if(op==='release'){
+            released.push(args);
+            return send({released:true});
+          }else if(op!=='state')throw Error('Unexpected request '+op);
+          send({state});
+          // Reopening Creator must rely on inventory, not the last transfer.
+          if(state.done)state={busy:false};
         }};
     }""")
     p.tap('#farm-telephone')
     p.tap('[data-app=creator]')
     loaded.clear()
-    cuts.nth(0).tap()
-    playing('/tube-movies/abcdef'+'0'*30+'.mp4')
+    saves = p.locator('button.creator-save')
+    expect(saves).to_have_count(4)
+
+    def check_saved(count):
+        for i in range(len(films)):
+            label = '^Saved' if i < count else '^Download'
+            expect(saves.nth(i)).to_have_attribute('aria-label', re.compile(label))
+
+    check_saved(0)
+    expected = []
+    for i, film in enumerate(films):
+        saves.nth(i).tap()
+        expected.append(dict(folder='movies', format='mp4', name=film.rsplit('/', 1)[-1], source=sources[i]))
+        check_saved(i+1)
+        assert p.evaluate('transfers') == expected
+        if i == 0:
+            # A pre-existing V1 must never mark V2 as saved on a fresh inventory.
+            p.tap('.game-return')
+            p.tap('[data-app=creator]')
+            check_saved(1)
+    expect(video).to_have_count(0)
+    assert loaded == []
+    for i in range(len(films)):
+        # The saved checkmark and poster both open the exact archived copy.
+        (saves if i < 2 else cuts).nth(i).tap()
+        playing('/tube-movies/'+str(i+1)*36+'.mp4')
     assert not any(url in films for url in loaded)
+    # On damage fall back to exactly that cut online, without replacing it.
     p.evaluate('window.broken=true')
     cuts.nth(0).tap()
     playing(films[0])
-    assert p.evaluate('released.length') == 2
+    assert p.evaluate('released.length') == len(films)+1
+    assert p.evaluate('transfers') == expected
     assert not errors, errors
     p.close()
 
@@ -147,4 +218,4 @@ if __name__ == '__main__':
                         '-threads', '1', '-g', '4', str(fixture)], check=True)
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser, fixture.read_bytes())
-    print('PASS Creator catalog, playback, version comparison, error recovery, media dock and saved copies')
+    print('PASS Creator catalog, web and native downloads, playback, version comparison, error recovery and media dock')

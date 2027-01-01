@@ -204,6 +204,7 @@ window.FarmMail=(()=>{
     for(const k of [...box.people,...(box.owner?['code','all']:[])])sel.add(new Option(names[k]||'Mailbox code',k));
     if(to){sel.value=names[to]?to:'code';if(sel.value==='code')field.value=to;}
     sel.onchange=()=>field.hidden=sel.value!=='code';sel.onchange();body.value=line;
+    action(root.lastElementChild,'Cancel','cancel',()=>open());
     action(root.lastElementChild,'Review','review',()=>{
       const dest=sel.value==='code'?field.value.trim().toLowerCase():sel.value,msg=body.value.trim();
       if(!root.isConnected||key!==session||key!==read(deviceSlot)||mailbox!==box?.code)return clear();
@@ -220,6 +221,7 @@ window.FarmMail=(()=>{
       const status=rev.querySelector('small');
       status.textContent=dest==='all'?'Everyone who accepts your letters in Ancestral will get this message.':
         code?'This goes to the Ancestral mailbox with this code.':'This goes to '+names[dest]+' in Ancestral.';
+      const edit=action(rev.lastElementChild,'Edit','edit',()=>compose(dest,msg));
       const send=action(rev.lastElementChild,dest==='all'?'Send to everyone':'Send letter','send',async()=>{
         send.disabled=edit.disabled=true;status.textContent='Sending…';
         try{
@@ -231,9 +233,7 @@ window.FarmMail=(()=>{
           send.disabled=edit.disabled=false;status.textContent=e.message;
         }
       },true);
-      const edit=action(rev.lastElementChild,'Edit','edit',()=>compose(dest,msg));
     },true);
-    action(root.lastElementChild,'Cancel','cancel',()=>open());
   }
   const marker=reg=>new URL('./mail-bell',reg.scope).href;
   const pushKey=key=>Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));

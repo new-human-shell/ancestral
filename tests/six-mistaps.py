@@ -55,7 +55,7 @@ def exercise(browser):
         tap('.six-next')
     assert ev("line().includes('I really wanted to see you')")
     before=ev('line()')
-    for w,h in [(396,768),(320,568),(844,390),(768,1024)]:
+    for w,h in [(355,768),(396,768),(320,568),(844,390),(768,1024)]:
         p.set_viewport_size({'width':w,'height':h})
         p.clock.run_for(150)
         assert ev("""()=>{
@@ -75,7 +75,15 @@ def exercise(browser):
         assert p.locator('.six-recent p').first.inner_text().startswith('Jason')
         tap('.six-recent summary')
         tap('[data-chapter=calls]')
-        tap('.six-confirm .six-primary')
+        assert ev("""()=>{
+          const dialog=game().querySelector('.six-confirm');
+          const accept=dialog.querySelector('[data-accept]'),cancel=dialog.querySelector('[data-cancel]');
+          const a=accept.getBoundingClientRect(),c=cancel.getBoundingClientRect();
+          return accept.textContent==='Switch scene'&&cancel.textContent==='Keep playing'&&
+            accept.matches('.six-primary:focus')&&!cancel.matches('.six-primary')&&
+            (innerWidth>innerHeight?c.right<a.left&&c.top===a.top:a.bottom<c.top&&a.left===c.left);
+        }"""),(w,h)
+        tap('.six-confirm [data-cancel]')
         assert ev('line()')==before
         tap('[data-music]')
         ev('handleBack()')

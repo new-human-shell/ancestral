@@ -367,15 +367,14 @@ window.FarmSixQuest=(()=>{
     function leave(afterSave){
       if(picking)return quit();
       if(rehearsal)return confirmChange('Leave this scene?', 'This is a test. Your place here won’t be saved.',
-        'Leave test',quit,'Keep playing');
+        'Leave test',quit,'Keep playing',{focusAccept:true});
       return confirmChange('Save before leaving?', 'Your previous save files will stay available.',
         'Save and leave',()=>{
           if(record('manual')){
             quit();
             if(typeof afterSave==='function')afterSave();
           }else toast('Couldn’t save. Your game is still open.');
-        },'Keep playing',
-        undefined,'Leave without saving',quit);
+        },'Keep playing',{focusAccept:true,other:'Leave without saving',alternative:quit});
     }
     active={close,origin,back(){
       if(!connected())return false;
@@ -509,13 +508,14 @@ window.FarmSixQuest=(()=>{
       root.querySelector('[aria-label="Replay a scene"]').focus({preventScroll:true});
       controlsAPI.update?.();
     }
-    // Keep the previous page in place. A second press or Back cancels
-    // instead of selecting a chapter under the confirmation.
-    function confirmChange(question,detail,accept,run,keep='Cancel',back,other,alternative){
+    // Keep the previous page inert while the prompt owns input. Loading,
+    // deleting and opting into checkpoints still start with safe focus.
+    function confirmChange(question,detail,accept,run,keep='Cancel',{back,other,alternative,focusAccept=false}={}){
       if(confirmation)return;
       blur();
       const panel=document.createElement('section'),previous=document.activeElement;
       panel.className='six-confirm';panel.setAttribute('role','alertdialog');
+      if(!other)panel.classList.add('six-confirm-pair');
       panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',question);
       const title=document.createElement('h3'),note=document.createElement('p');
       title.textContent=question;note.textContent=detail;panel.append(title,note);
@@ -529,9 +529,10 @@ window.FarmSixQuest=(()=>{
         action?.();
       }
       confirmation={panel,cancel:()=>finish(back)};
-      button(panel,keep,confirmation.cancel,'six-primary').focus({preventScroll:true});
-      const yes=button(panel,accept,()=>finish(run));yes.dataset.accept='';
+      const yes=button(panel,accept,()=>finish(run),'six-primary');yes.dataset.accept='';
+      const cancel=button(panel,keep,confirmation.cancel);cancel.dataset.cancel='';
       if(other)button(panel,other,()=>finish(alternative));
+      (focusAccept?yes:cancel).focus({preventScroll:true});
       // A second tap of the control underneath can land on its confirmation
       // on a short screen. Only suppress a second press in that very spot.
       const trigger=lastTap;
@@ -551,7 +552,7 @@ window.FarmSixQuest=(()=>{
       confirmChange('Enable automatic checkpoints?',
         'Keep the last 30 checkpoints and all your manual saves. You choose which one to load.',
         'Enable automatic checkpoints',()=>{if(FarmSixProgress.setPreference(true))start();},
-        'Go back',undefined,'Manual saves only',()=>{if(FarmSixProgress.setPreference(false))start();});
+        'Go back',{other:'Manual saves only',alternative:()=>{if(FarmSixProgress.setPreference(false))start();}});
     }
     function hideLibrary(){
       library?.remove();library=null;controls.inert=false;
@@ -695,7 +696,8 @@ window.FarmSixQuest=(()=>{
             const students=id.startsWith('dean-')?FarmSixCollege.deanStudents(id.slice(5)):[];
             const detail=students.length===1?'Play as '+students[0][1]+'. Your saves won’t change.':
               'You’ll lose your place in this test. Your saves won’t change.';
-            const ok=confirmChange('Switch to '+label+'?',detail,'Switch scene',jump,'Keep playing',hideAdmin);
+            const ok=confirmChange('Switch to '+label+'?',detail,'Switch scene',jump,'Keep playing',
+              {focusAccept:true,back:hideAdmin});
             if(ok&&students.length>1){
               const field=document.createElement('label');
               field.textContent='Play as';field.className='six-student';
@@ -755,7 +757,7 @@ window.FarmSixQuest=(()=>{
       button(list,'Test the opening',()=>{
         confirmChange('Replay the opening at Jarrod’s house?',
           'You’ll leave this scene. The test won’t change your checkpoint or bookmark.',
-          'Start test',()=>open('opening',returnToList),'Keep playing',hideAdmin).dataset.restart='';
+          'Start test',()=>open('opening',returnToList),'Keep playing',{focusAccept:true,back:hideAdmin}).dataset.restart='';
       }).dataset.begin='';
     }
     function heading(a,b){

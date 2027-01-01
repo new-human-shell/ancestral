@@ -15,7 +15,7 @@ def run(browser):
       window.FarmSixDeans={install(){}};
       window.FarmSixAscension={stage:()=>({arena(d,s){window.scene=s},stop(){}})};
     }""")
-    for script in ("battle", "invocations", "celebration", "final"):
+    for script in ("battle", "invocations", "celebration", "gift", "final"):
         p.add_script_tag(path=assets / ("farm-six-"+script+".js"))
     ev("""()=>{
       const controls=document.createElement('section');
@@ -52,6 +52,9 @@ def run(browser):
         while(state().stage==='giftTalk'){
           tick();
           const s=scene.giftTalk;
+          const pair=controls.querySelectorAll('.sb-testimony button');
+          if(pair[0].dataset.final!=='skip-talk'||pair[1].dataset.final!=='next'||!pair[1].classList.contains('sb-focus'))
+            throw Error('Next should be the primary action on the right');
           if(s.post!==post||s.index!==words.length||words.length>=20)throw Error('Dialogue order');
           if(s.reaction){
             const transcript=()=>controls.querySelector('.sf-transcript').textContent;
@@ -87,6 +90,21 @@ def run(browser):
       };
       start();
       window.base={...save(),enemy:4,phase:2,saved:3,bond:3};
+    }""")
+    # The post-shot ring shifts up to clear dialogue. Sample the red face
+    # of the parcel relative to the actors, independent of the camera offset.
+    ev("""()=>{
+      for(const [w,h] of [[355,460],[510,216]]){
+        const a=document.createElement('canvas'),u=Math.min(w,h),feet=[];
+        a.width=w;a.height=h;
+        const c=a.getContext('2d');
+        const giftTalk={id:'jarrod',name:'Jarrod',line:'Dude, who’s the gift for?',
+          post:true,index:3,party:[...party,'yhwh'],age:1};
+        FarmSixGift.draw(c,w,h,{scene:{giftTalk},drawActor:(c,id,x,y)=>feet.push(y)});
+        const cy=(Math.min(...feet)+Math.max(...feet))/2;
+        const [r,g,b]=c.getImageData(w/2-.04*u,cy-.023*u,1,1).data;
+        if(feet.length!==party.length||r<110||r<2*g||r<2*b)throw Error('Parcel outside ring '+w);
+      }
     }""")
     # Only the second form has a protected last HP. Normal attacks,
     # counterattacks and All Eight all encounter the same floor.
@@ -131,14 +149,15 @@ def run(browser):
     assert ev("scene.giftTalk.post&&scene.giftTalk.index===0&&cues.at(-1)[0]===null")
     assert ev("readLines(true)") == [
         ["YHWH", "Benjamin."], ["", "…"],
-        ["Jarrod", "Who’s that for?"], ["YHWH", "It’s a pun."],
-        ["Jason", "No, I mean who gets it?"], ["YHWH", "Apparently no one."]]
+        ["YHWH", "Anyone?"], ["Jarrod", "Dude, who’s the gift for?"],
+        ["YHWH", "Ben… Yamin."], ["YHWH", "Son of the right hand."],
+        ["YHWH", "Y’all read the Bible, right?"], ["Jason", "The gift. Who gets it?"], ["YHWH", "Apparently no one."]]
     assert ev("scene.giftTalk.party.includes('yhwh')")
     ev("tick();tick(12,false)")
-    assert ev("scene.celebration.party.length===9&&scene.celebration.party.includes('yhwh')")
+    assert ev("scene.celebration.party.join()===party.join()&&!scene.celebration.party.includes('yhwh')")
     assert ev("['portrait','drawHero','getLook'].every(k=>typeof scene.celebration[k]==='function')")
-    assert ev("cues.at(-1)") == ["celebrate", .25, False, 24]
-    ev("tick(95)")
+    assert ev("cues.at(-1)") == ["celebrate", .25, False, 22]
+    ev("tick(87)")
     assert ev("state().stage==='won'&&!cues.includes('wing')")
     assert ev("autos") == ["won"]
     ev("start(save());tap('finish')")
@@ -158,8 +177,11 @@ def run(browser):
     assert ev("scene.gift.still&&!state().heroes.at(-1).hp")
     ev("tap('skip-gift');tick(11);tap('skip-talk');tick(3);tap('skip-celebration')")
     assert ev("state().stage==='won'&&state().enemy===0")
-    ev("start(null,'gift');tap('skip-talk');tick(3);tap('skip-gift');tick(11);tap('skip-talk');tick(3)")
-    assert ev("scene.celebration.still&&scene.celebration.preview")
+    # Use the scene menu's track order. Jarrod steps into the cloud's
+    # place. Even a repeated caller must not duplicate the robot.
+    ev("start(null,'gift',['jason','ramya','mei','luna','gpt','yhwh','jarrod','judy','gpt']);tap('skip-talk');tick(3);tap('skip-gift');tick(11);tap('skip-talk');tick(3)")
+    assert ev("scene.celebration.still&&scene.celebration.preview&&!scene.celebration.party.includes('yhwh')")
+    assert ev("scene.celebration.party") == ["jason", "ramya", "mei", "luna", "gpt", "jarrod", "judy"]
     ev("tap('skip-celebration');tap('again');tick()")
     assert ev("!scene.giftTalk.post&&state().enemy===855&&!save()&&!autos.length")
     ev("tap('skip-talk');tick(3);tap('skip-gift');tick(11);tap('skip-talk');tick(3);tap('skip-celebration');tap('battle')")

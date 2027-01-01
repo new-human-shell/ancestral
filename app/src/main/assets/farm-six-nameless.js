@@ -140,7 +140,7 @@ window.FarmSixNameless=(()=>{
         'Follow the other cable east. The exchange still has a dial tone.',
         'Go north from the exchange to the clock.','Cross the last bridge. Somebody’s waiting.'][s.step]);
       const row=text('div','');row.className='six-row';
-      act('Back',resume,true,row);act('Party',people,false,row);act('Save & leave',leave,false,row);
+      act('Back',resume,false,row);act('Save & leave',leave,false,row);act('Party',people,true,row);
     }
     let partyScroll=0,gearBack=null;
     function gear(id,back){
@@ -171,8 +171,9 @@ window.FarmSixNameless=(()=>{
       text('p',outside.note(id)||({brian:'If you’re going over there, swing by and get me.',stokes:'I already picked teams.',dante:'I’ve got the ball.',molly:'Can I have my pen back?',sarah:'Just a second.',mandi:'I left a space for you in the picture.',cindy:'I cut yours into triangles.',overton:'Who’s watching that goat?',deputy:'I am.'})[id]||'I saved you a seat.',copy);
       const actions=text('div','');actions.className='six-row';
       act('Back',()=>people(partyScroll),false,actions);
-      if(args.equipment)act('Change gear',()=>gear(id,()=>profile(id)),false,actions).dataset.changeGear='';
-      if(playable(id)&&area.leader!==id)act('Lead with '+names[id],()=>{
+      const canLead=playable(id)&&area.leader!==id;
+      if(args.equipment)act('Change gear',()=>gear(id,()=>profile(id)),!canLead,actions).dataset.changeGear='';
+      if(canLead)act('Lead with '+names[id],()=>{
         s.lead=id;checkpoint();build();resume();
       },true,actions).dataset.lead=id;
     }
@@ -368,9 +369,9 @@ window.FarmSixNameless=(()=>{
       panel('retry','The other Friday');
       text('p','Jarrod   ·   Brace when you see the big one coming. Then hit him back.');
       const row=text('div','');row.className='six-row';
-      act('Try again',launch,true,row);
-      if(args.equipment)act('Change gear',outfit,false,row);
       act('Save & leave',leave,false,row);
+      if(args.equipment)act('Change gear',outfit,false,row);
+      act('Try again',launch,true,row).focus({preventScroll:true});
     }
     function launch(){startFight();}
     function startFight(file){

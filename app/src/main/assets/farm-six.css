@@ -185,6 +185,11 @@
   grid-template-columns:minmax(0,420px);gap:14px;padding:20px;overflow:auto;
   background:#12292afb;z-index:10;
 }
+@media (orientation:landscape) and (min-width:530px){
+  #modal .six-confirm-pair{grid-template-columns:repeat(2,minmax(0,203px))}
+  #modal .six-confirm-pair>:not(button){grid-column:1/-1}
+  #modal .six-confirm-pair>[data-accept]{order:1}
+}
 #modal #farm-game .six-playlist{z-index:7}
 @media(orientation:landscape) and (max-height:510px){
   #farm-game.cartridge>.farm-deck{grid-area:2/1;align-self:end}

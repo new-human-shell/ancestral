@@ -123,7 +123,8 @@
  .mix-playing:has(.tube-animated){gap:1px}
  .mix-playing:has(.tube-animated) h3{font-size:16px}
 }
-.mix button.tube-animated{flex-direction:column;color:#ffda88;min-height:44px;width:44px;gap:1px;padding:2px;background:#ffca6814;border-radius:3px}
+.mix :is(a,button).tube-animated{display:flex;text-decoration:none;align-items:center;justify-content:center;flex-direction:column;color:#ffda88;min-height:44px;width:44px;gap:1px;padding:2px;background:#ffca6814;border-radius:3px}
+.mix button.tube-animated.tube-upgrade{color:#241328;background:#ffda88}
 .mix .tube-animated svg{width:17px;height:17px}
 .mix .tube-animated span{font-size:14px;line-height:1}
 .mix .tube-versions{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#101328}

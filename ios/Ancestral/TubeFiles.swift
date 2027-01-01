@@ -22,18 +22,25 @@ struct TubeMovie: Sendable {
     // Only the download and inventory operations recognize the alternate cuts.
     // The standard player still accepts exactly its original recording IDs.
     struct Animation: Sendable {
+        let recording: String
         let name: String
         let root: String
         let size: Int
         let sha256: String
     }
     static let animations = [
-        "pixel-chandelier": Animation(name:"Chandelier-Yahweh.mp4",
+        "pixel-chandelier": Animation(recording:"2vjPBrBU-TM",name:"Chandelier-Yahweh.mp4",
                                       root:"https://ld0.org/ancestral/tubes/v4/",
                                       size:193535684,sha256:"27a92bb800b18796a7c5d930d7eba17338a1823293f154f7b2812ff87f0e0feb"),
-        "pixel-church": Animation(name:"Take-Me-to-Church-Yahweh.mp4",
+        "pixel-chandelier-v2": Animation(recording:"2vjPBrBU-TM",name:"Chandelier-Yahweh-V2.mp4",
+                                         root:"https://ld0.org/ancestral/tubes/v5/",
+                                         size:247832995,sha256:"5ae49441ec45f9aaeceec161e5f8b13a0fb8a129843f155a5724bfe7594f8380"),
+        "pixel-church": Animation(recording:"PVjiKRfKpPI",name:"Take-Me-to-Church-Yahweh.mp4",
                                   root:"https://ld0.org/ancestral/tubes/v4/",
-                                  size:50870485,sha256:"82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90")
+                                  size:50870485,sha256:"82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90"),
+        "pixel-church-v2": Animation(recording:"PVjiKRfKpPI",name:"Take-Me-to-Church-Yahweh-V2.mp4",
+                                     root:"https://ld0.org/ancestral/tubes/v5/",
+                                     size:115424940,sha256:"59531ad0f2f5b358a4a25f7f872b3b448330422e3ca7d9bc697e737a1e0d2065")
     ]
     private static func baseName(_ name: String) -> String {
         name.lowercased().replacingOccurrences(of:#"\s*\(\d+\)(?=\.[a-z0-9]+$)"#,with:"",options:.regularExpression)
@@ -424,12 +431,10 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
             let grants = folders.compactMapValues { $0["bookmark"] as? Data }
             let lookup = Task {
                 var ids = Set(sources)
-                // A song row can offer both editions even when the original
-                // was saved in a folder outside the app.
-                for (recording,film) in [("2vjPBrBU-TM","pixel-chandelier"),("PVjiKRfKpPI","pixel-church")]
-                    where ids.contains(recording) || ids.contains(film) {
-                    ids.insert(recording)
-                    ids.insert(film)
+                // Include the original and every cut even in external folders.
+                ids.formUnion(sources.compactMap { TubeMovie.animations[$0]?.recording })
+                for (source,film) in TubeMovie.animations where ids.contains(film.recording) {
+                    ids.insert(source)
                 }
                 let files = await TubeMovie.scan(ids,grants:grants)
                 guard !Task.isCancelled else { send(["movies":[]]); return }

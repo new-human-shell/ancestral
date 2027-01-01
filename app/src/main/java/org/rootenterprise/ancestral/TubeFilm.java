@@ -14,7 +14,11 @@ enum TubeFilm {
     CHANDELIER("pixel-chandelier", "2vjPBrBU-TM", "v4", "Chandelier-Yahweh.mp4", 193535684,
             "27a92bb800b18796a7c5d930d7eba17338a1823293f154f7b2812ff87f0e0feb"),
     CHURCH("pixel-church", "PVjiKRfKpPI", "v4", "Take-Me-to-Church-Yahweh.mp4", 50870485,
-            "82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90");
+            "82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90"),
+    CHANDELIER_V2("pixel-chandelier-v2", "2vjPBrBU-TM", "v5", "Chandelier-Yahweh-V2.mp4", 247832995,
+            "5ae49441ec45f9aaeceec161e5f8b13a0fb8a129843f155a5724bfe7594f8380"),
+    CHURCH_V2("pixel-church-v2", "PVjiKRfKpPI", "v5", "Take-Me-to-Church-Yahweh-V2.mp4", 115424940,
+            "59531ad0f2f5b358a4a25f7f872b3b448330422e3ca7d9bc697e737a1e0d2065");
 
     private static final Pattern DUPLICATE = Pattern.compile("\\s*\\([0-9]+\\)(?=\\.[^.]+$)");
     final String source, recording, filename, ext;

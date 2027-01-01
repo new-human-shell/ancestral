@@ -56,7 +56,7 @@ def run(browser):
 
     tap('[data-app=score]')
     p.wait_for_selector('.mix-row canvas[data-art]')
-    assert p.evaluate('scans.length===1 && new Set(scans[0]).size===30 && scans[0].includes("pixel-chandelier") && scans[0].includes("pixel-church")')
+    assert p.evaluate('scans.length===1 && new Set(scans[0]).size===32 && ["pixel-chandelier","pixel-church","pixel-chandelier-v2","pixel-church-v2"].every(id=>scans[0].includes(id))')
     def arrow(key):
         return p.locator('[data-choice=record-el-'+key+'] + .tube-save')
     assert p.locator('.mix-row .tube-save:visible').count()==26
@@ -140,8 +140,54 @@ def run(browser):
     p.close()
 
 
+def browser_downloads(browser):
+    p, errors = farm['household'](browser, 14, 0)
+    p.set_default_timeout(5500)
+    p.clock.resume()
+    assert p.evaluate('!window.TubeFiles')
+    home = p.url
+    films = [('chandelier', '2vjPBrBU-TM', 'Chandelier-Yahweh-V2.mp4'),
+             ('genesis', 'PVjiKRfKpPI', 'Take-Me-to-Church-Yahweh-V2.mp4')]
+    base = 'https://ld0.org/ancestral/tubes/v5/'
+    # Cross-origin downloads need a server attachment. Give each a distinct
+    # payload so the browser must actually save the right response.
+    def serve(route):
+        url = route.request.url
+        for key, source, name in films:
+            if url == base + name + '?download=1':
+                return route.fulfill(body=key.encode(), content_type='video/mp4',
+                    headers={'Content-Disposition': f'attachment; filename="{name}"'})
+            if url.startswith('https://www.youtube-nocookie.com/embed/' + source + '?'):
+                return route.fulfill(content_type='text/html', body='<html></html>')
+        route.abort()
+
+    p.context.route('**/*', serve)
+    p.tap('#farm-telephone')
+    p.tap('[data-app=score]')
+    assert p.locator('.mix-row a.tube-animated').count() == 2
+    for key, source, name in films:
+        cue = f'[data-choice=record-el-{key}]'
+        p.tap(cue)
+        original = p.locator('.mix-playing a[aria-label="Open original recording"]')
+        for selector in (cue + ' ~ a.tube-animated', '.mix-playing a.tube-animated'):
+            link = p.locator(selector)
+            assert link.get_attribute('download') == name
+            with p.expect_download() as result:
+                link.tap()
+            saved = result.value
+            assert saved.url == base + name + '?download=1' and saved.suggested_filename == name
+            assert saved.path().read_bytes() == key.encode()
+            assert p.url == home and original.is_visible()
+            assert original.get_attribute('href') == f'https://www.youtube.com/watch?v={source}&t=0s'
+            assert p.locator('.mix-stage iframe').get_attribute('src').startswith(
+                'https://www.youtube-nocookie.com/embed/' + source + '?')
+    assert not errors, errors
+    p.close()
+
+
 if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium')) as b:
             run(b)
-    print('PASS audio, video, preview, folder grants, default, use once, cancellation and player visibility')
+            browser_downloads(b)
+    print('PASS audio, video, preview, folder grants, default, use once, cancellation, player visibility and browser V2 downloads')

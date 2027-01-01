@@ -147,7 +147,7 @@ window.FarmRecords=(()=>{
     pane.hidden=false;pane.dataset.score='mute';
     pane.querySelector('h3').textContent=track.title;
     pane.querySelector('p').textContent=track.where;
-    const stage=pane.querySelector('.mix-stage'),original=pane.querySelector('a');
+    const stage=pane.querySelector('.mix-stage'),original=pane.querySelector('a:not(.tube-animated)');
     const bridge=window.AncestralGPT;
     const native=!!(bridge?.playRecord&&bridge.recordFrame&&bridge.stopRecord);
     let frame,previous='',closed=false,stopLocal,streaming=false;

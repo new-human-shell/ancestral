@@ -404,10 +404,10 @@ window.FarmSixGift=(()=>{
     c.restore();
   }
   // One physical parcel follows the camera pull-back into his hands.
-  function delivery(c,w,h,t){
+  function delivery(c,w,h,t,cy=h*.587){
     const u=min(w,h),zoom=ramp(t,21.34,22.32);
     const down=ramp(t,22.36,25.62),lift=1-ramp(t,24.94,25.65);
-    const handY=h*.587+u*.008-lift*(.111*u+h*.381*(1-down));
+    const handY=cy+u*.018-lift*(.111*u+h*.381*(1-down));
     parcel(c,w/2,mix(h*.756,handY,zoom),u*mix(.3,.118+.015*lift,zoom),0,0,t);
   }
   function circle(c,w,h,t,party,actor,drawHero,post){
@@ -441,30 +441,45 @@ window.FarmSixGift=(()=>{
     c.restore();
     c.save();c.globalAlpha*=ramp(t,23.76,25.31);
     c.fillStyle='#19081c98';c.beginPath();c.ellipse(cx,cy+u*.028,u*.082,u*.019,0,0,T);c.fill();c.restore();
-    if(t>=22.32)delivery(c,w,h,t);
+    if(t>=22.32)delivery(c,w,h,t,cy);
     row(true);
   }
-  // Keep the last bit of liquid attached to the lip for a fraction of a
-  // second before it falls free. Draw the highlight inside the stream.
+  // Sample a falling ribbon by flight time. Its cross section contracts as
+  // it accelerates, and small variations at the lip travel down with it.
   function pour(c,t,u,sx,sy,x,y){
-    const flow=ramp(t,17.25,17.63),drain=ramp(t,19.65,20.03);
-    if(flow>drain){
-      c.save();
-      c.lineCap='round';
-      const width=.021*u*(1-.66*ramp(t,19.26,19.86));
-      for(const [ink,weight,offset] of [['#600e22',1,0],['#bf1c36',.69,.05],['#ff9b69',.14,-.19]]){
-        c.lineWidth=max(.5,width*weight);
-        c.strokeStyle=ink;c.beginPath();
-        for(let i=0;i<=24;i++){
-          const q=mix(drain,flow,i/24);
-          c.lineTo(mix(sx,x,q)+u*.038*sin(PI*q)+width*offset,mix(sy,y,q*q));
-        }
-        c.stroke();
+    if(t<=17.25||t>=20.32)return;
+    const from=sat((t-19.65)/.38),to=sat((t-17.25)/.38);
+    if(from<to){
+      const points=[];
+      for(let i=0;i<=32;i++){
+        const q=mix(from,to,i/32),emit=t-.38*q;
+        const wave=sin(emit*17)+.45*sin(emit*29+.7);
+        const feed=ramp(emit,17.25,17.36)*(1-ramp(emit,19.4,19.65));
+        const vx=x-sx,vy=(y-sy)*(.22+1.56*q),speed=max(.001,hypot(vx,vy));
+        const width=.011*u*Math.sqrt(hypot(vx,.22*(y-sy))/speed)*(.17+.83*feed)*(1+.062*wave);
+        points.push({x:mix(sx,x,q)+u*.0035*wave*sin(PI*q),y:mix(sy,y,q*(.22+.78*q)),
+          dx:width*vy/speed,dy:-width*vx/speed,glint:.13*sin(emit*22)+.08*wave});
       }
-      c.restore();
+      function ribbon(left,right,ink,shimmer=0){
+        c.fillStyle=ink;c.beginPath();
+        for(const side of [left,right]){
+          for(let i=0;i<points.length;i++){
+            const p=points[side===left?i:points.length-1-i],f=side+shimmer*p.glint;
+            c.lineTo(p.x+f*p.dx,p.y+f*p.dy);
+          }
+        }
+        c.closePath();c.fill();
+      }
+      ribbon(-1,1,'#620c24');ribbon(-.87,.57,'#af182e');
+      ribbon(-.77,-.15,'#db3537',.7);ribbon(-.63,-.42,'#ffab82',1);
+      if(to===1){
+        const r=u*.015*ramp(t,17.63,17.72)*(1-ramp(t,19.86,20.03));
+        c.fillStyle='#f3524380';c.beginPath();c.ellipse(x,y,1.4*r,.32*r,0,0,T);c.fill();
+      }
     }
-    if(t>=19.83&&t<20.32){
-      const q=sat((t-19.98)/.34),r=u*.012*ramp(t,19.83,19.98);
+    // Surface tension holds one last bead before it drops into the box.
+    if(t>19.83){
+      const q=sat((t-19.98)/.34),r=u*.009*ramp(t,19.83,19.98)*(1-ramp(q,.94,1));
       const px=mix(sx,x,q),py=mix(sy,y,q*q);
       c.fillStyle='#9a0f2c';c.beginPath();c.ellipse(px,py,r,r*(1.3+q*.5),-.27,0,T);c.fill();
       glow(c,px-r*.37,py-r*.48,r*.57,'#fff3bf');

@@ -55,7 +55,9 @@ def run(browser):
     assert p.evaluate("modal.open && line()") == mid
     assert not p.locator(".six-admin").count()
     replay()
-    p.evaluate("pick('[data-begin]');pick('.six-confirm .six-primary')")
+    p.evaluate("pick('[data-begin]')")
+    assert p.locator('.six-confirm .six-primary:focus').inner_text() == 'Start test'
+    p.evaluate("pick('.six-confirm [data-cancel]')")
     assert not p.locator(".six-admin").count()
     assert p.evaluate("line()") == mid
     replay()

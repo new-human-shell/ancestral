@@ -1887,7 +1887,7 @@ function makeDialog(){
     '<div class="ws-line"><button id="ws-export">Export all</button><button id="ws-import">Import</button><button id="ws-reset">Reset</button></div>'+
     '<input type="file" id="ws-file" accept=".json,application/json" hidden>'+
     '<p>Move your snippets and their saved values to another device. Keep this file private. Sign in separately there.</p>'+
-    '<div id="ws-restore" hidden><p id="ws-import-note"></p><div class="ws-line"><button id="ws-replace">Replace all</button><button id="ws-keep">Cancel</button></div></div></div>';
+    '<div id="ws-restore" hidden><p id="ws-import-note"></p><div class="ws-line"><button id="ws-keep">Cancel</button><button id="ws-replace">Replace all</button></div></div></div>';
   document.body.append(dialog);
   window.FarmConnections?.addMic($('ask'));
   if(typeof window.NativeCapabilities?.openSuiteUpdates==='function'){

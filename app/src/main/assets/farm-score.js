@@ -1550,11 +1550,9 @@ window.FarmScore=(()=>{
       // Keep the Library, its scroll position and the current filter mounted.
       endRecord?.(true);
       recordId=id;
-      if(playingDownload){
-        downloads.bind(playingDownload,records[id]);
-        playingEdition=downloads.alternate(records[id],()=>record(id,true),playingEdition);
-        if(playingEdition)playingDownload.after(playingEdition);
-      }
+      if(playingDownload)downloads.bind(playingDownload,records[id]);
+      playingEdition=downloads.alternate(records[id],()=>record(id,true),playingEdition);
+      if(playingEdition)find('.mix-playing a:not(.tube-animated)').before(playingEdition);
       shelf.classList.add('mix-live');
       modal.scrollTop=0;
       const row=cache.get(id)?.firstChild;
@@ -1588,9 +1586,9 @@ window.FarmScore=(()=>{
         if(save){
           downloads.bind(save,records[id]);row.lastChild.before(save);
           downloads.bindManage(row.firstChild,records[id]);
-          const alternate=downloads.alternate(records[id],()=>record(id,true));
-          if(alternate)row.lastChild.before(alternate);
         }
+        const alternate=downloads.alternate(records[id],()=>record(id,true));
+        if(alternate)row.lastChild.before(alternate);
       }
       const cover=row.querySelector('canvas');
       if(source)FarmRecords.art(cover,records[id]);
