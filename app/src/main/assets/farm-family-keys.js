@@ -324,12 +324,7 @@ window.FarmFamilyKeys=(()=>{
   function invitation(){
     if(window.FarmNameless?.active)return;
     const hash=location.hash;
-    if(hash.startsWith('#come=')){
-      history.replaceState(null,'',location.pathname+location.search);
-      FarmCome.join(hash.slice(6));
-      return true;
-    }
-    if(!/^#(play=|code=|story=|porch=|join=|approve=|family=|sign-in$|family-keys$)/.test(hash))return;
+    if(!/^#(play=|code=|story=|porch=|join=|come=|approve=|family=|sign-in$|family-keys$)/.test(hash))return;
     history.replaceState(null,'',location.pathname+location.search);
     if(hash==='#family-keys'&&(admitted||validKey(localStorage.getItem(deviceSlot))&&!localStorage.getItem(blocked)))open();
     else if(!admitted)signIn();

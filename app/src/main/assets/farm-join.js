@@ -319,7 +319,6 @@ window.FarmJoin=(()=>{
       fine('This device will remember you.'),[
         ['Send me a link',()=>submit(false),'keys-read'],
         ['Show a code',()=>submit(true),'identity-pair','For approval on another device'],
-        first&&['Join with Come',()=>FarmCome.join(),'come-enter'],
         first&&FarmFamilyKeys.testBack?.(),
         !first&&['Back',()=>FarmInvites.picker(),'keys-back']]);
     if(first)modal.querySelector('.close').hidden=true;
@@ -469,25 +468,10 @@ window.FarmJoin=(()=>{
     check(root);
     return root;
   }
-  async function meet(root,ticket){
-    if(waiting()||current()||FarmFamilyKeys.authorized())throw Error('Finish the current sign-in first.');
-    const c={key:freshKey(),come:true,until:Date.now()+900000};
-    write(pending,c);
-    try{
-      const result=await request('identity-come-join',c.key,{ticket,platform:platform()});
-      if(read(pending)?.key!==c.key)return;
-      if(!result.waiting||!result.match)throw Object.assign(Error('Check the invitation and try again.'),{code:410});
-      write(pending,{...c,match:result.match,until:result.until});
-    }catch(e){
-      if(read(pending)?.key!==c.key)return;
-      if(e.code){write(pending,null);throw e;}
-      // A dropped response can leave a valid request on the host.
-    }
-    if(shown(root))wait();
-  }
+  // A guest already waiting for approval when they updated can finish signing in.
   function meeting(c){
     const root=panel=sheet('Waiting for your host',
-      '<div class="come-match">'+(c.match?'<strong>'+esc(c.match)+'</strong>'+
+      '<div class="sign-in-match">'+(c.match?'<strong>'+esc(c.match)+'</strong>'+
         text('Show or tell them these two words. You’ll join as soon as they approve.'):text('Checking the invitation…'))+'</div>',[
       ['Cancel',()=>cancel(root,c),'identity-change']]);
     modal.querySelector('.close').hidden=true;
@@ -560,10 +544,6 @@ window.FarmJoin=(()=>{
       }
     }catch(e){
       if(!active())return;
-      if(c.come&&e.code===410){
-        write(pending,null);panel=null;
-        return FarmCome.join('', 'This invitation ended. Ask for a new one.');
-      }
       if(c.relay||!c.come&&!c.handoff&&!c.code&&!c.sent&&e.code===410)return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
       expired=e.code===410;
       status.textContent=e.message||'Please try again.';
@@ -587,5 +567,5 @@ window.FarmJoin=(()=>{
   window.addEventListener('online',resume);
   window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',resume);
-  return {identity,signIn,help,handoff,meet,ready,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
+  return {identity,signIn,help,handoff,ready,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
 })();

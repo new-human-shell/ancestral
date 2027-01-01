@@ -12,6 +12,10 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     page.set_default_timeout(60000)
     page.clock.install(time=datetime(2026,12,14,10,tzinfo=timezone.utc))
     page.clock.pause_at(datetime(2026,12,14,10,0,2,tzinfo=timezone.utc))
+    page.goto(url+'#come='+'a'*32)
+    assert not page.evaluate('location.hash || window.FarmCome || window.FarmComeQR')
+    assert not page.locator('[data-choice=come-enter]').count()
+    assert page.locator('.invite-entry').is_visible()
     page.goto(url+'#sign-in')
     page.context.set_offline(True)
     ev=page.evaluate

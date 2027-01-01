@@ -44,7 +44,8 @@ def run(browser):
 
     def picker():
         p.tap('#farm-telephone')
-        assert not p.locator('[data-shortcut=keys]').count()
+        assert not p.locator('[data-shortcut=keys],[data-app=come]').count()
+        assert p.locator('[data-app=invite]').count() == 1
         p.tap('[data-shortcut=invite]')
         assert p.inner_text('#modal-title') == 'Invite'
         assert not choice('invite-jason').count()

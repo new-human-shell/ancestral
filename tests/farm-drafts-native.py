@@ -14,14 +14,13 @@ PRIVATE = 'https://ld0.org/ancestral/verify/#' + 'a' * 64
 CASES = {
     REQUEST: REQUEST,
     'Please help. ' + REQUEST: REQUEST,
-    COME: COME,
-    'Come play!\n' + COME: COME,
-    PRIVATE + ' ' + COME: COME,  # Discard all text preceding the public URL.
-    PRIVATE: None, REQUEST + ' ' + PRIVATE: None, COME + '?x=y': None,
+    COME: None,
+    PRIVATE + ' ' + REQUEST: REQUEST,  # Discard all text preceding the public URL.
+    PRIVATE: None, REQUEST + ' ' + PRIVATE: None, REQUEST + '?x=y': None,
     REQUEST[:-1]: None, REQUEST + '0': None, 'x' + REQUEST: None,
     REQUEST.replace('ld0.org', 'ld0.org.invalid'): None,
-    COME.replace('https:', 'http:'): None, COME[:-1]: None, COME + 'a': None,
-    COME[:-1] + 'F': None, COME + '\n': None, 'x' * 512 + ' ' + COME: None,
+    REQUEST.replace('https:', 'http:'): None, REQUEST + '\n': None,
+    'x' * 512 + ' ' + REQUEST: None,
 }
 
 
@@ -31,8 +30,6 @@ def check(command):
     for (original, link), result in zip(CASES.items(), lines):
         if link is None:
             assert result == '-', original
-        elif link == COME:
-            assert result == 'Come play Ancestral with me! Open this link and tap Join. ' + COME
         else:
             assert PRIVATE not in result and 'Help sign in' in result and result.endswith(' ' + REQUEST)
 
@@ -50,7 +47,7 @@ if __name__ == '__main__':
             }
         }''')
         check(['java', str(java)])
-        print('PASS Android public invitation and approval drafts')
+        print('PASS Android approval drafts')
         if shutil.which('swift'):
             swift = Path(tmp) / 'Guard.swift'
             guard = re.search(r'    static func publicDraft\(.*?\n    }', SWIFT.read_text(), re.S)[0]
@@ -59,6 +56,6 @@ if __name__ == '__main__':
             for input in CommandLine.arguments.dropFirst() { print(Guard.publicDraft(input) ?? "-") }
             ''')
             check(['swift', str(swift)])
-            print('PASS iOS public invitation and approval drafts')
+            print('PASS iOS approval drafts')
         else:
             print('SKIP iOS draft guard execution. Swift is not installed.')

@@ -273,10 +273,9 @@ final class PorchNative {
     static String publicDraft(String text) {
         if(text==null||text.length()>512)return null;
         java.util.regex.Matcher request=java.util.regex.Pattern.compile(
-            "(?:^|\\s)(https://ld0\\.org/(?:ancestral/approve/#[0-9]{8}|yhwh/ios/ancestral/#come=[0-9a-f]{32}))\\z").matcher(text);
+            "(?:^|\\s)(https://ld0\\.org/ancestral/approve/#[0-9]{8})\\z").matcher(text);
         if(!request.find())return null;
         String link=request.group(1);
-        if(link.contains("#come="))return "Come play Ancestral with me! Open this link and tap Join. "+link;
         return "Open Ancestral → Invite → Help sign in, or use this link. Approve only if the numbers match. "+link;
     }
 
@@ -331,8 +330,7 @@ final class PorchNative {
             .setNegativeButton("Cancel",null);
         String request=publicDraft(text);
         if(request!=null&&recipient!=null&&(recipient.isEmpty()||recipient.startsWith("+"))){
-            dialog.setMessage(request.contains("#come=")?"Send the invitation by email instead.":
-                    "Email the request to someone who can approve this device.")
+            dialog.setMessage("Email the request to someone who can approve this device.")
                   .setNeutralButton("Open Mail",(d,which)->view.post(()->openEmail("",request)));
         }
         dialog.show();

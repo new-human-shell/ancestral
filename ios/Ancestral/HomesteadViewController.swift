@@ -1173,10 +1173,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     // public URL into that draft, never a sign-in link or device key.
     static func publicDraft(_ text:String) -> String? {
         guard text.utf16.count <= 512,
-              let range = text.range(of:#"(?:^|\s)https://ld0\.org/(?:ancestral/approve/#[0-9]{8}|yhwh/ios/ancestral/#come=[0-9a-f]{32})\z"#,options:.regularExpression)
+              let range = text.range(of:#"(?:^|\s)https://ld0\.org/ancestral/approve/#[0-9]{8}\z"#,options:.regularExpression)
         else { return nil }
         let link = String(text[range]).trimmingCharacters(in:.whitespacesAndNewlines)
-        if link.contains("#come=") { return "Come play Ancestral with me! Open this link and tap Join. " + link }
         return "Open Ancestral → Invite → Help sign in, or use this link. Approve only if the numbers match. " + link
     }
     private func openEmail(to recipient:String, text:String) {
@@ -1201,8 +1200,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             ?? "Copy the message and paste it into another app."
         let alert = UIAlertController(title:title, message:message, preferredStyle:.alert)
         if let recipient, recipient.isEmpty || recipient.hasPrefix("+"), let request = Self.publicDraft(text) {
-            alert.message = request.contains("#come=") ? "Send the invitation by email instead." :
-                "Email the request to someone who can approve this device."
+            alert.message = "Email the request to someone who can approve this device."
             alert.addAction(UIAlertAction(title:"Open Mail",style:.default) { [weak self] _ in
                 self?.openEmail(to:"", text:request)
             })

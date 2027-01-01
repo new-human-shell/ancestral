@@ -20,6 +20,7 @@ def run(browser):
         actions.push({op,payload});
         if(op==='what-list')return {self:'self',people:[{id:'peer',name:'Test person'}],pending:[message],receipts:true,
           threads:[{id:'chat',sender:'peer',preview:message.body,at:message.at,latest:1,unread:1,ids:['peer','self']}]};
+        if(op==='what-lookup')return {matches:[]};
         if(op==='what-ack')return {ok:true};
         if(op==='what-thread')return {room:'chat',ids:['peer','self'],typing:[],messages:history,more:false};
         if(op==='what-send'){
@@ -48,6 +49,16 @@ def run(browser):
     assert p.locator('.wt-row').count()==1
     tap('.game-return')
     assert p.locator('[data-app=what]').count()==1
+    p.evaluate("FarmPeople.list=()=>[{name:'Example Guest',phone:'+12025550118'}]")
+    tap('[data-app=what]')
+    tap('#wt-new')
+    tap('#wt-invite')
+    assert p.input_value('#invite-name') == '' and p.input_value('#invite-to') == ''
+    tap('.game-return')
+    tap('.wt-row:has-text("Example Guest")')
+    tap('#modal button:text-is("Invite")')
+    assert p.input_value('#invite-name') == 'Example Guest'
+    assert p.input_value('#invite-to') == '+12025550118'
     p.close()
 
 if __name__=='__main__':

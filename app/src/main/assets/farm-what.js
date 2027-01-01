@@ -120,12 +120,12 @@ window.FarmWhat=(()=>{
       if(!alive())return;
       if(hits.length===1)return chat(data,{peer:hits[0].id},hits[0].name);
       if(hits.length)return picker(data,hits);
-      FarmPage.show('What?',FarmPage.text('No matching What? account. Invite '+p.name+' to Ancestral?'),[['Invite',()=>FarmCome.open()]]);
+      FarmPage.show('What?',FarmPage.text('No matching What? account. Invite '+p.name+' to Ancestral?'),[['Invite',()=>FarmInvites.picker(p.name,null,{address:p.phone||p.email})]]);
     }catch(e){warn(e);}
   }
   function picker(data,matches){
     const {$,warn,alive,resume}=page('New chat','<header>'+button('group','New group')+button('import','Import contacts')+button('invite','Invite')+'</header><input type="search" aria-label="Search people" placeholder="Search people"><div class="wt-list"></div>');
-    $('#wt-invite').onclick=()=>FarmCome.open();
+    $('#wt-invite').onclick=()=>FarmInvites.picker();
     $('#wt-import').onclick=()=>FarmPeople.importContacts(paint);
     $('#wt-group').onclick=()=>group(data);
     const box=$('.wt-list'),filter=$('input');

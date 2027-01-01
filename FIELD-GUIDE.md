@@ -8,12 +8,6 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ## A place for the family
 
-### Inviting someone with Come 来
-
-On your in-game phone, open **Come**. Type a guest’s name or choose a returning player. Tap **Make invitation** and show the QR code, open a draft in Mail or Messages, or copy the link. Tap Send in your chosen app. The guest can scan or open the link to play in a browser. To join inside the installed app, choose **Join with Come** on the sign-in screen and enter the number or paste the link.
-
-The guest taps **Join**. Compare the two words on your screens, then tap **Let them in** if the words match. The invitation lasts 15 minutes. Both devices need internet access. Wi-Fi works. Guests can join without a phone number or email.
-
 ### Joining Ancestral
 
 Enter the phone number or email on your invitation. Choose either way to sign in.

@@ -122,6 +122,9 @@ def run(browser):
     step()
     assert not p.locator('.pocket-return').count()
     p.tap('#modal .close')
+    open_phone(['calls', None, 'spacetime', 'invite', 'globe'],
+               ['calls', 'come', 'spacetime', 'invite', 'globe'])
+    assert not p.locator('[data-app=come]').count()
     old = ['camera', 'videos', 'system', 'contacts']
     open_phone(old[:2]+['spacetime']+old[2:], old)
     placed = ['spacetime', 'camera', 'messages', 'globe']

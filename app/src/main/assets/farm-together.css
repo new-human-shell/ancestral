@@ -196,7 +196,14 @@ body[data-invite-only] #modal [data-choice=keys-read]{background:#24554a;color:#
 #modal .request-heading span{font:19px/1.1 var(--farm-pixel)}
 #modal .request-heading button{flex:none;width:auto}
 #modal .sign-in-options:empty{display:none}
-body[data-invite-only] #modal :is([data-choice=identity-pair],[data-choice=come-enter]){min-height:44px}
+body[data-invite-only] #modal [data-choice=identity-pair]{min-height:44px}
 body[data-invite-only] #modal :is([data-choice=identity-pair],[data-choice=keys-read]) small{display:block;font:17px/1.1 var(--farm-pixel);color:inherit}
 #modal .link-actions button small{display:block;color:inherit;font:15px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
 #modal .request-list button small{font-size:18px}
+#modal .invite-handoff:empty{display:none}
+#modal .invite-handoff{display:grid;gap:8px;grid-column:1/-1;margin-bottom:10px}
+#modal .invite-handoff button{width:100%;min-width:0;min-height:46px;text-align:center;overflow-wrap:anywhere}
+#modal .invite-handoff button,#modal [data-choice=identity-mail]{background:#24554a;color:#fff4ca;box-shadow:inset 0 3px #427966,inset 0 -3px #183d36;border-color:#1e3835;font:22px/1.1 var(--farm-pixel)}
+#modal .sign-in-match p{margin:6px 0}
+#modal .sign-in-match{text-align:center;padding:10px 0}
+#modal .sign-in-match strong{display:block;font:32px/1.15 var(--farm-pixel);color:#184b41;padding:12px 8px;background:#fff7d7;border:2px solid #a37344;overflow-wrap:anywhere;margin:8px 0}
