@@ -5,7 +5,10 @@ window.FarmCreator=(()=>{
   const duo='YHWH & Abraham';
   const works=[
     {id:'my-eyes',title:'My Eyes',artist:'YHWH & IX',length:'2:51',source:'YHWH_EYES01',
-      cuts:['https://ld0.org/ancestral/tubes/v14/My-Eyes.mp4']},
+      cuts:[
+        'https://ld0.org/ancestral/tubes/v14/My-Eyes.mp4',
+        'https://ld0.org/ancestral/tubes/v18/My-Eyes-V2.mp4'
+      ]},
     {id:'milkshake',title:'I Drink Your Milkshake',artist:'YHWH & IX',length:'2:09',source:'YHWH_SHAKE1',
       cuts:['https://ld0.org/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4']},
     {id:'elastic-heart',title:'Elastic Heart',artist:duo,length:'5:07',source:'KWZGAExj-es',

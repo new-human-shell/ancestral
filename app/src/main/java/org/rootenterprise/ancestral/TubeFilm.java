@@ -41,6 +41,8 @@ enum TubeFilm {
             "e850a0b6d4f049ebd0b8bb839623a686b58c84e4eb895016dcb96f8ecf743bbe"),
     MY_EYES("pixel-my-eyes", "YHWH_EYES01", "v14", "My-Eyes.mp4", 147043447,
             "a32c6ee5815da74ca9041708b26ca050bbfadcd48206e5ae0964d52f28aa59bd"),
+    MY_EYES_V2("pixel-my-eyes-v2", "YHWH_EYES01", "v18", "My-Eyes-V2.mp4", 161135484,
+            "f6c70b1169a4b548fd973d4620991a73edebff47d41bd2e4ff2a2c212aba161e"),
     MILKSHAKE("pixel-milkshake", "YHWH_SHAKE1", "v10", "I-Drink-Your-Milkshake-YHWH.mp4", 55746533,
             "c4413a652071794411095e2fa628d60948dcf6286301476570048276a325fa68");
 

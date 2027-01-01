@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
 films = ['https://ld0.org/ancestral/tubes/' + path for path in (
-    'v14/My-Eyes.mp4',
+    'v14/My-Eyes.mp4', 'v18/My-Eyes-V2.mp4',
     'v10/I-Drink-Your-Milkshake-YHWH.mp4',
     'v9/From-Gods-Perspective-YHWH.mp4',
     'v7/100-Years-Yahweh.mp4', 'v15/100-Years-Yahweh-V2.mp4',
@@ -19,7 +19,7 @@ films = ['https://ld0.org/ancestral/tubes/' + path for path in (
     'v8/Elastic-Heart-Yahweh.mp4', 'v11/Elastic-Heart-YHWH-Abraham-V2.mp4',
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4', 'v12/Chandelier-Yahweh-V3.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4', 'v12/Take-Me-to-Church-Yahweh-V3.mp4')]
-sources = ['pixel-my-eyes', 'pixel-milkshake', 'pixel-gods-perspective', 'pixel-100-years', 'pixel-100-years-v2',
+sources = ['pixel-my-eyes', 'pixel-my-eyes-v2', 'pixel-milkshake', 'pixel-gods-perspective', 'pixel-100-years', 'pixel-100-years-v2',
            'pixel-milk-honey', 'pixel-milk-honey-v2', 'pixel-bound-2',
            'pixel-elastic-heart', 'pixel-elastic-heart-v2',
            'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-chandelier-v3',
@@ -31,9 +31,9 @@ titles = {
     '100-years': ('100 Years', '1:42'), 'milk-honey': ('Milk & Honey', '1:33'), 'bound-2': ('Bound 2', '4:13'),
     'elastic-heart': ('Elastic Heart', '5:07'), 'chandelier': ('Chandelier', '3:51'), 'church': ('Take Me to Church', '4:16')
 }
-latest = [('my-eyes', 1), ('milkshake', 1), ('elastic-heart', 2), ('gods-perspective', 1), ('100-years', 2),
+latest = [('my-eyes', 2), ('milkshake', 1), ('elastic-heart', 2), ('gods-perspective', 1), ('100-years', 2),
           ('milk-honey', 2), ('bound-2', 1), ('chandelier', 3), ('church', 3)]
-earlier = [('elastic-heart', 1), ('100-years', 1), ('milk-honey', 1),
+earlier = [('my-eyes', 1), ('elastic-heart', 1), ('100-years', 1), ('milk-honey', 1),
            ('chandelier', 1), ('chandelier', 2), ('church', 1), ('church', 2)]
 
 
@@ -151,6 +151,8 @@ def run(browser, clip):
             expect(cut.locator('.creator-caption small')).to_have_text(credit)
             expect(cut.locator('time')).to_have_text(duration)
             expect(cut.locator('img')).to_have_attribute('src', f'art/creator-{key}-{version}.webp')
+            if key == 'my-eyes':
+                expect(cut.locator('img')).to_have_css('object-position', '50% 28%')
             if archive:
                 expect(cut.locator('.creator-version')).to_have_text(f'V{version}')
             else:
@@ -192,7 +194,7 @@ def run(browser, clip):
     shelf(True)
     playing(films[index('church', 3)])
     expect(p.locator('.creator-bar button:visible')).to_have_count(3)
-    for key in ('elastic-heart', '100-years', 'milk-honey'):
+    for key in ('my-eyes', 'elastic-heart', '100-years', 'milk-honey'):
         poster(key, 1).tap()
         playing(films[index(key, 1)])
         expect(p.locator('.creator-bar button:visible')).to_have_count(2)
@@ -336,8 +338,8 @@ def run(browser, clip):
     shelf(False)
     # On damage fall back to exactly that cut online, without replacing it.
     p.evaluate('window.broken=true')
-    poster('my-eyes', 1).tap()
-    playing(films[index('my-eyes', 1)])
+    poster('my-eyes', 2).tap()
+    playing(films[index('my-eyes', 2)])
     assert p.evaluate('released.length') == len(films)+1
     assert p.evaluate('transfers') == expected
     assert not errors, errors

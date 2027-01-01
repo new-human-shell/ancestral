@@ -101,6 +101,7 @@ STUBS={
                     "https://ld0.org/ancestral/tubes/v11/Elastic-Heart-YHWH-Abraham-V2.mp4",
                     "https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4",
                     "https://ld0.org/ancestral/tubes/v14/My-Eyes.mp4",
+                    "https://ld0.org/ancestral/tubes/v18/My-Eyes-V2.mp4",
                     "https://ld0.org/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4"}){
                     route(client,true,"GET sub",film,"Range","bytes=0-1");
                     route(client,true,"HEAD sub",film);
