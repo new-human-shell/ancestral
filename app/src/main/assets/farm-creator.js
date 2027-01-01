@@ -1,8 +1,10 @@
 /* Creator is an archive. Published cuts have their own URLs forever.
-   Only the four small posters ship with the game. */
+   Only the small posters ship with the game. */
 'use strict';
 window.FarmCreator=(()=>{
   const works=[
+    {id:'bound-2',title:'Bound 2',artist:'Kanye West',length:'4:13',source:'BBAtAM7vtgc',
+      cuts:['https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4']},
     {id:'chandelier',title:'Chandelier',artist:'Sia',length:'3:51',source:'2vjPBrBU-TM',
       cuts:[
         'https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4',
@@ -63,12 +65,16 @@ window.FarmCreator=(()=>{
     FarmWeather.drawCloud(d,162,40,113,0,true);
   }
   function section(work){
-    return '<section class="creator-work"><h3>'+work.title+'<small>'+work.artist+'</small></h3>'+
+    const single=work.cuts.length===1;
+    const label=work.title+'<small>'+work.artist+'</small>';
+    return '<section class="creator-work'+(single?' creator-solo':'')+'">'+
+      (single?'':'<h3>'+label+'</h3>')+
       work.cuts.map((_,i)=>{
         const version=i+1;
         return '<div class="creator-tile"><button type="button" class="creator-cut" data-work="'+work.id+'" data-version="'+version+
           '" aria-label="'+work.title+' · Version '+version+'">'+
           '<span class="creator-still"><img src="'+poster(work,version)+'" alt=""><time>'+work.length+'</time></span>'+
+          (single?'<span class="creator-title">'+label+'</span>':'')+
           '<span class="creator-caption">Version '+version+'</span></button></div>';
       }).join('')+'</section>';
   }
@@ -78,14 +84,19 @@ window.FarmCreator=(()=>{
       '<div class="creator-show" hidden><div class="creator-slot"></div>'+
         '<div class="creator-error" role="alert" hidden>Couldn’t load this film.<button type="button">Try again</button></div>'+
         '<div class="creator-bar"><span></span><div role="group" aria-label="Switch versions at this point"></div></div></div>'+
-      '<div class="creator-shelf">'+works.map(section).join('')+'</div></div>',[],'creator');
+      '<div class="creator-shelf">'+section(works[0])+'<div class="creator-archive">'+
+        works.slice(1).map(section).join('')+'</div></div></div>',[],'creator');
     const find=s=>box.querySelector(s);
     const banner=find('.creator-banner'),show=find('.creator-show'),slot=find('.creator-slot');
     const tabs=find('.creator-bar div'),error=find('.creator-error');
     const cuts=box.querySelectorAll('.creator-cut');
     const active=()=>modal.open&&box.isConnected;
     let session;
-    dusk(find('canvas'));
+    function stage(playing){
+      banner.hidden=playing;show.hidden=!playing;
+      banner.parentElement.classList.toggle('creator-featured',!playing&&works[0].cuts.length===1);
+    }
+    stage(false);dusk(find('canvas'));
     const api=FarmTubes.creator,native=!!window.TubeFiles?.request,controls=new Map();
     const check='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
       '<path d="M1 8h3v2h2v2h2v-2h2V8h2V6h2V4h3v4h-2v2h-2v2h-2v2H9v2H5v-2H3v-2H1z"/></svg>';
@@ -159,14 +170,14 @@ window.FarmCreator=(()=>{
       const {movie}=session;
       session=null;
       if(!minimize||!FarmMediaDock.take(movie))movie.dispose();
-      slot.replaceChildren();show.hidden=true;banner.hidden=false;
+      slot.replaceChildren();stage(false);
       for(const b of cuts)b.removeAttribute('aria-current');
     }
     function play(work,version,start=0,paused=false){
       close(false);FarmMediaDock.stop();
-      show.hidden=false;banner.hidden=error.hidden=true;
+      stage(true);error.hidden=true;
       find('.creator-bar span').textContent=work.title;
-      tabs.replaceChildren();
+      tabs.replaceChildren();tabs.hidden=work.cuts.length<2;
       for(const b of cuts)b.setAttribute('aria-current',String(b.dataset.work===work.id&&+b.dataset.version===version));
       const name=work.title+' · Version '+version;
       let lease='',timer;
@@ -190,7 +201,7 @@ window.FarmCreator=(()=>{
       }
       movie.dispose=()=>{clearTimeout(timer);dispose();release();};
       movie.video.poster=poster(work,version);
-      for(let n=1;n<=work.cuts.length;n++){
+      if(!tabs.hidden)for(let n=1;n<=work.cuts.length;n++){
         const b=document.createElement('button');
         b.type='button';b.textContent='V'+n;
         b.setAttribute('aria-pressed',String(n===version));
@@ -252,5 +263,8 @@ window.FarmCreator=(()=>{
     box.closest('#editor').addEventListener('farm-resume',observe);
     observe();
   }
-  return {open,catalog};
+  // A film can be saved and played in Videos without a corresponding song
+  // in the Tubes playlist. Keep the two catalogs independent.
+  const tracks=works.map(work=>({title:work.title,where:work.artist,source:work.source,filmOnly:true,poster:poster(work,1)}));
+  return {open,catalog,tracks};
 })();

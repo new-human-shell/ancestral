@@ -89,7 +89,8 @@ STUBS={
                     "https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4",
                     "https://ld0.org/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4",
-                    "https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4"}){
+                    "https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4",
+                    "https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4"}){
                     route(client,true,"GET sub",film,"Range","bytes=0-1");
                     route(client,true,"HEAD sub",film);
                     route(client,true,"OPTIONS sub",film,"Access-Control-Request-Method","GET");
@@ -180,6 +181,15 @@ def test(client,browser):
         assert status==404 and not opened,(url,method,main)
 
     page=browser.new_page(is_mobile=True,has_touch=True,viewport={'width':390,'height':844})
+    page.add_init_script("""
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.jason');
+        window.PorchNative={request:id=>queueMicrotask(()=>porchResult(id,503,{}))};
+        window.AncestralNative={
+            load:()=>JSON.stringify({version:1,profile:{name:'Jason',id:'jason',sex:'Male'},members:[],projects:[]}),
+            save:()=>true
+        };
+    """)
     errors=[]
     fonts=[]
     def intercept(route):
@@ -213,7 +223,7 @@ def test(client,browser):
     cdp.send('DOM.enable')
     cdp.send('CSS.enable')
     doc=cdp.send('DOM.getDocument')['root']['nodeId']
-    for selector in ('.farm-era','#modal-title','[data-choice=links]'):
+    for selector in ('.farm-era','#modal-title','[data-choice=saved-list]'):
         node=cdp.send('DOM.querySelector',{'nodeId':doc,'selector':selector})['nodeId']
         runs=cdp.send('CSS.getPlatformFontsForNode',{'nodeId':node})['fonts']
         assert any(run['isCustomFont'] and run['glyphCount']>0 and 'Jersey' in run['familyName']
@@ -221,7 +231,7 @@ def test(client,browser):
     for width,height in [(320,568),(844,390)]:
         page.set_viewport_size({'width':width,'height':height})
         assert page.locator('#modal').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
-        for key in ('links','phone'):
+        for key in ('saved-list','import'):
             button=page.locator(f'[data-choice={key}]')
             assert button.is_visible() and button.bounding_box()['height']>=40
     assert not errors,errors[:3]

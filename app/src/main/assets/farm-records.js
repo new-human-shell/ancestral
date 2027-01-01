@@ -76,6 +76,16 @@ window.FarmRecords=(()=>{
   // illustrated from its video thumbnail, or a frame from Astounding.
   let sleeves;
   function art(canvas,track){
+    if(track.poster){
+      const image=new Image();
+      canvas.dataset.art=track.source;
+      image.onload=()=>{
+        if(canvas.dataset.art!==track.source)return;
+        canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+        canvas.getContext('2d').drawImage(image,0,0);
+      };
+      image.src=track.poster;return;
+    }
     if(!sleeves){
       const sheet=new Image();
       sleeves=new Promise(resolve=>{

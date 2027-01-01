@@ -136,6 +136,20 @@ def run(browser):
     for w,h in ((320,568),(736,380),(390,844)):
         p.set_viewport_size(dict(width=w,height=h))
         assert p.locator('#modal').evaluate('m=>m.scrollWidth<=m.clientWidth+1')
+    # A transfer can follow the player from Creator into Tubes. It must not
+    # create a new song or offer to save the original recording there.
+    p.evaluate("closeModal();FarmLife.open('phone')")
+    tap('[data-app=creator]')
+    tap('[data-work=bound-2] + button.creator-save')
+    back()
+    tap('[data-app=score]')
+    tap('.tube-transfer')
+    assert p.locator('.tube-heading b').inner_text()=='Bound 2'
+    assert p.locator('.tube-filename').inner_text()=='Bound-2-Yahweh.mp4'
+    assert p.locator('.mix-list .mix-like').count()==28
+    assert p.evaluate("!scans.at(-1).includes('pixel-bound-2') && !scans.at(-1).includes('BBAtAM7vtgc')")
+    tap('.tube-end')
+    p.wait_for_function("()=>document.querySelector('.tube-status').textContent==='Cancelled'")
     assert not errors,errors
     p.close()
 

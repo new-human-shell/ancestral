@@ -1,4 +1,4 @@
-/* The cover becomes the player. The four prints stay in their original order. */
+/* The cover becomes the player. Every edition keeps its own poster and download. */
 #modal[data-kind=life-creator]{
   --c-paper:#fff4df;--c-gold:#ffcc87;--c-border:#47405c;
   width:min(100% - 8px,610px);height:fit-content;min-height:0;max-height:none;max-width:none;
@@ -28,7 +28,7 @@
 .creator-bar{display:flex;gap:4px;align-items:center;justify-content:space-between;
   padding:6px 0;border-bottom:1px solid var(--c-border)}
 #modal .creator-bar span{color:var(--c-paper);font:clamp(18px,6cqw,23px)/1 var(--farm-pixel)}
-.creator-bar div{display:flex;gap:3px}
+.creator-bar div:not([hidden]){display:flex;gap:3px}
 #modal .creator-bar button,#modal .creator-error button{
   min-height:38px;min-width:44px;padding:2px 6px;box-shadow:none;border:0;border-radius:3px;
   font:20px/1 var(--farm-pixel);background:#302c45;color:#eadffc
@@ -38,12 +38,19 @@
 #modal .creator-error{color:var(--c-paper);font:21px/1 var(--farm-pixel)}
 .creator-shelf{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a58694 transparent;
   flex:auto;display:grid;align-content:start;gap:clamp(6px,1.8dvh,22px);padding:clamp(8px,2dvh,22px) 2px 6px}
+.creator-archive{display:contents}
 .creator-work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
-#modal .creator-work h3{
+#modal .creator-work h3,#modal .creator-title{
   display:flex;align-items:baseline;gap:10px;grid-column:1/-1;margin:0;
   font:clamp(22px,7cqw,30px)/1 var(--farm-pixel);color:var(--c-paper)
 }
 #modal .creator-work small{color:#c7bad7;font:clamp(17px,5.2cqw,22px)/1 var(--farm-pixel)}
+.creator-solo .creator-tile{grid-column:1/-1}
+#modal .creator-solo .creator-cut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.creator-solo .creator-still{grid-row:1/3}
+.creator-solo .creator-still img{height:100%}
+#modal .creator-title{grid-column:2;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:3px 0}
+#modal .creator-solo .creator-caption{align-self:end;background:#1211243d}
 #modal .creator-work h3::after{content:'';height:1px;background:#3e354e;flex:auto;align-self:center}
 .creator-tile{min-width:0;position:relative}
 #modal .creator-tile .creator-save{
@@ -79,6 +86,9 @@
 .creator-cut[aria-current=true] .creator-caption::before{background:#281c30}
 .creator-screen button:focus-visible{outline:2px solid #fff3cb}
 @media(hover:hover){#modal .creator-work .creator-cut:hover{border-color:var(--c-gold)}}
+@media(orientation:portrait) and (max-height:650px){
+ .creator-banner canvas{max-height:17dvh;object-fit:cover}
+}
 @media(max-height:665px){
  #modal[data-kind=life-creator] .dialog-inner{padding:4px 7px 6px;gap:4px}
  .creator-shelf{gap:10px;padding-top:8px}
@@ -95,7 +105,20 @@
  .creator-shelf{align-self:stretch;align-content:safe center}
  #modal .creator-banner b{font-size:7.7cqw}
  #modal .creator-bar span{font-size:21px}
- #modal .creator-work h3{font-size:22px}
+ #modal .creator-work h3,#modal .creator-title{font-size:22px}
+ /* Keep the featured premiere beneath the banner when the phone is sideways.
+    During playback all editions share the scrollable shelf beside the film. */
+ .creator-featured{
+   display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);
+   grid-template-rows:minmax(0,1fr) auto;row-gap:8px;align-items:center
+ }
+ .creator-featured .creator-banner{width:100%;height:100%}
+ .creator-featured .creator-banner canvas{height:100%;object-fit:cover}
+ .creator-featured .creator-shelf{display:contents}
+ .creator-featured .creator-shelf .creator-archive{
+   grid-area:1/2/3/3;display:grid;gap:10px;max-height:100%;overflow:auto;padding:2px 2px 5px
+ }
+ .creator-solo .creator-still img{max-height:max(76px,26dvh)}
  #modal .creator-work small,#modal .creator-still time{font-size:16px}
  #modal .creator-caption{font-size:18px}
  .creator-work{--caption:34px}

@@ -11,9 +11,10 @@ from playwright.sync_api import expect, sync_playwright
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
 films = ['https://ld0.org/ancestral/tubes/' + path for path in (
+    'v6/Bound-2-Yahweh.mp4',
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4')]
-sources = ['pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
+sources = ['pixel-bound-2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
 
 
 def run(browser, clip):
@@ -64,9 +65,9 @@ def run(browser, clip):
     p.tap('[data-app=creator]')
     expect(p.locator('#modal-title')).to_have_text('Creator')
     cuts = p.locator('.creator-cut')
-    expect(cuts).to_have_count(4)
+    expect(cuts).to_have_count(len(films))
     links = p.locator('a.creator-save')
-    expect(links).to_have_count(4)
+    expect(links).to_have_count(len(films))
     for i, film in enumerate(films):
         with p.expect_download() as result:
             links.nth(i).tap()
@@ -77,11 +78,15 @@ def run(browser, clip):
         assert p.url == origin + '/index.html'
         expect(p.locator('.creator-banner')).to_be_visible()
     p.wait_for_function('() => [...document.querySelectorAll(".creator-cut img")].every(i=>i.naturalWidth)')
-    for w, h in ((320, 568), (780, 360), (355, 768)):
+    for w, h in ((320, 568), (568, 320), (780, 360), (355, 768)):
         p.set_viewport_size(dict(width=w, height=h))
         p.wait_for_function('''() => {
-          const shelf=document.querySelector('.creator-shelf');
-          return shelf.scrollHeight<=shelf.clientHeight+1 && shelf.scrollWidth<=shelf.clientWidth+1;
+          const screen=document.querySelector('.creator-screen').getBoundingClientRect();
+          return [...document.querySelectorAll('.creator-tile')].every(tile=>{
+            const b=tile.getBoundingClientRect();
+            return b.width>0 && b.height>0 && b.left>=screen.left-1 && b.right<=screen.right+1 &&
+              b.top>=screen.top-1 && b.bottom<=screen.bottom+1;
+          });
         }''')
     assert loaded == []
     video = p.locator('.creator-slot video')
@@ -95,12 +100,17 @@ def run(browser, clip):
 
     cuts.nth(0).tap()
     playing(films[0])
+    expect(p.locator('.creator-bar span')).to_have_text('Bound 2')
+    expect(p.locator('.creator-bar button')).to_have_count(0)
+    expect(cuts.nth(0)).to_have_attribute('aria-current', 'true')
+    cuts.nth(1).tap()
+    playing(films[1])
     p.tap('[data-movie=toggle]')
     p.tap('[data-movie=forward]')
     time = video.evaluate('v=>v.currentTime')
     assert 5 <= time < 10
     p.tap('.creator-bar button:last-child')
-    expect(video).to_have_attribute('src', films[1])
+    expect(video).to_have_attribute('src', films[2])
     p.wait_for_function('''time => {
         const v=document.querySelector('.creator-slot video');
         return v.paused && Math.abs(v.currentTime-time)<.1;
@@ -112,14 +122,14 @@ def run(browser, clip):
     }''')
     p.tap('[data-movie=back]')
     expect(p.locator('.reel-theater')).to_have_count(0)
-    cuts.nth(2).tap()
-    playing(films[2])
-    fail = True
     cuts.nth(3).tap()
+    playing(films[3])
+    fail = True
+    cuts.nth(4).tap()
     expect(p.locator('.creator-error')).to_be_visible()
     fail = False
     p.tap('.creator-error button')
-    playing(films[3])
+    playing(films[4])
     p.tap('.game-return')
     expect(p.locator('.creator-banner')).to_be_visible()
     p.tap('.game-return')
@@ -173,7 +183,7 @@ def run(browser, clip):
     p.tap('[data-app=creator]')
     loaded.clear()
     saves = p.locator('button.creator-save')
-    expect(saves).to_have_count(4)
+    expect(saves).to_have_count(len(films))
 
     def check_saved(count):
         for i in range(len(films)):
@@ -187,11 +197,11 @@ def run(browser, clip):
         expected.append(dict(folder='movies', format='mp4', name=film.rsplit('/', 1)[-1], source=sources[i]))
         check_saved(i+1)
         assert p.evaluate('transfers') == expected
-        if i == 0:
+        if i == 1:
             # A pre-existing V1 must never mark V2 as saved on a fresh inventory.
             p.tap('.game-return')
             p.tap('[data-app=creator]')
-            check_saved(1)
+            check_saved(2)
     expect(video).to_have_count(0)
     assert loaded == []
     for i in range(len(films)):

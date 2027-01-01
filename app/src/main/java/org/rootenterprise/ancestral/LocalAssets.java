@@ -34,7 +34,8 @@ final class LocalAssets extends WebViewClient {
               "https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4 "
             + "https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4 "
             + "https://ld0.org/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4 "
-            + "https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4";
+            + "https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4 "
+            + "https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4";
     private final AssetManager assets;
     private final Runnable onHomeReady;
     interface TrackSource { InputStream open(int index) throws IOException; }
@@ -89,7 +90,7 @@ final class LocalAssets extends WebViewClient {
         Uri url = request.getUrl();
         String path = url.getEncodedPath();
         if (whatFile(request, url, path)) return null;
-        // Besides What? and weather, permit only the four Creator media resources.
+        // Besides What? and weather, permit only the named Creator media resources.
         String method = request.getMethod();
         if (!request.isForMainFrame() && ("GET".equals(method) || "HEAD".equals(method)
                 || "OPTIONS".equals(method)) && "ld0.org".equals(url.getEncodedAuthority())) {

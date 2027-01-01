@@ -28,6 +28,10 @@ window.FarmTubes=(()=>{
   const editionsOf=source=>window.FarmCreator.catalog.get(source)||[];
   const latest=source=>editionsOf(source).at(-1);
   const allFilms=()=>[...window.FarmCreator.catalog.values()].flat();
+  const downloadTracks=records=>{
+    const songs=Object.values(records),keys=new Set(songs.map(t=>t.source));
+    return songs.concat(window.FarmCreator.tracks.filter(t=>!keys.has(t.source)));
+  };
   const fields=({name,source,format})=>({name,source,format,folder:'movies'});
   function animatedCopy(film,movies){
     if(!film||!Array.isArray(movies))return null;
@@ -365,7 +369,7 @@ window.FarmTubes=(()=>{
     let page='',item,format,original,folder,trigger,scroll,path=[],browse=true;
     let generation=0,poll,disposed=false,state={},pending=false,revision=0;
     const active=()=>!disposed&&root.isConnected&&modal.open;
-    const currentTrack=()=>Object.values(records).find(t=>t.source===state.source||editionsOf(t.source).some(c=>c.source===state.source));
+    const currentTrack=()=>downloadTracks(records).find(t=>t.source===state.source||editionsOf(t.source).some(c=>c.source===state.source));
     // Rows can be detached by search or Favorites. Keep them and the reused
     // player button in sync without redrawing the list or moving its scroll.
     const buttons=new Map(),editions=new Map(),local=new Set();
@@ -419,7 +423,7 @@ window.FarmTubes=(()=>{
       // One metadata scan for the shelf. A more recent play or save wins
       // over the initial snapshot, even if a Files provider is slow.
       const pendingSources=scanning=new Set(Object.values(records).map(t=>t.source));
-      for(const film of allFilms())pendingSources.add(film.source);
+      for(const track of Object.values(records))for(const film of editionsOf(track.source))pendingSources.add(film.source);
       try{
         const {movies}=await request('inventory',{sources:[...pendingSources]});
         if(!Array.isArray(movies))return;
@@ -675,8 +679,8 @@ window.FarmTubes=(()=>{
   }
   async function downloads(){
     if(!window.TubeFiles?.request)return [];
-    const records=Object.values(FarmRecords.catalog);
-    const sources=[...new Set([...records.map(t=>t.source),...allFilms().map(f=>f.source)])];
+    const records=downloadTracks(FarmRecords.catalog);
+    const sources=[...new Set([...records.filter(t=>!t.filmOnly).map(t=>t.source),...allFilms().map(f=>f.source)])];
     const {movies}=await request('inventory',{sources});
     const rows=[];
     for(const track of records){
@@ -685,9 +689,9 @@ window.FarmTubes=(()=>{
         const name=track.title+(version?' · 16-bit V'+version:format==='mp3'?' · Audio':'');
         rows.push({key:track.source+'-'+format+(version||''),name,track,format,version});
       }
-      add('mp4');
+      if(!track.filmOnly)add('mp4');
       for(const cut of editionsOf(track.source))add('film',cut.version);
-      add('mp3');
+      if(!track.filmOnly)add('mp3');
     }
     return rows;
   }

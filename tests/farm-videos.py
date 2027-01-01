@@ -154,6 +154,16 @@ def run(browser, clip):
     assert ev('removed')==[{'key':'play-c','source':'pixel-chandelier'}]
     assert ev("saved.map(m=>m.key).join()==='b,d,v2,e'&&released.length===3&&opened.length===3")
     assert ev("trees[0].files.map(f=>f.key).join()==='k1,k2'")
+    # Creator premieres can be downloaded and played offline without a Tubes playlist entry.
+    ev("saved.push({key:'bound',source:'pixel-bound-2',name:'Bound-2-Yahweh.mp4'});closeModal();FarmVideos.open()")
+    expect(rows).to_have_count(4)
+    bound=rows.filter(has_text='Bound 2')
+    expect(bound).to_contain_text('Kanye West')
+    bound.tap()
+    expect(video).to_have_js_property('readyState',4)
+    assert ev("opened.at(-1)==='play-bound'")
+    page.tap('[data-movie=toggle]')
+    ev('handleBack()')
     page.tap('[data-reels=device]')
     expect(rows).to_have_count(2)
     ev('trees[0].files.shift();document.dispatchEvent(new Event("visibilitychange"))')
