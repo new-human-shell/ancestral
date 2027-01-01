@@ -27,6 +27,8 @@ public class WebChromeClient {
 'android.net.Uri': '''public class Uri {
     public final String id;
     public Uri(String id){this.id=id;}
+    @Override public boolean equals(Object o){return o instanceof Uri && id.equals(((Uri)o).id);}
+    @Override public int hashCode(){return id.hashCode();}
     public String getScheme(){return "content";}
     public String getAuthority(){return "device";}
 }''',

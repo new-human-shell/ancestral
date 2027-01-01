@@ -47,11 +47,16 @@ def run(browser):
         p.tap('[data-pick]')
     assert pick.value.is_multiple() and pick.value.element.get_attribute('accept') == 'audio/*'
     pick.value.set_files([dict(beep(), name='bts-방탄소년단-' + key + '-official-mv.wav')
-                          for key in reversed(names + names[3:5])])
+                          for key in reversed(names[:5])])
+    expect(p.locator('[data-track]')).to_have_count(5)
+    with p.expect_file_chooser() as more:
+        p.tap('[data-pick]')
+    more.value.set_files([dict(beep(), name='bts-' + key + '-official-mv.wav') for key in names[3:]])
+    expect(p.locator('[data-track]')).to_have_count(6)
     status = p.locator('.ab-music [role=status]')
     wait('song.currentTime>0&&!song.paused')
     expect(status).to_contain_text('Butter')
-    assert ev('0<song.volume<1 && !JSON.stringify(FarmLife.copy()).includes("official-mv")')
+    assert ev('song.volume>0 && song.volume<1 && !JSON.stringify(FarmLife.copy()).includes("official-mv")')
     p.tap('[data-ab=close]')
     ev('window.first=song.src')
     p.tap('[data-ab=reset]')

@@ -917,7 +917,7 @@ window.AngryBTS=(()=>{
       if(!card)return;
       const title=tracks[index]?.title;
       card.querySelector('[role=status]').textContent=note||(!url?
-        'Choose the six MP3s together. They stay on this device.':
+        'Choose up to six MP3s. They stay on this device.':
         (!enabled?'Sound off · ':paused?'Paused · ':retry?'Tap to play · ':'♪ ')+title);
       const toggle=card.querySelector('[data-play]');
       toggle.textContent=playing?'Pause music':'Play music';
@@ -925,6 +925,20 @@ window.AngryBTS=(()=>{
       card.querySelector('[data-skip]').hidden=!url||tracks.length-failed.size<2;
       card.querySelector('[data-find]').hidden=!grant||selected||!!url;
       card.querySelector('[data-clear]').hidden=!selected;
+      card.querySelector('[data-pick]').textContent=selected?'Add songs':'Choose files';
+      const list=card.querySelector('.ab-tracks');
+      while(list.children.length>tracks.length)list.lastElementChild.remove();
+      tracks.forEach((track,i)=>{
+        let row=list.children[i];
+        if(!row){
+          row=document.createElement('button');
+          row.type='button';row.dataset.track=i;
+          list.append(row);
+        }
+        row.hidden=failed.has(i);
+        row.textContent=track.title;
+        row.setAttribute('aria-current',String(index===i));
+      });
     }
     function unload(){
       revision++;
@@ -1009,10 +1023,16 @@ window.AngryBTS=(()=>{
     }
     function open(panel,unmute){
       panel.innerHTML='<section class="ab-card ab-music"><div class="ab-heading">Soundtrack<button data-ab="close">Back</button></div>'+
-        '<p role="status"></p><button data-play></button><button data-skip>Next song</button>'+
+        '<p role="status"></p><div class="ab-tracks"></div><button data-play></button><button data-skip>Next song</button>'+
         '<button data-find>Find on phone</button><button data-pick>Choose files</button>'+
         '<button data-clear>Forget selection</button><input type="file" accept="audio/*" multiple hidden></section>';
       const find=s=>panel.querySelector(s);
+      find('.ab-tracks').onclick=e=>{
+        const row=e.target.closest('[data-track]');
+        if(!row)return;
+        paused=false;play(+row.dataset.track);
+        if(!enabled)unmute();
+      };
       find('[data-find]').onclick=()=>{
         grant=access();
         if(grant?.allowed){changed=true;use(null);}
@@ -1031,14 +1051,17 @@ window.AngryBTS=(()=>{
         if(closed||!current()||!input.isConnected)return;
         const files=Array.from(input.files||[]).filter(f=>f.size&&(!f.type||f.type.startsWith('audio/')));
         if(!files.length)return;
+        // An Android picker can return a single document even in multiple
+        // mode. Add the new songs to this player's previous selection.
         const songs=new Map();
         for(const file of files){
           const stem=file.name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
           const id=songKeys.findIndex(key=>stem.includes(key));
-          const key=id<0?file.name:id;
-          if(!songs.has(key))songs.set(key,{order:id<0?setList.length:id,title:setList[id]||file.name.replace(/\.[^.]+$/,''),
+          const title=setList[id]||file.name.replace(/\.[^.]+$/,'');
+          if(!songs.has(title))songs.set(title,{order:id<0?setList.length:id,title,
             blob:file.slice(0,file.size,file.type)});
         }
+        if(selected)for(const t of tracks)if(!songs.has(t.title))songs.set(t.title,t);
         const chosen=Array.from(songs.values()).sort((a,b)=>a.order-b.order).slice(0,setList.length);
         input.value='';
         if(!enabled)unmute();

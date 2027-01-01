@@ -126,7 +126,9 @@
 }
 #abc-angry .ab-top .ab-playing{background:#ffda61;color:#382052}
 #abc-angry .ab-music button{margin:4px}
-#abc-angry .ab-music [data-pick]{background:#ffda61}
+#abc-angry .ab-music [data-pick],#abc-angry .ab-tracks button[aria-current=true]{background:#ffda61}
+#abc-angry .ab-tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px}
+#abc-angry .ab-tracks button{background:#fdf8ff;overflow-wrap:anywhere;padding-inline:5px;font-size:.94em}
 #abc-angry .ab-music p{overflow-wrap:anywhere;margin:12px auto}
 #abc-angry .ab-music button[hidden]{display:none}
 @media(max-width:460px){
