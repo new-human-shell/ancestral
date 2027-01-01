@@ -128,10 +128,56 @@ window.FarmDevices=(()=>{
       r(5,6,10,7,'#90d4ff');r(12,12,2,2,'#90d4ff');
       r(3,4,10,6,'#fff');r(4,10,2,2,'#fff');r(6,10,1,1,'#fff');
       for(let x=5;x<=9;x+=2)r(x,7,1,1,'#1668cd');
-    }else if(id==='what'){
-      ['...*****...','..*.....*..','.*.**....*.','*..**.....*','*..*......*','*...*.....*','*....*.**.*','.*....***.*','.*.......*.','.*..*...*..','****.***...'].forEach((line,y)=>{
-        [...line].forEach((c,x)=>{if(c==='*')r(3+x,3+y,1,1,'#fff')});
-      });
+    }else if(id==='what'||id==='gpt'){
+      // Both marks use a 24-pixel stamp in the same 36-pixel tile.
+      // Rotate the top half of the knot 180° to keep the six loops even.
+      const chat=id==='what',ink=chat?'#fff':'#111116';
+      const rows=chat?[
+        '........########........',
+        '......############......',
+        '....####........####....',
+        '...###............###...',
+        '..###..............###..',
+        '..##...###..........##..',
+        '.###..####..........###.',
+        '.##...#####..........##.',
+        '.##...#####..........##.',
+        '##....####............##',
+        '##.....##.............##',
+        '##.....###............##',
+        '##......###...##......##',
+        '##.......###.####.....##',
+        '.##.......########...##.',
+        '.##........#######...##.',
+        '.###.........#####..###.',
+        '..##...........##...##..',
+        '..##...............##...',
+        '.###...##........###....',
+        '.##..######....####.....',
+        '.#################......',
+        '#####....#######........',
+        '##......................'
+      ]:[
+        '.......#####............',
+        '......############......',
+        '.....##.....##...###....',
+        '....##.......##....##...',
+        '....##........##...##...',
+        '...#######....##....##..',
+        '..###...###...##....##..',
+        '.##.......###.##....##..',
+        '.##........#####....###.',
+        '##.......###..##...####.',
+        '##.....###....##...##.##',
+        '##...#####....##.###..##'
+      ];
+      d.save();d.resetTransform();
+      rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+        if(v!=='#')return;
+        r(6+x,5+y,1,1,ink);
+        if(!chat)r(29-x,28-y,1,1,ink);
+      }));
+      d.restore();
     }else if(id==='historyDog'){
       FarmHistoryArt.icon(d);
     }else if(['fish','trees','rocks'].includes(id)){
@@ -144,29 +190,6 @@ window.FarmDevices=(()=>{
       r(4,12,1,1,'#fff5d9');r(5,13,1,1,'#fff5d9');r(4,14,1,1,'#fff5d9');r(7,14,4,1,'#8fdfd0');
     }else if(id==='wobot'){
       FarmWobot.paint(d);
-    }else if(id==='gpt'){
-      // A finer pixel grid leaves six open loops even on the smallest phone.
-      // Turn the top half through 180° to complete the knot.
-      const knot=[
-        '........#####.............',
-        '......##############......',
-        '.....###.....########.....',
-        '....###.......###..###....',
-        '....##.........##....##...',
-        '....######......##...###..',
-        '..##########....##....##..',
-        '.###.....####...##....##..',
-        '.##........####.##....##..',
-        '##.......#########....###.',
-        '##.....####....###....####',
-        '##....####......##...##.##',
-        '##..######......##..###.##'
-      ];
-      d.save();d.resetTransform();
-      knot.forEach((row,y)=>[...row].forEach((v,x)=>{
-        if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
-      }));
-      d.restore();
     }else if(id==='telepathy'){
       // Two hearts, one shared glint. Double the pixel grid for the interlock.
       d.save();d.scale(.5,.5);
@@ -362,7 +385,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
-      icon.width=icon.height=['gpt','abcHouse','switch','telepathy','fish','trees','rocks'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=['gpt','what','abcHouse','switch','telepathy','fish','trees','rocks'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
       function draw(){
