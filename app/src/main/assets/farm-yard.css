@@ -86,3 +86,7 @@ b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif
 .yard-varieties{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:6px;margin-top:9px}
 .yard-varieties .life-option{min-height:54px;padding:6px 8px;line-height:1.15}
 .yard-varieties small{font-size:14px}
+.yard-counts.field-records{grid-template-columns:1fr}
+.field-records b{margin-left:8px}
+.yard-meter .water-level{display:block;color:#e5fbff;margin-top:3px}
+.yard-meter .water-level::after{content:'';display:block;height:6px;margin:3px 0 1px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),#233545 calc(20% - 1px),#233545 20%),linear-gradient(to right,#56dfff var(--wet),#22304a var(--wet));border:1px solid #cbefff}

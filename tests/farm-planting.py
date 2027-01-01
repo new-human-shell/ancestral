@@ -120,7 +120,9 @@ def run(browser):
         tap('#farm-zr')
         assert ev('FarmYard.selected')!='seeds'
     ev('FarmGame.lane()')
-    stand(74,140,area=None)
+    box=next(
+        t for t in day['data'](p)['targets'] if t.get('resource')=='bin')
+    stand(box['x'],box['y']+9,area=None)
     tap('#farm-action')
     tap('[data-move-tool=seeds]')
     assert p.locator('[data-tool=seeds]').is_visible()

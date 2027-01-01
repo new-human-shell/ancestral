@@ -163,28 +163,20 @@ window.FarmJunction=(()=>{
     }
     function tree(x,y){
       const kind=garden==='fir'?'pine':'tree';
-      // Keep the palm trunk, willow fronds and winter snow with the tree.
-      if(window.FarmMaterials?.prop(kind,x,y,{block:'tree',w:32,h:45,label:garden==='palm'?'Palm':undefined})===false)return;
-      if(garden==='palm'){
-        e(x,y,12,3,'#46623885');
-        for(let j=0;j<30;j++){
-          const u=x+Math.round(4*Math.sin(j/9));
-          r(u-2,y-j,5,1,oak);r(u-2,y-j,j%4?1:4,1,'#db9452');
-        }
-        for(let i=-3;i<=3;i++)for(let j=0;j<14;j++){
-          const u=x+i*j*.52,v=y-29-j*(2.3-Math.abs(i)*.43)+j*j*.10;
-          r(u-2,v,4,5,'#1c6247');r(u-2,v,3,2,i%2?'#7fbb34':'#4c9d46');
-          if(j%3)r(u-2,v,2,1,'#c2dc5e');
-        }
-        for(let i=-1;i<2;i++)e(x+i*3,y-27+i%2,2,2,oak);
-      }else{
-        stamp(kind,x,y,x%3);
-        if(ice)for(let i=0;i<4;i++)e(x-1,y-39+i*8,3+2*i,2,'#ecfaff');
-        if(garden==='willow'&&!(ice&&c.id==='pyongyang'))for(let j=-16;j<19;j+=3){
-          const n=noise(j,x)%12;
-          r(x+j,y-26,1,n+9,'#285c4b');r(x+j+1,y-28,1,n+9,'#9bc73f');
-        }
+      if(garden!=='palm'||noise(x,y)%3||y<87)return FarmFieldArt.tree(a,FarmField.tree(c.id,x+':'+y),x,y,kind,ice);
+      // Preserve a few of the planted palms on the older streets.
+      if(window.FarmMaterials?.prop(kind,x,y,{block:'tree',w:32,h:45,label:'Palm'})===false)return;
+      e(x,y,12,3,'#46623885');
+      for(let j=0;j<30;j++){
+        const u=x+Math.round(4*Math.sin(j/9));
+        r(u-2,y-j,5,1,oak);r(u-2,y-j,j%4?1:4,1,'#db9452');
       }
+      for(let i=-3;i<=3;i++)for(let j=0;j<14;j++){
+        const u=x+i*j*.52,v=y-29-j*(2.3-Math.abs(i)*.43)+j*j*.10;
+        r(u-2,v,4,5,'#1c6247');r(u-2,v,3,2,i%2?'#7fbb34':'#4c9d46');
+        if(j%3)r(u-2,v,2,1,'#c2dc5e');
+      }
+      for(let i=-1;i<2;i++)e(x+i*3,y-27+i%2,2,2,oak);
     }
     for(let x=-7;x<w+8;x+=23){
       if(!exits.some(e=>e.dy<0&&Math.abs(e.x-x)<45))tree(x+noise(x,4)%6,79+noise(x,2)%8);
@@ -449,7 +441,7 @@ window.FarmJunction=(()=>{
         if(j%4===0)r(u,top+8+noise(j,y)%(base-top-9),4,1,'#ffffeba9');
       }
       pools.push([x,y-53]);
-      blocks.push({key:'shore',x:x-48,y:y-77,w:96,h:38});
+      blocks.push({key:'shore',site:id,habitat:FarmBanks.coast[id]?.[0]||id,x:x-48,y:y-77,w:96,h:38});
       if(river){
         for(const dx of [-46,45])tree(x+dx,y-76);
         if(id==='london-river'||id==='paris-river'){
@@ -727,7 +719,25 @@ window.FarmJunction=(()=>{
     // Rotate the landmarks in each park by city. Sparse districts have
     // distinct walks rather than rows of the same market stall or pond.
     const offset=noise(c.id.charCodeAt(0),c.id.length)%9;
+    // One public fishing spot per local habitat. Wilmington has no vacant
+    // blocks, so the freshwater pool fits in the lawn south of the last road.
+    const available=['fresh','salt','tidal'].filter(k=>FarmFish.list(c.id,k).length&&
+      (k==='fresh'||!blocks.some(b=>b.habitat===k)));
+    const sitesByWater=slots.concat([{x:103,y:h+3},{x:241,y:h+3},{x:517,y:h+3}]);
+    const samples=FarmField.all(c.id).rocks;
+    for(const [i,kind] of available.entries()){
+      const {x,y}=sitesByWater[i];
+      if(kind==='fresh')water(x,y-49);
+      else waterfront(x,y,kind);
+      if(i)continue;
+      const row=y-17;
+      samples.forEach((local,j)=>{
+        const u=x+Math.round((j-(samples.length-1)/2)*21);
+        FarmFieldArt.rock(a,blocks,local,u,row);
+      });
+    }
     for(const [i,{x,y}] of slots.entries()){
+      if(i<available.length)continue;
       const mode=(i+offset)%9;
       if(mode===0){
         if(ice)winterRink(x,y);

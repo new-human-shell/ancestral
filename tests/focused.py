@@ -32,6 +32,8 @@ CASES = {
     'abc-recovery': 'abc-dress.* abc-garden.*',
     'farm-narrative': 'farm-narrative.js farm-spacetime.* farm-space-icons.js farm-six-quest.js',
     'farm-sunrise': 'farm-sunrise.* farm-palimpsest.js farm-totality.js art/sunrise-*',
+    'farm-field': 'farm-field*.js farm-fish.js farm-banks.js farm-forage.js farm-junction.js farm-yard.js',
+    'farm-yard': 'farm-angling.* farm-yard*.js',
     'farm-materials': 'farm-materials.js farm-soils.js farm-yard-map.js farm-yard.js farm-china-south.js farm-towns.js',
     'farm-pyongyang': 'farm-pyongyang*.js farm-china-south.js',
     'farm-climate': 'farm-climate.js farm-towns.js farm-weather.js farm-yard.js',

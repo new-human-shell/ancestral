@@ -47,6 +47,7 @@ window.FarmAlumni=(()=>{
     const field=FarmSixCollegeArt.build(code,school.key,t.year);
     const {w,h,points,blocks,bounds:{left,top,bottom,right}}=field;
     const [bx,by]=points[0];
+    const foliage=FarmFieldArt.trip(id,w,h,blocks);
     const targets=[];
     function add(key,label,x,y,width,height){
       targets.push({kind:'look',id:key,label,x,y,alumni:id,hitbox:{x:x-width/2,y:y-height,w:width,h:height+6}});
@@ -57,7 +58,7 @@ window.FarmAlumni=(()=>{
     if(island)add('bridge','Cross the footbridge',374,218,36,19);
     return {name:school.name,w,h,bounds:{x:left,y:top,w:right-left+1,h:bottom-top+1},
       spots:{},seats:[],blocks,targets,spawn:{x:bx+47,y:by+18},paint(d,p,tick){
-        field.draw(d,tick,null);
+        field.draw(d,tick,null);foliage(d);
         const {box,r,line,e,f,sign,text}=FarmPlacesArt.kit(d.canvas);
         box(25,h-26,78,22,navy,ink,cream);text(67,h-19,'RETURN',cream);
         f([[31,h-15],[38,h-20],[38,h-10]],gold);

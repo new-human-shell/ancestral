@@ -63,6 +63,7 @@ def run(browser):
     assert not ev("FarmGame.inspect().blocks.some(b=>b.yardId==='"+bench+"')")
     stand('yard',119,105)
     swing('pick')
+    tick(900)
     assert bag()['stuff']['stone']==1
     stand('garden',177,128)
     choose('pick')
@@ -90,7 +91,7 @@ def run(browser):
     stand('changchun-city',113,215,'down')
     plot='plot:changchun-city:113:225'
     swing('hoe')
-    assert plot not in bag()['plots']
+    assert bag()['plots'][plot]=={'tilled':True}
     choose('pick')
     # The Yalu crossing must leave the three eastern beds accessible.
     assert {f'plot:changchun-city:{x}:225' for x in (269,288,307)} <= targets().keys()

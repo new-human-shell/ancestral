@@ -129,7 +129,15 @@ window.FarmSharedYard=(()=>{
         const [item,count]=op.action==='cut'?
           ({tree:['wood',3],rock:['stone',2],grass:['grass',1]})[op.key.split(':')[0]]:
           [op.action.slice(8),1];
-        add(item,count);notice='+'+count+' '+item+'  ·  '+q.stuff[item]+' in the bag';
+        if(item==='wood'||item==='stone'){
+          const [,x,y]=op.key.split(':');
+          const t={id:op.key,x:+x,y:+y};
+          const profile=FarmMaterials.garden(t);
+          FarmForage.scatter(q,t,profile);
+          notice=profile.label+' · Walk near it to gather';
+        }else{
+          add(item,count);notice='+'+count+' '+item+'  ·  '+q.stuff[item]+' in the bag';
+        }
       }else continue;
       credited.add(op.tag);changed=true;
     }

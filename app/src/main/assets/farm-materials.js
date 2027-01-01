@@ -26,13 +26,33 @@ window.FarmMaterials=(()=>{
       amount:size<.6?1:count,label:label.toLowerCase()===material?label:
         material[0].toUpperCase()+material.slice(1)+' '+label.toLowerCase()};
   }
+  function native(town,id,kind,base,options={}){
+    const tree=kind==='tree'||kind==='pine';
+    if(stone[kind]&&!options.label)return {...base,natural:true,material:base.label.split(' ')[0]};
+    if(!tree&&kind!=='rock')return base;
+    const item=options.local||(tree?FarmField.tree(town,id):FarmField.rock(town,id));
+    // Hand-placed fruit trees, palms and memorial stones keep their identity.
+    if(!options.local&&(options.material||tree&&options.label)){
+      return {...base,natural:true,hardwood:tree&&!['pine','cedar','palm','cypress'].includes(base.material)};
+    }
+    const work=tree?(item.hardwood?5:3):item.mohs;
+    return {...base,natural:true,hardwood:item.hardwood,color:item.color,
+      material:item.name,label:item.name,work:Math.max(1,Math.round(work*(options.size??1)))};
+  }
   const strength=q=>1+Number((q.blows||0)>=24)+Number((q.blows||0)>=80);
   // The first garden keeps its original permanent rock IDs and timed trees.
   function garden(t){
     const [kind,x,y]=t.id.split(':');
     if(kind==='bench')return profile('bench',+x,+y);
-    if(kind==='tree')return profile('tree',+x,+y,{material:+y<50?'pine':+x<0?'maple':'oak'});
-    if(kind==='rock')return profile('rock',+x,+y,{material:+x===128?'sandstone':+x<0?'limestone':'granite'});
+    const {trees,rocks}=FarmField.all('austin');
+    // Preserve the work for partially cut trees and the paired home's small
+    // rock, medium rock and boulder. Material follows the local exposures.
+    if(kind==='tree'||kind==='rock'){
+      const tree=kind==='tree';
+      const local=tree?trees[+y<50?3:+x<0?1:+x===214?2:0]:rocks[+x===128?1:+x<0?0:2];
+      const work=tree?(+y<50?3:+x<0?4:5):(+x===128?1:+x<0?2:5);
+      return {...native('austin',t.id,kind,profile(kind,+x,+y),{local}),work};
+    }
   }
   let current;
   function prop(kind,x,y,options={}){
@@ -41,8 +61,8 @@ window.FarmMaterials=(()=>{
     const id='prop:'+(options.key||[current.place,kind,x,y].join(':'));
     const known=current.all.get(id);
     if(known)return !known.gone;
-    const part=profile(kind,x,y,options),w=options.w||24,h=options.h||18;
-    const t={id,kind:'yard',resource:'prop',x,y,...part,block:options.block||kind,
+    const part=native(current.town,id,kind,profile(kind,x,y,options),options),w=options.w||24,h=options.h||18;
+    const t={id,place:current.place,kind:'yard',resource:'prop',x,y,...part,block:options.block||kind,
       hitbox:{x:x-w/2,y:y-h,w,h:h+2},target:options.target,gone:current.damage[id]===-1};
     current.all.set(id,t);
     return !t.gone;
@@ -52,7 +72,7 @@ window.FarmMaterials=(()=>{
   }
   function region(place){
     const all=new Map(),active={axe:[],pick:[]};
-    const record={place,all,damage:FarmLife.get('yard',{}).damage||{}};
+    const record={place,all,town:FarmBanks.placeTown(place),damage:FarmLife.get('yard',{}).damage||{}};
     function collect(fn){
       const old=current;current=record;
       try{return fn();}finally{current=old;}
@@ -82,6 +102,7 @@ window.FarmMaterials=(()=>{
   }
   // Aim for the nearest part of a wide object, including its back edge.
   function point(t,from){
+    if(t.resource==='bank')return FarmBanks.point(t,from);
     if(t.resource!=='prop')return t;
     const b=t.foot,half=Math.max(1,t.hitbox.w/2-2);
     const x=Math.max(t.x-half,Math.min(from.x,t.x+half));

@@ -59,8 +59,10 @@ window.FarmBodega=(()=>{
     if(east)targets.push(look(after?'jim-grave':'jim-bench',after?'Jim’s grave':'The garden bench',331,141,306,101,50,36));
     else if(after)targets.push(look('jim-grave','Flowers for Jim',331,141,306,116,50,20));
     if(west)targets.push(look('west-bench','Sit down for a while',86,221,62,192,48,23));
+    const foliage=FarmFieldArt.trip('bodega',420,264,blocks);
+    const exterior=art.exterior(t.night,after,()=>pressings(t).at(-1)?.kind,{east,west});
     return {name:'Bodega Bay · California',w:420,h:264,bounds:rect(9,108,403,146),spawn,seats:[],spots:{},
-      blocks,targets,paint:art.exterior(t.night,after,()=>pressings(t).at(-1)?.kind,{east,west})};
+      blocks,targets,paint(d,p,tick){exterior(d,p,tick);foliage(d);}};
   }
   const leave=['Step away',()=>closeModal(),'leave'];
   function plate(title,height,description,copy,choices,paint,note=''){

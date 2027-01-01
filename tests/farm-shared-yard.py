@@ -185,6 +185,11 @@ def run(browser, server):
         assert bag(p)['stuff']['wood']==4 and bag(p)['stuff']['stone']==2
         use(p,bench,'phone','build')
     assert sync(a) and sync(b)
+    assert [d['amount'] for d in bag(a)['debris']]==[3,2] and not bag(b).get('debris')
+    for x,y in [(-84,92),(-77,235)]:
+        a.evaluate("([x,y])=>FarmGame.standWhere({scene:'outside',x,y,face:'up'})",[x,y])
+        a.clock.run_for(1300)
+    assert not bag(a)['debris']
     assert bag(a)['stuff']['wood']==3 and bag(a)['stuff']['stone']==2
     assert bag(b)['stuff']['wood']==4 and bag(b)['stuff']['stone']==2
     for p in [a,b]:

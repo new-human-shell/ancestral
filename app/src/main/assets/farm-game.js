@@ -22,7 +22,7 @@ window.FarmGame=(()=>{
   const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:desktop()?2:1;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
-  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,materials=null,garden=null,yardEntrance=null;
+  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,banks=[],materials=null,garden=null,yardEntrance=null;
   function element(tag,cls,text){
     const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;
   }
@@ -127,10 +127,10 @@ window.FarmGame=(()=>{
     system.append(guide,start);
     const previous=controllerButton('zl','L','L · Previous tool','farm-shoulder shoulder-l',()=>cycleTool(-1));
     const next=controllerButton('zr','R','R · Next tool','farm-shoulder shoulder-r',()=>cycleTool(1));
-    // A cartridge action can replace the deck with a menu on pointerup.
+    // A rod or cartridge action can replace the deck with a menu on pointerup.
     // Prevent the compatibility click from hitting the newly exposed row.
     deck.addEventListener('touchstart',e=>{
-      if(cartridge?.ready()&&e.cancelable)e.preventDefault();
+      if((cartridge?.ready()||e.target===telephone)&&e.cancelable)e.preventDefault();
     },{passive:false});
     deck.dir='ltr';deck.setAttribute('role','group');deck.setAttribute('aria-label','Farm controller');
     deck.append(previous,prompt,next,pad,system,faces);root.append(head,stage,deck);document.body.append(root);
@@ -1178,6 +1178,7 @@ window.FarmGame=(()=>{
       });
     }
     if(!map&&materials)materials.finish({blocks,bounds,targets:[]});
+    banks=materials?FarmBanks.make(place,map):[];
     const toolBin=place==='outside'&&doors[0]?.home==='rabbit'?FarmHowse.toolBin:undefined;
     garden=!model.visiting&&window.FarmYardMap?.garden(place,addBlock,map,blocks,materials,toolBin);
     FarmWalkies.place({area:area||'outside',model,time,actors,makeActor,passable,previous});
@@ -1597,6 +1598,7 @@ window.FarmGame=(()=>{
     const list=scene==='outside'?[...people,...doors,...signs,townGate,FarmTowns.gate,...(yardMap?.targets||[])]:map?[...people,...map.targets]:[...people,phone,exitPoint].filter(Boolean);
     if(materials)list.push(...materials.targets(FarmYard.selected));
     if(garden)list.push(...garden.targets);
+    if(['line','can'].includes(FarmYard.selected))list.push(...banks);
     if(seedBags.length){
       seedBags=seedBags.filter(b=>b.place===sharedPlace()&&b.house===houseId&&b.day===sharedDay());
       for(const b of seedBags)if(clock>=b.lands)list.push(b);
@@ -1641,10 +1643,26 @@ window.FarmGame=(()=>{
     clearInput();
     const k=FarmYard.selected;
     const contact=hit&&FarmMaterials.point(hit,player);
-    if(contact)player.face=facing(contact.x-player.x,contact.y-player.y);
+    if(contact&&(contact.x!==player.x||contact.y!==player.y))player.face=facing(contact.x-player.x,contact.y-player.y);
     const source=materials;
     FarmHands.start(k,player,clock,contact,()=>{
-      if(hit&&source===materials&&FarmYard.selected===k&&reachable(player,hit))return FarmYard.use(hit,quick);
+      if(source!==materials||FarmYard.selected!==k)return;
+      if(k==='sword'||k==='sickle'){
+        const [vx,vy]=directions[player.face]||[0,1];
+        // Only explicit encounter targets can accept a sword hit. Story
+        // characters, visitors and pets are never part of the hit test.
+        if(k==='sword')map?.swordStrike?.({x:player.x,y:player.y,vx,vy,radius:21});
+        let cut=false;
+        for(const t of targets()){
+          if(!['grass','turf'].includes(t.resource)&&!(k==='sickle'&&t.resource==='soil'&&FarmYard.visual(t).stage==='ripe'))continue;
+          const x=t.x-player.x,y=t.y-player.y;
+          if(x*vx+y*vy>=-2&&Math.hypot(x,y)<=21&&reachable(player,t,21)){
+            if(FarmYard.use(t,quick))cut=true;
+          }
+        }
+        return cut;
+      }
+      if(hit&&reachable(player,hit))return FarmYard.use(hit,quick);
     });
   }
   function toolTarget(k){
@@ -1661,7 +1679,7 @@ window.FarmGame=(()=>{
       }
       if(!reachable(player,t))continue;
       // A nearby refill mustn't steal a pour aimed at a dry seedling.
-      const penalty=k==='can'&&(t.resource!=='soil'||FarmYard.visual(t).watered)?30:0;
+      const penalty=k==='can'&&['soil','earth','turf'].includes(t.resource)&&FarmYard.visual(t).watered?30:0;
       const score=Math.hypot(dx-vx*11,dy-vy*11)+penalty+(t.resource==='turf'?20:0);
       if(score<best){hit=t;best=score;}
     }
@@ -1676,8 +1694,11 @@ window.FarmGame=(()=>{
     const hit=toolTarget(k);
     if(k==='card')return hit?FarmCards.exchange(hit.cardPerson||hit.person,area,time):FarmCards.book();
     if(sitting)return;
-    if(!hit&&k==='seeds')return note('Use seeds on empty soil. Strip grass with a pickaxe, then hoe the dirt.');
-    if(!hit&&k==='hoe')return note('Till bare dirt. Use the pickaxe on grass first.');
+    if(!hit&&k==='line')return FarmBanks.find(materials.place,
+      [...banks,...(yardMap?.targets.filter(t=>t.resource==='pond')||[])],player);
+    if(!hit&&k==='can')return note('Face a garden square to water it, or a pond, river or well to refill.');
+    if(!hit&&k==='seeds')return note('Use seeds on empty soil. Hoe a patch of grass or dirt first.');
+    if(!hit&&k==='hoe')return note('Face a patch of grass or bare dirt.');
     swing(hit,true);
   }
   function useA(){
@@ -1859,7 +1880,7 @@ window.FarmGame=(()=>{
     const label=hint?(hint.endsWith(name)?hint:name+' · '+hint):name;
     if(ui.action.getAttribute('aria-label')!==label){ui.action.setAttribute('aria-label',label);ui.action.title=label;}
     // A short destination distinguishes adjacent doors just like nearby people.
-    const named=near?.kind==='person'||near?.kind==='portal'||near?.kind==='door'||near?.enter;
+    const named=near?.kind==='yard'||near?.kind==='person'||near?.kind==='portal'||near?.kind==='door'||near?.enter;
     const action=named&&hint&&label.length<=22?label:name;
     const prompt=selected?(map?.pyongyangStep?'A  이동':'A  Walk'):sitting?'A  '+name:near&&action?'A  '+action:'';
     if(ui.prompt.textContent!==prompt)ui.prompt.textContent=prompt;
@@ -1945,10 +1966,10 @@ window.FarmGame=(()=>{
     }
     Object.assign(player,map?map.spawn:scene==='inside'?{x:0,y:135}:{x:0,y:129});
   }
-  function reachable(from,to){
+  function reachable(from,to,reach=14){
     if(to.bed)to=to.bed.approach;
     const aim=FarmMaterials.point(to,from);
-    const d=dist(from,aim),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
+    const d=dist(from,aim),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?reach:18;
     if(d>radius)return false;
     // A nearby character or doorway across a wall is still out of reach.
     // A tree's own trunk can be struck from either side. Keep every
@@ -2163,6 +2184,7 @@ window.FarmGame=(()=>{
       else paint();
     }else if(available()){
       clock+=dt;
+      FarmForage.step(materials?.place,player,dt);
       if(FarmHands.busy){
         FarmHands.advance(clock);updateHud();paint();
         frameRequest=requestAnimationFrame(tick);return;
@@ -2189,7 +2211,7 @@ window.FarmGame=(()=>{
         (map?.youngerJason&&FarmLife.role==='jason'&&!FarmYears.future()&&dist(player,map.youngerJason)<29?map.youngerJason:null);
       if(past&&warned!==past&&!modal.open)note('Careful! That’s you. Keep your distance.',3);
       warned=past;
-      if(now-lastPaint>(scene==='outside'&&!moving&&!who?140:who?25:40)||moving||held.size){updateHud();paint();lastPaint=now;}
+      if(now-lastPaint>(scene==='outside'&&!moving&&!who?140:who?25:40)||moving||held.size||FarmForage.moving){updateHud();paint();lastPaint=now;}
     }else if(cartridge?.ready()){
       // The cartridge consumes the same held pointer on its own animation frame.
       pendingStep=null;
@@ -2282,7 +2304,8 @@ window.FarmGame=(()=>{
     }
     // An intentional tool tap wins over the story card painted on the same bench.
     const contains=t=>{const b=t.hitbox;return b&&p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h;};
-    let hit=materials?.targets(FarmYard.selected).filter(contains).sort((a,b)=>b.y-a.y)[0]||
+    let hit=(['line','can'].includes(FarmYard.selected)&&banks.find(contains))||
+      materials?.targets(FarmYard.selected).filter(contains).sort((a,b)=>b.y-a.y)[0]||
       garden?.targets.find(t=>contains(t)&&FarmYard.needs(t)===FarmYard.selected)||
       FarmDeskCopies.tap(map,p)||area==='rabbit'&&FarmHearth.touch?.(p)||null;
     if(area==='town-walk'&&Math.abs(p.y-151)<11){
@@ -2874,9 +2897,9 @@ window.FarmGame=(()=>{
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     if(garden){
       garden.paint(p,clock,sprites);
-      if(!sitting&&!FarmHands.busy&&(FarmYard.selected==='hoe'||FarmYard.selected==='seeds')){
+      if(!sitting&&!FarmHands.busy&&['can','hoe','seeds'].includes(FarmYard.selected)){
         const tile=toolTarget(FarmYard.selected);
-        if(tile)sprites.push({y:tile.y,draw:()=>{
+        if(tile&&['earth','turf','soil'].includes(tile.resource))sprites.push({y:tile.y,draw:()=>{
           const x=tile.x,y=(tile.soilY??tile.y-1)-6;
           for(const dx of [-1,1])for(const dy of [-1,1]){
             p.rect(x+dx*9-(dx>0?3:0),y+dy*6,4,1,'#fff5a5');
@@ -2950,6 +2973,7 @@ window.FarmGame=(()=>{
     }
     if(sky)sky.draw(drawSeeds);
     else drawSeeds();
+    FarmForage.draw(p,materials?.place);
     if(materials&&['pick','axe'].includes(FarmYard.selected)){
       const q=FarmLife.get('yard',{});
       for(const t of materials.targets(FarmYard.selected))FarmMaterials.draw(p,t,q);
@@ -2992,7 +3016,7 @@ window.FarmGame=(()=>{
     d.restore();nameTags();
   }
   function inspect(){
-    const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='yard'?{resource:t.resource,...(t.material?{material:t.material,work:t.work,tool:t.tool,drop:t.drop,amount:t.amount}:{})}:{}),...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
+    const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='yard'?{resource:t.resource,...(t.habitat?{habitat:t.habitat,townId:t.townId}:{}),...(t.material?{material:t.material,work:t.work,tool:t.tool,drop:t.drop,amount:t.amount}:{})}:{}),...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
     return {scene,area,houseId,stairs:stairFlight?.inspect(),place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:visibleActors().map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),walk:window.FarmAlongRoad?.inspect(),camera:{...camera,w:width,h:height},width,height};
   }
   function roomPlan(canvas){

@@ -48,16 +48,34 @@ def run(browser):
     assert view()['stage']=='bare' and bag()['stuff']['bean']==1
     tool('line')
     use('pond')
-    press('pull')
-    assert 'fish' not in bag()['stuff']
-    press('again')
-    advance(3300)
+    def phase():
+        return page.evaluate("document.querySelector('.angling')?.dataset.phase")
+    press('angle')
+    page.clock.run_for(700)
+    assert phase()=='wait'
     page.keyboard.press('y')
+    assert phase()=='miss' and 'fish' not in bag()['stuff']
+    press('angle')
+    page.clock.run_for(3800)
+    assert phase()=='bite'
+    # Hook, lift the net, then pulse Y to keep it near the middle.
+    page.keyboard.down('y')
+    page.clock.run_for(336)
+    page.keyboard.up('y')
+    assert phase()=='reel'
+    for _ in range(18):
+        page.clock.run_for(416)
+        if phase()!='reel':break
+        page.keyboard.down('y')
+        page.clock.run_for(80)
+        page.keyboard.up('y')
     assert bag()['stuff']['fish']==1
+    assert page.locator('#modal-title').inner_text() in page.evaluate("FarmFish.list('austin','fresh')")
     press('done')
     use('pond')
-    advance(7000)
-    assert 'pops back up' in page.locator('#modal').inner_text() and bag()['stuff']['fish']==1
+    page.keyboard.press('y')
+    page.clock.run_for(7300)
+    assert phase()=='miss' and bag()['stuff']['fish']==1
     press('leave')
     # Exhaustion or failed storage must leave both inventory and collision intact.
     page.evaluate("FarmLife.merge({yard:{...FarmLife.get('yard'),energy:0,rested:Date.now()}})")
@@ -73,13 +91,15 @@ def run(browser):
     assert bag()==before
     page.evaluate("()=>{Storage.prototype.setItem=window.write}")
     use('rock:128:106')
-    assert bag()['stuff']['stone']==2 and bag()['energy']==11
-    # A granite fieldstone needs five blows at starting strength.
+    def stones(q):
+        return sum(d['amount'] for d in q.get('debris',[]) if d['drop']=='stone')
+    assert stones(bag())==2 and bag()['energy']==11
+    # A chert boulder needs five blows at starting strength.
     for hit in range(1,6):
         use('rock:213:216')
         after=bag()
         assert after['energy']==11-hit and after['blows']==1+hit
-        assert after['stuff']['stone']==(2 if hit<5 else 4)
+        assert stones(after)==(2 if hit<5 else 4)
         assert after['damage'].get('rock:213:216')==(hit if hit<5 else None)
     tool('pack')
     assert page.locator('.yard-counts div').filter(has_text='Bean').locator('b').inner_text()=='1' and not errors,errors

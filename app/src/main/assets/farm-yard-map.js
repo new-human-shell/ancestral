@@ -15,6 +15,7 @@ window.FarmYardMap=(()=>{
         hitbox:{x:x-w/2,y:y-h,w,h:h+3}};
       const state=FarmYard.visual(target)||{};
       if(state.removed)return state;
+      if(kind==='tree'||kind==='rock')target.label=FarmMaterials.garden(target).label;
       if(kind==='soil'&&typeof state.crop==='string'&&state.crop)target.label=state.crop[0].toUpperCase()+state.crop.slice(1);
       targets.push(target);
       return state;
@@ -146,7 +147,7 @@ window.FarmYardMap=(()=>{
         t.label=state.crop?FarmYard.crops[state.crop]||'Plant':t.pot?'Planter':'Garden soil';
         t.hitbox.y=state.stage==='ripe'?t.soilY-26:t.y-(t.soilY===52?25:16);
         t.hitbox.h=t.y-t.hitbox.y+1;
-        if(state.crop||t.soilY===t.y-1||t.pot)planted.push({t,state});
+        if(state.crop||state.watered||t.soilY===t.y-1||t.pot)planted.push({t,state});
       }
     }
     refresh();
@@ -159,7 +160,7 @@ window.FarmYardMap=(()=>{
         r(x-7,y-10,3,1,'#a7ce58');r(x+3,y-6,4,1,'#538841');
       }
       // Only show the edges of usable turf while looking for a place to dig.
-      if(FarmYard.selected==='pick'||FarmYard.selected==='hoe')for(const {x,y} of grass){
+      if(['pick','hoe','sickle','sword','can'].includes(FarmYard.selected))for(const {x,y} of grass){
         p.ellipse(x,y-6,8,4,'#4e863d8c');
         for(const dx of [-5,0,4]){
           r(x+dx,y-8,2,5,'#276341');r(x+dx-1,y-9,1,3,'#96d648');r(x+dx+2,y-7,1,2,'#fff1a7');
@@ -173,6 +174,12 @@ window.FarmYardMap=(()=>{
         const {x,y}=t;
         r(x-8,y-13,16,12,'#925233');r(x-9,y-12,18,10,'#b8794b');r(x-6,y-10,7,1,'#deb071');
         for(const dx of [-5,0,4])r(x+dx,y-6+dx%2,2,1,'#91563f');
+      }
+      const damp=FarmLife.get('yard',{}).damp;
+      if(damp)for(const t of [...grass,...untilled]){
+        if(!damp[t.id]||!FarmYard.visual(t).watered)continue;
+        r(t.x-9,t.y-13,18,13,t.resource==='turf'?'#195243b5':'#5c342ebd');
+        r(t.x-5,t.y-8,4,1,'#9adee4');r(t.x+3,t.y-5,3,1,'#8acfc5');
       }
       for(const {t,state} of planted){
         if(t.pot){
@@ -188,7 +195,9 @@ window.FarmYardMap=(()=>{
       }
     }
     return {refresh,paint,get targets(){
-      return FarmYard.selected==='hoe'?active.concat(untilled):FarmYard.selected==='pick'?active.concat(grass):active;
+      const k=FarmYard.selected;
+      if(k==='can'||k==='hoe')return active.concat(untilled,grass);
+      return ['pick','sickle','sword'].includes(k)?active.concat(grass):active;
     }};
   }
   return {make,garden};

@@ -65,13 +65,22 @@ window.FarmYardArt=(()=>{
       f([[10,13],[15,14],[19,11],[20,7],[17,4],[12,3],[8,5],[10,2],[16,1],[21,4],[22,9],[20,13],[16,16],[12,16]],metal);
       f([[9,4],[11,2],[16,1],[20,3],[22,7],[21,11],[19,13],[20,8],[18,5],[15,3]],white);
       line(14,14,17,13,sky);line(8,13,10,15,ruby,2);line(8,13,10,15,honey);
+    }else if(kind==='sword'){
+      line(2,21,8,15,ruby,3);line(2,21,8,15,honey);
+      f([[7,13],[18,2],[22,1],[21,6],[11,16]],metal);
+      f([[7,13],[18,2],[22,1],[10,14]],white);
+      line(10,13,20,3,sky);line(3,11,12,20,bark,3);line(3,10,13,20,gold,2);
+      e(8,15,2,2,teal);r(7,14,2,1,white);r(1,19,4,3,gold);
     }else if(kind==='line'){
-      line(2,20,8,13,bark,2);line(8,13,15,5,oak,2);line(15,5,20,2,oak);
-      line(2,20,8,13,honey);line(8,13,15,5,gold);line(15,5,20,2,gold);
-      r(20,3,1,9,metal);r(19,3,1,1,ruby);r(14,6,2,2,ruby);r(9,12,2,2,ruby);
-      e(9,17,3,3,slate);e(9,17,2,2,sky);r(9,16,2,2,metal);r(10,17,2,1,ink);
-      r(20,10,1,10,slate);e(20,14,2,3,red);r(18,14,5,2,white);r(19,16,3,1,ruby);
-      r(19,12,1,1,cream);r(17,20,3,1,metal);r(16,18,1,2,slate);
+      // Cork butt, bent cane, metal guides and a striped cork float.
+      line(2,20,8,11,bark,4);line(2,20,8,11,honey,2);line(1,19,6,12,gold);
+      line(7,12,13,5,oak,3);line(13,5,19,2,oak,2);
+      line(7,11,13,4,cream);line(13,4,19,1,gold);
+      for(const [x,y] of [[7,10],[11,6],[16,3]])r(x,y,3,2,ruby);
+      e(9,16,4,4,slate);e(9,16,3,3,sky);e(9,16,2,2,sea);r(8,15,2,1,white);
+      line(9,16,12,19,metal,2);r(12,18,2,3,ink);
+      r(19,3,1,13,slate);e(19,13,3,4,red);r(16,13,7,2,white);
+      r(18,10,2,1,cream);r(19,17,1,4,metal);r(17,20,3,1,slate);r(16,18,1,2,slate);
     }else if(kind==='seeds'){
       f([[6,2],[10,3],[13,2],[17,3],[15,7],[19,13],[20,19],[18,21],[6,21],[4,19],[5,13],[9,7]],oak);
       f([[6,2],[10,3],[13,2],[16,3],[14,7],[17,13],[18,18],[14,20],[6,20],[4,18],[6,12],[9,7]],honey);
@@ -341,97 +350,5 @@ window.FarmYardArt=(()=>{
     }
   }
 
-  // The float sinks when a fish takes it. The tip bends under the load,
-  // then rises with the catch. Only the fishing game changes the stage.
-  function draw(brush,n,d,kind,stage=0){
-    if(kind!=='fish')return;
-    const {r,e,f,line,box,fade}=FarmPlacesArt.kit(d.canvas);
-    const noise=FarmArt.noise;
-    fade(0,21,['#82c9da','#9cdbdb','#ffe2a4','#ffd28a']);
-    e(113,10,8,8,cream);
-    for(const x of [6,52,137]){
-      e(x,6,14,1,cream);e(x-4,4,6,2,cream);e(x+3,5,5,1,cream);
-    }
-    for(let j=0;j<2;j++){
-      const shore=[[0,24]];
-      for(let i=0;i<=17;i++)shore.push([i*10,7+j*5+noise(i,11+j)%6+Math.max(0,6-Math.abs(i-11)*3)]);
-      shore.push([161,24]);f(shore,j?'#458575':'#7ba99c');
-    }
-    for(let i=0;i<38;i++){
-      const x=noise(i,15)%160,h=4+noise(i,33)%11;
-      if(x>82&&x<129)continue;
-      f([[x-3,21],[x,21-h],[x+4,21]],i%2?pine:'#2e7060');
-    }
-    r(0,21,160,1,'#cfac62');
-    fade(22,55,['#8ed2c7','#66bcbe','#52adb7','#419cac','#398aa4','#347797']);
-    for(let i=0;i<90;i++){
-      const x=noise(i,6)%160+Math.sin(n/7+i)*2,y=22+noise(i,7)%33;
-      const reflection=Math.abs(x-113)<5+(y-22)*.22;
-      r(x,y,1+noise(i,29)%7,1,reflection?i%2?cream:'#ffd58a':i%2?'#87d7d0':'#358397');
-    }
-    // Planks and iron nails at the end of the dock.
-    e(15,49,29,4,sea);
-    for(const x of [6,29])box(x,44,5,8,oak,bark);
-    for(let i=0;i<5;i++){
-      const x=i*8-2;
-      box(x,34,9,13,honey,bark,gold);r(x+1,43,7,3,oak);
-      r(x+1,42,7,1,gold);r(x+3,40,1,1,bark);r(x+3+i%3,36,1,3,oak);
-    }
-    for(const x of [3,31]){
-      box(x,29,6,10,oak,bark);r(x+1,31,1,6,honey);r(x+1,30,4,2,gold);
-      r(x,34,6,1,cream);r(x,36,6,1,gold);
-    }
-    const bite=stage===2,caught=stage===3,wiggle=Math.round(Math.sin(n*.7));
-    const tipY=caught?3:bite?17+wiggle:10+wiggle;
-    const px=caught?83:89+(bite?wiggle*2:0),py=caught?16+wiggle:bite?42:37+wiggle;
-    for(const [x,y,u,v] of [[12,36,42,17],[42,17,63,tipY-2],[63,tipY-2,80,tipY]]){
-      line(x,y,u,v,ink,2);line(x,y,u,v,honey);
-    }
-    line(12,36,24,29,bark,3);line(12,36,24,29,red);
-    e(25,33,4,4,ink);e(25,33,3,3,metal);e(25,33,2,2,sky);r(25,33,2,1,ink);
-    line(80,tipY+1,px,py,slate);line(81,tipY+1,px+1,py,white);
-    if(!caught){
-      if(stage){
-        const x=px+Math.round(Math.sin(n/6)*6);
-        e(x,py+4,7,2,sea);f([[x+4,py+4],[x+10,py+1],[x+10,py+7]],sea);
-      }
-      for(let i=0;i<2;i++){
-        const rad=3+((n+7*i)%14),cy=py+1;
-        for(let j=0;j<28;j++){
-          const t=j*Math.PI/14;
-          if(j%7)r(px+Math.cos(t)*rad,cy+Math.sin(t)*rad/4,2,1,stage?white:foam);
-        }
-        if(stage===0)break;
-      }
-      e(px,py-1,3,3,ink);e(px,py-1,2,3,red);r(px-2,py-1,5,2,white);
-      if(bite){r(px-3,py,7,3,'#419cac');r(px-5,py,12,1,white);}
-      r(px,py-6,1,3,ruby);r(px-1,py-3,1,1,cream);
-      if(bite){
-        for(let i=0;i<8;i++){
-          const t=(n+i*3)%8;
-          r(px+(i%2?1:-1)*(4+t),py-4-Math.sin(t*.4)*(5+i),1,3,white);
-        }
-        box(px+6,13,6,13,gold,ruby,cream);box(px+6,27,6,6,gold,ruby,cream);
-      }
-    }else{
-      const x=px,y=py;
-      f([[x+1,y+11],[x+7,y+13],[x+13,y+11],[x+12,y+17],[x+14,y+22],[x+5,y+18]],ink);
-      f([[x+3,y+12],[x+7,y+15],[x+12,y+13],[x+11,y+18],[x+12,y+20],[x+6,y+17]],red);
-      e(x+1,y+7,6,8,ink);e(x+1,y+7,5,7,gold);e(x+3,y+7,3,6,'#f26b32');
-      e(x-2,y+8,2,4,cream);r(x-1,y+2,3,3,ink);r(x-1,y+2,1,1,white);
-      r(x-2,y+6,6,1,oak);r(x+1,y+8,4,2,ruby);r(x+2,y+8,2,1,honey);
-      for(const u of [-10,9,16]){const v=y+3+Math.round(Math.sin(n*.7+u)*4);r(x+u,v-2,1,5,white);r(x+u-2,v,5,1,cream);}
-      r(x-5,42,16,1,foam);r(x,45,8,1,sky);
-    }
-    for(const [x,y] of [[122,36],[132,43],[110,49],[61,44]]){
-      e(x,y+1,6,2,sea);e(x,y,6,2,leaf);e(x-1,y-1,5,1,lime);r(x-1,y,2,2,teal);
-      if(x===132){e(x,y-3,3,2,'#ef7890');r(x-2,y-5,2,2,'#ffb9b4');r(x,y-4,1,2,cream);}
-    }
-    for(let i=0;i<9;i++){
-      const x=138+i*3,y=54-noise(i,3)%18;
-      line(x,55,x-4+wiggle,y,pine,2);line(x,55,x-4+wiggle,y,lime);
-      if(i%3===2){r(x-5+wiggle,y-6,3,7,bark);r(x-5+wiggle,y-5,1,4,honey);}
-    }
-  }
-  return {icon,object,draw};
+  return {icon,object};
 })();

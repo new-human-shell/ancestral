@@ -3,13 +3,13 @@
 'use strict';
 window.FarmHands=(()=>{
   let motion;
-  const kinds=['axe','pick','hoe','sickle','can','seeds','line'];
+  const kinds=['axe','pick','hoe','sickle','can','seeds','line','sword'];
   const physical=k=>kinds.includes(k);
   function start(k,who,clock,hit,run){
     if(motion||!physical(k))return;
-    const duration=k==='sickle'?.32:k==='can'?.66:k==='seeds'?.54:.45;
+    const duration=k==='sword'?.36:k==='sickle'?.32:k==='can'?.66:k==='seeds'?.54:.45;
     const face=who.face,side=face==='left'||(face==='up'||face==='down')&&hit?.x<who.x?-1:1;
-    motion={k,start:clock,duration,face,side,hit,run,impact:k==='sickle'?.46:k==='seeds'?.4:.57};
+    motion={k,start:clock,duration,face,side,hit,run,impact:k==='sword'?.49:k==='sickle'?.46:k==='seeds'?.4:.57};
   }
   function advance(clock){
     const m=motion;if(!m)return;
@@ -97,6 +97,19 @@ window.FarmHands=(()=>{
     const dy=m.face==='up'?-1:m.face==='down'?1:0;
     const x=Math.round(who.x),y=Math.round(who.y);
     const sign=m.side;
+    if(m.k==='sword'){
+      const hx=x+sign*(dy?3:6),hy=y-12+dy*4;
+      const bearing=dy*Math.PI/2,angle=bearing+2.6*(f-.49);
+      d.save();d.translate(hx,hy);d.scale(sign,1);
+      if(!still.matches&&f>.18&&f<.9){
+        d.beginPath();d.arc(0,0,18,angle-.73,angle);
+        d.strokeStyle='#9ff9ffcf';d.lineWidth=3;d.stroke();
+        d.beginPath();d.arc(0,0,20,angle-.45,angle);
+        d.strokeStyle='#ffffd9';d.lineWidth=1;d.stroke();
+      }
+      d.rotate(angle+Math.PI/4);d.drawImage(icon('sword'),-5,-18);d.restore();
+      grip(p,x,y,hx,hy,look);return;
+    }
     if(m.k==='axe'||m.k==='pick'||m.k==='hoe'||m.k==='sickle')return strike(d,p,m,x,y,f,look);
     const u=Math.min(1,f/m.impact),wind=Math.sin(Math.PI*u);
     const ease=u*u*(3-2*u),pull=Math.max(0,(f-m.impact)/(1-m.impact));
@@ -129,7 +142,7 @@ window.FarmHands=(()=>{
       d.save();d.translate(handX,handY);d.scale(sign,1);d.rotate(angle);d.scale(-.70,.70);
       d.drawImage(icon(k),-19,-10);d.restore();
       // Pour from the spout only when the bed actually takes water.
-      if(m.landed&&m.hit?.resource==='soil'&&!still.matches)for(let j=0;j<6;j++){
+      if(m.landed&&['soil','turf','earth'].includes(m.hit?.resource)&&!still.matches)for(let j=0;j<6;j++){
         const t=(pull-j*.09)*2;
         if(t<0||t>1)continue;
         const sx=handX+sign*12*Math.cos(angle),sy=handY+12*Math.sin(angle);
@@ -140,9 +153,12 @@ window.FarmHands=(()=>{
       const dx=sign*Math.cos(angle),dz=Math.sin(angle);
       const tx=handX+(dy?(dx*length*(1-ease)-sign*4*ease):dx*length);
       const ty=handY+dz*length+dy*10*ease;
-      line(handX,handY,tx,ty,ink,4);line(handX,handY,tx,ty,wood,2);
-      line(handX,handY-1,tx,ty-1,brass);
-      line(tx,ty,X,Y,'#fcffe0');
+      const mx=(handX+tx)/2,my=(handY+ty)/2-3;
+      line(handX,handY,mx,my,ink,4);line(handX,handY,mx,my,wood,2);
+      line(mx,my,tx,ty,ink,3);line(mx,my,tx,ty,brass);
+      dot(handX+sign*4,handY+2,ink,6);dot(handX+sign*4,handY+2,'#8cdde1',4);
+      dot(handX+sign*4,handY+2,ink,2);
+      line(tx,ty,X,Y,'#fcffe0');dot(X,Y,ink,5);dot(X,Y,'#ed5740',3);dot(X,Y-1,'#fff');
     }
     grip(p,x,y,handX,handY,look);
   }

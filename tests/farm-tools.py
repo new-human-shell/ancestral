@@ -64,14 +64,16 @@ def run(browser):
     p.evaluate("FarmGame.walkTo({kind:'yard',id:'rock:128:106'})")
     tick(3700)
     assert not p.evaluate('modal.open')
-    assert p.locator('#farm-action').get_attribute('aria-label')=='Check · Fieldstone'
+    assert p.locator('#farm-action').get_attribute('aria-label')=='Check · Austin Chalk'
     p.keyboard.press('2')
     tick(180)
-    assert p.locator('#farm-action').get_attribute('aria-label')=='Break · Fieldstone'
+    assert p.locator('#farm-action').get_attribute('aria-label')=='Break · Austin Chalk'
     p.keyboard.press('c')
     tick(140)
     shot('pick')
     tick(380)
+    assert p.evaluate("FarmLife.get('yard').debris[0].amount===2 && !FarmLife.get('yard').stuff.stone")
+    tick(850)
     assert p.evaluate("FarmLife.get('yard',{}).stuff?.stone===2 && FarmLife.get('yard').energy===11"), (day['data'](p)['player'],day['data'](p)['near'])
     assert not p.evaluate('modal.open')
     p.keyboard.press('y')
@@ -81,7 +83,7 @@ def run(browser):
     p.evaluate("FarmGame.standWhere({scene:'outside',x:166,y:93,face:'down'})")
     p.keyboard.press('1')
     tick(180)
-    assert p.locator('#farm-action').get_attribute('aria-label')=='Chop · Orchard tree'
+    assert p.locator('#farm-action').get_attribute('aria-label')=='Chop · Texas live oak'
     tap('#farm-action')
     assert not p.evaluate("FarmLife.get('yard').stuff.wood")
     tick(420)
@@ -91,7 +93,10 @@ def run(browser):
             tick(550)
         yard=p.evaluate("FarmLife.get('yard')")
         assert yard['energy']==11-hit
-        assert yard['stuff'].get('wood',0)==(3 if hit==5 else 0)
+        assert not yard['stuff'].get('wood')
+    assert yard['debris'][0]['hardwood'] and yard['debris'][0]['amount']==3
+    tick(950)
+    assert p.evaluate("FarmLife.get('yard').stuff.wood===3 && !FarmLife.get('yard').debris.length")
     p.evaluate("FarmDay.previewMoment(Date.UTC(2016,4,4,12,5)/60000);FarmGame.visitPlace('cep-room')")
     tap('button[data-tool=card]')
     day['walk'](p,'person','past:cep-debbie','modal',21000)
@@ -154,7 +159,7 @@ def run(browser):
     }""")
     for motion in ('no-preference','reduce'):
         p.emulate_media(reduced_motion=motion)
-        for tool in ('axe','pick','hoe','sickle','can','line','seeds'):
+        for tool in ('axe','pick','hoe','sickle','can','line','seeds','sword'):
             before,after=frames(tool,True)
             assert (before==after)==(motion=='reduce'), (tool,motion)
     assert not errors,errors
