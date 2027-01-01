@@ -71,7 +71,7 @@ window.AngryStage=(()=>{
     const inverse=a.inverseMass+b.inverseMass+ra*ra*a.inverseInertia+rb*rb*b.inverseInertia;
     return {a,b,x:p.x,y:p.y,closing,energy:.5*closing*closing/inverse};
   }
-  function create(index,fx=()=>{}){
+  function create(index,fx=()=>{},roster){
     const engine=Engine.create({positionIterations:12,velocityIterations:9});
     engine.gravity.scale=gravity/1e6;
     const world=engine.world,items=[],hits=[],waves=[];
@@ -92,7 +92,7 @@ window.AngryStage=(()=>{
     }
     function prize(x,y,id){
       if(id===A)piece(x,-y-31,54,62,A);
-      else piece(x,-y-29,58,58,'target',id);
+      else piece(x,-y-29,58,58,'target',roster?.[id]??id);
     }
     for(const [x,floors,roof] of levels[index].slice(2)){
       let base=0;

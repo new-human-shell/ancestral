@@ -61,7 +61,69 @@ def run(browser):
         return !stage.ball&&!stage.targets().length;
     })""")
     abc()
+    ev('ABCHouse.open()')
+    tile = p.locator('[data-visit=fling]')
+    expect(tile).to_be_hidden()
+    p.tap('[data-abc-page="2"]')
+    tile.tap()
+    p.clock.run_for(60)
+    expect(stage).to_be_visible()
+    expect(p.locator('.ab-team [data-head]')).to_have_count(8)
+    assert p.locator('.ab-team b').all_text_contents() == [
+        'Daddy', 'Mommy', 'Ramya', 'Luna', 'Grandma', 'Grandpa', 'Moon', 'Sun']
+    expect(p.locator('.ab-mission b')).to_have_text('Luna vs. Piggy')
+    # Both casts play the same physical layouts. Compare after each launch.
+    assert ev("""()=>{
+        const seen=new Set();
+        const snapshot=s=>JSON.stringify(s.items.map(b=>[b.label,b.position,b.angle,b.wear]));
+        for(const [i,[,par]] of AngryStage.levels.entries()){
+            const original=AngryStage.create(i),family=AngryStage.create(i,undefined,FamilyFling.roster(i));
+            for(let shot=0;shot<par&&family.targets().length;shot++){
+                for(const s of [original,family]){
+                    const t=s.targets().sort((a,b)=>a.position.x-b.position.x)[0];
+                    if(s===family)seen.add(t.member);
+                    s.launch(t.member,AngryStage.aim(t.position));
+                    for(let step=0;s.ball&&step<730;step++){
+                        const p=s.ball.position;
+                        if(Math.hypot(p.x-t.position.x,p.y-t.position.y)<99)s.amplify();
+                        s.tick();
+                    }
+                }
+                if(snapshot(original)!==snapshot(family))return false;
+            }
+            if(family.ball||family.targets().length)return false;
+        }
+        return seen.size===8;
+    }""")
+    for member in ['moon','sun','ramya','luna']:
+        p.tap(f'.ab-team [data-member={member}]')
+        expect(p.locator('.ab-mission canvas')).to_have_attribute('data-head', member)
+    p.tap('[data-ab=music]')
+    expect(p.locator('.ab-music')).to_be_visible()
+    back()
+    p.tap('[data-ab=photos]')
+    expect(p.locator('.ab-photo-grid [data-head]')).to_have_count(8)
+    back()
+    stage.press('Space')
+    p.clock.run_for(2700)
+    expect(p.locator('.ab-win')).to_be_visible()
+    p.tap('[data-ab=slow]')
+    p.clock.run_for(350)
+    back()
+    p.tap('.ab-win [data-ab=back]')
+    expect(tile).to_be_visible()
+    assert ev("FarmLife.get('abcHouse',{}).fling.best[0]") == 1
+    assert ev("FarmLife.get('abcHouse',{}).tickets") == 3
+    assert not book().get('angry')
+    back()
+    ev('ABCHouse.open()')
+    p.tap('[data-abc-page="2"]')
+    tile.tap()
+    expect(p.locator('[data-ab=levels] span')).to_contain_text('Double trouble')
+    back()
+    back()
     enter()
+    expect(tile).to_have_count(0)
     assert p.locator('.ab-team button').count() == 7
     # data-head is set after the offline sheet has decoded and the cutout has drawn.
     ids = ['rm', 'jin', 'suga', 'hope', 'jimin', 'v', 'jk']
@@ -235,4 +297,4 @@ def run(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS Angry BTS matches, sound wave, slow motion, seek, replay, tickets, photos, Back and profile separation')
+    print('PASS Family Fling and Angry BTS matches, sound wave, slow motion, seek, replay, tickets, photos, Back and profile separation')

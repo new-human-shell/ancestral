@@ -238,7 +238,7 @@ window.ABCPorch=(()=>{
         const key=b.dataset.visit;
         // Keep the same Angry BTS tile and save on either shelf.
         if(ABCHouse.bts())b.hidden=key!=='angry'&&(key==='sudoku')!==cats;
-        else b.hidden=puzzles.includes(key)!==cats;
+        else b.hidden=(puzzles.includes(key)||key==='fling')!==cats;
       }
       board.classList.toggle('ah-puzzles',cats);
       cast.hidden=cats;kittens.hidden=!cats;
@@ -334,9 +334,9 @@ window.ABCPorch=(()=>{
     }
     function visit(key){
       focus=yard.querySelector('[data-visit="'+key+'"]');
-      if(key==='angry'&&ABCHouse.bts()){
-        setPage(key);
-        const stage=AngryBTS.mount(newGame,book,tools.save);
+      if((key==='angry'&&ABCHouse.bts())||(key==='fling'&&!ABCHouse.bts())){
+        setPage('angry');
+        const stage=AngryBTS.mount(newGame,book,tools.save,key==='fling'?FamilyFling:undefined);
         cleanup=stage.destroy;
         newGame.back=stage.back;
         return;
@@ -358,7 +358,14 @@ window.ABCPorch=(()=>{
     return {greet(){bounce(together.firstChild);},start(saved){
       const four=window.ABCHouse.age()===4;
       const band=ABCHouse.bts(),sign=porch.querySelector('.ah-sign');
-      board.querySelector('[data-visit=angry]')?.remove();
+      board.querySelector('[data-visit=angry], [data-visit=fling]')?.remove();
+      if(!band&&paged&&window.AngryBTS&&window.FamilyFling){
+        const tile=document.createElement('button');
+        tile.dataset.visit='fling';tile.type='button';
+        FamilyFling.tile(tile);
+        tile.onclick=()=>visit('fling');
+        board.append(tile);
+      }
       if(band&&window.AngryBTS){
         const tile=document.createElement('button');
         tile.dataset.visit='angry';tile.type='button';tile.setAttribute('aria-label','Angry BTS');

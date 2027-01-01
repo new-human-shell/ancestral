@@ -38,7 +38,7 @@ Pick any of the seven portraits, pull back on the launcher and release. You can 
 
 Judge the angle from the sling and check your power as you pull. Aim low at a glass support to drop a heavy stone beam. Wood can crack, split and send pieces into the next tower. Time a sound wave near a speaker for a bigger push.
 
-The aim guide starts off for everyone. Jason, Ramya and Mei can turn it on in **Settings → Angry BTS · Aim guide** when they have Space Time access. It shows the predicted arc up to the first obstacle and a faint trace of the last shot. Each player’s choice is saved separately.
+The aim guide starts off for everyone. Jason, Ramya and Mei can turn it on in **Settings → Angry BTS & Family Fling · Aim guide** when they have Space Time access. It shows the predicted arc up to the first obstacle and a faint trace of the last shot. Each player’s choice is saved separately.
 
 Anyone can break the supports and set off speakers. Each special prop needs its matching member. Hit one and nearby matches can go with it. Try Jung Kook for microwaves, RM for mint chocolate, Jin for ghosts, SUGA for horror movies, j-hope for cockroaches, Jimin for roller coasters and V for bitter coffee. These pairings play on [Jung Kook’s interview](https://www.youtube.com/watch?v=e_3ZIVCFAYE), the [mint chocolate debate](https://sbsstar.net/article/N1005157186/who-are-team-mint-chocolate-in-bts), [barista episode](https://sbsstar.net/article/N1004680576/bts-becomes-barista-of-the-day) and [group Q&A](https://www.koreaboo.com/lists/bts-members-scared-responded/).
 
@@ -63,7 +63,11 @@ Tap the waving dog for **Puppies**, the player for **Dress up** or the pig for *
 
 ## Page 2 in Ancestral
 
-The yard always opens on **Page 1**. Tap the paw on **Page 2** for **Cutie Sort** and **Cat Sudoku**.
+The yard always opens on **Page 1**. Tap the paw on **Page 2** for **Cutie Sort**, **Cat Sudoku** and **Family Fling**.
+
+In **Family Fling**, pick Daddy, Mommy, Ramya, Luna, Grandma, Grandpa, the full Moon or the Sun. A gold ring marks the matching pig, blue dog or pepper shaker. Pull back and release, or tap the target. Tap again in flight to send a sound wave. Any shot can break a support or set off a speaker. Six stages use chunky studded blocks. Blue breaks like glass, red like wood and yellow like stone.
+
+The twelve stages share Angry BTS’s physics, stars and slow-motion replay. Your scores, tickets, photo choices and playlist are separate. Luna wears the hair and accessories you chose in **Dress up**.
 
 Fill every row, column and 3 × 3 box with one cat of each color. Tap a square and a cat in either order. Cream squares are fixed clues. Teal corners mark your moves. Tap a clue to spot matching cats. Red squares show duplicates.
 

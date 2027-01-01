@@ -79,6 +79,13 @@
 #abc-choices.ah-puzzles{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);align-self:center;height:min(100%,65cqw)}
 #abc-choices.ah-puzzles button{grid-column:auto}
 #abc-choices.ah-puzzles b{font-size:clamp(15px,5.8cqw,38px)}
+#abc-choices.ah-puzzles:has([data-visit=fling]){
+  grid-template-columns:repeat(3,minmax(0,1fr));height:min(100%,47cqw)
+}
+#abc-choices.ah-puzzles:has([data-visit=fling]) b{font-size:clamp(10px,4.05cqw,28px)}
+#abc-house #abc-choices [data-visit=fling]{--face:#8de8dc;--base:#439e97;--ink:#1a505c}
+#abc-choices [data-visit=fling] canvas{width:78%;height:80%;left:-3%;bottom:1%;transform:rotate(-16deg)}
+#abc-choices [data-visit=fling] svg{width:53%;height:56%;left:49%;top:-2%;transform:rotate(12deg)}
 #abc-choices canvas{position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 1px #542d211b)}
 #abc-house #abc-choices [data-visit=sudoku]{--face:#d6c7ff;--base:#a184d5;--ink:#593d86}
 #abc-house #abc-choices button{--face:#ffde9a;--base:#df9b57;--ink:#753f22;position:relative;padding:5% 3% 6%;gap:3%;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:100%;min-height:0;align-content:center;justify-items:center;background:linear-gradient(180deg,#fff9,#fffb 12%,#ffffff05 80%),var(--face);color:var(--ink);border:clamp(3px,.84cqmin,7px) solid #fffcf0;border-radius:clamp(17px,5cqmin,52px);box-shadow:0 clamp(4px,1.2cqmin,9px) var(--base),0 7px 13px #673d254d,inset 0 -3px #99644114;transition:transform .14s ease-out}

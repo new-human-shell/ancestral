@@ -40,7 +40,7 @@ window.ABCDressing=(()=>{
   const group=(t,art)=>`<g transform="${t}">${art}</g>`;
   const mirror=art=>art+group('translate(168 0) scale(-1 1)',art);
   const move=(x,y,s,art)=>group(`translate(${x} ${y}) scale(${s})`,art);
-  const svg=(art,box='0 0 168 216')=>`<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="${box}" width="100%" height="100%" stroke-linejoin="round" stroke-linecap="round">${art}</svg>`;
+  const svg=(art,box='0 0 168 216',side='100%')=>`<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="${box}" width="${side}" height="${side}" stroke-linejoin="round" stroke-linecap="round">${art}</svg>`;
   const star=path('M0-10 3-4 10-3 5 2 6 9 0 6-6 9-5 2-10-3-3-4Z',gold,'#a84d39',1.5);
   const sparkle=path('M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10',light);
   function flower(x,y,size,c=light){
@@ -100,13 +100,13 @@ window.ABCDressing=(()=>{
     return path(line+top,h,ink)+path('M49 39Q55 30 65 28M72 26L77 25','none','#fff3',5)
       +(n===8||n===9?mirror(path('M39 59Q39 45 47 38M43 62L47 51','none','#ded4cc',3)):'');
   }
-  function head(p){
+  function head(p,cheer=false){
     const {skin:s,adult:a,style:n}=p;
     const ears=mirror(oval(39,78,11,12,s,ink)+path('M34 77Q37 74 40 81','none','#9c483e88',3)
       +(n===9?dot(35,89,4,gold,ink,1.7):''));
     const face=path('M38 66C39 6 129 6 130 66C130 83 137 108 84 111C31 108 38 83 38 66Z',s,ink)
       +([0,2,6].includes(n)?path('M41 59Q46 33 76 33Q108 28 126 53Q112 51 109 46Q69 61 53 52Q48 62 41 64','#72253926'):'');
-    const eye=oval(63,74,8,10,ink)+oval(64,79,4.7,3.9,'#844539')+dot(65,70,3,'white')+dot(60,76,1.4,light);
+    const eye=cheer?path('M55 76Q63 65 71 76','none',ink,4):oval(63,74,8,10,ink)+oval(64,79,4.7,3.9,'#844539')+dot(65,70,3,'white')+dot(60,76,1.4,light);
     const brows=path('M55 60Q60 55 67 58','none',p.hair,n===8?4:2.8);
     const cheeks=oval(51,86,8,4.6,a?'#e9556444':'#ff697e88')+
       (a?path('M46 80L43 82M48 84L45 87','none','#913f3f88',1.8):dot(49,85,1.5,'#ffe1c6'));
@@ -173,6 +173,10 @@ window.ABCDressing=(()=>{
   function extras(n){
     return n===4?mirror(oval(47,126,21,16,'#dcfaff',ink)):n===6?
       path('M54 155Q34 182 9 163L12 177 24 177 24 186 35 183 40 190Q60 187 72 167','#7ecf70',ink):'';
+  }
+  function lunaHead(pose){
+    const p=person('luna',choices());
+    return svg(backHair(p)+head(p,pose==='cheer'),'0 -19 168 168',256);
   }
   function portrait(who='luna'){
     const p=person(who,choices());
@@ -342,5 +346,5 @@ window.ABCDressing=(()=>{
     }
     return ()=>root.remove();
   }
-  return {use,portrait,mount};
+  return {use,portrait,lunaHead,mount};
 })();

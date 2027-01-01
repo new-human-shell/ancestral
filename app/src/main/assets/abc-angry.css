@@ -217,3 +217,24 @@
   #abc-angry .ab-photos [role=status]{max-width:none}
 }
 #abc-angry .ab-photo-grid button:first-child{overflow-wrap:anywhere}
+
+/* Eight reusable launchers. Keep full names legible on narrow phones. */
+#abc-angry[data-game=fling] .ab-team{grid-template-columns:repeat(8,minmax(0,1fr))}
+#abc-angry[data-game=fling] .ab-team button{min-width:0;font-size:clamp(10px,2vw,16px)}
+#abc-angry[data-game=fling] .ab-mission svg{padding:3px}
+#abc-angry[data-game=fling] .ab-photo-grid>div{width:calc(25% - 5px)}
+@media(max-width:539px){
+  #abc-angry[data-game=fling] .ab-team{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 5px}
+  #abc-angry[data-game=fling] .ab-team button{flex-direction:column;gap:2px;padding:2px 0 4px;font-size:clamp(11px,3.2vw,14px)}
+  #abc-angry[data-game=fling] .ab-team span{width:min(10.5vw,6vh)}
+  #abc-angry[data-game=fling] .ab-team b{max-width:100%}
+  #abc-angry[data-game=fling] .ab-top button span{display:none}
+}
+@media(max-height:520px) and (min-width:540px){
+  #abc-angry[data-game=fling] .ab-team button{flex-direction:column;gap:1px;font-size:clamp(10px,1.6vw,13px);padding-block:1px 3px}
+  #abc-angry[data-game=fling] .ab-team b{max-width:100%}
+  #abc-angry[data-game=fling] .ab-team span{width:min(50%,8.5vh)}
+}
+@media(max-height:450px) and (min-width:450px){
+  #abc-angry[data-game=fling] .ab-photo-grid>div{width:calc(12.5% - 6px)}
+}

@@ -127,10 +127,11 @@ window.ABCFamilyArt=(()=>{
       line('M177 81L180 73M186 91L193 86','#fff4a4',5);
     return arm+animate('hand',palm)+animate('spark',gesture);
   }
-  function portrait(who,pose='wave'){
+  function portrait(who,pose='wave',headOnly=false){
     const id=typeof who==='string'&&Object.hasOwn(family,who)?who:'jason';
     if(!['wave','cheer','hint'].includes(pose))pose='wave';
     const [skin,hair,eyes,frames,shirt]=family[id],person={id,pose,skin,hair,eyes,frames,shirt};
+    if(headOnly)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 -12 186 186" width="256" height="256" stroke-linecap="round" stroke-linejoin="round">${hairBack(person)+face(person)}</svg>`;
     // Mei lifts the opposite hand, leaving her low ponytail visible.
     const bust=hairBack(person)+body(person)+animate('face',face(person));
     const art=id==='mei'?group('translate(10 0)',bust+flip(hand(person))):bust+hand(person);

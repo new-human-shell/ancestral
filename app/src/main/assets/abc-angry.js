@@ -1,5 +1,5 @@
-/* A concert puzzle for BTS House. Local player thumbnails never go into
-   the portable save or the shared concert. */
+/* Shared stage for Angry BTS and Family Fling. Only scores and sound
+   preferences travel with the save. Player thumbnails stay on this device. */
 'use strict';
 window.AngryBTS=(()=>{
   const E=AngryStage;
@@ -78,16 +78,21 @@ window.AngryBTS=(()=>{
   }
   const url=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   const stars=(n,i)=>!n?0:n<=E.levels[i][1]?3:n<=E.levels[i][1]+2?2:1;
-  function mount(host,book,save){
-    const root=document.createElement('div');root.id='abc-angry';
+  const concert={names,props,colors,ids:BTSHouse.ids,portrait,targetArt,
+    key:'angry',photoKey:'angry-bts',house:'BTS House',title:'Angry <em>BTS</em>',scene:'Concert'};
+  function mount(host,book,save,theme=concert){
+    const {names,props,colors,ids,targetArt,key:saveKey,house}=theme;
+    const portrait=(i,src,ready)=>src?concert.portrait(i,src,ready):theme.portrait(i,null,ready);
+    const titleAt=i=>theme.stages?.[i]??E.levels[i][0];
+    const root=document.createElement('div');root.id='abc-angry';root.dataset.game=saveKey;
     root.innerHTML=`<div class="ab-game"><div class="ab-top">
-      <button data-ab="back" aria-label="Back to BTS House">${icon('back')}</button>
-      <strong>Angry <em>BTS</em></strong>
+      <button data-ab="back" aria-label="Back to ${house}">${icon('back')}</button>
+      <strong>${theme.title}</strong>
       <button data-ab="photos" aria-label="Player photos">${icon('photos')}<span>Photos</span></button>
       <button data-ab="music" aria-label="Soundtrack" aria-haspopup="dialog">${icon('music')}</button>
       <button data-ab="sound" aria-label="Sound"></button>
       <button data-ab="reset" aria-label="Restart stage">${icon('reset')}</button></div>
-      <div class="ab-field"><canvas class="ab-canvas" tabindex="0" aria-label="Concert stage. Pull back on the launcher, or tap a target. Arrow keys aim, Space fires or sends a sound wave."></canvas>
+      <div class="ab-field"><canvas class="ab-canvas" tabindex="0" aria-label="${theme.scene} stage. Pull back on the launcher, or tap a target. Arrow keys aim, Space fires or sends a sound wave."></canvas>
       <div class="ab-score">
         <button data-ab="levels" aria-label="Choose stage">${icon('levels')}<span></span></button>
         <span class="ab-count"></span></div>
@@ -99,7 +104,7 @@ window.AngryBTS=(()=>{
     const $=s=>root.querySelector(s),game=$('.ab-game'),panel=$('.ab-panel'),team=$('.ab-team');
     const canvas=$('.ab-canvas'),tip=$('.ab-tip'),count=$('.ab-count');
     const owner=FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
-    const photoKey=i=>'angry-bts.photo.v1.'+owner+'.'+i;
+    const photoKey=i=>theme.photoKey+'.photo.v1.'+owner+'.'+i;
     const faces=names.map((_,i)=>{
       try{
         const src=localStorage.getItem(photoKey(i));
@@ -107,11 +112,11 @@ window.AngryBTS=(()=>{
       }catch{}
       return null;
     });
-    const old=book.angry;
+    const old=book[saveKey];
     const best=E.levels.map((_,i)=>Number.isSafeInteger(old?.best?.[i])&&old.best[i]>0?old.best[i]:0);
     let level=Number.isInteger(old?.stage)&&E.levels[old.stage]?old.stage:0;
     let sound=old?.sound!==false,stage,id,drag,v,raf,last,debt=0,editor,screen,focus,won,wrong,combo;
-    const persist=()=>{book.angry={stage:level,best,sound};save();};
+    const persist=()=>{book[saveKey]={stage:level,best,sound};save();};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const particles=[],trail=[];
     const foley=makeFoley();
@@ -164,8 +169,8 @@ window.AngryBTS=(()=>{
     }
     // Use the same texture for the member button, launch and slow-motion replay.
     const images=faces.map((src,i)=>portrait(i,src,redraw));
-    const targets=names.map((_,i)=>image(url(targetArt(i))));
-    const art=painter(canvas,images,targets);
+    const targets=names.map((_,i)=>theme.texture?.(i,redraw)??image(url(targetArt(i))));
+    const art=painter(canvas,images,targets,theme);
     function soundButton(){
       foley.mute(!sound);soundtrack.mute(!sound);
       const b=$('[data-ab=sound]');
@@ -198,7 +203,7 @@ window.AngryBTS=(()=>{
     for(const [i,name] of names.entries()){
       const b=document.createElement('button');
       b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+' · '+props[i]);
-      b.dataset.member=BTSHouse.ids[i];
+      b.dataset.member=ids[i];
       b.innerHTML='<span>'+targetArt(i)+'</span><b>'+name+'</b>';
       b.firstChild.prepend(images[i]);
       b.onclick=()=>{if(!stage.ball){choose(i);foley.play('pick');}};
@@ -244,7 +249,7 @@ window.AngryBTS=(()=>{
       game.inert=true;panel.hidden=false;panel.innerHTML=html;
       panel.setAttribute('aria-label',({music:'Soundtrack',photos:'Player photos',levels:'Choose stage',won:'Stage clear'})[key]);
       if(key==='music')soundtrack.open(panel,()=>{sound=true;soundButton();persist();});
-      if(key==='photos')editor=portraitEditor(panel,{names,faces,apply:photo,close:hide});
+      if(key==='photos')editor=portraitEditor(panel,{names,faces,portrait,apply:photo,close:hide});
       (panel.querySelector('[data-ab=next]')||panel.querySelector('button'))?.focus({preventScroll:true});
     }
     function hide(){
@@ -254,7 +259,7 @@ window.AngryBTS=(()=>{
     }
     function pickLevel(){
       show('levels','<section class="ab-card"><div class="ab-heading">Choose stage<button data-ab="close">Back</button></div>'+
-        '<div class="ab-list">'+E.levels.map(([name],i)=>'<button data-level="'+i+'" aria-label="'+(i+1)+' · '+name+
+        '<div class="ab-list">'+E.levels.map((_,i)=>'<button data-level="'+i+'" aria-label="'+(i+1)+' · '+titleAt(i)+
         '" aria-current="'+(i===level)+'">'+(i+1)+'<small>'+('★'.repeat(stars(best[i],i))||'·')+'</small></button>').join('')+
         '</div><div>Fewer shots earn more stars.</div></section>');
     }
@@ -264,14 +269,14 @@ window.AngryBTS=(()=>{
       best[level]=first?stage.shots:Math.min(best[level],stage.shots);
       if(first)book.tickets+=3;
       const next=level+1;
-      book.angry={stage:next<E.levels.length?next:level,best,sound};save();
+      book[saveKey]={stage:next<E.levels.length?next:level,best,sound};save();
       foley.play('win');
       show('won',`<section class="ab-card ab-win">
         <div class="ab-stars">${'★'.repeat(score)}<span>${'★'.repeat(3-score)}</span></div>
-        <strong>${E.levels[level][0]} cleared!</strong>
+        <strong>${titleAt(level)} cleared!</strong>
         <div>${stage.shots} shot${stage.shots===1?'':'s'} · Best ${best[level]}${first?' · +3 tickets':''}</div>
         <button data-ab="slow">▷ Watch in slow motion</button>
-        <div><button data-ab="back">BTS House</button><button data-ab="reset">Replay</button>
+        <div><button data-ab="back">${house}</button><button data-ab="reset">Replay</button>
         <button data-ab="next">${next===E.levels.length?'Stages':'Next stage'}</button></div></section>
         <div class="ab-film"><button data-ab="toggle">Pause</button><b>½×</b>
         <input type="range" min="0" value="0" aria-label="Winning shot position">
@@ -281,8 +286,8 @@ window.AngryBTS=(()=>{
       if(screen)hide();
       poses=[];
       Object.assign(view,{zoom:0,x:0,kick:0,slow:0,previous:[]});
-      won=false;stage=E.create(i,effect);level=i;particles.length=trail.length=0;
-      $('[data-ab=levels] span').textContent=(level+1)+' · '+E.levels[level][0];
+      won=false;stage=E.create(i,effect,theme.roster?.(i));level=i;particles.length=trail.length=0;
+      $('[data-ab=levels] span').textContent=(level+1)+' · '+titleAt(level);
       art.resize(level);choose(stage.targets()[0].member);persist();
     }
     function fire(velocity){
@@ -717,11 +722,12 @@ window.AngryBTS=(()=>{
 
   // Bake the bevels and surface textures at 3x. Bodies only need a new sprite
   // for a change of material, size or damage. Icons always face the player.
-  function paintProp(c,item,selected,icon){
+  function paintProp(c,item,selected,icon,theme,blocks){
     const {w,h,angle=0,label,member}=item,target=label==='target';
+    const brick=blocks&&!target&&label!=='speaker';
     const damage=Math.ceil(Math.min(1,item.wear||0)*4);
     const variant=label==='wood'||label==='stone'?Math.abs(item.id|0)%3:0;
-    const cache=paintProp.cache??=new Map(),key=[label,w,h,member,damage,variant].join('/');
+    const cache=paintProp.cache??=new Map(),key=[target?theme.key:brick?'brick':'',label,w,h,member,damage,variant].join('/');
     const pad=4,sw=w+2*pad,sh=h+2*pad;
     let canvas=cache.get(key);
     if(!canvas){
@@ -764,7 +770,7 @@ window.AngryBTS=(()=>{
         box(1.3,1.3,w-4.8,h-4.8,r-1.2,null,grad(0,0,5,h,'#fffbd7e6','#fff7','#24123044'),1.5);
       }
       if(target){
-        const tint=colors[member],x=w/2,y=h/2;
+        const tint=theme.colors[member],x=w/2,y=h/2;
         shell(11,ink,'#4d395b',tint);
         box(1,1,w-4,h-4,10,grad(0,0,w/2,h,'#fff9','#fff0','#fff0','#48104462'));
         box(2,2,w-6,h-6,9,null,grad(0,0,12,h,white,'#fff4','#59165444'),1.8);
@@ -784,6 +790,23 @@ window.AngryBTS=(()=>{
         disk(x,y,15,shade(g.createRadialGradient(x,y,2,x,y,16),'#100c1e','#493a6b','#8c6bac','#3a2850'),'#9560d4',2);
         disk(x,y,7.5,grad(x-4,y-7,x+4,y+7,'#c5a3ec','#514166','#1e1533'),ink,1.8);
         for(const u of [5,w-7])for(const v of [5,h-7])screw(u,v,1.7);
+      }else if(brick){
+        // Studs sit above each body. Fragments keep the same material color.
+        const [light,mid,dark]=glass?['#7ff8ff','#13aae6','#10589e']:
+          wood?['#ff9680','#ef3948','#9e1537']:['#fff393','#ffc22a','#ca6409'];
+        const count=Math.max(1,Math.round(w/21)),pitch=w/count;
+        for(let j=0;j<count;j++){
+          const x=pitch*(j+.5);
+          box(x-6,-3,12,6,1.8,grad(x-6,0,x+6,0,mid,light,mid,dark),ink,1.5);
+          box(x-5,-2.5,10,1.5,.7,light);
+        }
+        shell(2.7,ink,dark,grad(0,0,0,h,light,mid,mid));
+        line([3,3,w-5,3],white,1.2);
+        line([w-4,4,w-4,h-5],dark,1.5);
+        for(let y=24;y<h-8;y+=24){
+          line([.5,y,w-1,y],dark,1.7);
+          line([2,y+1.4,w-4,y+1.4],light,1);
+        }
       }else{
         const tall=h>w,L=Math.max(w,h),H=Math.min(w,h);
         if(wood)shell(3,'#592836','#834124',grad(0,0,tall?w:0,tall?0:h,'#ffd991','#f4a44e','#bf5829'));
@@ -863,7 +886,7 @@ window.AngryBTS=(()=>{
     }
     c.rotate(angle);
     c.drawImage(canvas,-sw/2,-sh/2,sw,sh);
-    if(target&&icon?.complete&&icon.naturalWidth){
+    if(target&&(icon instanceof HTMLCanvasElement||icon?.complete&&icon.naturalWidth)){
       c.rotate(-angle);
       c.drawImage(icon,-23,-23,46,46);
     }
@@ -998,14 +1021,15 @@ window.AngryBTS=(()=>{
     let changed=false;
     // Start the phone's first track in the tap that opened the game.
     let saved=false;
-    const savedKey='angry-bts.songs.'+owner;
+    const playlist=root.dataset.game==='fling'?'fling:'+owner:owner;
+    const savedKey='angry-bts.songs.'+playlist;
     try{saved=localStorage.getItem(savedKey)==='1';}catch{}
     if(grant?.allowed&&!saved)use(null);
-    else localSongs(owner).catch(()=>null).then(files=>{if(!changed)use(files);});
+    else localSongs(playlist).catch(()=>null).then(files=>{if(!changed)use(files);});
     async function replace(files){
       changed=true;paused=false;use(files);
       try{
-        await localSongs(owner,files);
+        await localSongs(playlist,files);
         if(files.length)localStorage.setItem(savedKey,'1');
         else localStorage.removeItem(savedKey);
       }
@@ -1193,7 +1217,9 @@ window.AngryBTS=(()=>{
 
   // Cache the skyline, the texture atlas and the parts of the launcher that
   // don't flex. Only changes of the camera or actors require a new frame.
-  function painter(canvas,images,targets){
+  function painter(canvas,images,targets,theme){
+    const {colors}=theme;
+    let blocks=false;
     const c=canvas.getContext('2d'),bg=document.createElement('canvas');
     const ink='#22142b',milk='#fff8ea';
     let scale,ground,offset,unit,origin,base,height,plate,ceiling;
@@ -1204,6 +1230,7 @@ window.AngryBTS=(()=>{
       const key=[w,h,d,level].join('/');
       if(plate===key)return;
       plate=key;
+      blocks=!!theme.brickStages?.includes(level);
       canvas.width=bg.width=Math.round(w*d);canvas.height=bg.height=Math.round(h*d);
       unit=Math.min(canvas.width/800,canvas.height/(level===5||level===9?492:404));
       height=bg.height/unit;
@@ -1248,9 +1275,9 @@ window.AngryBTS=(()=>{
       g.addColorStop(0,'#170e2fe8');g.addColorStop(1,'#3d153100');
       c.globalAlpha=fade;dot(0,0,1,g);c.restore();
     }
-    function note(x,y,i,angle){
+    function note(x,y,i,angle,pose){
       c.save();c.translate(x,y);
-      const r=E.radius,img=images[i];
+      const r=E.radius,img=images[i][pose]||images[i];
       if(img instanceof HTMLCanvasElement){
         // Leave the cutout silhouette visible as the head spins.
         const half=r+5;
@@ -1309,7 +1336,7 @@ window.AngryBTS=(()=>{
       prong(1);elastic(1);
       prong(-1);elastic(-1);
       if(loaded){
-        note(socket.x-x,socket.y,id,0);
+        note(socket.x-x,socket.y,id,0,ball||v?'aim':'rest');
         c.beginPath();c.arc(socket.x-x,socket.y,29,Math.PI*.78,Math.PI*1.22);
         finish(null,ink,10);finish(null,'#ad5440',5);
       }else rect(socket.x-x-11,socket.y-7,22,16,5,'#a4503d',ink,3);
@@ -1355,7 +1382,7 @@ window.AngryBTS=(()=>{
       for(const item of stage.items){
         c.save();c.translate(item.position.x,item.position.y);
         if(item.life)c.globalAlpha=Math.min(1,item.life*4);
-        paintProp(c,item,item.member===id,targets[item.member]);c.restore();
+        paintProp(c,item,item.member===id,targets[item.member],theme,blocks);c.restore();
       }
       if(v&&guideEnabled()){
         for(const p of view.previous||[])dot(p.x,p.y,3,'#fff8','#3a1b426b',1);
@@ -1376,7 +1403,7 @@ window.AngryBTS=(()=>{
           c.globalAlpha=.64*k;dot(p.x,p.y,2+10*k,colors[id],milk,1.5);
         }
         c.globalAlpha=1;
-        note(x,y,id,ball.angle);
+        note(x,y,id,ball.angle,'flight');
         // A shot above the visible field still has a readable horizontal position.
         const top=ceiling+(height-180)*(1-1/z)+36;
         if(y<top-E.radius){
@@ -1391,7 +1418,7 @@ window.AngryBTS=(()=>{
   }
 
   // Only the square thumbnail leaves the editor. The source photo stays in memory.
-  function portraitEditor(panel,{names,faces,apply,close}){
+  function portraitEditor(panel,{names,faces,portrait,apply,close}){
     const card=document.createElement('section');
     card.className='ab-photos';
     panel.append(card);
