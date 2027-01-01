@@ -20,13 +20,23 @@ def run(browser):
         const look=FarmRobert.actor(FarmDay.time()).appearance;
         const usual={...look,highCrown:false};
         const pixels=c=>new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer);
+        // Each side gains one pixel on four rows. Keep the crown height and the entire face.
+        const head=AvatarMaker.worldSprite(look),w=head.width,rounded=pixels(head);
+        const original=pixels(AvatarMaker.worldSprite({...look,roundedCrown:false}));
+        if(!rounded.every((p,i)=>p===original[i] || (i>=8*w && i<12*w && p!==0)))return false;
+        for(let y=8;y<12;y++){
+            const row=original.subarray(y*w,(y+1)*w);
+            const left=row.findIndex(Boolean)-1,right=row.findLastIndex(Boolean)+1;
+            const added=rounded.subarray(y*w,(y+1)*w).filter((p,x)=>p&&!row[x]);
+            if(added.length!==2 || !rounded[y*w+left] || !rounded[y*w+right])return false;
+        }
         function taller(a,b,extra,from){
             const raised=pixels(a),base=pixels(b),top=data=>Math.floor(data.findIndex(p=>p>>>24)/a.width);
             return top(raised)===top(base)-extra &&
                 raised.every((p,i)=>i<from*a.width || p===base[i]);
         }
         const actor=FarmSprites.create(look),base=FarmSprites.create(usual);
-        return taller(AvatarMaker.worldSprite(look),AvatarMaker.worldSprite(usual),2,19) &&
+        return taller(head,AvatarMaker.worldSprite(usual),2,19) &&
           ['up','down','left','right'].every(face=>[0,1,2,3,4].every(step=>
             taller(actor.frame(face,step),base.frame(face,step),1,5)));
     }""")

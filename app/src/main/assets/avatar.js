@@ -189,6 +189,7 @@ function normalize(raw,legacy=0){
   if(raw.groomed===true)v.groomed=true;
   if(raw.smoothSkin===true)v.smoothSkin=true;
   if(raw.highCrown===true)v.highCrown=true;
+  if(raw.roundedCrown===true)v.roundedCrown=true;
   if(raw.silverTemples===true)v.silverTemples=true;
   if(raw.looseLocks===true)v.looseLocks=true;
   if(raw.broadShoulders===true)v.broadShoulders=true;
@@ -468,9 +469,11 @@ function renderSprite(a,years,rear=false){
  // Head silhouette, ears, richly shaded face, eyes and facial expression.
  // Original face shapes with independent, unlabeled physical features.
  const natural=female||young?1:2,faceKind=a.faceShape||natural;
+ // Round the upper corners without moving the top row or the temples.
+ const highCrown=a.roundedCrown?[15,12,17,9,21,7,27,7,31,9,33,12]:[17,10,21,7,27,7,31,10];
  const faces=[null,
  P(16,12,22,10,28,10,33,13,35,19,35,26,32,31,28,34,20,34,16,31,13,26,13,19,14,15),
- a.highCrown?P(17,10,21,7,27,7,31,10,34,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,14):
+ a.highCrown?P(...highCrown,34,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,14):
  P(17,11,23,9,29,10,33,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,15),
  P(16,11,22,9,29,9,34,13,35,19,35,28,32,33,28,34,20,34,16,32,13,28,13,19,14,15),
  P(15,12,21,9,29,9,34,12,36,19,34,26,30,31,26,34,23,35,19,32,14,27,12,19,13,15),
