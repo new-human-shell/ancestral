@@ -96,13 +96,16 @@ window.FarmSixFinal=(()=>{
     ['yhwh','Gift of Yahweh, my ass.'],
     ['yhwh','I’ll show you Gift of Yahweh.']
   ];
+  // The last cut plays through the silence, breath and reply on one clock.
+  const sighAt=1.35,sighSpan=1.5,answerAt=sighAt+sighSpan;
+  const answer=['yhwh','Apparently no one.',answerAt+1.36];
   const closing=[
     ['yhwh','Benjamin.',2.6],
     ['','…',1],
     ['jarrod','Who’s that for?'],
     ['yhwh','It’s a pun.'],
-    ['jason','No, who gets it?'],
-    ['yhwh','Apparently nobody.']
+    ['jason','No, I mean who gets it?'],
+    answer
   ];
   // Older saves predate the battle journal. Unknown or incomplete entries
   // can safely restart at the bridge without breaking the rest of the story.
@@ -191,6 +194,8 @@ window.FarmSixFinal=(()=>{
     let giftReady=false,filmAt=0,dialogue=opening,talkIndex=0,regainAt=0,track='';
     const canGive=()=>giftReady&&phase===2&&enemy>0&&enemy<=weakLimit;
     const age=()=>max(0,time-filmAt);
+    const reaction=()=>stage==='giftTalk'&&dialogue[talkIndex]===answer;
+    let replied=false;
     const partySeconds=()=>FarmSixCelebration.duration(company);
     const panel=document.createElement('section'),deck=FarmSixBattle.deck;
     panel.className='sb-panel';controls.replaceChildren(panel);
@@ -473,11 +478,11 @@ window.FarmSixFinal=(()=>{
           passage.textContent='Netanyahu has 1 HP left.';
         }else if(stage==='giftTalk'){
           const [id,line,hold]=dialogue[talkIndex];
-          passage.textContent=id?names[id]+' · '+line:'…';
+          passage.textContent=id?names[id]+' · '+(reaction()&&!replied?'…':line):'…';
           passage.classList.add('sf-transcript');
           add(box,'next','Next');
           add(box,'skip-talk','Skip dialogue');
-          if(hold)for(const b of buttons)b.disabled=true;
+          if(age()<hold)for(const b of buttons)b.disabled=true;
         }else if(stage==='gift'||stage==='celebration'){
           single(stage==='gift'?'YHWH · '+giftName:'Victory','skip-'+stage,
             stage==='gift'?'Skip animation':'Continue');
@@ -587,6 +592,7 @@ window.FarmSixFinal=(()=>{
     }
     function speakGift(index,script=dialogue){
       filmAt=time;dialogue=script;
+      if(!index&&script===opening)window.FarmSixMantle?.prepare();
       if(index===dialogue.length){
         if(dialogue===closing){
           heading('The party','Victory');show('celebration');
@@ -596,9 +602,10 @@ window.FarmSixFinal=(()=>{
         return;
       }
       talkIndex=index;
+      replied=false;
       const [id,line]=dialogue[index];
       heading(names[id]||'','');show('giftTalk');
-      if(id)rememberLine?.(names[id],line);
+      if(id&&!reaction())rememberLine?.(names[id],line);
     }
     function execute(key){
       if(closed||paused||!buttons.some(b=>b.dataset.final===key&&!b.disabled))return;
@@ -917,7 +924,8 @@ window.FarmSixFinal=(()=>{
       const frame=duration=>({age:elapsed,t:elapsed,p:clamp(elapsed/duration),duration,still:reduced,preview:demo});
       const [id,lineText]=dialogue[talkIndex];
       const memory=stage==='memory'?frame(2.5):null;
-      const giftTalk=stage==='giftTalk'?{id,name:names[id]||'',line:lineText,index:talkIndex,
+      const giftTalk=stage==='giftTalk'?{id,name:names[id]||'',line:reaction()&&!replied?'…':lineText,index:talkIndex,
+        reaction:reaction()?{breath:elapsed-sighAt,speech:elapsed-answerAt}:null,
         party:company,portrait,drawHero,age:elapsed,still:reduced,post:dialogue===closing}:null;
       const gift=stage==='gift'?{...frame(giftSeconds),caster:'yhwh',drawHero,party:company}:null;
       const celebration=stage==='celebration'?{...frame(partySeconds()),party:company,drawHero,portrait,getLook}:null;
@@ -947,16 +955,22 @@ window.FarmSixFinal=(()=>{
     }
     function syncTrack(){
       const mowing=stage==='action'&&shot.enemy&&shot.threat.key==='mowing'&&!shot.skip;
-      const key=stage==='gift'?'gift':stage==='celebration'?'celebrate':mowing?'mowing':'';
+      const sigh=reaction()&&age()>=sighAt&&age()<answerAt;
+      const key=stage==='gift'?'gift':stage==='celebration'?'celebrate':mowing?'mowing':sigh?'sigh':'';
       if(key!==track)stopTrack();
       track=key;
       if(track){
-        const duration=mowing?invocationSeconds(shot.threat):stage==='gift'?giftSeconds:partySeconds();
-        score?.coda?.(track,mowing?time-shot.at:age(),!paused,duration);
+        const duration=mowing?invocationSeconds(shot.threat):stage==='gift'?giftSeconds:sigh?sighSpan:partySeconds();
+        score?.coda?.(track,mowing?time-shot.at:sigh?age()-sighAt:age(),!paused,duration);
       }
     }
     function advanceFilm(skip=false){
       if(stage==='giftTalk'){
+        if(reaction()&&!replied&&age()>=answerAt){
+          replied=true;
+          panel.querySelector('.sf-transcript').textContent=names.yhwh+' · '+answer[1];
+          rememberLine?.(names.yhwh,answer[1]);
+        }
         if(buttons[0].disabled&&age()>=dialogue[talkIndex][2]){
           for(const b of buttons)b.disabled=false;
         }

@@ -520,7 +520,7 @@ window.FarmSixRegent=(()=>{
     uniform vec4 screen;
     uniform float distanceToEye;
     uniform mediump vec4 expression,eyes,mouth,tissue;
-    uniform mediump float portrait;
+    uniform mediump float portrait,alarm;
     varying vec3 rgb,N,eye;
     varying vec4 uv,inset;
     void main(){
@@ -534,6 +534,14 @@ window.FarmSixRegent=(()=>{
         if(portrait<0.){
           // Use the original painting while the separate atlas decodes.
           uv.zw=vec2((543.+local.x*1.17)/1086.,y*.765/1448.);
+        }
+        // Pressure spreads through the sides of the jaw, beyond the
+        // portrait's frontal patch, before it reaches the lower eyelids.
+        if(tissue.w>0.){
+          float swell=tissue.w*smoothstep(-21.,48.,point.z)*(1.-smoothstep(8.,54.,abs(y-144.)));
+          point.x+=side*7.2*swell*smoothstep(15.,57.,x);
+          point.z+=5.3*swell*smoothstep(11.,34.,x);
+          relief.x+=side*.15*swell*smoothstep(33.,59.,x);
         }
         if(point.z>27.&&x<57.){
           float blink=expression.x, scowl=expression.y, jaw=expression.z;
@@ -559,7 +567,8 @@ window.FarmSixRegent=(()=>{
           float crease=socket*(1.-smoothstep(4.,12.,abs(y-103.)));
           float pinch=mix(squeeze,1.,blink);
           float follow=eyes.y*(1.-pinch)*(.12+.51*lid);
-          float squint=crease*(opening*pinch*(lid-mix(.41,.17,blink))+follow);
+          float wide=alarm*(1.-pinch);
+          float squint=crease*(opening*pinch*(lid-mix(.41,.17,blink))+follow-5.65*wide*(lid-.34));
           float cheek=(1.-smoothstep(2.,25.,abs(x-34.)))*(1.-smoothstep(1.,26.,abs(y-128.)));
           float pad=(1.-smoothstep(0.,19.,abs(x-25.)))*(1.-smoothstep(1.,11.,abs(y-114.)));
           float jowl=(1.-smoothstep(0.,22.,abs(x-39.)))*(1.-smoothstep(4.,31.,abs(y-157.)));
@@ -567,7 +576,17 @@ window.FarmSixRegent=(()=>{
           float bunch=max(0.,smile)*.73+.29*sneer+.16*squeeze+.27*tissue.z;
           float fold=(1.-smoothstep(1.,6.,abs(x-17.-(y-145.)*.44)))*(1.-smoothstep(6.,17.,abs(y-154.)));
           float nose=(1.-smoothstep(2.,10.,abs(x-11.)))*(1.-smoothstep(3.,13.,abs(y-144.)));
-          float seam=y-(170.3-.025*x-.0028*x*x+.018*local.x);
+          float lipLine=170.3-.025*x-.0028*x*x+.018*local.x;
+          // Re-space the mesh along the lip seam for the large open mouth.
+          // The central ring sits exactly between upper and lower lips.
+          if(alarm>0.&&x<38.&&abs(y-170.5)<15.){
+            float shift=(lipLine-170.5)*(1.-smoothstep(22.,38.,x))*
+              (1.-smoothstep(3.,15.,abs(y-170.5)))*smoothstep(.1,.6,alarm);
+            point.y+=shift;
+            y+=shift;
+            if(portrait>0.)uv.w+=shift/256.;
+          }
+          float seam=y-lipLine;
           float lip=1.-smoothstep(9.,26.,x);
           float cornerPull=(1.-smoothstep(1.,24.,abs(x-22.)))*(1.-smoothstep(2.,23.,abs(seam)));
           float mandible=smoothstep(169.,182.,y)*(1.-smoothstep(27.,61.,x));
@@ -594,9 +613,23 @@ window.FarmSixRegent=(()=>{
                   +pad*cheekUp*.51-.87*gather*scowl+.32*nose*tissue.z);
           point.z+=slack*(.81*jowl+.58*turnLip)+pad*(.39+.9*cheekUp)+cheek*slack*.66-.88*gather*scowl;
           // Bring the key light around the rising cheek and into the crease.
-          relief=vec3(side*(x-35.)*.014,y*.014-1.806,0.)*cheek*bunch;
+          relief+=vec3(side*(x-35.)*.014,y*.014-1.806,0.)*cheek*bunch;
           relief.y+=.12*tension-.13*crease*squeeze+.058*pad*cheekUp;
           relief.x+=sweep*(.085*fold*bunch-.064*jowl*slack-.073*gather*scowl);
+          if(alarm>0.){
+            // Brow, upper lid and lower lid travel separately. Keep the
+            // iris seated in the socket while the lids uncover it.
+            point.y-=alarm*(brow*(3.4-arch*1.8)+forehead*1.17);
+            point.z+=crease*(2.7*wide+.94*tissue.w)+pad*1.4*tissue.w;
+            relief.y+=.027*(y-103.)*crease*wide;
+            // The jaw hinges down and back. The lip corners pull later
+            // than the teeth, keeping the gasp round on the way out.
+            point.y+=alarm*jaw*(6.1*mandible+9.1*lip*smoothstep(-1.1,1.1,seam)+1.3*cornerPull);
+            point.x+=sweep*2.6*alarm*cornerPull;
+            float pull=smoothstep(13.,23.,x)*(1.-smoothstep(23.,37.,x));
+            point.y+=alarm*4.6*pull*(1.-smoothstep(2.,18.,abs(seam)));
+            point.z-=alarm*jaw*(1.6*mandible+.82*pout);
+          }
           if(portrait>0.&&abs(corner)<16.&&y>94.&&y<112.){
             // The iris stays the same size under the lids as they narrow.
             // Darken the upper edge under the eyelashes and the tear ducts.
@@ -605,10 +638,20 @@ window.FarmSixRegent=(()=>{
             inset.z=smoothstep(-.44,1.12,min(y-top,bottom-y))*(1.-smoothstep(8.5,12.9,abs(corner)));
             inset.z*=min(1.,.54+length(eyes.xy)*.62+blink+.25*squeeze);
             inset.w=(.76-.23*lid-.19*smoothstep(5.,12.,abs(corner)))*(1.-.83*blink);
+            if(alarm>0.){
+              inset.xy=clamp(inset.xy-iris*wide*.49,vec2(402.,6.),vec2(506.,106.));
+              inset.z=mix(inset.z,smoothstep(-.59,.7,min(y-top,bottom-y))*
+                (1.-smoothstep(8.5,12.9,abs(corner))),wide);
+              inset.w+=.25*wide*(.91-.31*lid);
+            }
           }
           if(portrait>0.&&abs(seam)<3.&&x<26.){
             inset.xy=vec2(454.5+local.x*2.1,182.5+32.*clamp(seam,-1.,1.));
             inset.z=(1.-smoothstep(.43,1.45,abs(seam)))*smoothstep(.02,.46,jaw)*smoothstep(0.,.45,lip);
+            if(alarm>0.){
+              float aperture=1.-smoothstep(1.,2.2,abs(seam));
+              inset.z=mix(inset.z,aperture*smoothstep(0.,.5,lip),alarm*jaw);
+            }
             inset.w=.66+.26*jaw;
           }
         }
@@ -624,7 +667,7 @@ window.FarmSixRegent=(()=>{
     precision mediump float;
     uniform sampler2D costume;
     uniform vec3 light;
-    uniform float heat, painted, pulse, portrait;
+    uniform float heat, painted, pulse, portrait, alarm;
     uniform vec2 affect;
     uniform mediump vec4 tissue;
     varying vec3 rgb,N,eye;
@@ -633,7 +676,17 @@ window.FarmSixRegent=(()=>{
       vec3 v=normalize(eye*.001),n=normalize(N);
       if(dot(n,v)<0.)n=-n;
       vec4 tex=texture2D(costume,uv.zw);
-      if(inset.z>0.)tex.rgb=mix(tex.rgb,texture2D(costume,inset.xy/512.).rgb*inset.w,inset.z);
+      if(inset.z>0.){
+        vec3 detail=texture2D(costume,inset.xy/512.).rgb*inset.w;
+        if(alarm>0.&&inset.y>120.){
+          // Keep the upper teeth attached to the upper lip as the
+          // aperture opens. The dark cavity occupies the lower half.
+          float inner=smoothstep(143.,197.,inset.y);
+          vec3 cavity=texture2D(costume,vec2(inset.x,145.+85.*inner)/512.).rgb;
+          detail=mix(detail,cavity*(.84-.37*inner),alarm);
+        }
+        tex.rgb=mix(tex.rgb,detail,inset.z);
+      }
       float ink=painted*uv.y*tex.a;
       vec3 col=mix(rgb,tex.rgb,ink);
       float lambert=max(dot(n,light),0.);
@@ -655,8 +708,13 @@ window.FarmSixRegent=(()=>{
         vec2 head=(uv.zw*512.-vec2(200.5,16.5))*.5;
         float skin=smoothstep(35.,69.,head.y)*(1.-smoothstep(187.,220.,head.y));
         float cheeks=1.-smoothstep(7.,39.,length(vec2(abs(head.x)-34.,head.y-133.)));
-        float flush=tissue.w*min(1.,.9*skin+.4*cheeks);
-        color*=mix(vec3(1.),vec3(1.06,.43,.46),flush);
+        float flush=tissue.w*min(1.,.92*skin+.39*cheeks);
+        // Preserve the cornea and enamel as the blood rises in his face.
+        flush*=1.-.96*inset.z;
+        if(alarm>0.&&head.y<114.){
+          color+=vec3(.028,.044,.065)*alarm*inset.z*smoothstep(14.,21.,length(inset.xy-vec2(454.,56.)));
+        }
+        color*=mix(vec3(1.),vec3(1.025,.49,.51),flush);
         color+=vec3(.051,-.008,-.009)*cheeks*(.26+tissue.z+flush);
         color=mix(color,(color-.41)*1.08+.41,skin*.71);
         if(inset.z>.29&&head.y<114.){
@@ -694,7 +752,7 @@ window.FarmSixRegent=(()=>{
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const loc=name=>gl.getUniformLocation(program,name);
-    const u=Object.fromEntries(['bone','screen','distanceToEye','heat','painted','light','pulse','expression','affect','eyes','mouth','tissue','portrait'].map(k=>[k,loc(k)]));
+    const u=Object.fromEntries(['bone','screen','distanceToEye','heat','painted','light','pulse','expression','affect','eyes','mouth','tissue','portrait','alarm'].map(k=>[k,loc(k)]));
     const {vertices,indices,joints}=geometry();
     function buffer(type,data){
       gl.bindBuffer(type,gl.createBuffer());gl.bufferData(type,data,gl.STATIC_DRAW);
@@ -746,6 +804,7 @@ window.FarmSixRegent=(()=>{
         if(joint.id==='head'){
           if(face)gl.bindTexture(gl.TEXTURE_2D,atlas);
           gl.uniform1f(u.portrait,face?1:-1);
+          gl.uniform1f(u.alarm,state.alarm);
           gl.uniform4fv(u.expression,state.expression);
           gl.uniform2fv(u.affect,state.affect);
           gl.uniform4fv(u.eyes,state.eyes);
@@ -800,7 +859,7 @@ window.FarmSixRegent=(()=>{
   // Gaze leads the turn. The mouth arrives last and holds through the cut.
   const headSize=1.055,hinge=[0,168,0];
   function facePose({t,breath,phase,grip,heat,spell,blow,beat,draw,recoil,
-                        look,progress,entranceAge,quick,wind,strike,watch,still,constrict}){
+                        look,progress,entranceAge,quick,wind,strike,watch,still,constrict,struggle}){
     const p=still?0:clamp(progress);
     const ramp=(a,b)=>smooth((p-a)/(b-a));
     const glance=ramp(.06,.34),turn=ramp(.16,.71),brow=ramp(.23,.63),finish=ramp(.4,.84);
@@ -815,7 +874,7 @@ window.FarmSixRegent=(()=>{
     let left=-.23*anger,right=left,press=.67*anger,sneer=.31*force;
     let pitch=-.028+.047*sin(phase+.41)+.078*spell-.09*grip-.14*blow-.12*beat+.19*recoil;
     let yaw=.046*sin(t*.91)-.18*draw+.28*blow,roll=.026*cos(t*1.37)-.046*spell-.085*grip;
-    let dark=.28*anger,amber=0;
+    let dark=.28*anger,amber=0,alarm=0;
     // Resting softness varies with quiet exhalation, not with head sway.
     // The left lower lid and lip are slightly slower to settle after a look.
     const exhale=smooth((.94-sin(phase-.84))*.52);
@@ -861,13 +920,32 @@ window.FarmSixRegent=(()=>{
       left+=.97*ramp(.24,.7)*settle;right+=.32*ramp(.51,.86);
       jaw+=.11*pulse(.22,.49,.73)-.053*finish;press+=.3*finish;
     }else if(look==='caught'){
-      blink=max(blink,blinkAt((p-.54)*7.88),ramp(.91,.99));
-      y+=2.69*glance-4.06*ramp(.63,.83);x-=2.45*glance-3.52*ramp(.37,.45);
-      arch+=.57*turn-.5*finish;asym+=.24*brow;scowl+=.46*finish;
-      pitch+=.19*finish;roll-=.068*finish;
-      jaw+=.31*brow+.28*finish-.37*ramp(.86,1);wrinkle+=.29*finish;
-      left-=.44*finish;right-=.32*finish;chew-=.32*finish;
-      slack+=.28*turn;press+=.26*finish;
+      // The eyes lock onto each new coil before the skull swings after
+      // them. Slow the second turn as he realizes there is no opening.
+      const notice=ramp(.006,.086),fear=ramp(.15,.29),panic=ramp(.44,.68);
+      const leftLook=pulse(.002,.016,.075),rightLook=pulse(.058,.092,.21);
+      const followLeft=pulse(.01,.047,.108),followRight=pulse(.085,.144,.238);
+      const search=pulse(.18,.24,.34)-pulse(.31,.39,.53)+.7*pulse(.59,.67,.74);
+      const scan=pulse(.15,.17,.27)-pulse(.285,.303,.42)+pulse(.51,.53,.63);
+      const gasp=pulse(.185,.245,.364)+pulse(.50,.60,.731)+pulse(.75,.804,.9);
+      const strain=abs(struggle),brace=pulse(.68,.702,.723)+pulse(.826,.846,.863);
+      const last=ramp(.88,.947);
+      alarm=clamp(.42*notice+.28*fear+.26*panic+.18*gasp+.16*last-.52*brace);
+      blink=max(blink*(1-notice),.99*brace);
+      x+=-4.2*leftLook+4.6*rightLook-4.1*scan+3.1*pulse(.69,.708,.817)-3.7*pulse(.82,.84,.915);
+      y+=1.2*notice-2.6*fear+2.3*pulse(.40,.45,.61)+1.8*pulse(.73,.79,.82)-.58*last;
+      yaw+=-.53*followLeft+.58*followRight-.37*search-.20*struggle+
+           .27*pulse(.68,.74,.837)-.24*pulse(.819,.87,.934);
+      pitch+=-.116*notice+.226*fear+.064*panic+.11*strain-.16*brace-.089*last;
+      roll+=.117*followLeft-.143*followRight-.17*struggle+.064*panic;
+      arch+=.48*notice+.42*fear+.22*panic-.49*brace;
+      scowl+=.19*fear+.28*panic+.49*brace;
+      asym+=.32*(followLeft-followRight)-.23*struggle+.14*panic;
+      jaw+=.17*notice+.23*fear+.38*gasp-.39*brace+.18*panic+.32*last;
+      left-=.14*fear+.22*panic;right-=.13*fear+.24*panic;
+      wrinkle+=.23*brace-.11*fear;chew-=.39*struggle;
+      slack+=.19*fear;press+=.36*brace;sneer+=.17*fear+.17*panic;
+      constrict=clamp(.15*panic+.85*constrict+.072*strain);
     }else if(look==='appraise'){
       // Watch the object form below the hands. Return the eyes before
       // the chin comes back up, as in the three-quarter reference.
@@ -917,7 +995,7 @@ window.FarmSixRegent=(()=>{
     pitch-=.083*attack;
     scowl+=.52*recoil;wrinkle+=.41*recoil;sneer+=.53*recoil;
     return {
-      tissue:[slack,chew,cheek,constrict||0],
+      alarm,tissue:[slack,chew,cheek,constrict||0],
       rotation:[pitch,yaw,roll],
       expression:[max(blink,recoil),min(1.45,scowl),clamp(jaw),asym],
       eyes:[x,y,arch,wrinkle],mouth:[left,right,clamp(press),sneer],
@@ -928,7 +1006,7 @@ window.FarmSixRegent=(()=>{
   // attack always has the same camera, points of contact and lighting.
   function animate(w,h,{t=0,late=false,hp=1,total=1,shot,fall=0,orbit=0,tilt=0,
                          close=0,focusY=527-427*close,cast=0,still=false,entranceAge,ascend=1,
-                         expression:look,expressionAmount=0,phone=0,constrict=0}){
+                         expression:look,expressionAmount=0,phone=0,constrict=0,struggle=0}){
     if(still)t=0;
     const q=shot?.p||0,foe=shot?.enemy,kind=foe?shot.threat?.kind:'';
     const cue=(a,b)=>smooth((q-a)/(b-a)),pulseAt=(a,b,d)=>cue(a,b)*(1-cue(b,d));
@@ -959,13 +1037,16 @@ window.FarmSixRegent=(()=>{
     const heave=(13-lift*79)*(1-close)**2;
     const root=rotate(base,focus,pitch,yaw,.006*sin(phase)+.055*draw-.04*recoil+.09*fold-.12*beat,
       [blow*94,heave+blow*123-recoil*60+fall*220-68*fold+99*beat,blow*334-recoil*112+183*beat]);
+    const caught=!still&&look==='caught'?clamp(expressionAmount):0;
+    if(!caught)struggle=0;
+    const brace=abs(struggle);
     const pose={};
     pose.waist=root;
-    const torso=pose.body=rotate(root,[0,536,0],.036*breath+.207*blow-.08*draw-.11*fold+.2*beat-.18*recoil+.065*heat,
-      -.024*sin(phase-.7)+.39*draw+.19*blow-.22*fold+.26*beat,.012*breath+.09*blow,[0,-breath*7,11*sin(phase+.4)]);
+    const torso=pose.body=rotate(root,[0,536,0],.036*breath+.207*blow-.08*draw-.11*fold+.2*beat-.18*recoil+.065*heat-.071*brace,
+      -.024*sin(phase-.7)+.39*draw+.19*blow-.22*fold+.26*beat+.089*struggle,.012*breath+.09*blow-.064*struggle,[0,-breath*7-12*brace,11*sin(phase+.4)]);
     pose.neck=torso;
     const face=facePose({t,breath,phase,grip,heat,spell,blow,beat,draw,recoil,
-      look,progress:expressionAmount,entranceAge,quick:kind,wind,strike,watch,still,constrict});
+      look,progress:expressionAmount,entranceAge,quick:kind,wind,strike,watch,still,constrict,struggle});
     const skull=rotate(torso,[0,195,0],...face.rotation);
     // Scale around the jaw hinge. Preserve the phone and hand size by
     // moving their attachment with the ear in the original rigid frame.
@@ -984,25 +1065,40 @@ window.FarmSixRegent=(()=>{
       // up toward one another, gathering the orchestra on the downbeat.
       const conduct=1-clamp(ready+sweep+point+.6*grip);
       const gather=conduct*(.5+.5*sin(lag-.38));
-      const arm=pose['arm'+s]=rotate(torso,shoulder,
+      // One arm throws out against the first pull, then the other.
+      // Both tuck toward the collar as he tries to pry the coil away.
+      const catchArm=smooth((caught-.175-.052*lead)/.085);
+      const pullIn=smooth((caught-.47-.076*lead)/.203);
+      const fight=s*struggle;
+      const reachFor=(joint,pivot,x,y,z,out,inward)=>{
+        if(catchArm===0)return rotate(joint,pivot,x,y,z);
+        return rotate(joint,pivot,...mix([x,y,z],mix(out,inward,pullIn),catchArm));
+      };
+      const arm=pose['arm'+s]=reachFor(torso,shoulder,
         .13*cos(lag)-ready*.6+sweep*.46+raise*.21-.42*point+.49*lead*(fold-beat),
         -s*(.09*sin(lag)+sweep*.95-ready*.44+.13*spell+.09*heat),
-        s*(-.16*sin(lag-.62)+.09+.085*lead-raise*.76+ready*.54-sweep*.35-recoil*.22-heat*.15-.42*conduct));
-      pose['plate'+s]=rotate(torso,shoulder,.07*cos(lag),-s*.13*sweep,s*(.091*sin(lag)-spell*.29-.2*sweep));
-      const fore=pose['fore'+s]=rotate(arm,elbow,
+        s*(-.16*sin(lag-.62)+.09+.085*lead-raise*.76+ready*.54-sweep*.35-recoil*.22-heat*.15-.42*conduct),
+        [.28-.26*fight,-s*(.08+.14*brace),s*(-.82+.48*fight)],
+        [-.35-.075*fight,-s*(.69-.16*fight),s*(-.05+.17*fight)]);
+      pose['plate'+s]=rotate(torso,shoulder,.07*cos(lag),-s*.13*sweep,s*(.091*sin(lag)-spell*.29-.2*sweep+.17*catchArm*fight));
+      const fore=pose['fore'+s]=reachFor(arm,elbow,
         .16*sin(lag+.6)-.24*spell+.51*ready-1.05*sweep-.14*conduct,
         s*(.11*sin(t*1.63+s)+.23*spell+.24*sweep+.19*conduct),
-        s*(.13*cos(lag)+.04-.23*raise-.38*ready+.07*heat+.47*point+.25*(fold-beat)+.38*conduct-.12*gather));
-      const palm=pose['hand'+s]=rotate(fore,wrist,
+        s*(.13*cos(lag)+.04-.23*raise-.38*ready+.07*heat+.47*point+.25*(fold-beat)+.38*conduct-.12*gather),
+        [-.11-.38*fight,s*(.28-.22*brace),s*(.33+.34*fight)],
+        [.60+.18*fight,s*(-.62-.13*fight),s*(-.56+.16*fight)]);
+      const palm=pose['hand'+s]=reachFor(fore,wrist,
         .14+.12*sin(lag)-.12*spell+.36*sweep-.46*conduct,
         s*(.08*sin(lag+.7)-.17*spell+.21*ready-1.87*conduct-.18*gather-.86*point-.28*spell),
-        s*(.12*cos(lag+.2)+.07*heat+.44*raise+1.02*conduct-.22*gather+.44*point));
-      const fist=clamp(ready+.97*sweep+grip+.48*fold);
+        s*(.12*cos(lag+.2)+.07*heat+.44*raise+1.02*conduct-.22*gather+.44*point),
+        [-.08-.23*fight,-s*2.05,s*(.65+.32*fight)],
+        [-1.34+.26*fight,-s*1.1,s*1.19]);
+      const fist=clamp(ready+.97*sweep+grip+.48*fold+pullIn*(.28+.28*brace));
       const aimFinger=clamp(reach*(wind+.98*strike));
       fingers.forEach((bones,f)=>{
         const id='finger'+s+'.'+f;
         const close=max(fist,f===1?0:aimFinger*.92);
-        const open=clamp(.58*spell+(f===1?aimFinger:0));
+        const open=clamp(.58*spell+(f===1?aimFinger:0)+catchArm*(1-pullIn)*(.56+.42*brace));
         const rest=(1-open)*(1-close),relax=(.18+.066*f+.04*sin(lag)+.09*heat)*rest;
         const spread=(.077*rest+.21*open)*(1-close);
         let parent=palm;

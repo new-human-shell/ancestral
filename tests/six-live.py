@@ -116,6 +116,7 @@ def finale(page, errors):
     }""")
     # The published APK can still be the previous release during CI.
     has_gift = ev("FarmSixFinal.previews.some(([key])=>key==='gift')")
+    has_closeup = ev("typeof window.FarmSixMantle?.prepare==='function'")
     previous = {}
     limit = time.monotonic() + 445
     while time.monotonic() < limit:
@@ -127,6 +128,8 @@ def finale(page, errors):
         if state['scene'] == 'home':
             assert state['clock'] and state['clean'], state
             ending = ['gift', 'celebrate'] if has_gift else ['tape-stop', 'jam-chair']
+            if has_closeup:
+                ending.insert(1, 'sigh')
             assert state['cues'] == ['octet-hit', *ending, 'six-o-clock'], state
             if has_gift:
                 assert 'mowing' in state['moves'], state

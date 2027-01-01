@@ -53,7 +53,27 @@ def run(browser):
           tick();
           const s=scene.giftTalk;
           if(s.post!==post||s.index!==words.length||words.length>=20)throw Error('Dialogue order');
-          words.push([s.name,s.line]);
+          if(s.reaction){
+            const transcript=()=>controls.querySelector('.sf-transcript').textContent;
+            const replies=()=>lines.filter(l=>l[1]==='Apparently no one.').length;
+            if(s.line!=='…'||!transcript().endsWith('…')||replies())throw Error('Spoiler');
+            tick(4);
+            if(cues.at(-1)[0]==='sigh')throw Error('Early sigh');
+            tick();tick(8,false);
+            const [key,age,live,span]=cues.at(-1);
+            if(key!=='sigh'||Math.abs(age-.15)>.01||live||span!==1.5)throw Error('Pause during breath');
+            game.tap(20,40);tick(5);
+            if(replies()||scene.giftTalk.line!=='…'||!cues.at(-1)[2])throw Error('Early punchline');
+            tick();
+            if(replies()!==1||!transcript().endsWith('Apparently no one.')||cues.at(-1)[0]!==null)
+              throw Error('Missed punchline');
+            while(scene.giftTalk.age<4.21){
+              if(enabled('next')||enabled('skip-talk'))throw Error('Skipped reply');
+              game.input('ok');tick();
+            }
+            if(replies()!==1)throw Error('Repeated reply');
+          }
+          words.push([s.name,scene.giftTalk.line]);
           if(post&&s.index<2){
             const hold=[2.6,1][s.index];
             while(scene.giftTalk.age<hold){
@@ -112,7 +132,7 @@ def run(browser):
     assert ev("readLines(true)") == [
         ["YHWH", "Benjamin."], ["", "…"],
         ["Jarrod", "Who’s that for?"], ["YHWH", "It’s a pun."],
-        ["Jason", "No, who gets it?"], ["YHWH", "Apparently nobody."]]
+        ["Jason", "No, I mean who gets it?"], ["YHWH", "Apparently no one."]]
     assert ev("scene.giftTalk.party.includes('yhwh')")
     ev("tick();tick(12,false)")
     assert ev("scene.celebration.party.length===9&&scene.celebration.party.includes('yhwh')")

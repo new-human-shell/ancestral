@@ -147,7 +147,7 @@ def exercise(browser):
     assert ev('met')==['jarrod','mei','jason'],(ev('met'),ev('inspect()'))
     assert {'academic','elsevier','paywall','association','blew','dentistry','necromancy','objection','mowing'} <= set(ev('[...attacks]'))
     result=ev('inspect()')
-    assert ev("events.filter(e=>typeof e==='string').slice(-5)")==['silence','gift','celebrate','six-o-clock','won'],result
+    assert ev("events.filter(e=>typeof e==='string').slice(-6)")==['silence','gift','sigh','celebrate','six-o-clock','won'],result
     assert len(result['served'])==21 and result['turn']>=30
     assert result['saved']==3 and result['phase']==2 and result['enemy']==0
     # Counter the first heavy attack. A paused or repeated
