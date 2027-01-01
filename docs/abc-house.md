@@ -38,6 +38,12 @@ The games share the seven cutouts from **Angry BTS**. Try the fan chant in **OT7
 
 **Cutie Sort** keeps the mystery cats hidden until you uncover them. **Cat Sudoku** uses seven solo portraits and two pairs. SUGA and j-hope share black. Jimin and V share white. The nine colors stay distinct even when you change the cat style.
 
+### Telepathy
+
+Visit the **BTS gift booth** on the right in Seoul’s stadium and tap **Install Telepathy**. It’s free inside Ancestral. The purple and teal hearts stay on your character’s phone, so you can play from anywhere after that.
+
+To play on two phones, open **Telepathy** and invite your friend. You each see the same clue. Secretly pick one of seven places in Seoul, add a reason if you like and lock in your answer. Once you’ve both picked, follow the two routes to see whether you met. You need an internet connection for a shared game.
+
 ### BTS Ideas
 
 At the **BTS gift booth** on the right in Seoul’s stadium, tap **BTS Ideas**. Choose **Install on my in-game phone** to add the purple speech bubble to the current character’s phone and open the guide. The 18 ideas, business notes and Hangul puzzle are included with Ancestral and work offline. You can star or pin the app like any other phone icon. The original BTS House games and saves are separate.

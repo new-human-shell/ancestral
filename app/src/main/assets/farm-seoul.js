@@ -20,13 +20,24 @@ window.FarmSeoul=(()=>{
       },'bts-browser'],['Back to the booth',handleBack,'booth']]);
   }
   function booth(){
-    const {show,text,fine}=FarmPage;
-    show('BTS gift booth',text('Play BTS House or take BTS Ideas home.')+
-      fine('Both apps are free. You can keep them on your in-game phone.'),[
+    const {show,actions}=FarmPage;
+    const root=show('BTS gift booth','<div class="seoul-feature"></div>',[
       ['Play BTS House',play,'bts-open'],
       ['Get the real BTS House app',outside,'bts-real','For grown-ups · Free'],
       ['BTS Ideas',FarmBtsIdeas.shelf,'bts-ideas','18 app ideas · In game, Android and iPhone'],
       ['Back to the show',handleBack,'leave']]);
+    // Keep the two-player game up front without hiding the other gifts.
+    const feature=root.querySelector('.seoul-feature');
+    const label=()=>FarmTelepathy.installed()?'Open Telepathy':'Install Telepathy';
+    actions([[label(),()=>{
+      FarmTelepathy.installAndOpen();
+      title.data=label();
+    },'telepathy','Free in Ancestral · Two phones, one clue. Will you meet?']],feature);
+    const button=feature.querySelector('button'),title=button.firstChild;
+    const icon=document.createElement('canvas');
+    icon.width=icon.height=36;icon.setAttribute('aria-hidden','true');
+    FarmDevices.appIcon(icon,'telepathy',false);
+    button.prepend(icon);
   }
 
   // A call and response with no beat deadline. A parent can play the

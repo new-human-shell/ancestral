@@ -14,6 +14,7 @@ window.FarmFamilyKeys=(()=>{
   function unlock(){
     admitted=true;
     FarmFamilyIdeas.queue();
+    FarmTelepathy.watch();
     localStorage.removeItem(blocked);
     document.body.removeAttribute('data-invite-only');
     if(!initialized){initialized=true;FamilyAgent.setup();}
@@ -82,6 +83,7 @@ window.FarmFamilyKeys=(()=>{
     window.ABCHouse?.close();
     FarmGame.close();admitted=false;
     FarmFamilyIdeas.reset();
+    FarmTelepathy.reset();
     document.body.setAttribute('data-invite-only','');
     signIn();
   }

@@ -71,3 +71,12 @@
   background:#f9f7f2;user-select:text;-webkit-user-select:text;
   padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
+
+#modal .seoul-feature .life-option{
+  background:#482578;color:#fff6fd;border-color:#2a1544;
+  box-shadow:inset 0 2px #9165bf;padding:12px;font-size:21px;line-height:1.08;
+}
+#modal .seoul-feature .life-option small{color:#e3d0ff;font-size:18px;line-height:1.06}
+#modal .seoul-feature .life-option:is(:focus-visible,:active){background:#315548;border-color:#13352b;box-shadow:inset 0 2px #61ceb1}
+#modal .seoul-feature .life-option:is(:focus-visible,:active) small{color:white}
+#modal .seoul-feature canvas{float:left;width:54px;height:54px;margin:0 10px 0 0;image-rendering:pixelated}

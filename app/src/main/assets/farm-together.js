@@ -218,6 +218,7 @@ window.FarmTogether=(()=>{
       if(screen==='letters'&&seq!==revision)letters();
     }
     if(seq!==revision||before!==msg.state)window.FarmMessages?.refresh();
+    if(state.family&&paired()&&!hidden())window.FarmTelepathy?.signal(msg.telepathy);
     if(paired()&&msg.yard)FarmSharedYard.receive(state,msg.yard);
     if(paired()&&Object.hasOwn(msg,'foos'))window.FarmFoosball?.sync(msg.foos);
     if(paired())window.FarmTiltFriends?.sync();

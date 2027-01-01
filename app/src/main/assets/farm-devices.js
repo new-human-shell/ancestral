@@ -4,7 +4,7 @@
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
-    historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],btsIdeas:['BTS Ideas','#462576'],
+    historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],btsIdeas:['BTS Ideas','#462576'],telepathy:['Telepathy','#44217c'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
@@ -158,6 +158,23 @@ window.FarmDevices=(()=>{
       knot.forEach((row,y)=>[...row].forEach((v,x)=>{
         if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
       }));
+      d.restore();
+    }else if(id==='telepathy'){
+      // Two hearts, one shared glint. Double the pixel grid for the interlock.
+      d.save();d.scale(.5,.5);
+      const heart=(x,y,top,body,shade)=>{
+        const palette={o:'#25154d',w:'#fff8e9',t:top,b:body,s:shade};
+        ['..oooo...oooo..','.otttto.otttto.','otwwtttotttttto','otwbbbbbbbbbbto',
+         'otbbbbbbbbbbbso','obbbbbbbbbbbbso','.obbbbbbbbbbso.','..obbbbbbbbso..',
+         '...obbbbbbso...','....obbbbso....','.....obbso.....','......oso......',
+         '.......o.......'].forEach((line,j)=>[...line].forEach((c,i)=>{
+          if(c!=='.')r(x+i,y+j,1,1,palette[c]);
+        }));
+      };
+      heart(5,7,'#dfeaff','#6af3e6','#18a2bf');
+      heart(16,14,'#f8cdff','#e599ff','#ae58e7');
+      r(24,6,2,6,'#fff5be');r(22,8,6,2,'#fff5be');
+      r(10,22,1,5,'#cabcff');r(8,24,5,1,'#cabcff');
       d.restore();
     }else if(id==='btsIdeas'){
       // The standalone icon's speech bubble and spark, at phone scale.
@@ -339,7 +356,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
-      icon.width=icon.height=['gpt','abcHouse','switch'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=['gpt','abcHouse','switch','telepathy'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
       function draw(){
@@ -534,13 +551,22 @@ window.FarmDevices=(()=>{
       }
     },true);
   }
+  // A live invitation may install the game while the phone is still visible.
+  document.addEventListener('telepathy-installed',()=>{
+    const phone=document.querySelector('#modal[open] .pocket-main');
+    if(phone&&!phone.querySelector('[data-app=telepathy]')&&FarmTelepathy.installed()){
+      FarmNavigation.replace();home();
+    }
+  });
   function quick(root,ids){
     if(FarmBtsIdeas.installed())ids.push('btsIdeas');
-    else root.closest('form').addEventListener('farm-resume',()=>{
-      // The family Ideas page can add the app while this launcher is suspended.
-      if(FarmBtsIdeas.installed()){FarmNavigation.replace();home();}
+    if(FarmTelepathy.installed())ids.push('telepathy');
+    root.closest('form').addEventListener('farm-resume',()=>{
+      // A suspended launcher may have missed an invitation or a family install.
+      if(FarmBtsIdeas.installed()!==ids.includes('btsIdeas')||
+        FarmTelepathy.installed()!==ids.includes('telepathy')){FarmNavigation.replace();home();}
     });
-    const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,

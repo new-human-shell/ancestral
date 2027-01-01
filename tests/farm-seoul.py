@@ -1,4 +1,4 @@
-"""Play BTS House and install BTS Ideas from the gift booth in Seoul."""
+"""Play BTS House and install BTS Ideas and Telepathy from the gift booth in Seoul."""
 from pathlib import Path
 import json, os, runpy
 from playwright.sync_api import sync_playwright
@@ -29,7 +29,7 @@ def run(browser):
     step()
     ev("FarmLife.open('phone')")
     assert p.locator('[data-app=btsHouse]').count()==1
-    assert not p.locator('[data-app=btsIdeas]').count()
+    assert not p.locator('[data-app=btsIdeas],[data-app=telepathy]').count()
     p.tap('[data-app=btsHouse]')
     assert ev('ABCHouse.bts()')
     p.tap('[data-age="4"]')
@@ -109,6 +109,19 @@ def run(browser):
     tap('leave')
     walk('look','booth','modal')
     shot('booth')
+    gift=p.locator('[data-choice=telepathy]')
+    assert gift.is_visible() and 'Install Telepathy' in gift.inner_text()
+    assert not ev('FarmTelepathy.installed()')
+    tap('telepathy')
+    game=p.locator('#telepathy-reader[open]')
+    assert game.is_visible() and ev('FarmTelepathy.installed()')
+    assert ev('handleBack()')
+    step()
+    assert not game.count() and gift.is_visible() and 'Open Telepathy' in gift.inner_text()
+    tap('telepathy')
+    assert game.is_visible()
+    assert ev('handleBack()')
+    step()
     assert not p.locator('[data-choice=bts-install]').count()
     tap('bts-real')
     ev('window.AncestralNative.openBook=url=>window.bookURL=url')
@@ -197,6 +210,13 @@ def run(browser):
     step(600)
     ev("FarmLife.open('phone')")
     shot('seoul-phone')
+    assert p.locator('[data-app=telepathy]').count()==1
+    p.tap('[data-app=telepathy]')
+    step()
+    assert game.is_visible()
+    assert ev('handleBack()')
+    step()
+    assert not game.count() and ev('modal.open')
     assert p.locator('[data-app=btsIdeas]').count()==1
     p.tap('[data-app=btsIdeas]')
     step()
@@ -218,7 +238,7 @@ def run(browser):
     ev("closeModal(); FarmKin.start('luna')")
     step()
     p.tap('#farm-telephone')
-    assert not p.locator('[data-app=btsIdeas]').count()
+    assert not p.locator('[data-app=btsIdeas],[data-app=telepathy]').count()
     p.tap('[data-app=btsHouse]')
     assert ev('ABCHouse.bts()&&ABCHouse.age()===3')
     assert not errors,errors
@@ -227,4 +247,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS ICN arrivals, show, booth, BTS Ideas, phone, reload, separate saves and profiles')
+    print('PASS ICN arrivals, show, booth, BTS Ideas, Telepathy, phone, reload, separate saves and profiles')
