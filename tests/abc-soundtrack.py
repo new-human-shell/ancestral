@@ -1,5 +1,9 @@
-"""Exercise both BTS shelves and the local soundtrack without distributing recordings."""
+"""Exercise instant playback and score recovery without needing a picker or network."""
 import os
+import re
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from pathlib import Path
 import runpy
 from playwright.sync_api import expect, sync_playwright
@@ -9,9 +13,8 @@ household = runpy.run_path(str(tests / 'farm-day.py'))['household']
 beep = runpy.run_path(str(tests / 'farm-jarrod-audio.py'))['beep']
 
 
-def run(browser):
+def run(browser, server):
     p, errors = household(browser, 10, 0)
-    p.context.set_offline(True)
     p.set_default_timeout(8000)
     p.set_default_navigation_timeout(60000)
     p.clock.resume()
@@ -23,6 +26,14 @@ def run(browser):
                 return
             p.wait_for_timeout(50)
         raise AssertionError((condition, errors))
+
+    directory = os.getenv('BTS_SCORE_DIR')
+    requests = server.requests
+    ev("""() => {
+       AncestralNative.hasBtsSoundtrack=()=>true;
+       AncestralNative.appPermissions=()=>{throw Error('BTS should never request a media grant')};
+       localStorage.setItem('angry-bts.songs.'+FarmLife.keyFor(FarmLife.profile,FarmLife.visiting),'1');
+    }""")
 
     def enter():
         ev("ABCHouse.open('btsHouse')")
@@ -40,26 +51,15 @@ def run(browser):
         ev("window.song=document.querySelector('#abc-angry audio')")
 
     enter()
-    expect(p.locator('[data-ab=music].ab-add-songs')).to_be_visible()
-    p.tap('[data-ab=music]')
-    names = ['butter', 'dynamite', 'idol', 'boy-with-luv', 'blood-sweat-and-tears', 'permission-to-dance']
-    titles = ['Butter', 'Dynamite', 'IDOL', 'Boy With Luv', 'Blood Sweat & Tears', 'Permission to Dance']
-    with p.expect_file_chooser() as pick:
-        p.tap('[data-pick]')
-    assert pick.value.is_multiple() and pick.value.element.get_attribute('accept') == 'audio/*'
-    pick.value.set_files([dict(beep(), name='bts-방탄소년단-' + key + '-official-mv.wav')
-                          for key in reversed(names[:5])])
-    expect(p.locator('[data-track]')).to_have_count(5)
-    with p.expect_file_chooser() as more:
-        p.tap('[data-pick]')
-    more.value.set_files([dict(beep(), name='bts-' + key + '-official-mv.wav') for key in names[3:]])
-    expect(p.locator('[data-track]')).to_have_count(6)
-    status = p.locator('.ab-music [role=status]')
     wait('song.currentTime>0&&!song.paused')
+    assert requests[0]=='0.mp3'
+    p.tap('[data-ab=music]')
+    titles = ['Butter', 'Dynamite', 'IDOL', 'Boy With Luv', 'Blood Sweat & Tears', 'Permission to Dance']
+    expect(p.locator('[data-track]')).to_have_count(6)
+    expect(p.locator('.ab-music input,[data-find],[data-pick],[data-clear]')).to_have_count(0)
+    status = p.locator('.ab-music [role=status]')
     expect(status).to_contain_text('Butter')
-    expect(status).to_contain_text('6 of 6 songs')
-    expect(p.locator('[data-ab=music].ab-add-songs')).to_have_count(0)
-    assert ev('song.volume>0 && song.volume<1 && !JSON.stringify(FarmLife.copy()).includes("official-mv")')
+    assert ev('song.volume>0 && song.volume<1 && !JSON.stringify(FarmLife.copy()).includes("bts-score/")')
     p.tap('[data-ab=close]')
     ev('window.first=song.src')
     p.tap('[data-ab=reset]')
@@ -74,24 +74,87 @@ def run(browser):
     p.tap('[data-ab=music]')
     ev('song.currentTime=song.duration-.08')
     expect(status).to_contain_text('Dynamite')
-    for title in titles[2:] + titles[:1]:
-        p.tap('[data-skip]')
-        expect(status).to_contain_text(title)
+    for i in [1,2,3,4,5,0]:
+        if i!=1:
+            p.tap('[data-skip]')
+        expect(status).to_contain_text(titles[i])
+        wait(f'song.currentSrc.endsWith("/{i}.mp3") && song.currentTime>0 && !song.paused')
+        if directory:
+            assert ev('song.duration')>150
+            print('PASS original playback',titles[i],ev('song.duration'))
+    assert set(requests)=={str(i)+'.mp3' for i in range(6)}
+    p.tap('[data-play]')
+    assert ev('song.paused')
+    p.tap('[data-play]')
+    wait('!song.paused')
     p.tap('[data-ab=close]')
     p.tap('[data-ab=back]')
     assert ev("song.paused && !song.isConnected && !song.hasAttribute('src')")
+    p.add_init_script("window.addEventListener('DOMContentLoaded',()=>AncestralNative.hasBtsSoundtrack=()=>true)")
     p.reload()
     enter()
     wait('song.currentTime>0&&!song.paused')
     p.tap('[data-ab=music]')
     expect(status).to_contain_text('Butter')
-    p.tap('[data-clear]')
-    wait("!song.hasAttribute('src') && song.paused")
+    # An installation without a companion or previous playlist should
+    # never send the user to a file picker or request a music permission.
+    p.tap('[data-ab=close]')
+    p.tap('[data-ab=back]')
+    ev("AncestralNative.hasBtsSoundtrack=()=>false")
+    p.tap('[data-visit=angry]')
+    p.tap('[data-ab=music]')
+    expect(status).to_contain_text('BTS House Offline')
+    expect(p.locator('.ab-music input,[data-find],[data-pick]')).to_have_count(0)
     assert not errors, errors
     p.close()
 
 
+class Assets(SimpleHTTPRequestHandler):
+    # Serve an offline fixture in CI or the original tracks for a release
+    # rehearsal. Range support lets the browser seek to the end of a song.
+    def do_GET(self):
+        song = re.fullmatch(r'/bts-score/([0-5]\.mp3)', self.path)
+        if not song:
+            return super().do_GET()
+        name = song[1]
+        self.server.requests.append(name)
+        directory = os.getenv('BTS_SCORE_DIR')
+        body = (Path(directory) / name).read_bytes() if directory else beep()['buffer']
+        span = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range', ''))
+        if span:
+            start = int(span[1])
+            end = min(int(span[2] or len(body)-1), len(body)-1)
+            if start > end:
+                return self.send_error(416)
+            self.send_response(206)
+            self.send_header('Content-Range', f'bytes {start}-{end}/{len(body)}')
+            body = body[start:end+1]
+        else:
+            self.send_response(200)
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Type', 'audio/mpeg' if directory else 'audio/wav')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # The player skipped a song while it was still loading.
+
+    def log_message(self, *args):
+        pass
+
+
 if __name__ == '__main__':
-    with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
-        run(browser)
-    print('PASS BTS tabs, Cat Sudoku, six unique local tracks, automatic advance, loop, mute, reload and exit')
+    # Chromium handles file: audio internally, bypassing Playwright routes.
+    assets = tests.resolve().parent / 'app/src/main/assets'
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(Assets, directory=str(assets))) as server:
+        server.requests = []
+        Thread(target=server.serve_forever, daemon=True).start()
+        household.__globals__['URL'] = f'http://127.0.0.1:{server.server_port}/index.html'
+        try:
+            with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+                run(browser, server)
+        finally:
+            server.shutdown()
+    print('PASS BTS tabs, Cat Sudoku, six automatic tracks, no picker, advance, loop, mute, reload, exit and missing companion')

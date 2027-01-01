@@ -31,7 +31,7 @@ android_ports = {
     'FolderStream': 'acknowledgeBatch cancel open pick pickForTool',
     'FoosballJob': 'configure enabled notify',
     'GPTBridge': 'chooseCover compose copy openEclipse openRecord playRecord recordFrame start stop stopRecord',
-    'MainActivity': 'appPermissions bedtime canUndoAgent clipPart dictate exportBackup gameIcon githubRead githubSetup importBackup importPeople inviteContacts load mailRequest markSmsRead openBook openCamera openGithub openMaury openSms openWebsite openWobot physical pickContact requestAppPermission requestSms requestSmsRole save saveAgent sendSms setGameIcon smsAccess smsSenders smsSettings speakQuest speakZoo stopQuestVoice takeSmsIntent thread undoAgent wobotPanel wobotRead wobotState wobotStop wobotVoices',
+    'MainActivity': 'appPermissions bedtime canUndoAgent clipPart dictate exportBackup gameIcon githubRead githubSetup hasBtsSoundtrack importBackup importPeople inviteContacts load mailRequest markSmsRead openBook openCamera openGithub openMaury openSms openWebsite openWobot physical pickContact requestAppPermission requestSms requestSmsRole save saveAgent sendSms setGameIcon smsAccess smsSenders smsSettings speakQuest speakZoo stopQuestVoice takeSmsIntent thread undoAgent wobotPanel wobotRead wobotState wobotStop wobotVoices',
     'NativeCapabilities': 'describe openSuiteUpdates request setSurfaceRules surfaceCatalog',
     'PorchNative': 'checkout copy draft email request reviewSignIn share signInTexts signInTextsAsked signInTextsEnabled',
     'SnippetFiles': 'exportFile importFile',

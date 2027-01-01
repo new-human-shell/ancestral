@@ -848,8 +848,9 @@ window.AngryBTS=(()=>{
     }
   }
 
-  // The player belongs to this visit, not to a stage or a replay. The six
-  // Android routes match AngryBtsMusic.TRACKS. A hand-picked set takes priority.
+  // One player across stages and replays. The offline edition and Ancestral
+  // both serve the same immutable recordings from one installed package.
+  function scoreURL(index){return 'bts-score/'+index+'.mp3';}
   const setList=['Butter','Dynamite','IDOL','Boy With Luv (feat. Halsey)','Blood Sweat & Tears','Permission to Dance'];
   const songKeys=['butter','dynamite','idol','boy-with-luv','blood-sweat-and-tears','permission-to-dance'];
   function localSongs(owner,tracks){
@@ -875,8 +876,12 @@ window.AngryBTS=(()=>{
     const audio=document.createElement('audio');
     audio.hidden=true;audio.volume=.32;audio.preload='none';
     root.append(audio);
+    const concert=root.dataset.game==='angry';
     const native=window.AncestralNative;
+    const bundled=concert&&((window.ABCStandalone&&location.origin==='https://appassets.androidplatform.net')||
+      native?.hasBtsSoundtrack?.()===true);
     function access(){
+      if(bundled)return null;
       try{
         if(native?.platform!=='ios'&&native?.appPermissions){
           const rows=JSON.parse(native.appPermissions());
@@ -892,24 +897,25 @@ window.AngryBTS=(()=>{
     function render(){
       const playing=!!url&&!audio.paused;
       button.classList.toggle('ab-playing',playing);
-      const concert=root.dataset.game==='angry';
-      button.classList.toggle('ab-add-songs',concert&&!url);
-      button.title=!url?'Add music':playing?'Playing · '+tracks[index].title:'Soundtrack';
+      button.title=playing?'Playing · '+tracks[index].title:concert?'Soundtrack':url?'Music':'Add music';
       const card=root.querySelector('.ab-music');
       if(!card)return;
       const title=tracks[index]?.title;
-      const empty=concert&&grant?'Tap Find on phone to look for the six BTS songs, or choose the MP3s yourself.':
-        'Choose up to six MP3s. They stay on this device.';
-      const count=concert&&selected?' · '+(tracks.length-failed.size)+' of '+setList.length+' songs':'';
-      card.querySelector('[role=status]').textContent=note||(!url?empty:
-        (!enabled?'Sound off · ':paused?'Paused · ':retry?'Tap to play · ':'♪ ')+title+count);
+      const state=!enabled?'Sound off':paused?'Paused':retry?'Tap to play':
+        audio.readyState<2?'Loading':'♪';
+      const count=concert?' · '+(index+1)+' / '+tracks.length:'';
+      card.querySelector('[role=status]').textContent=note||(!url?
+        (concert?'The soundtrack comes with BTS House Offline on Android.':'Choose up to six MP3s. They stay on this device.'):
+        state+' · '+title+count);
       const toggle=card.querySelector('[data-play]');
-      toggle.textContent=playing?'Pause music':'Play music';
-      toggle.hidden=!url;
+      toggle.textContent=bundled&&!url?'Try again':playing?'Pause music':'Play music';
+      toggle.hidden=!bundled&&!url;
       card.querySelector('[data-skip]').hidden=!url||tracks.length-failed.size<2;
-      card.querySelector('[data-find]').hidden=!grant||selected||!!url;
-      card.querySelector('[data-clear]').hidden=!selected;
-      card.querySelector('[data-pick]').textContent=selected?'Add songs':'Choose files';
+      if(!concert){
+        card.querySelector('[data-find]').hidden=!grant||selected||!!url;
+        card.querySelector('[data-clear]').hidden=!selected;
+        card.querySelector('[data-pick]').textContent=selected?'Add songs':'Choose files';
+      }
       const list=card.querySelector('.ab-tracks');
       while(list.children.length>tracks.length)list.lastElementChild.remove();
       tracks.forEach((track,i)=>{
@@ -919,9 +925,9 @@ window.AngryBTS=(()=>{
           row.type='button';row.dataset.track=i;
           list.append(row);
         }
-        row.hidden=failed.has(i);
+        row.hidden=!bundled&&failed.has(i);
         row.textContent=track.title;
-        row.setAttribute('aria-current',String(index===i));
+        row.setAttribute('aria-current',String(!!url&&index===i));
       });
     }
     function unload(){
@@ -951,7 +957,7 @@ window.AngryBTS=(()=>{
       unload();index=i;
       const track=tracks[i];
       if(track){
-        url=track.blob?URL.createObjectURL(track.blob):'angry-bts/'+i+'.mp3';
+        url=bundled?scoreURL(i):track.blob?URL.createObjectURL(track.blob):'angry-bts/'+i+'.mp3';
         audio.src=url;
       }
       sync();render();
@@ -960,7 +966,9 @@ window.AngryBTS=(()=>{
       if(!tracks.length||closed||!current()||!url)return;
       if(failed.size===tracks.length){
         unload();
-        note=selected?'Couldn’t play these files. Choose audio again.':'No matching downloads found. Tap Choose files and select the MP3s together.';
+        note=bundled?'Soundtrack unavailable. Tap Try again.':
+          concert?'The soundtrack comes with BTS House Offline on Android.':
+          selected?'Couldn’t play these files. Choose audio again.':'No matching downloads found. Tap Choose files and select the MP3s together.';
         render();return;
       }
       let i=index;
@@ -976,17 +984,21 @@ window.AngryBTS=(()=>{
     function use(files){
       if(closed||!current())return;
       selected=!!files?.length;
-      tracks=selected?files:grant?.allowed?setList.map(title=>({title})):[];
+      tracks=selected?files:(bundled||grant?.allowed)?setList.map(title=>({title})):[];
       failed.clear();note='';play(0);
     }
     let changed=false;
-    // Start the phone's first track in the tap that opened the game.
-    let saved=false;
-    const playlist=root.dataset.game==='fling'?'fling:'+owner:owner;
+    // Start within the tap that opened the game. Never wait for storage or
+    // let a previous manual selection take priority over this soundtrack.
+    const playlist=concert?owner:'fling:'+owner;
     const savedKey='angry-bts.songs.'+playlist;
-    try{saved=localStorage.getItem(savedKey)==='1';}catch{}
-    if(grant?.allowed&&!saved)use(null);
-    else localSongs(playlist).catch(()=>null).then(files=>{if(!changed)use(files);});
+    if(bundled)use(null);
+    else{
+      let saved=false;
+      try{saved=localStorage.getItem(savedKey)==='1';}catch{}
+      if(grant?.allowed&&!saved)use(null);
+      else localSongs(playlist).catch(()=>null).then(files=>{if(!changed)use(files);});
+    }
     async function replace(files){
       changed=true;paused=false;use(files);
       try{
@@ -1007,28 +1019,37 @@ window.AngryBTS=(()=>{
       else render();
     }
     function open(panel,unmute){
+      const picker=concert?(selected?'<button data-clear>Forget saved playlist</button>':''):'<button data-find>Find on phone</button><button data-pick>Choose files</button>'+
+        '<button data-clear>Forget selection</button><input type="file" accept="audio/*" multiple hidden>';
       panel.innerHTML='<section class="ab-card ab-music"><div class="ab-heading">Soundtrack<button data-ab="close">Back</button></div>'+
         '<p role="status"></p><div class="ab-tracks"></div><button data-play></button><button data-skip>Next song</button>'+
-        '<button data-find>Find on phone</button><button data-pick>Choose files</button>'+
-        '<button data-clear>Forget selection</button><input type="file" accept="audio/*" multiple hidden></section>';
+        picker+'</section>';
       const find=s=>panel.querySelector(s);
       find('.ab-tracks').onclick=e=>{
         const row=e.target.closest('[data-track]');
         if(!row)return;
-        paused=false;play(+row.dataset.track);
+        const chosen=+row.dataset.track;
+        if(concert){failed.delete(chosen);note='';}
+        paused=false;play(chosen);
         if(!enabled)unmute();
       };
+      find('[data-play]').onclick=()=>{
+        if(bundled&&!url){paused=false;use(null);}
+        else paused=!audio.paused;
+        if(!paused&&!enabled)unmute();
+        sync();render();
+      };
+      find('[data-skip]').onclick=()=>{paused=false;next();if(!enabled)unmute();};
+      if(concert){
+        const clear=find('[data-clear]');
+        if(clear)clear.onclick=()=>{clear.remove();replace([]);};
+        render();return;
+      }
       find('[data-find]').onclick=()=>{
         grant=access();
         if(grant?.allowed){changed=true;use(null);}
         else if(grant)native.requestAppPermission(grant.key);
       };
-      find('[data-play]').onclick=()=>{
-        paused=!audio.paused;
-        if(!paused&&!enabled)unmute();
-        sync();render();
-      };
-      find('[data-skip]').onclick=()=>{paused=false;next();};
       find('[data-clear]').onclick=()=>replace([]);
       const input=find('input');
       find('[data-pick]').onclick=()=>input.click();
@@ -1067,7 +1088,7 @@ window.AngryBTS=(()=>{
     document.addEventListener('visibilitychange',visibility);
     window.addEventListener('pagehide',visibility);
     window.addEventListener('pageshow',visibility);
-    window.addEventListener('ancestral-permissions',granted);
+    if(!bundled)window.addEventListener('ancestral-permissions',granted);
     return {open,mute(on){enabled=!on;sync();},destroy(){
       closed=true;
       document.removeEventListener('visibilitychange',visibility);

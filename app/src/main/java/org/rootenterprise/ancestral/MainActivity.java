@@ -132,7 +132,8 @@ public final class MainActivity extends Activity {
             mailReady = true;
             openMailIfReady();
             openFoosballIfReady();
-        }, index -> AngryBtsMusic.open(getApplicationContext(), index)));
+        }, index -> AngryBtsMusic.open(getApplicationContext(), index),
+           index -> AngryBtsMusic.score(getApplicationContext(), index)));
         mailbox = new MailboxClient(getSharedPreferences("ancestral-inbox", MODE_PRIVATE),
                 (id, ok, value) -> runOnUiThread(() -> {
                     if (web != null && !isDestroyed() && LocalAssets.HOME.equals(web.getUrl())) {
@@ -372,6 +373,10 @@ public final class MainActivity extends Activity {
                 if (phone != null && resumed) phone.open(id,kind,data);
             });
         }
+        @JavascriptInterface public boolean hasBtsSoundtrack() {
+            return AngryBtsMusic.installed(getApplicationContext());
+        }
+
         @JavascriptInterface public String appPermissions() {
             return DevicePermissions.read(MainActivity.this);
         }

@@ -36,7 +36,7 @@ The games share the seven cutouts from **Angry BTS**. Try the fan chant in **OT7
 
 In [BTS House](https://ld0.org/bts-house/), **Kids** has the learning games and Cutie Sort. **Adults** has the full Cat Sudoku game with its own saved puzzle. Tap **Angry BTS** on either tab.
 
-Tap the **♪** button to open the soundtrack. In Ancestral on Android, **Find on phone** looks for the original MP3 downloads of Butter, Dynamite, IDOL, Boy With Luv, Blood Sweat & Tears and Permission to Dance. If music access is already on, the game checks automatically. On any device, **Choose files** lets you select all six together without granting library access. Select more later with **Add songs**. Repeated titles count once. The selection stays on that device for this player. The music loops through rounds, pauses with the speaker button, and stops when you leave the game.
+On Android, install **BTS House Offline** once. Opening **Angry BTS** there or in Ancestral starts the six bundled recordings automatically. The playlist includes Butter, Dynamite, IDOL, Boy With Luv, Blood Sweat & Tears and Permission to Dance. Both games read the same offline tracks without requesting media access. The public downloads contain no recordings. Previously saved playlists still work on devices without the offline edition. Tap **♪** to switch songs or pause. The same song continues through retries and replays. The speaker button mutes both music and effects. Leaving Angry BTS stops the music.
 
 Pick any of the seven portraits, pull back on the launcher and release. You can also tap a target to aim and fire. Tap again in flight to send out a sound wave. On a keyboard, focus the stage, use the arrows to aim and press Space to launch or pulse.
 

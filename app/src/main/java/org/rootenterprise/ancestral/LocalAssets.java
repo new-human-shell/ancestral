@@ -31,13 +31,14 @@ final class LocalAssets extends WebViewClient {
     private final AssetManager assets;
     private final Runnable onHomeReady;
     interface TrackSource { InputStream open(int index) throws IOException; }
-    private final TrackSource music;
+    private final TrackSource music, score;
 
     LocalAssets(AssetManager assets) {
-        this(assets, () -> {}, index -> null);
+        this(assets, () -> {}, index -> null, index -> null);
     }
 
-    LocalAssets(AssetManager assets, Runnable onHomeReady, TrackSource music) {
+    LocalAssets(AssetManager assets, Runnable onHomeReady, TrackSource music, TrackSource score) {
+        this.score = score;
         this.music = music;
         this.assets = assets;
         this.onHomeReady = onHomeReady;
@@ -54,7 +55,7 @@ final class LocalAssets extends WebViewClient {
     @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         Uri url = request.getUrl();
         String path = url.getEncodedPath();
-        // The only remote fetches are weather data requests.
+        // Only weather requests go directly to the network from WebView.
         // Top-level navigation and every subframe remain locked to the package.
         if (!request.isForMainFrame() && "GET".equals(request.getMethod())
                 && "https".equals(url.getScheme()) && url.getEncodedFragment() == null
@@ -68,6 +69,7 @@ final class LocalAssets extends WebViewClient {
                 || (request.isForMainFrame() && !HOME.equals(url.toString()))) return missing();
         // Only numbered MP3s. Never pass a URI or a path to the provider.
         boolean song = path.matches("/angry-bts/[0-5][.]mp3");
+        boolean concert = path.matches("/bts-score/[0-5][.]mp3");
         String type;
         if ("/index.html".equals(path)) type = "text/html";
         else if (path.matches("/[a-zA-Z0-9_-]+\\.js")) type = "application/javascript";
@@ -77,11 +79,12 @@ final class LocalAssets extends WebViewClient {
         else if (path.matches("/art/[a-zA-Z0-9_-]+\\.png")) type = "image/png";
         else if (path.matches("/art/(?:scarborough/)?[a-zA-Z0-9_-]+\\.webp")) type = "image/webp";
         else if (path.matches("/six-music/[a-z]+(?:-[a-z]+)*\\.opus")) type = "audio/ogg";
-        else if (song) type = "audio/mpeg";
+        else if (song || concert) type = "audio/mpeg";
         else return missing();
 
         try {
-            InputStream data = song ? music.open(path.charAt("/angry-bts/".length()) - '0')
+            InputStream data = concert ? score.open(path.charAt("/bts-score/".length()) - '0')
+                    : song ? music.open(path.charAt("/angry-bts/".length()) - '0')
                     : assets.open(path.substring(1), AssetManager.ACCESS_STREAMING);
             if (data == null) return missing();
             Map<String, String> headers = new HashMap<>();

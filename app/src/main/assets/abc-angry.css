@@ -124,11 +124,6 @@
   #abc-angry .ab-mission small{display:none}
   #abc-angry .ab-mission b{color:white;text-shadow:0 2px 2px #352052}
 }
-#abc-angry .ab-top .ab-add-songs{position:relative}
-#abc-angry .ab-top .ab-add-songs:after{
-  content:'+';position:absolute;right:-2px;top:-2px;background:#ffda61;color:#382052;
-  font:900 15px/16px var(--round);width:16px;height:16px;border-radius:50%;pointer-events:none
-}
 #abc-angry .ab-top .ab-playing{background:#ffda61;color:#382052}
 #abc-angry .ab-music button{margin:4px}
 #abc-angry .ab-music [data-pick],#abc-angry .ab-tracks button[aria-current=true]{background:#ffda61}
