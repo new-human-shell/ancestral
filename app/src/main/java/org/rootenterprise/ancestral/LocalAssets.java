@@ -29,6 +29,12 @@ final class LocalAssets extends WebViewClient {
 
     private static final String HOST = "appassets.androidplatform.net";
     static final String HOME = "https://" + HOST + "/index.html";
+    // Exact public MP4 names. No remote document or executable can use this route.
+    private static final String CREATOR =
+              "https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4 "
+            + "https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4 "
+            + "https://ld0.org/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4 "
+            + "https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4";
     private final AssetManager assets;
     private final Runnable onHomeReady;
     interface TrackSource { InputStream open(int index) throws IOException; }
@@ -83,7 +89,12 @@ final class LocalAssets extends WebViewClient {
         Uri url = request.getUrl();
         String path = url.getEncodedPath();
         if (whatFile(request, url, path)) return null;
-        // The only other direct network requests are for weather.
+        // Besides What? and weather, permit only the four Creator media resources.
+        String method = request.getMethod();
+        if (!request.isForMainFrame() && ("GET".equals(method) || "HEAD".equals(method)
+                || "OPTIONS".equals(method)) && "ld0.org".equals(url.getEncodedAuthority())) {
+            for (String film : CREATOR.split(" ")) if (film.equals(url.toString())) return null;
+        }
         // Top-level navigation and every subframe remain locked to the package.
         if (!request.isForMainFrame() && "GET".equals(request.getMethod())
                 && "https".equals(url.getScheme()) && url.getEncodedFragment() == null
@@ -126,7 +137,7 @@ final class LocalAssets extends WebViewClient {
             headers.put("X-Content-Type-Options", "nosniff");
             headers.put("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
                 + "style-src 'self'; font-src 'self'; img-src 'self' data: blob:; "
-                + "media-src 'self' blob: " + WHAT_SOURCE + "; connect-src " + WHAT_SOURCE
+                + "media-src 'self' blob: " + WHAT_SOURCE + " " + CREATOR + "; connect-src " + WHAT_SOURCE
                 + " wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/ https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search; worker-src blob:; "
                 + "frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
             return new WebResourceResponse(type, type.startsWith("image/") || type.startsWith("font/") || type.startsWith("audio/") ? null : "UTF-8",

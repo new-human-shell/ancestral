@@ -2,6 +2,13 @@
 
 const game = new URL('https://ld0.org/yhwh/ios/ancestral/');
 
+const creator = new Set([
+  'https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4',
+  'https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4',
+  'https://ld0.org/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4',
+  'https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4',
+]);
+
 function page(url) {
   try {
     const u = new URL(url);
@@ -15,6 +22,7 @@ function route(url, method) {
   const u = new URL(url);
   if (u.protocol !== 'https:' || u.username || u.password) return null;
   if (u.origin !== game.origin) return 'network'; // remote media and weather, subject to CSP
+  if (['GET', 'HEAD'].includes(method) && creator.has(u.href)) return 'network';
   if (method === 'GET' && /^\/bts-house\/score\/v1\/[0-5]\.mp3$/.test(u.pathname)) return 'network';
   if (method === 'POST' && (u.pathname === game.pathname + 'api/together' ||
       /^\/api\/ancestral\/v1\/(claim|peer|inbox|thread|send)$/.test(u.pathname))) return 'network';

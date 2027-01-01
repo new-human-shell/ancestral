@@ -10,7 +10,7 @@ window.FarmDevices=(()=>{
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
     nature:['Nature','#78d9e1'],fish:['Fish','#177eac'],trees:['Trees','#a5dcf6'],rocks:['Rocks','#dc9d58'],
     cloudflare:['Cloudflare','#183957'],
-    updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
+    updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],creator:['Creator','#edab79'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     sms:['SMS','#1674e4'],what:['What?','#14b968'],email:['Email','#fffaf4'],
     contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],switch:['Switch','#6743a2'],visit:['Visit','#087c76'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
@@ -101,7 +101,7 @@ window.FarmDevices=(()=>{
   }
   function iconCanvas(id,star=false){
     const icon=document.createElement('canvas');
-    icon.width=icon.height=['gpt','what','score','abcHouse','switch','visit','telepathy','nature'].includes(id)?36:18;
+    icon.width=icon.height=['gpt','what','score','creator','abcHouse','switch','visit','telepathy','nature'].includes(id)?36:18;
     icon.setAttribute('aria-hidden','true');
     appIcon(icon,id,star);
     return icon;
@@ -123,6 +123,15 @@ window.FarmDevices=(()=>{
       r(7,12,22,10,red);r(8,10,20,14,red);r(10,9,16,16,red);
       r(10,9,16,1,'#ff4550');r(10,24,16,1,'#dc0d28');
       [1,3,5,7,7,5,3,1].forEach((width,i)=>r(15,13+i,width,1,'#fff'));
+      d.restore();
+    }else if(id==='creator'){
+      // YHWH's own black cloud against the last light of day.
+      d.save();d.scale(.5,.5);
+      r(4,4,28,8,'#ad7898');r(2,8,32,6,'#d48b85');
+      r(5,23,24,2,'#ffce82');r(9,26,16,1,'#ffedb0');
+      e(23,13,6,6,'#ffe0a1');e(23,13,5,5,'#fff5c6');
+      r(7,8,1,3,'#fffbd5');r(6,9,3,1,'#fffbd5');
+      d.translate(18,18);d.scale(1,1.53);FarmWeather.drawCloud(d,0,0,30,0,true);
       d.restore();
     }else if(id==='email'){
       r(3,5,3,8,'#4285f4');r(12,5,3,8,'#34a853');
@@ -624,7 +633,7 @@ window.FarmDevices=(()=>{
         FarmTelepathy.installed()!==ids.includes('telepathy')){FarmNavigation.replace();home();}
     });
     const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
-      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),creator:()=>FarmCreator.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),visit:()=>open('visit'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
@@ -660,8 +669,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','nature','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch','visit']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
+    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','nature','spacetime','news','roads','field','dates','score','creator','images','videos','globe','flights','cars','camera']);
+    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch','visit']:[]),'news','familyBook','camera','record','images','videos','creator','score','updates','notes','ideas',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){

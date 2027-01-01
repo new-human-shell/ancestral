@@ -84,6 +84,22 @@ STUBS={
                 if((client.shouldInterceptRequest(null,req)==null)!=pass||!client.shouldOverrideUrlLoading(null,req))
                     throw new AssertionError(method+" "+url);
             }
+            static void creatorFilms(LocalAssets client){
+                for(String film:new String[]{
+                    "https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4",
+                    "https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4",
+                    "https://ld0.org/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4",
+                    "https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4"}){
+                    route(client,true,"GET sub",film,"Range","bytes=0-1");
+                    route(client,true,"HEAD sub",film);
+                    route(client,true,"OPTIONS sub",film,"Access-Control-Request-Method","GET");
+                    route(client,false,"GET main",film);
+                    route(client,false,"POST sub",film);
+                    for(String bad:new String[]{film+"?x",film+"#x",film+".html",film.replace("https:","http:"),
+                            film.replace("ld0.org","ld0.org.invalid"),film.replace("/tubes/","/other/")})
+                        route(client,false,"GET sub",bad);
+                }
+            }
             static void whatFiles(LocalAssets client){
                 String path="https://thedynamiclinker.com/yhwh/ios/ancestral/api/what-files/",url=path+"a".repeat(64);
                 String type="application/octet-stream",preflight="Access-Control-Request-Method";
@@ -108,6 +124,7 @@ STUBS={
                 var files=new AssetManager();
                 var client=new LocalAssets(files);
                 whatFiles(client);
+                creatorFilms(client);
                 var in=new BufferedReader(new InputStreamReader(System.in));
                 System.out.println(LocalAssets.HOME);
                 for(String line;(line=in.readLine())!=null;){
