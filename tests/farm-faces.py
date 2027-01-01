@@ -98,6 +98,10 @@ def run(browser):
     for query,who,details in [
         ('Dimitri Fisher','dimitry-fisher',['Dimitry Fisher','Aicadium','Dynam.AI','Goldman Lab','Weizmann Institute of Science']),
         ('Yuri Kisilev','yury-kiselev',['Yury Kiselev','UC San Diego','October 28']),
+        ('Yuri Kissel','yury-kiselev',['Senior Applied Scientist','485 connections','Vancouver','Digital creator',
+            'February 2020 to July 2023','5 of 8 shown','iCloud back-end development','Udacity 730','CSE 253',
+            'Full professional proficiency','Native or bilingual proficiency']),
+        ('graphene superlattices','yury-kiselev',['Yury Kiselev','Physical Review B']),
         ('HybridMind','homa-karimabadi',['Del Mar','Analytics Ventures','CureMetrix','Plasma Astrophysics','University of Maryland']),
         ('Hudson Cooper','hudson-cooper',['Microsoft Research','Guidance','AV Lab, Inc.',"King's College London",'Bus Driver','Cum Laude Honors'])
     ]:
@@ -105,6 +109,22 @@ def run(browser):
         assert p.locator('.faces-list button').count()==1
         tap('[data-person="'+who+'"]')
         assert all(detail in body() for detail in details)
+        if query=='Yuri Kissel':
+            assert p.locator('.faces-banner img').get_attribute('src')==ev("FarmAlbumPortraits.image('yury-kiselev')")
+            assert 'undefined' not in body() and 'Endorse' not in body()
+            assert body().count('Monte Carlo algorithms')==1 and 'numerical modeling' not in body()
+            reveal('[aria-controls=faces-text-0]')
+            assert 'numerical modeling' in body()
+            for label,detail in [('5 schools','Pascal programming'),('21 skills','Recurrent Neural Networks'),
+                                 ('4 publications','High-power single mode (>1 W)'),('3 honors & awards','3rd diploma in 2007')]:
+                selector=f'.faces-extra summary:has-text("Show all {label}")'
+                assert detail not in body()
+                reveal(selector)
+                assert detail in body()
+            assert 'OriginC' not in body()
+            reveal('[aria-controls=faces-text-1]')
+            assert 'OriginC' in body() and 'LabVIEW' in body()
+            assert ev("modal.querySelector('.faces-app').scrollWidth <= modal.querySelector('.faces-app').clientWidth+1")
         if who=='dimitry-fisher':
             assert p.locator('.faces-more').count()==5
             assert 'Key Achievements' not in body() and 'Soreq NRC' not in body()

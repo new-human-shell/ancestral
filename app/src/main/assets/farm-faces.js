@@ -276,7 +276,7 @@ window.FarmFaces=(()=>{
           'data-subject="'+escAttr(label)+'" aria-label="More about '+escAttr(label)+'">More</button>';
       };
       const item=([role,org,when,description,skill,preview,link])=>'<div class="faces-position"><strong>'+esc(role)+
-        '</strong><div>'+esc(org)+'</div>'+(when?'<small>'+esc(when)+'</small>':'')+
+        '</strong>'+(org?'<div>'+esc(org)+'</div>':'')+(when?'<small>'+esc(when)+'</small>':'')+
         (description?'<p>'+excerpt(description,preview,role+' · '+org)+'</p>':'')+
         (link?card(link):'')+
         (skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
@@ -295,14 +295,18 @@ window.FarmFaces=(()=>{
         (p.mutual?'<small>Mutual connections with Jason · '+esc(p.mutual)+'</small>':'')+'</div>');
       group('Highlights',paragraphs(p.highlights));
       group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
-        '<div class="faces-copy">'+excerpt(p.about,p.aboutPreview,name(p),'bio')+'</div>']);
+        line('Other work',!p.professionalEducation&&p.work?.filter(w=>w!==p.school).join(' · ')),
+        p.about&&'<div class="faces-copy">'+excerpt(p.about,p.aboutPreview,name(p),'bio')+'</div>']);
       group('Featured',[card(p.featured)]);
       group('Activity',[p.followers&&'<small>'+p.followers+' followers</small>',...paragraphs(p.activity),post(p)]);
       if(p.services)group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
       selected('Experience',p.jobs,p.jobCount,p.jobLimit,'positions');
       selected('Education',p.professionalEducation||p.education,null,p.educationLimit,'schools');
-      selected('Skills',p.skills,p.skillCount);
-      selected('Honors & awards',p.honors,p.honorCount);
+      selected('Skills',p.skills,p.skillCount,p.skillLimit,'skills');
+      selected('Publications',p.publications,null,p.publicationLimit,'publications');
+      selected('Courses',p.courses);
+      selected('Honors & awards',p.honors,p.honorCount,p.honorLimit,'honors & awards');
+      selected('Languages',p.languageProficiency);
       selected('Recommendations',p.recommendations);
       group('Volunteering',(p.volunteering||[]).map(item));
     }
@@ -376,7 +380,7 @@ window.FarmFaces=(()=>{
       const keys=[id==='yhwh'?'Yahweh':null,id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,
         p.searchNames,p.region,p.services,p.volunteering,p.skills,p.honors,p.about,p.professionalEducation,
-        p.recommendations,p.post?.caption,cards[p.featured]];
+        p.publications,p.courses,p.languageProficiency,p.recommendations,p.post?.caption,cards[p.featured]];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0;

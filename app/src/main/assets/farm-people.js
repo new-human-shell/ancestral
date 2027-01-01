@@ -186,10 +186,64 @@ window.FarmPeople=(()=>{
     'monique-sullivan':{first:'Monique',family:'Sullivan',site:'canadianpenpal.wordpress.com',portraitLook:{hair:8,hairColor:'#724b36',hat:3,hatColor:'#b94645',expression:0,shirtColor:'#45694b'}},
     'chris-topher':{first:'Chris',family:'Topher',birthday:[5,1],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#634a38',faceShape:2,facial:1,expression:0}},
     'michael-snyder':{first:'Michael Richard',family:'Snyder',birthday:[6,14],spouse:'Naomi Littlewood',portraitSex:'Male',portraitLook:{hair:0,facial:13,hairColor:'#a2a09c',faceShape:3,expression:3,shirtColor:'#343846'}},
-    'yury-kiselev':{first:'Yury',family:'Kiselev',searchNames:['Yuri Kisilev'],birthday:[10,28],school:'UC San Diego',
+    'yury-kiselev':{first:'Yury',family:'Kiselev',searchNames:['Yuri Kisilev','Yuri Kissel','Yuri Kiselev'],birthday:[10,28],school:'UC San Diego',
       work:['Digital creator','UC San Diego'],portraitSex:'Male',
       portraitLook:{hair:3,hairColor:'#e6c77e',eyes:'#687a91',eyeShape:8,brows:3,faceShape:3,noseShape:2,
-        expression:1,broadShoulders:true,shirt:3,shirtColor:'#476785',background:'#93b8ad'}},
+        expression:1,broadShoulders:true,shirt:3,shirtColor:'#476785',background:'#93b8ad'},
+      pronouns:'He/Him',headline:'Applied Scientist',affiliation:['UCSD'],region:'Vancouver, British Columbia, Canada',
+      connections:485,mutual:'Yashar, David and 55 others',
+      highlights:['Yury and Jason worked together at Praxis Solutions, Inc from February 2020 to July 2023.'],
+      jobCount:8,jobs:[
+        ['Senior Applied Scientist','Microsoft · Permanent Full-time','Jan 2026 – Present · 1 yr · Vancouver, British Columbia, Canada'],
+        ['Data Scientist (AI/ML)','Praxis Solutions, Inc · Full-time','Feb 2020 – Jan 2026 · 6 yrs · Vancouver, British Columbia, Canada',
+          '','Deep Learning, PyTorch and 3 more skills'],
+        ['Algorithm Scientist','AV Lab','Mar 2018 – Feb 2020 · 2 yrs · San Diego County, California, United States',
+          '','Deep Learning, Machine Learning and 1 more skill'],
+        ['Graduate Student in Physics','UC San Diego','Sep 2011 – Dec 2017 · 6 yrs 4 mos','','Theoretical Physics'],
+        ['Software Engineer Intern','Apple','Jun 2016 – Sep 2016 · 4 mos · Cupertino, CA','iCloud back-end development']
+      ],
+      educationLimit:2,education:[
+        ['UC San Diego','Doctor of Philosophy (PhD), Theoretical Physics','2011 – 2017',
+          'Research in theoretical condensed matter physics, Monte Carlo algorithms, and numerical modeling with Python, C++, MATLAB and Mathematica.',
+          '','Research in theoretical condensed matter physics, Monte Carlo algorithms'],
+        ['Academic University of Russian Academy of Sciences, St. Petersburg, Russia','Master of Science (M.S.), Theoretical and Mathematical Physics',
+          '2009 – 2011','Theoretical condensed matter physics.'],
+        ['Academy of modern software engineering','','2007 – 2009','Java, software engineering, software design patterns, object-oriented design and algorithms.'],
+        ['State Polytechnic University, St. Petersburg, Russia','Bachelor of Science (B.S.), Applied Physics','2005 – 2009',
+          'Condensed matter physics and simulations with MATLAB, Fortran, C and C++. Data processing with OriginC and LabVIEW.',
+          '','Condensed matter physics and simulations with MATLAB, Fortran, C and C++.'],
+        ['Physical-Technical High School of Russian Academy of Sciences','','2001 – 2005','Physics, math, Pascal programming and algorithms.']
+      ],
+      skillLimit:2,skills:[
+        ['AI Agents','Data Scientist (AI/ML) at Praxis Solutions, Inc'],
+        ['Python','2 experiences at Praxis Solutions, Inc and 1 other company','1 endorsement'],
+        ['TensorFlow','1 endorsement'],['PyTorch','Data Scientist (AI/ML) at Praxis Solutions, Inc','1 endorsement'],
+        ['Deep Learning','2 experiences at Praxis Solutions, Inc and 1 other company'],
+        ['Machine Learning','2 experiences at Praxis Solutions, Inc and 1 other company'],
+        ['Data Processing'],['R','1 endorsement'],['Java'],['LaTeX'],
+        ['Theoretical Physics','Graduate Student in Physics at UC San Diego'],
+        ['Mathematica'],['Condensed Matter Physics'],['Programming'],
+        ['C++','1 endorsement'],['Simulations','1 endorsement'],['Mathematical Modeling','1 endorsement'],
+        ['MATLAB'],['Convolutional Neural Networks'],['Recurrent Neural Networks'],['Deep Neural Networks']
+      ],
+      publicationLimit:2,publications:[
+        ['Order and disorder in SU(N) simplex solid antiferromagnets','Journal of Statistical Mechanics: Theory and Experiment'],
+        ['Quantum critical behavior of the superfluid-Mott glass transition','Physical Review B'],
+        ['Optical and photogalvanic properties of graphene superlattices formed by periodic strain','Physical Review B'],
+        ['High-power single mode (>1 W) continuous wave operation of longitudinal photonic band crystal lasers with a narrow vertical beam divergence','Applied Physics Letters']
+      ],
+      courses:[
+        ['Deep Learning using TensorFlow (collaboration between Google and Udacity)','Udacity 730'],
+        ['Neural Networks/Pattern Recognition at UCSD','CSE 253']
+      ],
+      honorLimit:2,honors:[
+        ['M.Sc. with honors','Academic University of Russian Academy of Sciences, St. Petersburg, Russia','Jun 2011'],
+        ['B.Sc. with honors','State Polytechnic University, St. Petersburg, Russia','Jun 2009'],
+        ['Association for Computing Machinery (ACM) International Collegiate Programming Contest, North-Eastern European Regional Contest',
+          'Issued by ACM','State Polytechnic University, St. Petersburg, Russia','Honorable mentions in 2006 and 2008. 3rd diploma in 2007.']
+      ],
+      languageProficiency:[['English','Full professional proficiency'],['Russian','Native or bilingual proficiency']]
+    },
     'cleo-german':{first:'Cleo',family:'German',birthday:[12,7],spouse:'GoGo Divine',portraitLook:{hair:7,hairColor:'#2b2427',faceShape:5,eyeShape:2,expression:3,shirtColor:'#303033'}},
     'jeff-canady':{first:'Jeff',family:'Canady',spouse:'Mary Wideburg Canady',relatives:['Sheila Canady Wilkes'],portraitSex:'Male',portraitLook:{hair:1,hairColor:'#97866f',faceShape:3,expression:0,visualAge:60}},
     'breezy-meyer':{first:'Breezy',family:'Meyer',born:19951026,work:['Step By Step Montessori Schools'],languages:['English'],portraitLook:{hair:20,hairColor:'#cfbd87',faceShape:2,expression:0,skin:'#f5d3b6',eyes:'#83977d'}},
