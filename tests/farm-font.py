@@ -95,6 +95,7 @@ STUBS={
                     "https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v15/Milk-and-Honey-Yahweh-V2.mp4",
+                    "https://ld0.org/ancestral/tubes/v19/Milk-and-Honey-Yahweh-V3.mp4",
                     "https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v15/100-Years-Yahweh-V2.mp4",
                     "https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4",

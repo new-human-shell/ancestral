@@ -65,7 +65,8 @@ for(const [id,work,fileName] of [['YHWH_SHORT1','milk-honey','Milk-and-Honey'],[
   const base='https://ld0.org/ancestral/tubes/';
   assert.deepEqual(Array.from(window.FarmCreator.catalog.get(id), cut=>[cut.version,cut.source,cut.url,cut.poster]),[
     [1,'pixel-'+work,base+'v7/'+fileName+'-Yahweh.mp4','art/creator-'+work+'-1.webp'],
-    [2,'pixel-'+work+'-v2',base+'v15/'+fileName+'-Yahweh-V2.mp4','art/creator-'+work+'-2.webp']
+    [2,'pixel-'+work+'-v2',base+'v15/'+fileName+'-Yahweh-V2.mp4','art/creator-'+work+'-2.webp'],
+    ...(work==='milk-honey'?[[3,'pixel-milk-honey-v3',base+'v19/Milk-and-Honey-Yahweh-V3.mp4','art/creator-milk-honey-3.webp']]:[])
   ]);
 }
 assert.deepEqual(Array.from(window.FarmCreator.catalog.get('YHWH_EYES01'), cut=>[cut.version,cut.source,cut.url,cut.poster]),[

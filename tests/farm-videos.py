@@ -173,6 +173,7 @@ def run(browser, clip):
                      {key:'years2',source:'pixel-100-years-v2',name:'100-Years-Yahweh-V2.mp4'},
                      {key:'milk',source:'pixel-milk-honey',name:'Milk-and-Honey-Yahweh.mp4'},
                      {key:'milk2',source:'pixel-milk-honey-v2',name:'Milk-and-Honey-Yahweh-V2.mp4'},
+                     {key:'milk3',source:'pixel-milk-honey-v3',name:'Milk-and-Honey-Yahweh-V3.mp4'},
                      {key:'heart',source:'pixel-elastic-heart',name:'Elastic-Heart-Yahweh.mp4'},
                      {key:'heart2',source:'pixel-elastic-heart-v2',name:'Elastic-Heart-YHWH-Abraham-V2.mp4'},
                      {key:'piano',source:'pixel-gods-perspective',name:'From-Gods-Perspective-YHWH.mp4'},
@@ -181,18 +182,19 @@ def run(browser, clip):
                      {key:'shake',source:'pixel-milkshake',name:'I-Drink-Your-Milkshake-YHWH.mp4'},
                      {key:'shake2',source:'pixel-milkshake-v2',name:'I-Drink-Your-Milkshake-YHWH-V2.mp4'});
           closeModal();FarmVideos.open()""")
-    expect(rows).to_have_count(17)
+    expect(rows).to_have_count(18)
     assert ev("FarmTubes.videos.downloads().then(rows=>rows.filter(r=>r.track.filmOnly).every(r=>"
               "r.track.poster===FarmCreator.catalog.get(r.track.source)[r.version-1].poster))")
     for title,artist,key in [('Bound 2','YHWH & Abraham','bound'), ('100 Years','YHWH & Abraham','years'),
                              ('100 Years','YHWH & Abraham','years2'), ('Milk & Honey','YHWH & Abraham','milk'),
-                             ('Milk & Honey','YHWH & Abraham','milk2'), ('Elastic Heart','YHWH & Abraham','heart'),
+                             ('Milk & Honey','YHWH & Abraham','milk2'), ('Milk & Honey','YHWH & Abraham','milk3'),
+                             ('Elastic Heart','YHWH & Abraham','heart'),
                              ('Elastic Heart','YHWH & Abraham','heart2'),
                              ('From God’s Perspective','YHWH','piano'),
                              ('My Eyes','YHWH & IX','eyes'), ('My Eyes','YHWH & IX','eyes2'),
                              ('I Drink Your Milkshake','YHWH & IX','shake'),
                              ('I Drink Your Milkshake','YHWH & IX','shake2')]:
-        version=2 if key.endswith('2') else 1
+        version=int(key[-1]) if key[-1].isdigit() else 1
         film=rows.filter(has_text=f'{title} · Version {version}')
         expect(film).to_have_count(1)
         expect(film).to_contain_text(artist)
