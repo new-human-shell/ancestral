@@ -16,6 +16,8 @@ import android.webkit.WebResourceResponse;
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -40,6 +42,10 @@ final class TubeMovies {
         return source != null && ("astounding".equals(source) || source.matches("[A-Za-z0-9_-]{11}"));
     }
 
+    private static boolean knownSource(String source) {
+        return validSource(source) || TubeFilm.find(source) != null;
+    }
+
     private static SharedPreferences saved(Context context) {
         return context.getSharedPreferences("tubes-recordings", Context.MODE_PRIVATE);
     }
@@ -62,11 +68,12 @@ final class TubeMovies {
         final Uri uri;
         final String name, ext;
         final long size;
+        String source;
 
         Movie(Uri uri, String name, long size) {
             this.uri = uri;
             this.name = name;
-            this.ext = name.substring(name.length() - 4).toLowerCase(Locale.ROOT);
+            this.ext = name.substring(name.lastIndexOf('.')).toLowerCase(Locale.ROOT);
             this.size = size;
         }
     }
@@ -75,10 +82,15 @@ final class TubeMovies {
         if (name == null || name.length() > 255 || name.startsWith(".") || size <= 0
                 || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) return false;
         String lower = name.toLowerCase(Locale.ROOT);
-        return lower.endsWith(".mp4") || lower.endsWith(".mp3");
+        return lower.endsWith(".mp4") || lower.endsWith(".mp3")
+                || (lower.endsWith(".webm") && TubeFilm.named(name) == TubeFilm.CHANDELIER);
     }
 
     private void scan(Map<Uri, Movie> found, Uri collection, String folder) {
+        scan(found, collection, folder, false);
+    }
+
+    private void scan(Map<Uri, Movie> found, Uri collection, String folder, boolean filmsOnly) {
         // Before Android 10 the downloader is unavailable. Existing indexed
         // media can still be read if the user has already granted access.
         String selection;
@@ -91,8 +103,10 @@ final class TubeMovies {
             selection = MediaColumns.DATA + " LIKE ? AND " + MediaColumns.DATA + " NOT LIKE ?";
             args = new String[]{base + "%", base + "%/%"};
         }
-        selection += " AND " + MediaColumns.SIZE + ">0 AND (" + MediaColumns.DISPLAY_NAME +
-                " LIKE '%.mp4' OR " + MediaColumns.DISPLAY_NAME + " LIKE '%.mp3')";
+        String title = MediaColumns.DISPLAY_NAME;
+        selection += " AND " + MediaColumns.SIZE + ">0 AND (" + (filmsOnly ?
+                title + " LIKE 'chandelier-reanimated%' OR " + title + " LIKE 'take-me-to-church-reanimated%'" :
+                title + " LIKE '%.mp4' OR " + title + " LIKE '%.mp3' OR " + title + " LIKE 'chandelier-reanimated%.webm'") + ")";
         try (Cursor c = context.getContentResolver().query(collection,
                 new String[]{MediaColumns._ID, MediaColumns.DISPLAY_NAME, MediaColumns.SIZE},
                 selection, args, MediaColumns.DATE_ADDED + " DESC")) {
@@ -100,7 +114,7 @@ final class TubeMovies {
             for (int i = 0; i < LIMIT && c.moveToNext(); i++) {
                 String name = c.getString(1);
                 long size = c.getLong(2);
-                if (!usable(name, size)) continue;
+                if (!usable(name, size) || (filmsOnly && TubeFilm.named(name) == null)) continue;
                 Uri uri = ContentUris.withAppendedId(collection, c.getLong(0));
                 if (!found.containsKey(identity(uri))) found.put(identity(uri), new Movie(uri, name, size));
             }
@@ -123,47 +137,79 @@ final class TubeMovies {
         }
     }
 
-    JSONArray list(JSONArray sources, boolean inventory) throws Exception {
-        if (sources == null || sources.length() < 1 || sources.length() > 128) return new JSONArray();
-        LinkedHashSet<String> ids = new LinkedHashSet<>();
-        for (int i = 0; i < sources.length(); i++) {
-            Object id = sources.opt(i);
-            if (!(id instanceof String) || !validSource((String)id)) return new JSONArray();
-            ids.add((String)id);
-        }
+    private Collection<Movie> catalog(Collection<String> ids) {
         Map<Uri, Movie> found = new LinkedHashMap<>();
         SharedPreferences prefs = saved(context);
+        boolean films = false;
         for (String source : ids) {
-            if (Thread.currentThread().isInterrupted()) return new JSONArray();
+            if (Thread.currentThread().isInterrupted()) return Collections.emptyList();
+            if (TubeFilm.find(source) != null) films = true;
             addSaved(found, prefs, source);
         }
         scan(found, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, TubeFolders.MOVIES_PATH);
         scan(found, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, TubeFolders.MUSIC_PATH);
         String legacy = Environment.DIRECTORY_DOWNLOADS + "/";
-        if (Build.VERSION.SDK_INT >= 29) scan(found, MediaStore.Downloads.EXTERNAL_CONTENT_URI, legacy);
-        else {
+        if (Build.VERSION.SDK_INT >= 29) {
+            scan(found, MediaStore.Downloads.EXTERNAL_CONTENT_URI, legacy);
+            // Copies saved by another app can be visible through the video
+            // collection with existing media permission, but not through Downloads.
+            if (films) scan(found, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, legacy, true);
+        } else {
             scan(found, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, legacy);
             scan(found, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, legacy);
         }
 
         // Avoid matching another known download just because the names are similar.
-        Map<Uri, String> owners = new HashMap<>();
         for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
             String id = e.getKey();
             if (!(e.getValue() instanceof String) || id.length() <= 4) continue;
             String source = id.substring(0, id.length() - 4);
-            if (!validSource(source)) continue;
+            if (!knownSource(source)) continue;
             Uri uri = identity(Uri.parse((String)e.getValue()));
             Movie movie = found.get(uri);
             if (movie != null && movie.size == prefs.getLong(id + ".size", -1) && id.endsWith(movie.ext))
-                owners.put(uri, source);
+                movie.source = source;
+        }
+        return found.values();
+    }
+
+    // Prefer an ID remembered by Tubes, even when the user renamed the file.
+    // Older installations may only have the exact standard artist/title name.
+    Uri original(TubeFilm film) {
+        Uri legacy = null;
+        for (Movie movie : catalog(Collections.singleton(film.recording))) {
+            if (!".mp4".equals(movie.ext)) continue;
+            if (film.recording.equals(movie.source)) return movie.uri;
+            if (movie.source == null && legacy == null && film.original(movie.name)) legacy = movie.uri;
+        }
+        return legacy;
+    }
+
+    JSONArray list(JSONArray sources, boolean inventory) throws Exception {
+        if (sources == null || sources.length() < 1 || sources.length() > 128) return new JSONArray();
+        LinkedHashSet<String> ids = new LinkedHashSet<>();
+        for (int i = 0; i < sources.length(); i++) {
+            Object id = sources.opt(i);
+            if (!(id instanceof String) || !knownSource((String)id)) return new JSONArray();
+            ids.add((String)id);
+        }
+        // The version picker opens with one recording ID. Include both saved
+        // handles even when a copy lives outside the normal media directories.
+        for (TubeFilm film : TubeFilm.values()) {
+            if (ids.contains(film.recording)) ids.add(film.source);
+            if (ids.contains(film.source)) ids.add(film.recording);
         }
         Map<String, Movie> next = new HashMap<>();
         JSONArray rows = new JSONArray();
-        for (Movie movie : found.values()) {
+        for (Movie movie : catalog(ids)) {
+            TubeFilm film = TubeFilm.named(movie.name);
+            if (film != null && movie.source == null) {
+                if (movie.size == film.bytes) continue; // Raw silent picture track.
+                movie.source = film.source;
+            }
             String key = inventory ? Integer.toString(rows.length()) : UUID.randomUUID().toString();
             if (!inventory) next.put(key, movie);
-            rows.put(new JSONObject().put("key", key).put("name", movie.name).put("source", owners.get(identity(movie.uri))));
+            rows.put(new JSONObject().put("key", key).put("name", movie.name).put("source", movie.source));
         }
         // Shelf row numbers are not playback handles. Keep outstanding selections.
         if (inventory) return rows;
@@ -206,7 +252,8 @@ final class TubeMovies {
         headers.put("Cache-Control", "no-store");
         headers.put("X-Content-Type-Options", "nosniff");
         headers.put("Accept-Ranges", "bytes");
-        String mime = movie.ext.equals(".mp3") ? "audio/mpeg" : "video/mp4";
+        String mime = movie.ext.equals(".mp3") ? "audio/mpeg" :
+                movie.ext.equals(".webm") ? "video/webm" : "video/mp4";
         ParcelFileDescriptor fd = null;
         try {
             fd = context.getContentResolver().openFileDescriptor(movie.uri, "r");

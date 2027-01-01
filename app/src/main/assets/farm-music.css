@@ -127,6 +127,24 @@
 .mix .tube-save{color:#a7defb;padding:8px;min-height:44px}
 .mix .tube-save svg{width:20px;height:20px}
 .mix-playing:has(.tube-save:not([hidden])){grid-template-columns:minmax(0,1fr) repeat(3,40px)}
+.mix-row:has(.tube-animated){grid-template-columns:minmax(0,1fr) 44px 40px}
+.mix-row:has(.tube-animated):has(.tube-save:not([hidden])){grid-template-columns:minmax(0,1fr) 40px 44px 40px}
+.mix-playing:has(.tube-animated){grid-template-columns:minmax(0,1fr) 44px 40px 40px}
+.mix-playing:has(.tube-animated):has(.tube-save:not([hidden])){grid-template-columns:minmax(0,1fr) 40px 44px 40px 40px}
+.mix-playing:has(.tube-animated) h3{font-size:17px;white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+@media(max-width:350px){
+ .mix-playing:has(.tube-animated){gap:1px}
+ .mix-playing:has(.tube-animated) h3{font-size:16px}
+}
+.mix button.tube-animated{flex-direction:column;color:#ffda88;min-height:44px;width:44px;gap:1px;padding:2px;background:#ffca6814;border-radius:3px}
+.mix .tube-animated svg{width:17px;height:17px}
+.mix .tube-animated span{font-size:14px;line-height:1}
+.mix .tube-versions{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#101328}
+.mix .tube-versions b{font-size:22px;color:var(--paper)}
+.mix .tube-versions>div{display:flex;gap:9px}
+.mix .tube-versions button{color:#b5e1ff;background:#243358;box-shadow:inset 0 0 0 1px #7ec6ed80,0 3px #08091b;min-height:47px;min-width:98px;font-size:19px;padding:8px}
+.mix .tube-versions [data-version=animated]{color:#ffe4a5;background:#493447;box-shadow:inset 0 0 0 1px #ffe4a591,0 3px #08091b}
+.mix .tube-versions small{font-size:16px;text-align:center;color:var(--muted)}
 .mix .tube-sheet{font:20px/1.12 var(--farm-pixel);min-width:0;overflow-wrap:anywhere}
 .mix .tube-heading{display:flex;align-items:center;gap:14px;padding:4px 0 14px;border-bottom:2px solid #fff2}
 .mix .tube-heading canvas{width:72px;height:72px;image-rendering:pixelated;flex:none;box-shadow:0 3px #161528}

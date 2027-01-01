@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import javax.net.ssl.HttpsURLConnection;
 
 /**
  * Adapted from thedynamiclinker.com/native/ytdl. Use the signed CEO package's
@@ -36,6 +37,7 @@ final class TubeEngine {
     private static final String CERT = "50918d1c5a292916ebfcdda87d6a63a5f44c8d64ba3b0d012efffb57109bbb6d";
     private final Context context;
     private volatile Process process;
+    volatile HttpsURLConnection connection;
     private volatile boolean cancelled;
     final File work;
 
@@ -76,6 +78,8 @@ final class TubeEngine {
 
     void cancel() {
         cancelled = true;
+        HttpsURLConnection pending = connection;
+        if (pending != null) pending.disconnect();
         Process p = process;
         if (p != null) {
             // YTDL's launcher watches stdin for EOF and also stops any child converters.
@@ -155,6 +159,9 @@ final class TubeEngine {
             "-o", "media.%(ext)s"));
         if ("mp3".equals(format)) {
             Collections.addAll(args, "-f", "ba/b", "--extract-audio", "--audio-format", "mp3", "--audio-quality", "0");
+        } else if ("m4a".equals(format)) {
+            // Only the native picture-track job requests this temporary file.
+            Collections.addAll(args, "-f", "ba[ext=m4a][acodec^=mp4a]");
         } else if ("mp4".equals(format)) {
             Collections.addAll(args, "-f", "bv[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4][vcodec^=avc1]/bv[ext=mp4]+ba[ext=m4a]/b[ext=mp4]",
                     "--merge-output-format", "mp4");
@@ -165,10 +172,14 @@ final class TubeEngine {
 
     interface Listener { void update(String line); }
 
-    void run(String source, String format, Listener listener) throws Exception {
+    void prepare() throws IOException {
         check();
         remove(work);
         if (!work.mkdir()) throw new IOException("Cannot prepare storage");
+    }
+
+    void run(String source, String format, Listener listener) throws Exception {
+        prepare();
         PackageInfo pkg = installed(context);
         File root = install(pkg);
         check();

@@ -1428,6 +1428,7 @@ window.FarmScore=(()=>{
     const player=find('.mix-player'),shelf=find('.mix-library');
     const downloads=FarmTubes.attach(find('.mix'),records);
     const playingDownload=downloads.button();
+    let playingEdition;
     if(playingDownload)find('.mix-playing a').before(playingDownload);
     const position=()=>{
       if(!performanceBus||performanceBus.piece!==current)return hold;
@@ -1543,19 +1544,23 @@ window.FarmScore=(()=>{
     // with this sheet, including every offscreen row.
     const cache=new Map();
     const releaseCovers=FarmRecords.covers(root,()=>current.id,id=>{cache.delete(id);render();});
-    function record(id){
+    function record(id,animated=false){
       // A second tap is a restart. Check again in case a download just finished.
       search.blur();
       // Keep the Library, its scroll position and the current filter mounted.
       endRecord?.(true);
       recordId=id;
-      if(playingDownload)downloads.bind(playingDownload,records[id]);
+      if(playingDownload){
+        downloads.bind(playingDownload,records[id]);
+        playingEdition=downloads.alternate(records[id],()=>record(id,true),playingEdition);
+        if(playingEdition)playingDownload.after(playingEdition);
+      }
       shelf.classList.add('mix-live');
       modal.scrollTop=0;
       const row=cache.get(id)?.firstChild;
       row?.setAttribute('aria-current','true');
       cache.get(current.id)?.firstChild.setAttribute('aria-current','false');
-      endRecord=FarmRecords.play(root,records[id],replacing=>{
+      endRecord=FarmRecords.play(root,animated?{...records[id],animated:true}:records[id],replacing=>{
         recordId=null;endRecord=null;
         row?.setAttribute('aria-current','false');
         if(replacing)return;
@@ -1580,7 +1585,11 @@ window.FarmScore=(()=>{
       row.lastChild.onclick=()=>favorite(id);
       if(source){
         const save=downloads.button();
-        if(save){downloads.bind(save,records[id]);row.lastChild.before(save);}
+        if(save){
+          downloads.bind(save,records[id]);row.lastChild.before(save);
+          const alternate=downloads.alternate(records[id],()=>record(id,true));
+          if(alternate)row.lastChild.before(alternate);
+        }
       }
       const cover=row.querySelector('canvas');
       if(source)FarmRecords.art(cover,records[id]);

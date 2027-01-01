@@ -24,11 +24,28 @@ window.FarmTubes=(()=>{
     }
     return (out.replace(/^[.\s-]+|[.\s-]+$/g,'')||'download')+'.'+format;
   }
+  // These are two separate films. Only a known catalog recording can
+  // offer a second edition. No filter or canvas is involved in playback.
+  const films=new Map([
+    ['2vjPBrBU-TM',{source:'pixel-chandelier',name:'chandelier-reanimated.mp4'}],
+    ['PVjiKRfKpPI',{source:'pixel-church',name:'take-me-to-church-reanimated.mp4'}]
+  ]);
+  function animatedCopy(film,movies){
+    if(!film||!Array.isArray(movies))return null;
+    return movies.find(file=>{
+      if(!file?.key||typeof file.name!=='string'||/^[.]|[/\\]/.test(file.name))return false;
+      const name=file.name.toLowerCase().replace(/\s*\(\d+\)(?=\.[a-z0-9]+$)/,'');
+      if(file.source&&file.source!==film.source)return false;
+      if(name==='chandelier-reanimated.webm')return film.source==='pixel-chandelier';
+      return name===film.name||(file.source===film.source&&name.endsWith('.mp4'));
+    })||null;
+  }
   // Resolve from local metadata only, including older downloads made before
   // Tubes remembered IDs. Never use a filename as a path or ask YouTube.
   function matchMovie(track,movies,format='mp4'){
     const {source,title,where}=track;
     if((source!=='astounding'&&!/^[\w-]{11}$/.test(source))||!Array.isArray(movies)||!['mp4','mp3'].includes(format))return null;
+    const film=films.get(source);
     const artist=where.split(' · ')[0],credits=[artist];
     // Recognize files saved under the old credit without showing it in Tubes.
     if(source==='NieC8KA0EvI')credits.push('Song of the Sea');
@@ -66,6 +83,7 @@ window.FarmTubes=(()=>{
     for(const file of movies){
       if(!file?.key||typeof file.name!=='string'||/^[.]|[/\\]/.test(file.name)||
          !file.name.toLowerCase().endsWith('.'+format))continue;
+      if(film&&animatedCopy(film,[file]))continue;
       if(file.source){
         if(file.source===source)return file;
         continue;
@@ -119,10 +137,12 @@ window.FarmTubes=(()=>{
   // No network request while looking for a local copy. A slow file provider
   // must not block streaming or take over a newer selection when it replies.
   function replay(stage,track,stream,onLocal){
-    let stopped=false,player,timer,release,choices=[];
+    const film=films.get(track.source);
+    let animated=!!film&&!!track.animated;
+    let stopped=false,player,timer,release,choices=[],attempt=0;
     const active=()=>!stopped&&stage.isConnected&&modal.open;
     function clear(){
-      clearTimeout(timer);
+      attempt++;clearTimeout(timer);
       player?.dispose();player=null;
       release?.();release=null;
       stage.replaceChildren();
@@ -136,6 +156,18 @@ window.FarmTubes=(()=>{
     }
     function remote(){
       if(!active())return;
+      if(animated){
+        clear();
+        onLocal?.(film.source,false);
+        stage.innerHTML='<div class="tube-versions" role="status"><b>16-bit video unavailable</b>'+
+          '<small>Download it again or play the original.</small>'+
+          '<button type="button" data-version="original">Play original</button></div>';
+        stage.querySelector('button').onclick=()=>{
+          if(!active())return;
+          clear();animated=false;lookup(true);
+        };
+        return;
+      }
       stop();onLocal?.(track.source,false);stream();
     }
     async function next(){
@@ -143,27 +175,49 @@ window.FarmTubes=(()=>{
       clear();
       const file=choices.shift();
       if(!file){remote();return;}
+      const token=attempt;
       timer=setTimeout(remote,1500);
       try{
         const {url}=await request('play',{key:file.key});
-        if(!/^\/tube-movies\/[a-f0-9-]{36}\.mp[34]$/i.test(url))throw Error('Invalid media handle');
+        const valid=animated?(film.source==='pixel-chandelier'?/^(mp4|webm)$/:/^mp4$/):/^mp[34]$/;
+        const handle=typeof url==='string'&&url.match(/^\/tube-movies\/[a-f0-9-]{36}\.([a-z0-9]+)$/i);
+        if(!handle||!valid.test(handle[1].toLowerCase()))throw Error('Invalid media handle');
         const revoke=()=>request('release',{url}).catch(()=>{});
-        if(!active()){revoke();return;}
+        if(!active()||attempt!==token){revoke();return;}
         release=revoke;
         clearTimeout(timer);
         timer=setTimeout(next,3500);
         player=FarmHomeMovies.inline(stage,track,url,()=>{
+          if(attempt!==token)return;
           clearTimeout(timer);
-          if(active())onLocal?.(track.source,true);
-        },next);
-      }catch{next();}
+          if(active())onLocal?.(animated?film.source:track.source,!film||animated||file.name.toLowerCase().endsWith('.mp4'));
+        },()=>{if(attempt===token)next();});
+      }catch{if(attempt===token)next();}
     }
-    timer=setTimeout(remote,1800);
-    request('movies',{source:track.source}).then(({movies})=>{
-      if(!active())return;
-      choices=['mp4','mp3'].map(format=>matchMovie(track,movies,format)).filter(Boolean);
-      next();
-    }).catch(remote);
+    function lookup(forceOriginal=false){
+      const token=attempt;
+      timer=setTimeout(remote,1800);
+      request('movies',{source:animated?film.source:track.source}).then(({movies})=>{
+        if(!active()||token!==attempt)return;
+        clearTimeout(timer);
+        const special=animatedCopy(film,movies);
+        if(film&&!forceOriginal)onLocal?.(film.source,!!special);
+        const original=(special||forceOriginal?['mp4']:['mp4','mp3']).map(format=>matchMovie(track,movies,format)).filter(Boolean);
+        function play(useFilm){
+          if(!active())return;
+          animated=useFilm;
+          choices=animated?[special].filter(Boolean):original;
+          next();
+        }
+        if(forceOriginal||!special||animated){play(animated);return;}
+        // Wait for a choice before opening either decoder or contacting YouTube.
+        stage.innerHTML='<div class="tube-versions"><b>Which video?</b><div>'+
+          '<button type="button" data-version="original">Original</button>'+
+          '<button type="button" data-version="animated">16-bit</button></div></div>';
+        for(const b of stage.querySelectorAll('[data-version]'))b.onclick=()=>play(b.dataset.version==='animated');
+      }).catch(()=>{if(token===attempt)remote();});
+    }
+    lookup();
     return stop;
   }
   const arrow='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
@@ -181,28 +235,60 @@ window.FarmTubes=(()=>{
     let page='',item,format,original,folder,trigger,scroll,path=[],browse=true;
     let generation=0,poll,disposed=false,state={},pending=false,revision=0;
     const active=()=>!disposed&&root.isConnected&&modal.open;
-    const currentTrack=()=>Object.values(records).find(t=>t.source===state.source);
+    const currentTrack=()=>Object.values(records).find(t=>t.source===state.source||films.get(t.source)?.source===state.source);
     // Rows can be detached by search or Favorites. Keep them and the reused
     // player button in sync without redrawing the list or moving its scroll.
-    const buttons=new Map(),local=new Set();
+    const buttons=new Map(),editions=new Map(),local=new Set();
+    const playIcon='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
+      '<path d="M3 1h3v2h3v2h3v2h3v4h-3v2H9v2H6v2H3z"/></svg>';
+    function labelEdition(b,track,film){
+      const saved=local.has(film.source);
+      b.title=(saved?'Play':'Download')+' 16-bit '+track.title;
+      b.setAttribute('aria-label',b.title);
+      b.innerHTML=(saved?playIcon:arrow)+'<span>16-bit</span>';
+    }
+    function alternate(track,play,previous){
+      if(previous){editions.delete(previous);previous.remove();}
+      const film=films.get(track.source);
+      if(!film)return null;
+      const b=document.createElement('button');
+      b.type='button';b.className='tube-animated';
+      editions.set(b,{track,film});labelEdition(b,track,film);
+      b.onclick=()=>{
+        if(local.has(film.source)){play();return;}
+        if(state.busy){open(currentTrack()||track,b);return;}
+        if(pending)return;
+        item=track;trigger=b;scroll=modal.scrollTop;
+        root.classList.add('tube-open');panel.hidden=false;
+        draw('animated','<h3>16-bit video</h3><button type="button" class="tube-again" hidden>Try again</button>');
+        const retry=find('.tube-again');
+        const start=()=>transfer({source:film.source,name:film.name,format:'mp4',folder:'movies'},retry);
+        retry.onclick=start;start();
+      };
+      return b;
+    }
     let scanning;
     function setLocal(source,saved){
       scanning?.delete(source);
       if(saved)local.add(source);else local.delete(source);
       for(const [b,id] of buttons)if(id===source)b.hidden=saved;
+      for(const [b,{track,film}] of editions)if(film.source===source)labelEdition(b,track,film);
     }
     async function scan(){
       if(!active()||document.hidden||root.querySelector('.mix-library').hidden)return;
       // One metadata scan for the shelf. A more recent play or save wins
       // over the initial snapshot, even if a Files provider is slow.
       const pendingSources=scanning=new Set(Object.values(records).map(t=>t.source));
+      for(const film of films.values())pendingSources.add(film.source);
       try{
         const {movies}=await request('inventory',{sources:[...pendingSources]});
         if(!Array.isArray(movies))return;
         for(const track of Object.values(records)){
           if(!active()||scanning!==pendingSources)return;
+          const film=films.get(track.source);
+          if(film&&pendingSources.has(film.source))setLocal(film.source,!!animatedCopy(film,movies));
           if(!pendingSources.has(track.source))continue;
-          setLocal(track.source,!!(matchMovie(track,movies,'mp4')||matchMovie(track,movies,'mp3')));
+          setLocal(track.source,!!(matchMovie(track,movies,'mp4')||(!film&&matchMovie(track,movies,'mp3'))));
           if(movies.length>100)await new Promise(resolve=>requestAnimationFrame(resolve));
         }
       }catch{/* Leave downloads available if the file provider is unavailable. */}
@@ -217,7 +303,7 @@ window.FarmTubes=(()=>{
     function bind(b,track){
       buttons.set(b,track.source);
       b.hidden=local.has(track.source);
-      b.title='Download '+track.title;
+      b.title=(films.has(track.source)?'Download original ':'Download ')+track.title;
       b.setAttribute('aria-label',b.title);
       b.onclick=()=>open(track,b);
     }
@@ -287,21 +373,28 @@ window.FarmTubes=(()=>{
       field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();field.blur();}};
       find('.tube-destination span').textContent=folder.label;
       find('.tube-destination').onclick=()=>{path=[];folders();};
-      save.onclick=async()=>{
-        if(pending)return;
-        const token=generation;
-        pending=true;save.disabled=true;revision++;
-        message('Preparing…');
-        try{
-          const answer=await request('start',{source:item.source,format,name:filename(original,format,true),folder:folder.key});
-          if(!active())return;
-          state=answer.state;
-          if(state.done)setLocal(state.source,true);
-          if(generation===token)showTransfer();
-          update();
-        }catch(e){if(active()&&token===generation)message(e.message);}
-        finally{pending=false;save.disabled=false;}
-      };
+      save.onclick=()=>transfer({source:item.source,format,name:filename(original,format,true),folder:folder.key},save);
+    }
+    function markSaved(){
+      const track=currentTrack();
+      if(track&&films.has(track.source)&&track.source===state.source&&/\.mp3$/i.test(state.name))return;
+      setLocal(state.source,true);
+    }
+    async function transfer(fields,save){
+      if(pending)return;
+      const token=generation;
+      pending=true;save.disabled=true;revision++;
+      message('Preparing…');
+      try{
+        const answer=await request('start',fields);
+        if(!active())return;
+        state=answer.state;
+        if(state.done)markSaved();
+        if(generation===token)showTransfer();
+        update();
+      }catch(e){
+        if(active()&&token===generation){message(e.message);save.hidden=false;}
+      }finally{pending=false;save.disabled=false;}
     }
     async function folders(){
       const here=path.at(-1);
@@ -393,13 +486,13 @@ window.FarmTubes=(()=>{
       try{
         const next=(await request('state')).state;
         if(!active()||pending||rev!==revision)return;
-        if(state.busy&&next.done)setLocal(next.source,true);
+        const finished=state.busy&&next.done;
         if(state.busy&&!next.busy&&page!=='transfer')toast(next.done?'Saved '+next.name:next.message);
-        state=next;update();
+        state=next;if(finished)markSaved();update();
       }catch(e){if(state.busy&&active())poll=setTimeout(check,2000);}
     }
     check();
-    return {button,bind,back,scan,setLocal,dispose(){
+    return {button,alternate,bind,back,scan,setLocal,dispose(){
       disposed=true;clearTimeout(poll);document.removeEventListener('visibilitychange',scan);
     }};
   }

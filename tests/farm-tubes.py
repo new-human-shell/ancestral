@@ -56,7 +56,7 @@ def run(browser):
 
     tap('[data-app=score]')
     p.wait_for_selector('.mix-row canvas[data-art]')
-    assert p.evaluate('scans.length===1 && new Set(scans[0]).size===28')
+    assert p.evaluate('scans.length===1 && new Set(scans[0]).size===30 && scans[0].includes("pixel-chandelier") && scans[0].includes("pixel-church")')
     def arrow(key):
         return p.locator('[data-choice=record-el-'+key+'] + .tube-save')
     assert p.locator('.mix-row .tube-save:visible').count()==26
