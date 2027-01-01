@@ -24,6 +24,61 @@ window.FarmTubes=(()=>{
     }
     return (out.replace(/^[.\s-]+|[.\s-]+$/g,'')||'download')+'.'+format;
   }
+  // Resolve from local metadata only, including older downloads made before
+  // Tubes remembered IDs. Never use a filename as a path or ask YouTube.
+  function matchMovie(track,movies,format='mp4'){
+    const {source,title,where}=track;
+    if(!/^[\w-]{11}$/.test(source)||!Array.isArray(movies)||!['mp4','mp3'].includes(format))return null;
+    const artist=where.split(' · ')[0],original=artist+' - '+title;
+    const names=[false,true].map(fix=>filename(original,format,fix).slice(0,-4).toLowerCase());
+    const fixedId=fixNames(source).replace(/^-|-$/g,'');
+    const words=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’‘]/g,'')
+      .replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    const song=words(title),by=words(artist),parts=song.split(' ');
+    const has=(s,term)=>term&&(' '+s+' ').includes(' '+term+' ');
+    function score(stem){
+      const tagged=stem.match(/\[([\w-]{11})\]/);
+      if(tagged)return tagged[1]===source?120:0;
+      if(stem.split(/[^\w-]+/).includes(source)||stem.endsWith('-'+source))return 120;
+      if(names.includes(stem.toLowerCase()))return 110;
+      // fixnames drops brackets, folds case and turns underscores into dashes.
+      if(fixedId.length>=8&&(stem===fixedId||stem.endsWith('-'+fixedId)))return 105;
+      // A different ID can survive even after the brackets are stripped.
+      const tail=stem.match(/(?:^|[\s(-])([\w-]{11})\)?$/)?.[1];
+      if(tail&&/[a-z]/i.test(tail)&&/\d/.test(tail))return 0;
+      const text=words(stem).replace(/\b(?:official(?: music)? video|official audio|music video|lyric video|lyrics?|hd|uhd|4k|\d{3,4}p)\b/g,' ')
+        .replace(/ +/g,' ').trim();
+      if(!song||!by)return 0;
+      if(text===by+' '+song||text===song+' '+by)return 95;
+      if(has(text,by)){
+        const rest=(' '+text+' ').replace(' '+by+' ',' ').trim();
+        if(has(rest,song))return 88;
+        // A truncated title or one missing a word still needs the artist
+        // and most of a multi-word title, including its beginning or end.
+        if(parts.length>=4&&(has(rest,parts[0])||has(rest,parts.at(-1)))&&
+           parts.filter(word=>has(rest,word)).length>=parts.length*.75)return 78;
+      }
+      return text===song&&song.replace(/ /g,'').length>=9?75:0;
+    }
+    let best=null,high=0,next=0;
+    for(const file of movies){
+      if(!file?.key||typeof file.name!=='string'||/^[.]|[/\\]/.test(file.name)||
+         !file.name.toLowerCase().endsWith('.'+format))continue;
+      if(file.source){
+        if(file.source===source)return file;
+        continue;
+      }
+      const base=file.name.slice(0,-4);
+      const stem=names.includes(base.toLowerCase())?base:base.replace(/\s*\(\d{1,3}\)$/,'');
+      if(/\.(?:part|tmp|temp|f\d+)$/i.test(stem))continue;
+      const value=score(stem);
+      if(value>high){next=high;high=value;best=file;}
+      else if(value>next)next=value;
+    }
+    // An exact name or ID can have duplicate copies. Don't guess between
+    // two different recordings whose only evidence is similar wording.
+    return high>=105||high-next>=8?best:null;
+  }
   let sequence=0;
   function request(op,fields={}){
     const id='tube-'+(++sequence);
@@ -45,14 +100,64 @@ window.FarmTubes=(()=>{
       catch{finish();reject(Error('Downloads are unavailable on this device.'));}
     });
   }
-  const folderKey='ancestral.tubes.destination.v1';
-  const downloads={key:'downloads',label:'Downloads'};
-  function savedFolder(){
+  // Keep the two destinations independent. An old, shared Downloads default
+  // must not silently redirect new songs or videos.
+  const folderKey=format=>'ancestral.tubes.destination.v2.'+format;
+  const standard={
+    mp3:{key:'music',label:'Music/Ancestral'},
+    mp4:{key:'movies',label:'Movies/Ancestral'}
+  };
+  function savedFolder(format){
     try{
-      const f=JSON.parse(localStorage.getItem(folderKey));
+      const f=JSON.parse(localStorage.getItem(folderKey(format)));
       if(f&&typeof f.label==='string'&&typeof f.key==='string')return f;
     }catch{}
-    return downloads;
+    return standard[format];
+  }
+  // No network request while looking for a local copy. A slow file provider
+  // must not block streaming or take over a newer selection when it replies.
+  function replay(stage,track,stream){
+    let stopped=false,player,timer,release,choices=[];
+    const active=()=>!stopped&&stage.isConnected&&modal.open;
+    function clear(){
+      clearTimeout(timer);
+      player?.dispose();player=null;
+      release?.();release=null;
+      stage.replaceChildren();
+    }
+    function stop(){
+      if(stopped)return;
+      stopped=true;
+      clear();
+    }
+    function remote(){
+      if(!active())return;
+      stop();stream();
+    }
+    async function next(){
+      if(!active())return;
+      clear();
+      const file=choices.shift();
+      if(!file){remote();return;}
+      timer=setTimeout(remote,1500);
+      try{
+        const {url}=await request('play',{key:file.key});
+        if(!/^\/tube-movies\/[a-f0-9-]{36}\.mp[34]$/i.test(url))throw Error('Invalid media handle');
+        const revoke=()=>request('release',{url}).catch(()=>{});
+        if(!active()){revoke();return;}
+        release=revoke;
+        clearTimeout(timer);
+        timer=setTimeout(next,3500);
+        player=FarmHomeMovies.inline(stage,track,url,()=>clearTimeout(timer),next);
+      }catch{next();}
+    }
+    timer=setTimeout(remote,1800);
+    request('movies',{source:track.source}).then(({movies})=>{
+      if(!active())return;
+      choices=['mp4','mp3'].map(format=>matchMovie(track,movies,format)).filter(Boolean);
+      next();
+    }).catch(remote);
+    return stop;
   }
   const arrow='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
     '<path d="M7 1h4v7h4v2h-2v2h-2v2H7v-2H5v-2H3V8h4zM1 12h2v3h12v-3h2v5H1z"/></svg>';
@@ -66,7 +171,7 @@ window.FarmTubes=(()=>{
     banner.type='button';banner.className='tube-transfer';banner.hidden=true;
     root.append(panel);root.querySelector('.mix-find').before(banner);
     const find=s=>panel.querySelector(s);
-    let page='',item,format,original,clean,folder,trigger,scroll,path=[],browse=true;
+    let page='',item,format,original,folder,trigger,scroll,path=[],browse=true;
     let generation=0,poll,disposed=false,state={},pending=false,revision=0;
     const active=()=>!disposed&&root.isConnected&&modal.open;
     const currentTrack=()=>Object.values(records).find(t=>t.source===state.source);
@@ -85,7 +190,7 @@ window.FarmTubes=(()=>{
       if(!track||track.source==='astounding'||pending)return;
       item=track;trigger=b;scroll=modal.scrollTop;
       original=track.where.split(' · ')[0]+' - '+track.title;
-      folder=savedFolder();format='';clean=true;path=[];
+      format='';path=[];
       root.classList.add('tube-open');
       panel.hidden=false;
       if(state.busy)showTransfer();else choose();
@@ -127,23 +232,23 @@ window.FarmTubes=(()=>{
         '<button type="button" data-format="mp3"><span>Audio</span> MP3</button>'+
         '<button type="button" data-format="mp4"><span>Video</span> MP4</button></div>');
       for(const b of panel.querySelectorAll('[data-format]'))b.onclick=()=>{
-        format=b.dataset.format;confirm();
+        format=b.dataset.format;folder=savedFolder(format);confirm();
       };
     }
     function confirm(){
       draw('confirm','<div class="tube-name"><label for="tube-file">File name</label>'+
-        '<label><input type="checkbox" class="tube-fix"> Fix names</label></div>'+
+        '<small>Fix names on</small></div>'+
         '<input type="text" id="tube-file" maxlength="250" autocomplete="off" autocapitalize="off" spellcheck="false">'+
         '<output class="tube-preview" for="tube-file"></output>'+
         '<button class="tube-destination" type="button">'+folderIcon+'<span></span><small>Change</small></button>'+
         '<button class="tube-start tube-action" type="button">'+arrow+' Download '+format.toUpperCase()+'</button>');
-      const field=find('#tube-file'),fix=find('.tube-fix'),save=find('.tube-start');
-      field.value=original;fix.checked=clean;
+      const field=find('#tube-file'),save=find('.tube-start');
+      field.value=original;
       const preview=()=>{
-        original=field.value;clean=fix.checked;
-        find('output').textContent=filename(original,format,clean);
+        original=field.value;
+        find('output').textContent=filename(original,format,true);
       };
-      field.oninput=fix.onchange=preview;preview();
+      field.oninput=preview;preview();
       field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();field.blur();}};
       find('.tube-destination span').textContent=folder.label;
       find('.tube-destination').onclick=()=>{path=[];folders();};
@@ -153,7 +258,7 @@ window.FarmTubes=(()=>{
         pending=true;save.disabled=true;revision++;
         message('Preparing…');
         try{
-          const answer=await request('start',{source:item.source,format,name:filename(original,format,clean),folder:folder.key});
+          const answer=await request('start',{source:item.source,format,name:filename(original,format,true),folder:folder.key});
           if(!active())return;
           state=answer.state;
           if(generation===token)showTransfer();
@@ -175,7 +280,7 @@ window.FarmTubes=(()=>{
       if(here){
         find('.tube-once').onclick=()=>{folder=here;confirm();};
         find('.tube-default').onclick=()=>{
-          try{localStorage.setItem(folderKey,JSON.stringify(here));}
+          try{localStorage.setItem(folderKey(format),JSON.stringify(here));}
           catch{message('Could not remember this folder. Try Use once.');return;}
           folder=here;confirm();message('Default folder saved.');
         };
@@ -192,13 +297,13 @@ window.FarmTubes=(()=>{
       }
       box.textContent='Reading folders…';
       try{
-        const data=here?(!browse||here.key==='downloads'?{folders:[]}:
+        const data=here?(!browse||here.key==='downloads'||here.key===standard[format].key?{folders:[]}:
           await request('children',{folder:here.key})):await request('folders');
         if(!current())return;
         if(!here)browse=data.browse!==false;
-        const saved=savedFolder();
+        const saved=savedFolder(format);
         let entries=data.folders;
-        if(!here)entries=[...new Map([downloads,saved,...entries].map(f=>[f.key,f])).values()];
+        if(!here)entries=[...new Map([standard[format],saved,...entries].map(f=>[f.key,f])).values()];
         box.replaceChildren();
         for(const f of entries){
           const b=document.createElement('button');
@@ -259,5 +364,5 @@ window.FarmTubes=(()=>{
     check();
     return {button,bind,back,dispose(){disposed=true;clearTimeout(poll);}};
   }
-  return {attach,fixNames,filename};
+  return {attach,fixNames,filename,matchMovie,replay};
 })();

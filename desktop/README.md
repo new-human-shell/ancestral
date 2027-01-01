@@ -115,4 +115,4 @@ Android SMS uses the carrier, and Email connects directly to IMAP and SMTP. On i
 
 ## Tubes
 
-Browser and Linux builds show the same offline covers, search, favorites and YouTube player. Saving MP3 and MP4 files needs a native phone's local download engine and folder permissions. The download arrow appears only when the native Tubes bridge is present. Use the player's external link to open the original video in a browser.
+Browser and Linux builds show the same offline covers, search, favorites and YouTube player. Downloading MP3 and MP4 files and automatically finding them for offline replay require the native phone app. Browser and Linux builds keep the YouTube player. You can open a local video manually in **Videos → Home movies**. The download arrow appears only when the native Tubes bridge is present. Use the player's external link to open the original video in a browser.

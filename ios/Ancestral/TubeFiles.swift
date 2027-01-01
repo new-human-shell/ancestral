@@ -1,4 +1,5 @@
 import UIKit
+import Darwin
 import UniformTypeIdentifiers
 import AVFoundation
 
@@ -6,6 +7,139 @@ private struct TubeFailure: LocalizedError {
     let message: String
     init(_ message: String) { self.message = message }
     var errorDescription: String? { message }
+}
+
+// This inventory never accepts a path or a file URL from JavaScript. Custom
+// folders are only reopened for a file we saved for this particular video.
+struct TubeMovie: Sendable {
+    static let locations = ["movies":"Movies/Ancestral", "music":"Music/Ancestral", "downloads":"Downloads"]
+    static func location(_ key: String) -> URL? {
+        guard let path = locations[key] else { return nil }
+        let url = URL.documentsDirectory.resolvingSymlinksInPath().appendingPathComponent(path,isDirectory:true)
+        guard url.resolvingSymlinksInPath().path == url.path else { return nil }
+        return url
+    }
+
+    private struct Receipt: Codable {
+        let source, folder, name: String
+        let size: Int
+        let modified: Date?
+    }
+    private static var receipts: [Receipt] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey:"tubes.saved.v1") else { return [] }
+            return (try? PropertyListDecoder().decode([Receipt].self,from:data)) ?? []
+        }
+        set {
+            if let data = try? PropertyListEncoder().encode(newValue) {
+                UserDefaults.standard.set(data,forKey:"tubes.saved.v1")
+            }
+        }
+    }
+    static func remember(_ file: URL, source: String, folder: String) {
+        guard let info = try? file.resourceValues(forKeys:[.fileSizeKey,.contentModificationDateKey]),
+              let size = info.fileSize, size > 0 else { return }
+        let saved = Receipt(source:source,folder:folder,name:file.lastPathComponent,
+                            size:size,modified:info.contentModificationDate)
+        let previous = receipts.filter { $0.folder != folder || $0.name != saved.name }
+        receipts = [saved] + Array(previous.prefix(511))
+    }
+
+    let url: URL
+    let scope: URL?
+    let size: Int
+    let modified: Date?
+    let source: String?
+    var format: String { url.pathExtension.lowercased() }
+
+    private static let keys: Set<URLResourceKey> = [.isRegularFileKey,.isSymbolicLinkKey,.isReadableKey,
+        .fileSizeKey,.contentModificationDateKey,.ubiquitousItemDownloadingStatusKey]
+    private static func attributes(_ file: URL) -> URLResourceValues? {
+        guard ["mp4","mp3"].contains(file.pathExtension.lowercased()),
+              !file.lastPathComponent.hasPrefix("."),
+              let info = try? file.resourceValues(forKeys:keys), info.isRegularFile == true,
+              info.isSymbolicLink != true, info.isReadable != false, (info.fileSize ?? 0) > 0,
+              info.ubiquitousItemDownloadingStatus != .notDownloaded else { return nil }
+        return info
+    }
+
+    // An async non-actor function keeps directory and provider I/O off the UI.
+    static func scan(_ source: String, grants: [String:Data]) async -> [TubeMovie] {
+        let saved = receipts
+        var index = [String:Receipt]()
+        for item in saved { index[item.folder + "/" + item.name] = item }
+        var found = [TubeMovie](), seen = Set<String>()
+        func add(_ file: URL, key: String, scope: URL? = nil) {
+            guard !seen.contains(file.path), let info = attributes(file), let size = info.fileSize else { return }
+            let receipt = index[key + "/" + file.lastPathComponent]
+            let owner = receipt?.size == size && receipt?.modified == info.contentModificationDate ? receipt?.source : nil
+            if scope != nil && owner != source { return }
+            seen.insert(file.path)
+            found.append(TubeMovie(url:file,scope:scope,size:size,modified:info.contentModificationDate,source:owner))
+        }
+        // Look up known names directly, even in folders too large to enumerate.
+        for item in saved.filter({ $0.source == source }).prefix(16) {
+            guard !Task.isCancelled, item.name == (item.name as NSString).lastPathComponent,
+                  !item.name.contains("/") else { continue }
+            if let folder = location(item.folder) {
+                add(folder.appendingPathComponent(item.name), key:item.folder)
+            } else if let bookmark = grants[item.folder] {
+                var stale = false
+                guard let folder = try? URL(resolvingBookmarkData:bookmark,options:[],
+                                             relativeTo:nil,bookmarkDataIsStale:&stale),
+                      folder.isFileURL, folder.startAccessingSecurityScopedResource() else { continue }
+                defer { folder.stopAccessingSecurityScopedResource() }
+                let root = folder.resolvingSymlinksInPath()
+                add(root.appendingPathComponent(item.name),key:item.folder,scope:folder)
+            }
+        }
+        for key in ["movies","music","downloads"] {
+            guard !Task.isCancelled, let folder = location(key),
+                  let entries = FileManager.default.enumerator(at:folder,includingPropertiesForKeys:Array(keys),
+                      options:[.skipsHiddenFiles,.skipsSubdirectoryDescendants,.skipsPackageDescendants]) else { continue }
+            let limit = found.count + 512
+            for case let file as URL in entries.prefix(2048) {
+                if Task.isCancelled || found.count >= limit { break }
+                add(file,key:key)
+            }
+        }
+        return found
+    }
+
+    // Open a fresh descriptor per WebKit range. Never hold a Files permission
+    // between requests or read an entire movie into memory.
+    actor Stream {
+        private var scope: URL?
+        private var file: FileHandle?
+        func open(_ movie: TubeMovie, offset: Int) throws {
+            try Task.checkCancellation()
+            if let folder = movie.scope {
+                guard folder.startAccessingSecurityScopedResource() else { throw URLError(.noPermissionsToReadFile) }
+                scope = folder
+            }
+            let url = URL(fileURLWithPath:movie.url.path)
+            guard let info = TubeMovie.attributes(url), info.fileSize == movie.size,
+                  info.contentModificationDate == movie.modified,
+                  url.deletingLastPathComponent().resolvingSymlinksInPath().path ==
+                      movie.url.deletingLastPathComponent().path else { throw URLError(.fileDoesNotExist) }
+            let fd = Darwin.open(url.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+            guard fd >= 0 else { throw URLError(.cannotOpenFile) }
+            let handle = FileHandle(fileDescriptor:fd,closeOnDealloc:true)
+            file = handle
+            guard try handle.seekToEnd() == UInt64(movie.size) else { throw URLError(.cannotOpenFile) }
+            try handle.seek(toOffset:UInt64(offset))
+        }
+        func read(_ count: Int) throws -> Data {
+            try Task.checkCancellation()
+            guard let chunk = try file?.read(upToCount:min(count,256 * 1024)), !chunk.isEmpty
+            else { throw URLError(.cannotDecodeContentData) }
+            return chunk
+        }
+        deinit {
+            try? file?.close()
+            scope?.stopAccessingSecurityScopedResource()
+        }
+    }
 }
 
 // Keep Files bookmarks and paths on this device. Only a display label and
@@ -18,6 +152,14 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
     private var folders: [String:[String:Any]] {
         get { UserDefaults.standard.dictionary(forKey:settings) as? [String:[String:Any]] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey:settings) }
+    }
+    private var scan: Task<Void,Never>?
+    private var candidates = [String:TubeMovie]()
+    private(set) var playing = [String:TubeMovie]()
+    func clearPlayback() {
+        scan?.cancel()
+        candidates.removeAll()
+        playing.removeAll()
     }
     private var task: Task<Void,Never>?
     private var transfer: UUID?
@@ -35,6 +177,35 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
             reply(result)
         }
         switch op {
+        case "movies":
+            guard let source = body["source"] as? String,
+                  source.range(of:#"\A[A-Za-z0-9_-]{11}\z"#,options:.regularExpression) != nil
+            else { send(["movies":[]]); return }
+            scan?.cancel()
+            candidates.removeAll()
+            let grants = folders.compactMapValues { $0["bookmark"] as? Data }
+            scan = Task {
+                let files = await TubeMovie.scan(source,grants:grants)
+                guard !Task.isCancelled else { send(["movies":[]]); return }
+                let result = files.map { file -> [String:String] in
+                    let key = UUID().uuidString
+                    self.candidates[key] = file
+                    var row = ["key":key,"name":file.url.lastPathComponent]
+                    row["source"] = file.source
+                    return row
+                }
+                send(["movies":result])
+            }
+        case "play":
+            guard let key = body["key"] as? String, let file = candidates.removeValue(forKey:key)
+            else { send(["error":"File unavailable."]); return }
+            let path = "/tube-movies/" + UUID().uuidString.lowercased() + "." + file.format
+            if playing.count >= 4, let old = playing.keys.first { playing.removeValue(forKey:old) }
+            playing[path] = file
+            send(["url":path])
+        case "release":
+            if let path = body["url"] as? String { playing.removeValue(forKey:path) }
+            send(["released":true])
         case "folders":
             let saved = folders.compactMap { (key, row) -> [String:String]? in
                 guard let label = row["label"] as? String else { return nil }
@@ -61,10 +232,10 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
                   let folder = body["folder"] as? String
             else { send(["error":"Check the file name and format."]); return }
             let bookmark = folders[folder]?["bookmark"] as? Data
-            guard folder == "downloads" || bookmark != nil else {
+            guard TubeMovie.locations[folder] != nil || bookmark != nil else {
                 send(["error":"Choose this folder again in Files."]); return
             }
-            start(source, format:format, name:name, bookmark:folder == "downloads" ? nil : bookmark)
+            start(source, format:format, name:name, folder:folder, bookmark:bookmark)
             send(["state":state])
         case "state": send(["state":state])
         case "cancel":
@@ -106,7 +277,7 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
         } catch { picking?(["error":"Couldn’t remember this folder. Choose another in Files."]) }
     }
 
-    private func start(_ source: String, format: String, name: String, bookmark: Data?) {
+    private func start(_ source: String, format: String, name: String, folder: String, bookmark: Data?) {
         let token = UUID()
         transfer = token
         state = ["busy":true, "done":false, "error":false, "message":"Finding media…",
@@ -129,7 +300,7 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
                 if background != .invalid { app.endBackgroundTask(background) }
             }
             do {
-                let file = try await TubeTransfer.save(source, format:format, name:name, bookmark:bookmark) { [weak self] value, message in
+                let file = try await TubeTransfer.save(source, format:format, name:name, key:folder, bookmark:bookmark) { [weak self] value, message in
                     Task { @MainActor in
                         guard let self, self.transfer == token, self.task?.isCancelled == false else { return }
                         self.state["percent"] = value.isFinite && value >= 0 ? Int(min(value, 1) * 100) : -1
@@ -152,7 +323,7 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
 // Adapted from native/ytdl-ios/Downloader.swift in thedynamiclinker.com.
 // Run extraction, conversion and coordinated writes off the main actor.
 private enum TubeTransfer {
-    static func save(_ source: String, format: String, name: String, bookmark: Data?,
+    static func save(_ source: String, format: String, name: String, key: String, bookmark: Data?,
                      update: @escaping @Sendable (Double, String) -> Void) async throws -> URL {
         let files = FileManager.default
         let folder: URL
@@ -164,7 +335,8 @@ private enum TubeTransfer {
             else { throw TubeFailure("Choose this folder again in Files.") }
             folder = resolved
         } else {
-            folder = URL.documentsDirectory.appendingPathComponent("Downloads", isDirectory:true)
+            guard let destination = TubeMovie.location(key) else { throw TubeFailure("Choose another folder.") }
+            folder = destination
             try files.createDirectory(at:folder, withIntermediateDirectories:true)
         }
         defer { if bookmark != nil { folder.stopAccessingSecurityScopedResource() } }
@@ -212,15 +384,21 @@ private enum TubeTransfer {
         try Task.checkCancellation()
         guard file.pathExtension == format else { throw TubeFailure("This recording isn’t available in that format.") }
         update(-1, "Saving…")
-        if bookmark == nil { return try publish(file, name:name, to:folder) }
-        var issue: NSError?
-        var saved: Result<URL,Error>?
-        NSFileCoordinator().coordinate(writingItemAt:folder, options:[], error:&issue) { destination in
-            saved = Result { try publish(file, name:name, to:destination) }
+        let published: URL
+        if bookmark == nil {
+            published = try publish(file, name:name, to:folder)
+        } else {
+            var issue: NSError?
+            var saved: Result<URL,Error>?
+            NSFileCoordinator().coordinate(writingItemAt:folder, options:[], error:&issue) { destination in
+                saved = Result { try publish(file, name:name, to:destination) }
+            }
+            if let issue { throw issue }
+            guard let saved else { throw TubeFailure("Choose this folder again in Files.") }
+            published = try saved.get()
         }
-        if let issue { throw issue }
-        guard let saved else { throw TubeFailure("Choose this folder again in Files.") }
-        return try saved.get()
+        TubeMovie.remember(published,source:source,folder:key)
+        return published
     }
 
     static func publish(_ source: URL, name: String, to folder: URL) throws -> URL {

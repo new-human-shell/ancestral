@@ -73,6 +73,15 @@ def check(paths, java, swift):
     ios = re.compile(pattern[1].removeprefix(r'\A').removesuffix(r'\z'))
     extensions = set(re.findall(r'"(\w+)"\s*:', types[1]))
 
+    # Temporary Tubes handles must go through the native playback registry.
+    # They must never resolve as packaged assets, including on web and Linux.
+    for ext in ('mp3','mp4'):
+        handle='tube-movies/00000000-0000-4000-8000-000000000000.'+ext
+        if ios.fullmatch(handle) or any(r.fullmatch('/'+handle) for r in routes):
+            raise SystemExit('Local Tubes recordings may not be packaged asset paths.')
+    if ('movies.open(path, request)' not in java or 'tubes.playing[url.path]' not in swift):
+        raise SystemExit('Review the native Tubes stream handlers and the desktop fallback.')
+
     # The publisher reads the checkpoint. Font notices are distribution files.
     runtime = [p for p in paths if p != 'ancestral-checkpoint.json'
                and not re.fullmatch(r'fonts/OFL(?:-[\w-]+)?\.txt', p)]

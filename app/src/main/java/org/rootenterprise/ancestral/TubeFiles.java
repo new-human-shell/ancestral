@@ -14,14 +14,16 @@ final class TubeFiles {
     private final Activity host;
     private final WebView web;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    final TubeMovies movies;
     private String picking;
 
     TubeFiles(Activity host, WebView web) {
         this.host = host;
         this.web = web;
+        movies = new TubeMovies(host.getApplicationContext());
     }
 
-    void close() { worker.shutdownNow(); }
+    void close() { worker.shutdownNow(); movies.close(); }
 
     private boolean active() {
         return !worker.isShutdown() && !host.isFinishing() && !host.isDestroyed()
@@ -49,6 +51,20 @@ final class TubeFiles {
             if (!active()) return;
             if ("state".equals(op)) {
                 reply(id, "state", TubeService.state());
+                return;
+            }
+            if ("release".equals(op)) {
+                movies.release(payload.optString("url"));
+                reply(id, "released", true);
+                return;
+            }
+            if ("movies".equals(op) || "play".equals(op)) {
+                worker.execute(() -> {
+                    try {
+                        if ("movies".equals(op)) reply(id, "movies", movies.list(payload.optString("source")));
+                        else reply(id, "url", movies.play(payload.optString("key")));
+                    } catch (Exception missing) { reply(id, "error", "Recording unavailable."); }
+                });
                 return;
             }
             if ("folders".equals(op) || "children".equals(op)) {

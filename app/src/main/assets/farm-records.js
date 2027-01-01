@@ -148,7 +148,7 @@ window.FarmRecords=(()=>{
     const stage=pane.querySelector('.mix-stage'),original=pane.querySelector('a');
     const bridge=window.AncestralGPT;
     const native=!!(bridge?.playRecord&&bridge.recordFrame&&bridge.stopRecord);
-    let frame,previous='',closed=false;
+    let frame,previous='',closed=false,stopLocal,streaming=false;
     const stopped=()=>done(false,true);
     // UIKit/Android keep remote content isolated from the game's bridge.
     // Only send geometry when the visible video slot actually moves.
@@ -172,39 +172,48 @@ window.FarmRecords=(()=>{
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('record-closed',stopped);
-      if(native&&!fromNative)bridge.stopRecord();
+      stopLocal?.();
+      if(native&&streaming&&!fromNative)bridge.stopRecord();
       const clip=stage.querySelector('video');
       if(clip){clip.pause();clip.removeAttribute('src');clip.load();}
       stage.replaceChildren();pane.hidden=true;delete pane.dataset.score;
       if(root.isConnected&&modal.open)back(replacing);
     }
-    pane.querySelector('button:not(.tube-save)').onclick=()=>done();
+    pane.querySelector('.mix-stop').onclick=()=>done();
     original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
     original.title=movieTrack?'Open video':'Open YouTube';
     original.setAttribute('aria-label',original.title);
-    if(native){
-      original.hidden=!bridge.openRecord;
-      original.onclick=e=>{e.preventDefault();bridge.openRecord(track.source,track.start);};
-      window.addEventListener('record-closed',stopped,{once:true});
-      try{bridge.playRecord(track.source,track.start);position();}
-      catch{queueMicrotask(()=>done());toast('Could not open the player.');}
-    }else{
-      original.hidden=false;
-      original.onclick=null;
-      if(movieTrack){
-        const v=document.createElement('video');
-        v.playsInline=true;v.controls=true;v.src=movie;
-        v.onerror=()=>{if(v.isConnected)toast('Could not stream the video. Try Open video.');};
-        stage.append(v);v.play().catch(()=>{});
+    original.hidden=native&&!bridge.openRecord;
+    original.onclick=native?e=>{
+      e.preventDefault();
+      bridge.openRecord(track.source,track.start);
+      if(!streaming)done();
+    }:null;
+    function stream(){
+      if(closed||streaming)return;
+      streaming=true;
+      if(native){
+        window.addEventListener('record-closed',stopped,{once:true});
+        try{bridge.playRecord(track.source,track.start);position();}
+        catch{queueMicrotask(()=>done());toast('Could not open the player.');}
       }else{
-        const f=document.createElement('iframe');
-        f.title=track.title+' · YouTube';f.referrerPolicy='strict-origin-when-cross-origin';
-        f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
-        f.sandbox='allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
-        f.src='https://www.youtube-nocookie.com/embed/'+track.source+'?playsinline=1&autoplay=1&start='+track.start;
-        stage.append(f);
+        if(movieTrack){
+          const v=document.createElement('video');
+          v.playsInline=true;v.controls=true;v.src=movie;
+          v.onerror=()=>{if(v.isConnected)toast('Could not stream the video. Try Open video.');};
+          stage.append(v);v.play().catch(()=>{});
+        }else{
+          const f=document.createElement('iframe');
+          f.title=track.title+' · YouTube';f.referrerPolicy='strict-origin-when-cross-origin';
+          f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+          f.sandbox='allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
+          f.src='https://www.youtube-nocookie.com/embed/'+track.source+'?playsinline=1&autoplay=1&start='+track.start;
+          stage.append(f);
+        }
       }
     }
+    if(!movieTrack&&window.TubeFiles?.request)stopLocal=FarmTubes.replay(stage,track,stream);
+    else stream();
     return done;
   }
   return {catalog,art,custom,covers,pixelate,play};

@@ -120,6 +120,8 @@ public final class MainActivity extends Activity {
         web.setBackgroundColor(Color.rgb(243,220,162));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        // Local playback starts after the folder lookup has completed.
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowFileAccessFromFileURLs(false);
@@ -129,6 +131,7 @@ public final class MainActivity extends Activity {
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         mediaChooser = new VoiceMediaChooser(this, web);
         web.setWebChromeClient(mediaChooser);
+        tubes=new TubeFiles(this,web);
         // The first resume can precede script loading. Replay the current
         // state when the local page finishes, including after recreation.
         web.setWebViewClient(new LocalAssets(getAssets(), () -> {
@@ -138,7 +141,7 @@ public final class MainActivity extends Activity {
             openEmailIfReady();
             openFoosballIfReady();
         }, index -> AngryBtsMusic.open(getApplicationContext(), index),
-           index -> AngryBtsMusic.score(getApplicationContext(), index)));
+           index -> AngryBtsMusic.score(getApplicationContext(), index), tubes.movies::open));
         mailbox = new MailboxClient(getSharedPreferences("ancestral-inbox", MODE_PRIVATE),
                 (id, ok, value) -> runOnUiThread(() -> {
                     if (web != null && !isDestroyed() && LocalAssets.HOME.equals(web.getUrl())) {
@@ -163,7 +166,6 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(gpt,"AncestralGPT");
         assistant = ChatAssistant.attach(this, web);
         web.addJavascriptInterface(assistant, "Plan");
-        tubes=new TubeFiles(this,web);
         web.addJavascriptInterface(tubes,"TubeFiles");
         folders=new FolderStream(this,web);
         web.addJavascriptInterface(folders,"FolderStream");

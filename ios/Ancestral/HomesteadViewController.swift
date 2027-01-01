@@ -10,6 +10,9 @@ import Photos
 import UserNotifications
 
 @MainActor private final class LocalAssets: NSObject, WKURLSchemeHandler {
+    private let tubes: TubeFiles
+    init(tubes: TubeFiles) { self.tubes = tubes; super.init() }
+
     private struct Recording: Decodable {
         let sha256: String
         let size: Int
@@ -48,6 +51,13 @@ import UserNotifications
         guard let url = task.request.url, url.host == "homestead",
               let folder = Bundle.main.resourceURL?.appendingPathComponent("Homestead") else {
             task.didFailWithError(URLError(.badURL)); return
+        }
+        if url.path.hasPrefix("/tube-movies/") {
+            guard ["GET","HEAD"].contains(task.request.httpMethod ?? ""),
+                  url.absoluteString == "ancestral://homestead" + url.path, let file = tubes.playing[url.path]
+            else { task.didFailWithError(URLError(.fileDoesNotExist)); return }
+            stream(task,url,file)
+            return
         }
         let path = url.path == "/" ? "index.html" : String(url.path.dropFirst())
         let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","webp":"image/webp","ttf":"font/ttf","woff":"font/woff","opus":"audio/ogg","mp3":"audio/mpeg"]
@@ -89,32 +99,66 @@ import UserNotifications
         }
     }
 
-    // WebKit probes the first two bytes, then seeks within the verified copy.
-    private func sendTrack(_ task: WKURLSchemeTask, _ url: URL, _ bytes: Data) {
-        var first = 0, last = bytes.count - 1
-        var status = 200
-        var headers = ["Content-Type":"audio/mpeg", "Accept-Ranges":"bytes", "Cache-Control":"no-store"]
-        if let range = task.request.value(forHTTPHeaderField:"Range"), range.hasPrefix("bytes=") {
+    // WebKit probes the first two bytes, then seeks within the same source.
+    // Concert tracks and local files share the same single-range HTTP rules.
+    private func mediaResponse(_ task: WKURLSchemeTask, _ url: URL, mime: String, size: Int) -> Range<Int>? {
+        var bytes = 0..<size, status = 200
+        var headers = ["Content-Type":mime,"Accept-Ranges":"bytes","Cache-Control":"no-store",
+                       "X-Content-Type-Options":"nosniff"]
+        if let range = task.request.value(forHTTPHeaderField:"Range"), range.lowercased().hasPrefix("bytes=") {
             let pair = range.dropFirst(6).split(separator:"-",omittingEmptySubsequences:false)
+            bytes = 0..<0
             if pair.count == 2 {
-                if let offset = Int(pair[0]), offset >= 0 {
-                    first = offset
-                    last = min(last,Int(pair[1]) ?? last)
-                } else if pair[0].isEmpty, let tail = Int(pair[1]), tail > 0 {
-                    first = max(0,bytes.count - tail)
+                if pair[0].isEmpty, let tail = Int(pair[1]), tail > 0 {
+                    bytes = max(0,size-tail)..<size
+                } else if let first = Int(pair[0]), first >= 0, first < size {
+                    let last = pair[1].isEmpty ? size-1 : (Int(pair[1]) ?? -1)
+                    if last >= first { bytes = first..<(min(size-1,last)+1) }
                 }
-                status = first <= last ? 206 : 416
-                headers["Content-Range"] = status == 206 ?
-                    "bytes \(first)-\(last)/\(bytes.count)" : "bytes */\(bytes.count)"
             }
+            status = bytes.isEmpty ? 416 : 206
+            headers["Content-Range"] = bytes.isEmpty ? "bytes */\(size)" :
+                "bytes \(bytes.lowerBound)-\(bytes.upperBound-1)/\(size)"
         }
-        headers["Content-Length"] = String(status == 416 ? 0 : last - first + 1)
+        headers["Content-Length"] = String(bytes.count)
         guard let response = HTTPURLResponse(url:url,statusCode:status,httpVersion:"HTTP/1.1",headerFields:headers) else {
-            task.didFailWithError(URLError(.badServerResponse)); return
+            task.didFailWithError(URLError(.badServerResponse)); return nil
         }
         task.didReceive(response)
-        if status != 416 { task.didReceive(bytes[first...last]) }
+        return task.request.httpMethod == "HEAD" ? 0..<0 : bytes
+    }
+
+    private func sendTrack(_ task: WKURLSchemeTask, _ url: URL, _ bytes: Data) {
+        guard let span = mediaResponse(task,url,mime:"audio/mpeg",size:bytes.count) else { return }
+        if !span.isEmpty { task.didReceive(bytes[span]) }
         task.didFinish()
+    }
+
+    private func stream(_ task: WKURLSchemeTask, _ url: URL, _ movie: TubeMovie) {
+        let mime = movie.format == "mp4" ? "video/mp4" : "audio/mpeg"
+        guard let span = mediaResponse(task,url,mime:mime,size:movie.size) else { return }
+        guard !span.isEmpty else { task.didFinish(); return }
+        let key = ObjectIdentifier(task)
+        pending[key] = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let reader = TubeMovie.Stream()
+                try await reader.open(movie,offset:span.lowerBound)
+                var remaining = span.count
+                while remaining > 0 {
+                    let data = try await reader.read(remaining)
+                    guard self.pending[key] != nil else { return }
+                    guard self.tubes.playing[url.path] != nil else { throw URLError(.cancelled) }
+                    task.didReceive(data)
+                    remaining -= data.count
+                }
+                guard self.pending.removeValue(forKey:key) != nil else { return }
+                task.didFinish()
+            } catch {
+                guard self.pending.removeValue(forKey:key) != nil else { return }
+                task.didFailWithError(URLError(.cannotOpenFile))
+            }
+        }
     }
 
     private func respond(_ task: WKURLSchemeTask, _ url: URL, _ mime: String, _ bytes: Data) {
@@ -210,7 +254,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
-        config.setURLSchemeHandler(LocalAssets(),forURLScheme:"ancestral")
+        // Resolving a saved movie asynchronously outlasts a tap's activation.
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.setURLSchemeHandler(LocalAssets(tubes:tubeFiles),forURLScheme:"ancestral")
         config.userContentController.add(self,name:"homestead")
         config.userContentController.addScriptMessageHandler(self,contentWorld:.page,name:"gameIcon")
         guard let bridgeURL = Bundle.main.url(forResource:"Bridge",withExtension:"js"),
@@ -271,6 +317,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     }
 
     private func loadHomestead() {
+        tubeFiles.clearPlayback()
         documentReady = false
         retryButton.isHidden = true
         startupTimer?.invalidate()

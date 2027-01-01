@@ -1,0 +1,168 @@
+"""Run the shared player offline with real media and a stand-in for the two native URL handlers."""
+from pathlib import Path
+import os
+import runpy
+import subprocess
+import tempfile
+from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright
+
+farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+assets = Path(__file__).resolve().parents[1]/'app/src/main/assets'
+origin = 'https://appassets.androidplatform.net'
+
+
+def run(browser, folder):
+    p, errors = farm['household'](browser, 14, 0)
+    p.set_default_timeout(6500)
+    p.clock.resume()
+    seen = []
+
+    def route(r):
+        url = r.request.url
+        path = urlparse(url).path.lstrip('/')
+        if not url.startswith(origin+'/'):
+            if 'youtube' in url:
+                errors.append(url)
+            return r.abort()
+        if path.startswith('tube-movies/'):
+            seen.append(path)
+            if 'badbad' in path:
+                return r.fulfill(status=404,body='')
+            fmt=Path(path).suffix
+            data=(folder/('media'+fmt)).read_bytes()
+            mime='video/mp4' if fmt=='.mp4' else 'audio/mpeg'
+            headers={'Accept-Ranges':'bytes','Cache-Control':'no-store'}
+            span=r.request.headers.get('range')
+            if span:
+                a,b=span.removeprefix('bytes=').split('-')
+                start,end=int(a),int(b) if b else len(data)-1
+                headers['Content-Range']=f'bytes {start}-{end}/{len(data)}'
+                data=data[start:end+1]
+            return r.fulfill(status=206 if span else 200,headers=headers,content_type=mime,body=data)
+        file = (assets/path).resolve()
+        if assets in file.parents and file.is_file():
+            return r.fulfill(path=file)
+        r.abort()
+
+    p.route('**/*', route)
+    p.goto(origin+'/index.html')
+    p.context.set_offline(True)
+    p.evaluate("""()=>{
+      window.started=[];window.stops=0;window.released=[];window.played=[];
+      window.copies=[];window.late=null;window.hold='';
+      window.AncestralGPT={
+        playRecord:(...args)=>started.push(args),stopRecord:()=>stops++,recordFrame:()=>{},openRecord:()=>{}
+      };
+      window.TubeFiles={request(raw){
+        const {op,id,key,source,url}=JSON.parse(raw);
+        function reply(data){
+          const send=()=>window.dispatchEvent(new CustomEvent('tubes-reply',{detail:{id,...data}}));
+          if(hold===op){window.late=send;window.hold='';}
+          else queueMicrotask(send);
+        }
+        if(op==='movies')return reply({movies:copies});
+        if(op==='play'){
+          played.push(key);
+          const name=copies.find(f=>f.key===key).name;
+          const handle=key==='bad'?'badbad00-0000-4000-8000-000000000000':crypto.randomUUID();
+          return reply({url:'/tube-movies/'+handle+name.slice(-4).toLowerCase()});
+        }
+        if(op==='release'){released.push(url);return reply({released:true});}
+        reply({state:{busy:false}});
+      }};
+      FarmLife.open('phone');
+    }""")
+    ev=p.evaluate
+    p.tap('[data-app=score]')
+    assert not errors,errors
+    def select(key='dawkins'):
+        p.tap('[data-choice=record-el-'+key+']')
+    def snap(name):
+        if os.getenv('TUBES_SHOTS'):
+            p.screenshot(path=Path(os.environ['TUBES_SHOTS'])/(name+'.png'))
+    def playing(kind):
+        p.wait_for_function("""kind=>{
+          const el=document.querySelector('.mix-stage '+kind);
+          return el&&!el.paused&&el.readyState>=2&&el.currentTime>0
+        }""",arg=kind)
+        assert not p.locator('.mix-stage iframe').count() and not errors,errors
+
+    # A download completed while the embed was open. Reselect the same track.
+    select()
+    p.wait_for_function('()=>started.length===1')
+    assert ev('started.pop()')==['tH2w6Oxx0kQ',0]
+    ev("""window.copies=[{name:'Kansas - Dust in the Wind.MP3',key:'sound'},
+                         {name:'kansas-dust-in-the-wind.mp4',key:'video'}]""")
+    select()
+    playing('video')
+    assert ev("stops===1&&played.join()==='video'&&!started.length")
+    snap('before')
+    p.tap('[data-movie=toggle]')
+    p.locator('.tube-local input').fill('5')
+    p.tap('[data-movie=forward]')
+    assert ev('Math.abs(document.querySelector(".tube-local video").currentTime-15)<.2'),ev('document.querySelector(".tube-local video").currentTime')
+    for w,h in [(320,568),(740,390),(390,844)]:
+        p.set_viewport_size(dict(width=w,height=h))
+        assert ev("""()=>{
+          const box=s=>document.querySelector(s).getBoundingClientRect();
+          const stage=box('.mix-stage'),vid=box('.tube-local video'),list=box('.mix-list');
+          return Math.abs(stage.width-vid.width)<2&&Math.abs(stage.height-vid.height)<2&&
+                 list.height>50&&(list.top>=stage.bottom||list.left>=stage.right)&&
+                 modal.scrollWidth<=modal.clientWidth+1;
+        }""")
+        snap('local-'+str(w))
+    p.tap('[data-movie=size]')
+    assert p.locator('.reel-theater').is_visible()
+    ev('handleBack()')
+    assert not p.locator('.reel-theater').count()
+    ev("copies.pop()")
+    select()
+    playing('audio')
+    p.wait_for_selector('.tube-art[data-art]')
+    assert ev("!started.length&&released.length===1&&played.at(-1)==='sound'")
+    snap('audio')
+    # Broken MP4 falls through to MP3. Failed audio falls through to the embed.
+    ev("copies.push({name:'renamed.mp4',source:'tH2w6Oxx0kQ',key:'bad'})")
+    select()
+    playing('audio')
+    assert ev("!started.length&&played.slice(-2).join()==='bad,sound'")
+    ev("copies=[{name:'kansas-dust-in-the-wind.mp3',key:'bad'}]")
+    select()
+    p.wait_for_function('()=>started.length===1')
+    assert ev("released.length===5&&started.pop()[0]==='tH2w6Oxx0kQ'")
+    # A stale file handle and a late lookup must not replace the next player.
+    ev("window.hold='play';copies=[{key:'other',name:'other.mp4',source:'tH2w6Oxx0kQ'}]")
+    select()
+    p.wait_for_function('()=>!!late')
+    select('nietzsche')
+    ev("late();window.late=null")
+    p.wait_for_function('()=>released.length===6')
+    assert ev("started.length===1&&started.pop()[0]==='GXFSK0ogeg4'")
+    ev("window.hold='movies'")
+    select()
+    p.tap('.mix-stop')
+    ev('late()')
+    assert ev('!started.length&&played.length===6')
+    # A second song has a catalog cue point, including on local playback.
+    ev("copies=[{name:'My copy.mp4',key:'custom',source:'NieC8KA0EvI'}]")
+    select('exodus')
+    playing('video')
+    p.wait_for_function("()=>document.querySelector('.tube-local video').currentTime>=140")
+    p.tap('.mix-stop')
+    assert ev('released.length===7&&!started.length&&!document.querySelector(".tube-local")')
+    assert seen and not errors, errors
+    p.close()
+
+
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+        folder=Path(tmp)
+        for source,opts,name in [
+            ('testsrc2=size=160x90:rate=4:duration=150',['-c:v','libx264','-threads','1','-g','4','-movflags','faststart'],'media.mp4'),
+            ('sine=frequency=275:duration=20',['-c:a','libmp3lame'],'media.mp3')]:
+            subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i',source,*opts,str(folder/name)],check=True)
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium')) as browser:
+            run(browser,folder)
+    print('PASS Tubes offline MP4/MP3 playback, restart, cue, seeking, layout, fallback and late replies')

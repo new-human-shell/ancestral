@@ -1,0 +1,51 @@
+// Run offline with node tests/tube-match.cjs. Use the same names as the download sheet.
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const window={};
+for(const name of ['farm-records','farm-tubes']){
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../app/src/main/assets/',name+'.js'),'utf8'),{window,TextEncoder});
+}
+const {filename,matchMovie}=window.FarmTubes;
+const tracks=Object.values(window.FarmRecords.catalog).filter(t=>t.source.length===11);
+assert.ok(tracks.length>0);
+let sequence=0;
+const file=(name,source)=>({name,source,key:String(++sequence)});
+for(const format of ['mp4','mp3']){
+  const other=format==='mp4'?'mp3':'mp4';
+  const name=t=>t.where.split(' · ')[0]+' - '+t.title;
+  const options=[
+    t=>filename(name(t),format,false),
+    t=>filename(name(t),format,true),
+    t=>filename(name(t),format,true).slice(0,-4)+' (2).'+format.toUpperCase(),
+    t=>name(t)+' (Official Music Video) [1080p].'+format,
+    t=>'Unrelated title ['+t.source+'].'+format,
+    t=>filename('Different name ['+t.source+']',format,true)
+  ];
+  for(const option of options){
+    const folder=tracks.map(t=>file(option(t)));
+    for(const [i,t] of tracks.entries()){
+      assert.equal(matchMovie(t,folder,format),folder[i],folder[i].name);
+      assert.equal(matchMovie(t,folder.filter((_,j)=>j!==i),format),null,'wrong match for '+t.title);
+    }
+  }
+  const track={source:'x7a4_Bd-M09',title:'El Niño & the Moon',where:'Télé · Place'};
+  const match=(...files)=>matchMovie(track,files,format);
+  const make=s=>file(s+'.'+format);
+  const tagged=make('Other ['+track.source+']'),fixed=make('x-x7a4-bd-m09'),exact=make(name(track));
+  const saved=file('My edited name.'+format,track.source),fuzzy=make('EL NINO and the MOON — Tele (HD)');
+  assert.equal(match(tagged,fixed,exact,saved),saved);
+  assert.equal(match(exact,tagged,fuzzy),tagged);
+  assert.equal(match(fuzzy,exact),exact);
+  assert.equal(match(fuzzy),fuzzy);
+  assert.equal(match(fixed),fixed);
+  assert.equal(match(make('Tele - El Nino the Moon (Official Audio)'))?.name,'Tele - El Nino the Moon (Official Audio).'+format);
+  assert.equal(match(make('Tele - El Nino and the Moon (take A)'),make('Tele - El Nino and the Moon (take B)')),null);
+  assert.equal(match(file(name(track)+'.'+format,'aaaaaaaaaaa'),file(name(track)+'.'+other,track.source),
+    make(name(track)+' [x7a4_bd-M09]'),make(name(track)+' (x7a4_Bd-M08)'),make(name(track)+' [BBBBBBBBBBB]'),make(name(track)+'.part'),
+    make(name(track)+'.f137'),make('.'+name(track)),make('../'+name(track)),make('not this song')),null);
+  assert.equal(matchMovie({...track,title:'Sun'},[make('Sun'),make('Television - Sun'),make('Tele - Sunset')],format),null);
+}
+const t=tracks[0],video=file('custom.mp4',t.source);
+assert.equal(matchMovie(t,[file('custom.mp3',t.source),video]),video);
+assert.equal(matchMovie(t,undefined),null);
+console.log('PASS Tubes replay matching, '+tracks.length+' recordings, both formats, duplicate and renamed files, conflicts and ambiguity.');

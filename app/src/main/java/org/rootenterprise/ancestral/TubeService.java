@@ -202,7 +202,7 @@ public final class TubeService extends Service {
                 }
                 update(t, "Saving file…", -1);
                 t.failure = "Couldn’t save the file. Check free space or choose another folder.";
-                String saved = TubeFolders.save(this, media, t.name, t.folder, t.engine);
+                String saved = TubeFolders.save(this, media, t.name, t.folder, t.engine, t.source);
                 main.post(() -> finish(t, "Saved " + saved, saved, false));
             } catch (Exception error) {
                 try {

@@ -32,12 +32,16 @@ final class LocalAssets extends WebViewClient {
     private final Runnable onHomeReady;
     interface TrackSource { InputStream open(int index) throws IOException; }
     private final TrackSource music, score;
+    interface MovieSource { WebResourceResponse open(String path, WebResourceRequest request); }
+    private final MovieSource movies;
 
     LocalAssets(AssetManager assets) {
-        this(assets, () -> {}, index -> null, index -> null);
+        this(assets, () -> {}, index -> null, index -> null, (path, request) -> null);
     }
 
-    LocalAssets(AssetManager assets, Runnable onHomeReady, TrackSource music, TrackSource score) {
+    LocalAssets(AssetManager assets, Runnable onHomeReady, TrackSource music, TrackSource score,
+                MovieSource movies) {
+        this.movies = movies;
         this.score = score;
         this.music = music;
         this.assets = assets;
@@ -67,6 +71,11 @@ final class LocalAssets extends WebViewClient {
                 || !HOST.equals(url.getEncodedAuthority()) || path == null
                 || url.getEncodedQuery() != null || url.getEncodedFragment() != null
                 || (request.isForMainFrame() && !HOME.equals(url.toString()))) return missing();
+        if (path.startsWith("/tube-movies/")) {
+            // Only an exact, live capability can open a recording on this WebView.
+            WebResourceResponse response = movies.open(path, request);
+            return response == null ? missing() : response;
+        }
         // Only numbered MP3s. Never pass a URI or a path to the provider.
         boolean song = path.matches("/angry-bts/[0-5][.]mp3");
         boolean concert = path.matches("/bts-score/[0-5][.]mp3");

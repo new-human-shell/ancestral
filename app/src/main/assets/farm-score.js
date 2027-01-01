@@ -1518,6 +1518,8 @@ window.FarmScore=(()=>{
     }
     function up(){
       if(downloads.back())return true;
+      const shrink=find('.mix-stage .reel-theater [data-movie=size]');
+      if(shrink){shrink.click();return true;}
       if(endRecord){endRecord();return true;}
       const cover=find('.mix-photo');
       if(!cover.hidden){cover.hidden=true;return true;}
@@ -1540,7 +1542,7 @@ window.FarmScore=(()=>{
     const cache=new Map();
     const releaseCovers=FarmRecords.covers(root,()=>current.id,id=>{cache.delete(id);render();});
     function record(id){
-      if(recordId===id)return;
+      // A second tap is a restart. Check again in case a download just finished.
       search.blur();
       // Keep the Library, its scroll position and the current filter mounted.
       endRecord?.(true);

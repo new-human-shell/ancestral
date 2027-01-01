@@ -1,5 +1,5 @@
-/* Only the visible movie has a blob URL. Files stay in the open viewer,
-   outside the story, the family room and the offline cache. */
+/* The visible movie owns one blob URL or a temporary Tubes stream.
+   Files stay outside the story, the family room and the offline cache. */
 'use strict';
 window.FarmHomeMovies=(()=>{
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
@@ -61,31 +61,32 @@ window.FarmHomeMovies=(()=>{
       return true;
     },box);
   }
-  function setup(panel,enterPlayer){
+  function playerMarkup(audio=false){
     const button=(id,label,mark=label)=>'<button type="button" data-movie="'+id+'" aria-label="'+label+'">'+mark+'</button>';
-    panel.innerHTML='<input type="file" multiple accept="video/*" aria-label="Choose videos" hidden>'+
-      '<div class="movie-empty"><canvas width="160" height="80" aria-hidden="true"></canvas></div>'+
-      '<div class="movie-player" hidden>'+button('back','Back','‹ Back')+
+    return '<div class="movie-player">'+button('back','Back','‹ Back')+
         '<div class="movie-title"><bdi></bdi><small></small></div>'+
-        '<div class="movie-stage"><video playsinline preload="metadata" aria-label="Home movie"></video>'+
-        '<canvas aria-hidden="true" hidden></canvas><output hidden></output></div>'+
+        '<div class="movie-stage">'+
+        (audio?'<audio preload="auto"></audio>':'<video playsinline preload="metadata" aria-label="Home movie"></video>')+
+        '<canvas aria-hidden="true" hidden></canvas>'+(audio?'<canvas class="tube-art" aria-hidden="true"></canvas>':'')+
+        '<output hidden></output></div>'+
         '<div class="movie-tools">'+
         '<div class="reel-bar"><output>0:00</output><input aria-label="Playback position" type="range" min="0" max="0" step="0.05" value="0"><span>0:00</span></div>'+
         '<div class="reel-buttons">'+button('prev','Previous video','❙◀')+button('rewind','Back ten seconds','−10')+
         button('toggle','Play','▶')+button('forward','Forward ten seconds','+10')+button('next','Next video','▶❙')+'</div>'+
         '<div class="reel-buttons">'+button('pixels','Pixel view','Pixels')+button('speed','Playback speed','1×')+
-        button('mute','Mute')+button('size','Expand')+'</div></div></div>'+
-      '<p class="movie-status" role="status"></p>'+button('choose','Choose videos')+
-      '<p class="movie-private">Choose one or more videos. They stay on this device.</p>'+
-      '<div class="movie-queue"></div>';
+        button('mute','Mute')+button('size','Expand')+'</div></div></div>';
+  }
+  // The same decoder, transport and touch gestures serve the file picker and
+  // an inline Tubes recording. Only the picker owns object URLs or a queue.
+  function bindPlayer(panel,step,inline){
+    const audio=!!inline?.audio;
     const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
-    const picker=find('input'),player=find('.movie-player'),stage=find('.movie-stage'),video=find('video');
+    const player=find('.movie-player'),stage=find('.movie-stage'),video=find('video,audio');
     const canvas=find('.movie-stage canvas'),ctx=canvas.getContext('2d'),message=find('.movie-status');
-    const seek=find('.reel-bar input'),hint=find('.movie-stage output'),queue=find('.movie-queue');
+    const seek=find('.reel-bar input'),hint=find('.movie-stage output');
     const rates=[1,1.25,1.5,2,.5,.75];
-    let files=[],index=0,url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
+    let url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    television(find('.movie-empty canvas'));
     const label=(button,name,text=name)=>{button.textContent=text;button.setAttribute('aria-label',name);};
     function show(line){
       clearTimeout(fade);hint.textContent=line;hint.hidden=false;
@@ -100,6 +101,7 @@ window.FarmHomeMovies=(()=>{
     // Begin as a tiny moving sprite, then let the original video through.
     // Once revealed, the device decoder paints directly with no frame copies.
     function draw(){
+      if(audio)return;
       cancelAnimationFrame(frame);
       if(intro&&video.currentTime>=.9)intro=false;
       canvas.hidden=!(pixels||intro)||video.readyState<2||!video.videoWidth;
@@ -113,30 +115,47 @@ window.FarmHomeMovies=(()=>{
     function play(){
       const source=url;
       video.play().catch(error=>{
-        if(source===url&&!video.error&&error.name!=='AbortError')message.textContent='Tap Play to start.';
+        if(source!==url||video.error||error.name==='AbortError')return;
+        if(inline&&error.name!=='NotAllowedError'){inline.failed();return;}
+        if(inline){inline.ready();show('Tap Play to start.');}
+        else message.textContent='Tap Play to start.';
       });
     }
     function release(){
       clearTimeout(tap);tap=null;clearTimeout(fade);hint.hidden=true;
       if(!url)return;
       video.pause();video.removeAttribute('src');video.load();
-      URL.revokeObjectURL(url);url='';cancelAnimationFrame(frame);canvas.hidden=true;
+      if(!inline)URL.revokeObjectURL(url);
+      url='';cancelAnimationFrame(frame);canvas.hidden=true;
     }
-    function select(n){
+    let hideTimer;
+    function hideSoon(){
+      if(!inline)return;
+      clearTimeout(hideTimer);
+      hideTimer=setTimeout(()=>{
+        if(!video.paused&&!video.ended)player.classList.add('movie-clean');
+      },2400);
+    }
+    function load(name,src){
       release();
-      index=(n+files.length)%files.length;
-      const file=files[index];
-      queue.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
-      find('.movie-title bdi').textContent=file.name;
+      find('.movie-title bdi').textContent=name;
       find('.movie-title small').textContent='';
+      video.setAttribute('aria-label',name);
       seek.max=0;seek.disabled=true;find('.reel-bar span').textContent='0:00';
-      message.textContent='';intro=!pixels&&!reduced.matches;
-      video.src=url=URL.createObjectURL(file);
+      if(message)message.textContent='';
+      intro=!pixels&&!reduced.matches;
+      video.src=url=src;
       video.playbackRate=rates[speed];transport();play();
     }
     video.onloadedmetadata=()=>{
-      if(!video.videoWidth){video.pause();message.textContent='No picture in this file. Try another video.';return;}
-      find('.movie-title small').textContent=video.videoWidth+' × '+video.videoHeight;
+      if(!audio&&!video.videoWidth){
+        video.pause();
+        if(inline)inline.failed();
+        else message.textContent='No picture in this file. Try another video.';
+        return;
+      }
+      if(inline&&inline.track.start>0&&inline.track.start<video.duration)video.currentTime=inline.track.start;
+      if(!audio)find('.movie-title small').textContent=video.videoWidth+' × '+video.videoHeight;
       video.playbackRate=rates[speed];
     };
     video.ondurationchange=()=>{
@@ -144,50 +163,32 @@ window.FarmHomeMovies=(()=>{
       seek.disabled=!Number.isFinite(end)||end<=0;
       seek.max=seek.disabled?0:end;find('.reel-bar span').textContent=stamp(end);
     };
-    video.onplaying=()=>{message.textContent='';transport();draw();};
+    video.onplaying=()=>{
+      if(!url)return;
+      if(inline){inline.ready();hideSoon();}
+      else message.textContent='';
+      transport();draw();
+    };
     video.onplay=()=>{player.dataset.score='mute';};
     video.ontimeupdate=video.onvolumechange=transport;
     video.onseeked=video.onloadeddata=draw;
     video.onpause=()=>{delete player.dataset.score;cancelAnimationFrame(frame);player.classList.remove('movie-clean');transport();};
-    video.onended=()=>{if(index+1<files.length)select(index+1);};
+    video.onended=()=>step?.(1,true);
     video.onerror=()=>{
       if(!url)return;
+      if(inline){inline.failed();return;}
       message.textContent='This device can’t play that file. Try another video.';
       intro=false;canvas.hidden=true;transport();
       if(player.classList.contains('reel-theater'))at('size').click();
     };
     at('back').onclick=()=>handleBack();
-    function clear(){
-      release();files=[];queue.replaceChildren();player.hidden=true;
-      find('.movie-title bdi').textContent=find('.movie-title small').textContent=message.textContent='';
-      find('.movie-empty').hidden=find('.movie-private').hidden=false;
-      label(at('choose'),'Choose videos');
-      at('choose').focus({preventScroll:true});
-    }
-    at('choose').onclick=()=>{video.pause();picker.click();};
-    picker.onchange=()=>{
-      const chosen=Array.from(picker.files).filter(file=>file.type.startsWith('video/')||!file.type);
-      picker.value='';
-      if(!chosen.length){message.textContent='Choose a video file.';return;}
-      if(player.hidden)enterPlayer();
-      files=chosen;
-      find('.movie-empty').hidden=find('.movie-private').hidden=true;player.hidden=false;
-      label(at('choose'),'Choose other videos');
-      queue.replaceChildren();
-      at('prev').hidden=at('next').hidden=files.length<2;
-      if(files.length>1)files.forEach((file,i)=>{
-        const row=document.createElement('button');row.type='button';
-        row.textContent=(i+1)+'  '+file.name;row.onclick=()=>select(i);queue.append(row);
-      });
-      select(0);
-    };
     function jump(by){
       if(seek.disabled)return;
       video.currentTime=clamp(video.currentTime+by,0,video.duration);
       show((by>0?'+':'')+by+' s');
     }
     seek.oninput=()=>{video.currentTime=Number(seek.value);transport();};
-    at('prev').onclick=()=>select(index-1);at('next').onclick=()=>select(index+1);
+    at('prev').onclick=()=>step(-1);at('next').onclick=()=>step(1);
     at('rewind').onclick=()=>jump(-10);at('forward').onclick=()=>jump(10);
     at('toggle').onclick=()=>video.paused?play():video.pause();
     at('mute').onclick=()=>{video.muted=!video.muted;};
@@ -236,19 +237,90 @@ window.FarmHomeMovies=(()=>{
       if(video.paused){play();return;}
       tap=setTimeout(()=>{
         tap=null;
-        if(player.classList.contains('reel-theater'))player.classList.toggle('movie-clean');
+        if(inline||player.classList.contains('reel-theater')){player.classList.toggle('movie-clean');hideSoon();}
         else video.pause();
       },265);
     };
     const hidden=()=>{if(document.hidden)video.pause();};
     document.addEventListener('visibilitychange',hidden);
+    function dispose(){
+      document.removeEventListener('visibilitychange',hidden);
+      clearTimeout(hideTimer);
+      video.onloadedmetadata=video.onplaying=video.onerror=null;
+      release();
+    }
+    if(inline){
+      at('prev').hidden=at('next').hidden=true;
+      at('pixels').hidden=audio;
+      if(audio)FarmRecords.art(find('.tube-art'),inline.track);
+      find('.movie-tools').addEventListener('pointerdown',()=>clearTimeout(hideTimer));
+      find('.movie-tools').addEventListener('pointerup',hideSoon);
+    }
+    return {load,release,dispose,pause:()=>video.pause()};
+  }
+  function inline(stage,track,url,ready,failed){
+    const panel=document.createElement('div'),audio=url.endsWith('.mp3');
+    panel.className='reel tube-local';
+    panel.innerHTML=playerMarkup(audio);
+    stage.append(panel);
+    const movie=bindPlayer(panel,null,{audio,track,ready,failed});
+    movie.load(track.title,url);
+    return movie;
+  }
+  function setup(panel,enterPlayer){
+    panel.innerHTML='<input type="file" multiple accept="video/*" aria-label="Choose videos" hidden>'+
+      '<div class="movie-empty"><canvas width="160" height="80" aria-hidden="true"></canvas></div>'+
+      playerMarkup()+'<p class="movie-status" role="status"></p>'+
+      '<button type="button" data-movie="choose" aria-label="Choose videos">Choose videos</button>'+
+      '<p class="movie-private">Choose one or more videos. They stay on this device.</p>'+
+      '<div class="movie-queue"></div>';
+    const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
+    const picker=find('input'),player=find('.movie-player'),queue=find('.movie-queue'),message=find('.movie-status');
+    player.hidden=true;
+    television(find('.movie-empty canvas'));
+    let files=[],index=0;
+    const movie=bindPlayer(panel,(by,ended)=>{
+      if(!ended||index+1<files.length)select(index+by);
+    });
+    function select(n){
+      index=(n+files.length)%files.length;
+      const file=files[index];
+      queue.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
+      movie.load(file.name,URL.createObjectURL(file));
+    }
+    function chooseLabel(text){
+      const b=at('choose');b.textContent=text;b.setAttribute('aria-label',text);
+    }
+    function clear(){
+      movie.release();files=[];queue.replaceChildren();player.hidden=true;
+      find('.movie-title bdi').textContent=find('.movie-title small').textContent=message.textContent='';
+      find('.movie-empty').hidden=find('.movie-private').hidden=false;
+      chooseLabel('Choose videos');
+      at('choose').focus({preventScroll:true});
+    }
+    at('choose').onclick=()=>{movie.pause();picker.click();};
+    picker.onchange=()=>{
+      const chosen=Array.from(picker.files).filter(file=>file.type.startsWith('video/')||!file.type);
+      picker.value='';
+      if(!chosen.length){message.textContent='Choose a video file.';return;}
+      if(player.hidden)enterPlayer();
+      files=chosen;
+      find('.movie-empty').hidden=find('.movie-private').hidden=true;player.hidden=false;
+      chooseLabel('Choose other videos');
+      queue.replaceChildren();
+      at('prev').hidden=at('next').hidden=files.length<2;
+      if(files.length>1)files.forEach((file,i)=>{
+        const row=document.createElement('button');row.type='button';
+        row.textContent=(i+1)+'  '+file.name;row.onclick=()=>select(i);queue.append(row);
+      });
+      select(0);
+    };
     const watch=new MutationObserver(()=>{
       if(panel.isConnected&&modal.open)return;
-      watch.disconnect();document.removeEventListener('visibilitychange',hidden);
-      release();files=[];
+      watch.disconnect();movie.dispose();files=[];
     });
     watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-    return {pause:()=>video.pause(),clear};
+    return {pause:movie.pause,clear};
   }
-  return {attach};
+  return {attach,inline};
 })();

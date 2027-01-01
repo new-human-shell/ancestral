@@ -32,6 +32,8 @@ import org.json.JSONObject;
 /** Tubes knows only its own folder picks. Never interpret a WebView string as a path or URI. */
 final class TubeFolders {
     private static final String DOWNLOADS = "downloads";
+    static final String MOVIES_PATH = Environment.DIRECTORY_MOVIES + "/Ancestral/";
+    static final String MUSIC_PATH = Environment.DIRECTORY_MUSIC + "/Ancestral/";
     private static final int ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION
             | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
 
@@ -171,7 +173,7 @@ final class TubeFolders {
         return DocumentsContract.buildDocumentUriUsingTree(parent, id);
     }
 
-    static String save(Context context, File media, String filename, String folder, TubeEngine engine)
+    static String save(Context context, File media, String filename, String folder, TubeEngine engine, String source)
             throws IOException {
         engine.check();
         if (filename == null || !filename.matches("(?i)[^/\\\\\\p{Cntrl}]+\\.mp[34]") || filename.startsWith("."))
@@ -179,16 +181,28 @@ final class TubeFolders {
         if (!media.isFile() || media.length() == 0) throw new IOException("No media to save.");
         String mime = filename.endsWith("3") ? "audio/mpeg" : "video/mp4";
         ContentResolver resolver = context.getContentResolver();
-        boolean downloads = DOWNLOADS.equals(folder);
+        boolean store = DOWNLOADS.equals(folder) || "movies".equals(folder) || "music".equals(folder);
         Uri target;
-        if (downloads) {
+        if (store) {
             if (Build.VERSION.SDK_INT < 29) throw new IOException("Choose a folder to save here.");
+            Uri collection;
+            String path;
+            if (DOWNLOADS.equals(folder)) {
+                collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                path = Environment.DIRECTORY_DOWNLOADS + "/";
+            } else if ("movies".equals(folder) && filename.endsWith(".mp4")) {
+                collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+                path = MOVIES_PATH;
+            } else if ("music".equals(folder) && filename.endsWith(".mp3")) {
+                collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+                path = MUSIC_PATH;
+            } else throw new IOException("Choose the matching audio or video folder.");
             ContentValues row = new ContentValues();
             row.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
             row.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-            row.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/");
+            row.put(MediaStore.MediaColumns.RELATIVE_PATH, path);
             row.put(MediaStore.MediaColumns.IS_PENDING, 1);
-            target = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, row);
+            target = resolver.insert(collection, row);
             if (target == null) throw new IOException("Could not create a download.");
         } else {
             target = create(resolver, resolve(context, folder), filename, mime, engine);
@@ -201,7 +215,7 @@ final class TubeFolders {
                 engine.copy(input, output, new byte[128 * 1024]);
             }
             engine.check();
-            if (downloads) {
+            if (store) {
                 ContentValues ready = new ContentValues();
                 ready.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 if (resolver.update(target, ready, null, null) != 1) throw new IOException("Could not finish saving.");
@@ -210,11 +224,12 @@ final class TubeFolders {
         } finally {
             if (!saved) {
                 try {
-                    if (downloads) resolver.delete(target, null, null);
+                    if (store) resolver.delete(target, null, null);
                     else DocumentsContract.deleteDocument(resolver, target);
                 } catch (Exception ignored) { /* Keep the original failure or cancellation. */ }
             }
         }
+        TubeMovies.remember(context, source, filename.substring(filename.length() - 4), target, media.length());
         // MediaStore and document providers can both choose a different display name.
         try (Cursor c = resolver.query(target, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);

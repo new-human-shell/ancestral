@@ -54,15 +54,12 @@ def run(browser):
     tap('.mix-row .tube-save')
     snap('choice')
     tap('[data-format=mp3]')
-    assert p.locator('.tube-fix').is_checked()
+    assert not p.locator('.tube-fix').count()
     assert p.locator('.tube-preview').inner_text()=='kansas-dust-in-the-wind.mp3'
-    assert p.locator('.tube-destination span').inner_text()=='Downloads'
+    assert p.locator('.tube-destination span').inner_text()=='Music/Ancestral'
     snap('name')
     p.fill('#tube-file','A & B (Live!)_#1')
     assert p.locator('.tube-preview').inner_text()=='a-and-b-live-1.mp3'
-    tap('.tube-fix')
-    assert p.locator('.tube-preview').inner_text()=='A & B (Live!)_#1.mp3'
-    tap('.tube-fix')
     tap('.tube-destination')
     snap('places')
     tap('.tube-pick')
@@ -83,23 +80,31 @@ def run(browser):
     tap('.mix-playing .tube-save')
     p.wait_for_function('()=>window.slot?.[2]===0')
     tap('[data-format=mp4]')
-    assert p.locator('.tube-destination span').inner_text()=='Weekend'
-    tap('.tube-destination')
-    tap('.tube-folders button')
-    tap('.tube-once')
+    assert p.locator('.tube-destination span').inner_text()=='Movies/Ancestral'
     p.evaluate('window.missing=true')
     tap('.tube-start')
     assert 'YTDL' in p.locator('.tube-message').inner_text()
     p.evaluate('window.missing=false')
     tap('.tube-start')
     assert p.evaluate('transfers.at(-1)')==dict(source='2vjPBrBU-TM',format='mp4',
-                                                name='sia-chandelier.mp4',folder='downloads')
+                                                name='sia-chandelier.mp4',folder='movies')
     back()
     p.wait_for_function('()=>window.slot?.[2]>0')
     tap('.tube-transfer')
     p.evaluate('window.complete=true')
     p.wait_for_function("()=>document.querySelector('.tube-status')?.textContent==='Saved'")
     tap('.tube-end')
+    back()
+    tap('.mix-row .tube-save')
+    tap('[data-format=mp3]')
+    assert p.locator('.tube-destination span').inner_text()=='Weekend'
+    tap('.tube-destination')
+    tap('.tube-folders button')
+    tap('.tube-once')
+    assert p.locator('.tube-destination span').inner_text()=='Music/Ancestral'
+    tap('.tube-start')
+    assert p.evaluate('transfers.at(-1)')==dict(source='tH2w6Oxx0kQ',format='mp3',
+                                               name='kansas-dust-in-the-wind.mp3',folder='music')
     back()
     tap('.mix-row .tube-save')
     tap('[data-format=mp3]')
