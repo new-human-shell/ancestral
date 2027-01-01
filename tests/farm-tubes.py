@@ -56,7 +56,7 @@ def run(browser):
 
     tap('[data-app=score]')
     p.wait_for_selector('.mix-row canvas[data-art]')
-    assert p.evaluate('scans.length===1 && new Set(scans[0]).size===32 && ["pixel-chandelier","pixel-church","pixel-chandelier-v2","pixel-church-v2"].every(id=>scans[0].includes(id))')
+    assert p.evaluate('scans.length===1 && new Set(scans[0]).size===34 && ["pixel-chandelier","pixel-church","pixel-chandelier-v2","pixel-church-v2","pixel-chandelier-v3","pixel-church-v3"].every(id=>scans[0].includes(id))')
     def arrow(key):
         return p.locator('[data-choice=record-el-'+key+'] + .tube-save')
     assert p.locator('.mix-row .tube-save:visible').count()==26
@@ -160,9 +160,9 @@ def browser_downloads(browser):
     p.clock.resume()
     assert p.evaluate('!window.TubeFiles')
     home = p.url
-    films = [('chandelier', '2vjPBrBU-TM', 'Chandelier-Yahweh-V2.mp4'),
-             ('genesis', 'PVjiKRfKpPI', 'Take-Me-to-Church-Yahweh-V2.mp4')]
-    base = 'https://ld0.org/ancestral/tubes/v5/'
+    films = [('chandelier', '2vjPBrBU-TM', 'Chandelier-Yahweh-V3.mp4'),
+             ('genesis', 'PVjiKRfKpPI', 'Take-Me-to-Church-Yahweh-V3.mp4')]
+    base = 'https://ld0.org/ancestral/tubes/v12/'
     # Cross-origin downloads need a server attachment. Give each a distinct
     # payload so the browser must actually save the right response.
     def serve(route):
@@ -204,4 +204,4 @@ if __name__=='__main__':
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium')) as b:
             run(b)
             browser_downloads(b)
-    print('PASS audio, video, preview, folder grants, default, use once, cancellation, player visibility and browser V2 downloads')
+    print('PASS audio, video, preview, folder grants, default, use once, cancellation, player visibility and browser V3 downloads')

@@ -88,8 +88,10 @@ STUBS={
                 for(String film:new String[]{
                     "https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4",
+                    "https://ld0.org/ancestral/tubes/v12/Chandelier-Yahweh-V3.mp4",
                     "https://ld0.org/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4",
+                    "https://ld0.org/ancestral/tubes/v12/Take-Me-to-Church-Yahweh-V3.mp4",
                     "https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4",

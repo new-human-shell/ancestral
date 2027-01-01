@@ -154,6 +154,19 @@ def run(browser, clip):
     assert ev('removed')==[{'key':'play-c','source':'pixel-chandelier'}]
     assert ev("saved.map(m=>m.key).join()==='b,d,v2,e'&&released.length===3&&opened.length===3")
     assert ev("trees[0].files.map(f=>f.key).join()==='k1,k2'")
+    # Both V3 downloads open the correct local copy, even with an earlier cut saved.
+    ev("""saved.push({key:'sia3',source:'pixel-chandelier-v3',name:'Chandelier-Yahweh-V3.mp4'},
+                     {key:'church3',source:'pixel-church-v3',name:'Take-Me-to-Church-Yahweh-V3.mp4'});
+          closeModal();FarmVideos.open()""")
+    expect(rows).to_have_count(5)
+    for title,key in [('Chandelier','sia3'), ('Take Me to Church','church3')]:
+        film=rows.filter(has_text=f'{title} · 16-bit V3')
+        expect(film).to_have_count(1)
+        film.tap()
+        expect(video).to_have_js_property('readyState',4)
+        assert ev("opened.at(-1)")=='play-'+key
+        page.tap('[data-movie=toggle]')
+        ev('handleBack()')
     # Creator premieres can be downloaded and played offline without a Tubes playlist entry.
     ev("""saved.push({key:'bound',source:'pixel-bound-2',name:'Bound-2-Yahweh.mp4'},
                      {key:'years',source:'pixel-100-years',name:'100-Years-Yahweh.mp4'},
@@ -163,7 +176,7 @@ def run(browser, clip):
                      {key:'piano',source:'pixel-gods-perspective',name:'From-Gods-Perspective-YHWH.mp4'},
                      {key:'shake',source:'pixel-milkshake',name:'I-Drink-Your-Milkshake-YHWH.mp4'});
           closeModal();FarmVideos.open()""")
-    expect(rows).to_have_count(10)
+    expect(rows).to_have_count(12)
     for title,artist,key in [('Bound 2','Kanye West','bound'), ('100 Years','YHWH & Abraham','years'),
                              ('Milk & Honey','YHWH & Abraham','milk'), ('Elastic Heart','Sia','heart'),
                              ('Elastic Heart','Sia','heart2'),

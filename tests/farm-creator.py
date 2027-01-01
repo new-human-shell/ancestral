@@ -15,10 +15,12 @@ films = ['https://ld0.org/ancestral/tubes/' + path for path in (
     'v9/From-Gods-Perspective-YHWH.mp4',
     'v7/100-Years-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v6/Bound-2-Yahweh.mp4',
     'v8/Elastic-Heart-Yahweh.mp4', 'v11/Elastic-Heart-YHWH-Abraham-V2.mp4',
-    'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4',
-    'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4')]
+    'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4', 'v12/Chandelier-Yahweh-V3.mp4',
+    'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4', 'v12/Take-Me-to-Church-Yahweh-V3.mp4')]
 sources = ['pixel-milkshake', 'pixel-gods-perspective', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2',
-           'pixel-elastic-heart', 'pixel-elastic-heart-v2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
+           'pixel-elastic-heart', 'pixel-elastic-heart-v2',
+           'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-chandelier-v3',
+           'pixel-church', 'pixel-church-v2', 'pixel-church-v3']
 
 
 def run(browser, clip):
@@ -82,12 +84,18 @@ def run(browser, clip):
         assert p.url == origin + '/index.html'
         expect(p.locator('.creator-banner')).to_be_visible()
     p.wait_for_function('() => [...document.querySelectorAll(".creator-cut img")].every(i=>i.naturalWidth)')
-    for w, h in ((320, 568), (375, 667), (568, 320), (780, 360), (355, 768), (390, 844), (960, 510), (1024, 768)):
+    for w, h in ((320, 568), (375, 667), (410, 630), (414, 736), (480, 640), (530, 320),
+                 (568, 320), (780, 360), (355, 768), (390, 844), (960, 510), (1024, 768)):
         p.set_viewport_size(dict(width=w, height=h))
         p.wait_for_function('''() => {
           const screen=document.querySelector('.creator-screen').getBoundingClientRect();
+          if([...document.querySelectorAll('.creator-work h3')].some(h=>h.offsetHeight>32))return false;
           return [...document.querySelectorAll('.creator-tile')].every(tile=>{
             const b=tile.getBoundingClientRect();
+            const still=tile.querySelector('img').getBoundingClientRect();
+            const save=tile.querySelector('.creator-save').getBoundingClientRect();
+            if(tile.closest('.creator-archive') &&
+                (still.right>save.left+1 || still.width<35 || still.height<39 || save.width<32 || save.height<39))return false;
             return b.width>0 && b.height>0 && b.left>=screen.left-1 && b.right<=screen.right+1 &&
               b.top>=screen.top-1 && b.bottom<=screen.bottom+1;
           });
@@ -99,7 +107,7 @@ def run(browser, clip):
         expect(video).to_have_attribute('src', url)
         p.wait_for_function('''() => {
           const v=document.querySelector('.creator-slot video');
-          return !v.paused && v.currentTime>0 && v.videoWidth>0;
+          return !v.paused && !v.muted && v.volume>0 && v.currentTime>0 && v.videoWidth>0;
         }''')
 
     expect(cuts.first.locator('.creator-title small')).to_have_text('There Will Be Blood')
@@ -115,13 +123,20 @@ def run(browser, clip):
         expect(p.locator('.creator-bar span')).to_have_text(title)
         expect(p.locator('.creator-bar button')).to_have_count(0)
         expect(cuts.nth(i)).to_have_attribute('aria-current', 'true')
+    for key, title, length, count in (('elastic-heart', 'Elastic Heart', '5:07', 2),
+                                      ('chandelier', 'Chandelier', '3:51', 3),
+                                      ('church', 'Take Me to Church', '4:16', 3)):
+        work = p.locator('.creator-work').filter(has=p.locator(f'[data-work="{key}"]'))
+        expect(work.locator('h3 time')).to_have_text(length)
+        expect(work.locator('.creator-cut')).to_have_count(count)
+        for version in range(1, count + 1):
+            cut = work.locator(f'[data-version="{version}"]')
+            expect(cut).to_have_attribute('aria-label', f'{title} · Version {version}')
+            expect(cut.locator('img')).to_have_attribute('src', f'art/creator-{key}-{version}.webp')
+            expect(cut.locator('.creator-version')).to_have_text(f'V{version}')
+            expect(work.locator('.creator-save').nth(version-1)).to_have_attribute(
+                'aria-label', f'Download {title} · Version {version}')
     heart = sources.index('pixel-elastic-heart')
-    for version in (1, 2):
-        cut = cuts.nth(heart + version - 1)
-        expect(cut).to_have_attribute('aria-label', f'Elastic Heart · Version {version}')
-        expect(cut.locator('time')).to_have_text('5:07')
-        expect(cut.locator('img')).to_have_attribute('src', f'art/creator-elastic-heart-{version}.webp')
-        expect(links.nth(heart + version - 1)).to_have_attribute('aria-label', f'Download Elastic Heart · Version {version}')
     cuts.nth(heart).tap()
     playing(films[heart])
     p.tap('.creator-bar button:last-child')
@@ -133,12 +148,16 @@ def run(browser, clip):
     p.tap('[data-movie=forward]')
     time = video.evaluate('v=>v.currentTime')
     assert 5 <= time < 10
-    p.tap('.creator-bar button:last-child')
-    expect(video).to_have_attribute('src', films[sources.index('pixel-chandelier-v2')])
-    p.wait_for_function('''time => {
-        const v=document.querySelector('.creator-slot video');
-        return v.paused && Math.abs(v.currentTime-time)<.1;
-    }''', arg=time)
+    tabs = p.locator('.creator-bar button')
+    expect(tabs).to_have_count(3)
+    for version in (3, 2, 1, 3):
+        tabs.nth(version-1).tap()
+        expect(tabs.nth(version-1)).to_have_attribute('aria-pressed', 'true')
+        expect(video).to_have_attribute('src', films[chandelier+version-1])
+        p.wait_for_function('''time => {
+            const v=document.querySelector('.creator-slot video');
+            return v.paused && Math.abs(v.currentTime-time)<.1;
+        }''', arg=time)
     p.tap('[data-movie=size]')
     p.wait_for_function('''() => {
         const m=document.querySelector('.creator-slot .reel-theater');
@@ -148,6 +167,10 @@ def run(browser, clip):
     expect(p.locator('.reel-theater')).to_have_count(0)
     church, church_v2 = sources.index('pixel-church'), sources.index('pixel-church-v2')
     cuts.nth(church).tap()
+    playing(films[church])
+    tabs.nth(2).tap()
+    playing(films[sources.index('pixel-church-v3')])
+    tabs.nth(0).tap()
     playing(films[church])
     fail = True
     cuts.nth(church_v2).tap()
@@ -176,7 +199,7 @@ def run(browser, clip):
           if(op==='inventory')return send({movies:copies.filter(f=>args.sources.includes(f.source))});
           if(op==='movies'){
             // Native lookups include sibling editions. Inventory keys cannot open a movie.
-            const song=source=>source.replace(/-v2$/,'');
+            const song=source=>source.replace(/-v[0-9]+$/,'');
             const movies=copies.filter(f=>song(f.source)===song(args.source)).map(f=>{
               const key=crypto.randomUUID();
               playable.set(key,f.key);
@@ -222,8 +245,8 @@ def run(browser, clip):
         expected.append(dict(folder='movies', format='mp4', name=film.rsplit('/', 1)[-1], source=sources[i]))
         check_saved(i+1)
         assert p.evaluate('transfers') == expected
-        if sources[i] in ('pixel-elastic-heart', 'pixel-chandelier'):
-            # A pre-existing V1 must never mark V2 as saved on a fresh inventory.
+        if sources[i] in ('pixel-elastic-heart', 'pixel-chandelier', 'pixel-church-v2'):
+            # Earlier editions must never mark a later one as saved on a fresh inventory.
             p.tap('.game-return')
             p.tap('[data-app=creator]')
             check_saved(i+1)

@@ -21,12 +21,14 @@ window.FarmCreator=(()=>{
     {id:'chandelier',title:'Chandelier',artist:'Sia',length:'3:51',source:'2vjPBrBU-TM',
       cuts:[
         'https://ld0.org/ancestral/tubes/v4/Chandelier-Yahweh.mp4',
-        'https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4'
+        'https://ld0.org/ancestral/tubes/v5/Chandelier-Yahweh-V2.mp4',
+        'https://ld0.org/ancestral/tubes/v12/Chandelier-Yahweh-V3.mp4'
       ]},
     {id:'church',title:'Take Me to Church',artist:'Hozier',length:'4:16',source:'PVjiKRfKpPI',
       cuts:[
         'https://ld0.org/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4',
-        'https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4'
+        'https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4',
+        'https://ld0.org/ancestral/tubes/v12/Take-Me-to-Church-Yahweh-V3.mp4'
       ]}
   ];
   const singles=works.filter(work=>work.cuts.length===1);
@@ -81,17 +83,18 @@ window.FarmCreator=(()=>{
   }
   function section(work){
     const single=work.cuts.length===1;
+    const duration='<time>'+work.length+'</time>';
     const label=work.title+'<small>'+work.artist+'</small>';
-    return '<section class="creator-work'+(single?' creator-solo':'')+'">'+
-      (single?'':'<h3>'+label+'</h3>')+
+    return '<section class="creator-work'+(single?' creator-solo':work.cuts.length===3?' creator-trio':'')+'">'+
+      (single?'':'<h3>'+label+duration+'</h3>')+
       work.cuts.map((_,i)=>{
         const version=i+1;
         return '<div class="creator-tile"><button type="button" class="creator-cut" data-work="'+work.id+'" data-version="'+version+
           '" aria-label="'+work.title+' · Version '+version+'">'+
           '<span class="creator-still"><img src="'+poster(work,version)+'" alt="">'+
-            '<span class="creator-version">V'+version+'</span><time>'+work.length+'</time></span>'+
-          '<span class="creator-caption">'+(single?'<span class="creator-title">'+label+'</span>':'Version '+version)+
-          '</span></button></div>';
+            '<span class="creator-version">V'+version+'</span>'+(single?duration:'')+'</span>'+
+          (single?'<span class="creator-caption"><span class="creator-title">'+label+'</span></span>':'')+
+          '</button></div>';
       }).join('')+'</section>';
   }
   function open(){

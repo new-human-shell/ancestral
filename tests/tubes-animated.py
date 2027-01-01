@@ -12,10 +12,10 @@ from playwright.sync_api import expect, sync_playwright
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
-chandelier = dict(source='pixel-chandelier-v2', format='mp4',
-                  name='Chandelier-Yahweh-V2.mp4', folder='movies')
-church = dict(source='pixel-church-v2', format='mp4',
-              name='Take-Me-to-Church-Yahweh-V2.mp4', folder='movies')
+chandelier = dict(source='pixel-chandelier-v3', format='mp4',
+                  name='Chandelier-Yahweh-V3.mp4', folder='movies')
+church = dict(source='pixel-church-v3', format='mp4',
+              name='Take-Me-to-Church-Yahweh-V3.mp4', folder='movies')
 
 
 def run(browser, clips):
@@ -172,7 +172,7 @@ def run(browser, clips):
     expect(sia.locator('.tube-save')).to_be_visible()
     expect(sia.locator('.tube-animated')).to_have_accessible_name(re.compile('play', re.I))
     sia.locator('.tube-animated').tap()
-    playing('pixel-chandelier-v2-local')
+    playing('pixel-chandelier-v3-local')
     assert ev("handoffs.at(-1).url.endsWith('.mp4')")
     p.tap('[data-movie=forward]')
     p.wait_for_function("()=>document.querySelector('.tube-local video').currentTime>=5")
@@ -187,7 +187,7 @@ def run(browser, clips):
     p.wait_for_function('()=>streams.length===1')
     assert ev('streams.pop()') == ['2vjPBrBU-TM', 0]
     player.locator('.tube-animated').tap()
-    playing('pixel-chandelier-v2-local')
+    playing('pixel-chandelier-v3-local')
     p.tap('.mix-stop')
 
     # The player button must rebind to the current song and disappear on other songs.
@@ -204,7 +204,7 @@ def run(browser, clips):
     expect(hozier.locator('.tube-save')).to_be_visible()
     expect(player.locator('.tube-save')).to_be_visible()
     player.locator('.tube-animated').tap()
-    playing('pixel-church-v2-local')
+    playing('pixel-church-v3-local')
     assert ev("handoffs.at(-1).url.endsWith('.mp4')")
     p.tap('.mix-stop')
 
@@ -219,20 +219,20 @@ def run(browser, clips):
     expect(player.locator('.tube-animated')).to_be_visible()
     p.tap('.mix-stop')
     choose(hozier, 'animated')
-    playing('pixel-church-v2-local')
+    playing('pixel-church-v3-local')
     expect(player.locator('.tube-save')).to_be_hidden()
     p.tap('.mix-stop')
 
     # Slow Android file providers and expired one-use choices can recover offline.
     ev('window.delay=true;played.length=0')
     hozier.locator('.tube-animated').tap()
-    playing('pixel-church-v2-local')
-    assert ev('played') == ['pixel-church-v2-local']
+    playing('pixel-church-v3-local')
+    assert ev('played') == ['pixel-church-v3-local']
     p.tap('.mix-stop')
     ev('window.delay=false;window.expired=true;played.length=0')
     hozier.locator('.tube-animated').tap()
-    playing('pixel-church-v2-local')
-    assert ev('played') == ['pixel-church-v2-local']*2
+    playing('pixel-church-v3-local')
+    assert ev('played') == ['pixel-church-v3-local']*2
     p.tap('.mix-stop')
 
     # An unreadable animation must not silently play a different copy or stream.
@@ -240,7 +240,7 @@ def run(browser, clips):
     sia.locator('.tube-animated').tap()
     p.wait_for_function("()=>released.some(url=>url.includes('badbad'))")
     expect(p.locator('[data-version=repair]')).to_be_visible()
-    assert ev('played') == ['pixel-chandelier-v2-local']*2
+    assert ev('played') == ['pixel-chandelier-v3-local']*2
     assert ev('transfers') == [chandelier, church]
     assert not ev('streams') and not errors, (ev('streams'), errors)
     expect(sia.locator('.tube-animated')).to_have_accessible_name(re.compile('download', re.I))
@@ -254,11 +254,11 @@ def run(browser, clips):
     hozier.locator('.tube-animated').tap()
     fallback = p.locator('.tube-versions [data-version=original]')
     expect(fallback).to_be_visible()
-    assert ev('played') == ['pixel-church-v2-local']*2 and not ev('streams')
+    assert ev('played') == ['pixel-church-v3-local']*2 and not ev('streams')
     ev("window.broken=false;copies.find(file=>file.key==='standard').key='refreshed'")
     fallback.tap()
     playing('refreshed')
-    assert ev('lookups') == ['pixel-church-v2','pixel-church-v2', 'PVjiKRfKpPI']
+    assert ev('lookups') == ['pixel-church-v3','pixel-church-v3', 'PVjiKRfKpPI']
     p.tap('.mix-stop')
 
     # A long press must leave the playlist, heart, other downloads and imports alone.
@@ -279,7 +279,7 @@ def run(browser, clips):
     assert ev('copies.length') == 2 and not ev('streams')
     download(sia.locator('.tube-animated'), [chandelier,church,chandelier])
     sia.locator('.tube-animated').tap()
-    playing('pixel-chandelier-v2-local')
+    playing('pixel-chandelier-v3-local')
     p.tap('.mix-stop')
 
     # Repair the active player without switching editions or leaving an error behind.
@@ -289,29 +289,31 @@ def run(browser, clips):
     expect(repair).to_be_visible()
     ev('window.broken=false')
     download(repair,[chandelier,church,chandelier,church])
-    playing('pixel-church-v2-local')
+    playing('pixel-church-v3-local')
     p.tap('.mix-stop')
 
-    # A saved first edition prompts for the latest. Updating and removing
-    # one title must leave both first editions on the device.
+    # Updating a saved film and removing the new cut must preserve both
+    # older editions of each title on the device.
     ev("""copies=[{name:'Chandelier-Yahweh.mp4',source:'pixel-chandelier',key:'v1-sia',removable:true},
-                  {name:'Take-Me-to-Church-Yahweh.mp4',source:'pixel-church',key:'v1-hozier',removable:true}];
+                  {name:'Chandelier-Yahweh-V2.mp4',source:'pixel-chandelier-v2',key:'v2-sia',removable:true},
+                  {name:'Take-Me-to-Church-Yahweh.mp4',source:'pixel-church',key:'v1-hozier',removable:true},
+                  {name:'Take-Me-to-Church-Yahweh-V2.mp4',source:'pixel-church-v2',key:'v2-hozier',removable:true}];
           document.dispatchEvent(new Event('visibilitychange'))""")
     for track in [sia,hozier]:
-        expect(track.locator('.tube-animated')).to_have_text('Get V2')
+        expect(track.locator('.tube-animated')).to_have_text('Get V3')
         expect(track.locator('.tube-save')).to_be_visible()
     sia.locator('.mix-cue').tap()
     upgrade=p.locator('.tube-versions [data-version=repair]')
-    expect(upgrade).to_have_text('Download V2')
+    expect(upgrade).to_have_text('Download V3')
     download(upgrade,[chandelier,church,chandelier,church,chandelier])
-    playing('pixel-chandelier-v2-local')
+    playing('pixel-chandelier-v3-local')
     p.tap('.mix-stop')
     hold(sia.locator('.tube-animated'))
-    expect(dialog.locator('.tube-remove')).to_have_count(2)
-    dialog.locator('.tube-remove').filter(has_text='16-bit V2').tap()
+    expect(dialog.locator('.tube-remove')).to_have_count(3)
+    dialog.locator('.tube-remove').filter(has_text='16-bit V3').tap()
     expect(dialog).not_to_be_visible()
-    assert ev("copies.map(f=>f.key)") == ['v1-sia','v1-hozier']
-    expect(sia.locator('.tube-animated')).to_have_text('Get V2')
+    assert ev("copies.map(f=>f.key)") == ['v1-sia','v2-sia','v1-hozier','v2-hozier']
+    expect(sia.locator('.tube-animated')).to_have_text('Get V3')
 
     # Both previous gold downloads stay removable after the YHWH update.
     ev("""copies=[{name:'Chandelier-Starlight.mp4',source:'pixel-chandelier',key:'old-sia',removable:true,stale:true},
@@ -337,7 +339,7 @@ def run(browser, clips):
     dialog.locator('.tube-remove').tap()
     assert ev('copies.map(c=>c.key)')==['imported']
     # Current imports play without a receipt, but cannot be deleted by Tubes.
-    ev("""copies.push({name:'Chandelier-Yahweh-V2 (1).MP4',key:'new-import'});
+    ev("""copies.push({name:'Chandelier-Yahweh-V3 (1).MP4',key:'new-import'});
           document.dispatchEvent(new Event('visibilitychange'))""")
     hold(sia.locator('.mix-cue'))
     expect(dialog.locator('.tube-remove')).to_have_count(0)
