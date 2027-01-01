@@ -11,7 +11,14 @@ stubs = {
 'android.content.pm.PackageManager': 'public class PackageManager { public static final int PERMISSION_GRANTED=0; }',
 'android.os.Process': 'public class Process { public static int myPid(){return 1;} public static int myUid(){return 2;} }',
 'android.webkit.ValueCallback': 'public interface ValueCallback<T> { public void onReceiveValue(T value); }',
-'android.webkit.WebView': 'public class WebView { public String current="home"; public String getUrl(){return current;} }',
+'android.webkit.WebView': '''public class WebView {
+    public String current="home"; public String getUrl(){return current;}
+    public boolean granted;
+    public void evaluateJavascript(String js,ValueCallback<String> answer){
+        assert js.contains("#modal[open] #wt .wt-compose")&&js.contains("*/*");
+        answer.onReceiveValue(Boolean.toString(granted));
+    }
+}''',
 'android.webkit.WebChromeClient': '''import android.net.Uri;
 public class WebChromeClient {
     public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){return false;}
@@ -125,6 +132,21 @@ public class Probe {
         host.finish();
         assert movieBatches==1;
     }
+    static void document(String id,boolean granted) throws Exception{
+        web.granted=granted;
+        host.last=null;
+        assert chooser.onShowFileChooser(web,r->result=r,new FileChooserParams("*/*"){
+            public int getMode(){return MODE_OPEN;}
+        });
+        if(!granted){assert result==null&&host.last==null;return;}
+        assert host.last.type.equals("*/*")&&!host.last.multiple&&host.last.types==null&&!host.last.local;
+        assert host.last.action.equals(Intent.ACTION_OPEN_DOCUMENT)&&host.last.flags==Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        Intent data=new Intent("picked");
+        data.uri=new Uri(id);
+        assert chooser.result(host.request,Activity.RESULT_OK,data);
+        host.finish();
+        assert movieBatches==1;
+    }
     static void pick(String mime,String id,boolean grant) throws Exception{
         assert chooser.onShowFileChooser(web,r->result=r,new FileChooserParams(mime));
         assert host.last.action.equals(mime.endsWith("folder")?"tree":"file");
@@ -140,6 +162,10 @@ public class Probe {
         pick("image/*","one",true);assert result.length==1&&result[0].id.equals("one")&&Cursor.closed==0;
         pick("video/*","video",true);assert result.length==1&&result[0].id.equals("video");
         assert movieBatches==1;
+        document("large.zip",false);
+        document("large.zip",true);assert result.length==1&&result[0].id.equals("large.zip");
+        document("blocked",true);assert result==null;
+        assert !chooser.onShowFileChooser(web,r->result=r,new FileChooserParams("*/*"));
         attach("one",true);assert result.length==1;
         attach("video",true);assert result.length==1;
         attach("video/webm",false);assert result.length==1;
@@ -190,4 +216,4 @@ if __name__ == '__main__':
         compiler = ['javac'] if which('javac') else ['java', '-m', 'jdk.compiler/com.sun.tools.javac.Main']
         run(compiler+['-d', d, *paths], check=True)
         run(['java', '-ea', '-cp', d, package+'Probe'], check=True)
-    print('PASS Android single and multiple local audio, photo folder limits, direct images, URI grants and picker isolation')
+    print('PASS Android What? document selection, single and multiple local audio, photo folder limits, direct images, URI grants and picker isolation')

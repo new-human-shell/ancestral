@@ -21,6 +21,9 @@ import java.util.TreeMap;
 class MediaChooser extends WebChromeClient {
     private static final int PICK_MEDIA = 19;
     private static final String PHOTO_FOLDER = "application/vnd.ancestral.photo-folder";
+    private static final String DOCUMENT = "*/*";
+    private static final String WHAT_PICKER =
+        "!!document.querySelector('#modal[open] #wt .wt-compose input[type=file][accept=\"*/*\"]')";
     private static final String ATTACHMENT = "image/*,video/mp4,video/webm,video/quicktime";
     private final Activity host;
     private final WebView web;
@@ -45,29 +48,45 @@ class MediaChooser extends WebChromeClient {
         int mode = params.getMode();
         boolean attachment = mode == FileChooserParams.MODE_OPEN && types != null
             && (Arrays.equals(types, ATTACHMENT.split(",")) || (types.length == 1 && ATTACHMENT.equals(types[0])));
+        // WebView versions can reduce a wildcard accept list to an empty list.
+        // Require the open What? composer that received the server's upload grant.
+        boolean document = mode == FileChooserParams.MODE_OPEN && types != null &&
+            (types.length == 0 || (types.length == 1 && (DOCUMENT.equals(types[0]) || "".equals(types[0]))));
         boolean media = types != null && types.length == 1 &&
             ("video/*".equals(types[0]) || "image/*".equals(types[0]) || "audio/*".equals(types[0])
                 || (PHOTO_FOLDER.equals(types[0]) && mode == FileChooserParams.MODE_OPEN_MULTIPLE));
         if (view != web || !atHome() || pending != null || params.isCaptureEnabled()
-                || (!attachment && !media)
+                || (!attachment && !media && !document)
                 || (mode != FileChooserParams.MODE_OPEN && mode != FileChooserParams.MODE_OPEN_MULTIPLE))
             return false;
         pending = callback;
-        mime = attachment ? ATTACHMENT : types[0];
+        mime = document ? DOCUMENT : attachment ? ATTACHMENT : types[0];
         multiple = mode == FileChooserParams.MODE_OPEN_MULTIPLE;
+        if (document) {
+            web.evaluateJavascript(WHAT_PICKER, allowed -> {
+                if (pending != callback) return;
+                if (!atHome() || !"true".equals(allowed)) close();
+                else launch();
+            });
+        } else launch();
+        return true;
+    }
+
+    private void launch() {
+        boolean attachment = ATTACHMENT.equals(mime);
         Intent pick = PHOTO_FOLDER.equals(mime)
             ? new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
             : new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(attachment ? "*/*" : mime).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
         if (attachment) pick.putExtra(Intent.EXTRA_MIME_TYPES, ATTACHMENT.split(","));
-        pick.putExtra(Intent.EXTRA_LOCAL_ONLY, true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (!DOCUMENT.equals(mime)) pick.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             host.startActivityForResult(pick, PICK_MEDIA);
         } catch (RuntimeException unavailable) {
             close();
             Toast.makeText(host, "Couldn’t open the media picker.", Toast.LENGTH_SHORT).show();
         }
-        return true;
     }
 
     private boolean matches(Uri uri, String prefix) {
@@ -75,6 +94,7 @@ class MediaChooser extends WebChromeClient {
         try {
             if (host.checkUriPermission(uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     != PackageManager.PERMISSION_GRANTED) return false;
+            if (DOCUMENT.equals(prefix)) return true;
             String type = host.getContentResolver().getType(uri);
             if (ATTACHMENT.equals(prefix))
                 return type != null && (type.startsWith("image/") || "video/mp4".equals(type)
@@ -141,7 +161,8 @@ class MediaChooser extends WebChromeClient {
         ValueCallback<Uri[]> callback = pending;
         boolean many = multiple;
         boolean folder = PHOTO_FOLDER.equals(mime);
-        String prefix = folder ? null : ATTACHMENT.equals(mime) ? mime : mime.substring(0, mime.length() - 1);
+        String prefix = folder ? null : (ATTACHMENT.equals(mime) || DOCUMENT.equals(mime))
+            ? mime : mime.substring(0, mime.length() - 1);
         new Thread(() -> {
             Uri[] files = folder ? inFolder(data) : selected(data, prefix, many);
             VideoBatch batch = files != null && many && "video/".equals(prefix) && videos != null

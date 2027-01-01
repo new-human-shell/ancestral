@@ -103,6 +103,11 @@ body.farm-active #wt .wt-check.c3,#wt .c3 i{color:#046ab9}
 #wt .wt-compose{flex-wrap:nowrap;padding-bottom:2px}
 #wt .wt-compose textarea{resize:none;flex:1}
 #wt .wt-compose #wt-photo{font-size:21px}
+#wt .wt-transfer{display:flex;align-items:center;gap:8px;flex:none;color:var(--leaf)}
+#wt .wt-transfer progress{min-width:0;flex:1;height:12px;accent-color:var(--leaf)}
+#wt .wt-media:is([data-kind=movie],[data-kind=file]){display:grid;gap:5px;overflow-wrap:anywhere}
+#wt .wt-media:is([data-kind=movie],[data-kind=file]) button{justify-self:start}
+#wt .wt-media[data-kind=movie] video{aspect-ratio:auto;max-height:45dvh;min-height:96px;object-fit:contain}
 #wt .wt-quote,#wt blockquote{border-left:4px solid var(--leaf);padding:6px;margin:0;background:#fff5d4;color:#31534c;overflow-wrap:anywhere;max-height:15dvh;overflow:auto}
 #wt .wt-quote{cursor:pointer;flex-shrink:0}
 #wt .wt-warn{color:#832b1c;background:#fff6d5;padding:5px;flex-shrink:0}

@@ -292,7 +292,7 @@ window.FarmWhat=(()=>{
     }finally{img.close();}
   }
   // Match TubeFilm.current, including the suffix added by duplicate downloads.
-  // This only offers the public Tubes link. Never upload or read the large file.
+  // Offer a public link when this account cannot send the original file.
   const tubeFilms=[
     {title:'Chandelier',name:'Chandelier-Yahweh.mp4',bytes:193535684},
     {title:'Take Me to Church',name:'Take-Me-to-Church-Yahweh.mp4',bytes:50870485}
@@ -405,10 +405,26 @@ window.FarmWhat=(()=>{
           button('group-photo','Group photo')+button('remove-photo','Remove photo'):'')+
         button('export','Export chat')+button('options','Settings')+'</div>'+
       '<div class="wt-log" role="log"></div><div class="wt-quote" hidden></div>'+
+      '<div class="wt-transfer" hidden><progress max="100" aria-label="Uploading file"></progress>'+
+        '<span role="status"></span>'+button('cancel-upload','Cancel')+'</div>'+
       '<div class="wt-compose"><input hidden type="file" accept="image/*,video/mp4,video/webm,video/quicktime">'+button('photo','＋')+
       '<textarea rows="1" maxlength="4096" aria-label="Message" placeholder="Message"></textarea>'+button('voice','Mic')+button('send','Send')+'</div>');
     const log=$('.wt-log'),msg=$('textarea'),send=$('#wt-send'),voice=$('#wt-voice'),file=$('.wt-compose [type=file]'),bar=$('.wt-quote');
     let rows=[],quote=null,media=null,poster,sentMedia=null,more=false,sending=false,typing=0,lastAttempt,revision=0;
+    const files=window.FarmWhatFiles,max=files?.limit(data)||0;
+    const transfer=$('.wt-transfer'),cancel=$('#wt-cancel-upload');
+    let attachment=null;
+    function discard(){
+      lastAttempt?.upload?.cancel();
+      lastAttempt=null;attachment=null;media=null;poster=undefined;
+    }
+    function progress(percent){
+      bar.hidden=true;transfer.hidden=false;
+      cancel.disabled=percent===null;
+      $('progress').value=percent??100;
+      $('.wt-transfer span').textContent=percent===null?'Sending…':percent+'%';
+    }
+    cancel.onclick=()=>lastAttempt?.upload?.cancel();
     if(target.participants)log.dataset.new='1';
     const menu=$('#wt-menu'),actions=$('#wt-actions'),save=$('#wt-export'),picture=pictures();
     const choose=$('#wt-group-photo'),remove=$('#wt-remove-photo'),pick=$('#wt-group-file');
@@ -472,14 +488,15 @@ window.FarmWhat=(()=>{
     resume(labels);
     const mediaName=()=>media.startsWith('data:image')?'Photo':media.startsWith('data:video')?'Video':'Voice note';
     function draft(){
-      bar.hidden=!quote&&!media;
-      bar.textContent=[quote?.body.slice(0,50),media&&mediaName(),'×'].filter(Boolean).join(' · ');
+      bar.hidden=!quote&&!media&&!attachment;
+      const label=attachment?attachment.name+' · '+files.size(attachment.size):media&&mediaName();
+      bar.textContent=[quote?.body.slice(0,50),label,'×'].filter(Boolean).join(' · ');
       if(poster||media?.startsWith('data:image')){
         const preview=new Image();preview.alt='';preview.src=poster||media;bar.prepend(preview);
       }
-      bar.onclick=()=>{quote=media=null;poster=undefined;draft();};
+      bar.onclick=()=>{if(!sending){quote=null;discard();draft();warn('');}};
     }
-    const attach=(uri,still)=>{if(alive()&&!sending){media=uri;poster=still;draft();warn('');}};
+    const attach=(uri,still)=>{if(alive()&&!sending){discard();media=uri;poster=still;draft();warn('');}};
     function offerLink(film){
       const url='https://ld0.org/ancestral/tubes/v4/'+film.name;
       const use=document.createElement('button'),hint=document.createElement('div');
@@ -499,16 +516,24 @@ window.FarmWhat=(()=>{
       };
       $('.wt-warn').replaceChildren(hint,use);
     }
-    $('#wt-photo').ariaLabel='Attach a photo or video';
+    if(max){
+      if(apple())file.removeAttribute('accept');else file.accept='*/*';
+    }
+    $('#wt-photo').ariaLabel=max?'Attach a file up to '+files.size(max):'Attach a photo or video';
     $('#wt-photo').onclick=()=>file.click();
     file.onchange=async()=>{
       const chosen=file.files[0];file.value='';
       if(!chosen||!alive()||sending||editing)return;
-      media=null;poster=undefined;draft();warn('');
-      const film=tubeFilm(chosen);
-      if(film)return offerLink(film);
+      discard();draft();warn('');
+      if(!max){
+        const film=tubeFilm(chosen);
+        if(film)return offerLink(film);
+      }
       editing=send.disabled=voice.disabled=$('#wt-photo').disabled=true;
       try{
+        if(max&&files.asFile(chosen,max)){
+          attachment=chosen;draft();return;
+        }
         if(chosen.type.startsWith('video/')||!chosen.type&&/\.(mp4|webm|mov)$/i.test(chosen.name)){
           warn('Preparing video…');
           const {content,poster}=await videoFile(chosen);attach(content,poster);
@@ -538,7 +563,7 @@ window.FarmWhat=(()=>{
     // Fetch attachments when visible, only once per bubble across polls.
     // The previous screen can stay on the navigation stack. Release media
     // handles as soon as the chat is covered, and remount on return.
-    const clips=new Map();
+    const clips=new Map(),remote=new Map();
     const previews=new IntersectionObserver(entries=>{
       for(const {target:b,isIntersecting} of entries)
         if(isIntersecting&&alive()&&b.dataset.preview)loadMedia(b,{media:b.dataset.kind,id:+b.dataset.preview});
@@ -546,6 +571,8 @@ window.FarmWhat=(()=>{
     const watch=new MutationObserver(()=>{
       if(alive())return;
       watch.disconnect();
+      lastAttempt?.upload?.cancel();
+      for(const release of remote.values())release();
       for(const [box,release] of clips){
         release();
         box.dataset.preview=box.closest('article').dataset.id;
@@ -612,8 +639,8 @@ window.FarmWhat=(()=>{
           el=document.createElement('article');el.dataset.id=m.id;
           if(m.sender===data.self)el.className='mine';
           else if(!m.seen)el.dataset.unread=m.id;
-          const photo=m.media==='photo';
-          const caption=(m.media==='voice'&&m.body==='Voice note')||(m.media==='video'&&m.body==='Video')||
+          const photo=m.media==='photo',fileMessage=m.media==='movie'||m.media==='file';
+          const caption=(fileMessage&&m.body===m.fileName)||(m.media==='voice'&&m.body==='Voice note')||(m.media==='video'&&m.body==='Video')||
             (m.media==='audio'&&m.body==='Audio')?'':m.body;
           el.innerHTML=(group?'<strong class="wt-author">'+character(data,m.sender)+esc(name(data,m.sender))+'</strong>':'')+
             (m.quote?'<blockquote>'+esc(name(data,m.author)+' · '+m.excerpt)+'</blockquote>':'')+
@@ -626,7 +653,9 @@ window.FarmWhat=(()=>{
             const b=el.querySelector(':scope > .wt-thumb,:scope > .wt-media');
             b.dataset.kind=m.media;
             if(photo)b.onclick=()=>loadMedia(b,m);
-            if(sentMedia?.id===m.id&&m.sender===data.self){
+            if(fileMessage){
+              remote.set(b,files.show(b,m,target.room,alive,warn));
+            }else if(sentMedia?.id===m.id&&m.sender===data.self){
               loadMedia(b,m,sentMedia.content);sentMedia=null;
             }else{
               b.dataset.preview=m.id;previews.observe(b);
@@ -656,18 +685,25 @@ window.FarmWhat=(()=>{
       draw(older,own);
     }
     send.onclick=async()=>{
-      if(sending||editing||!alive()||(!msg.value.trim()&&!media))return;
-      const body=msg.value.trim()||mediaName();
-      const fields={...target,body,quote:quote?.id,media:media||undefined,poster};
-      const fingerprint=JSON.stringify({...fields,media:undefined,poster:undefined});
-      if(lastAttempt?.fingerprint!==fingerprint||lastAttempt.media!==media)
-        lastAttempt={fingerprint,media,nonce:nonce()};
-      sending=send.disabled=msg.disabled=true;send.textContent='…';revision++;warn('');
+      if(sending||editing||!alive()||(!msg.value.trim()&&!media&&!attachment))return;
+      const body=msg.value.trim()||attachment?.name||mediaName();
+      const fields={...target,body,quote:quote?.id};
+      if(media)Object.assign(fields,{media,poster});
+      // This draft belongs to one chat. A poll can resolve peer to room
+      // after a lost Send reply, but retrying must keep the same nonce.
+      const fingerprint=JSON.stringify([body,fields.quote]);
+      if(lastAttempt?.fingerprint!==fingerprint||lastAttempt.media!==media||lastAttempt.upload?.canceled){
+        lastAttempt?.upload?.cancel();
+        const id=nonce();
+        lastAttempt={fingerprint,media,nonce:id,upload:attachment?files.transfer(attachment,target,id):null};
+      }
+      sending=send.disabled=msg.disabled=voice.disabled=$('#wt-photo').disabled=true;send.textContent='…';revision++;warn('');
       try{
-        const result=await api('send',{...fields,nonce:lastAttempt.nonce});
+        const result=lastAttempt.upload?await lastAttempt.upload.send(fields,alive,progress):
+          await api('send',{...fields,nonce:lastAttempt.nonce});
         if(!alive())return;
         if(fields.media)sentMedia={id:result.id,content:fields.media};
-        target={room:result.room};lastAttempt=null;quote=media=null;poster=undefined;typing=0;msg.value='';draft();
+        target={room:result.room};lastAttempt=null;quote=null;discard();typing=0;msg.value='';draft();
         if(pendingPhoto){
           const src=pendingPhoto;pendingPhoto=null;
           try{
@@ -681,7 +717,10 @@ window.FarmWhat=(()=>{
         }
         await refresh(false,true);
       }catch(e){warn(e);}
-      finally{sending=msg.disabled=send.disabled=false;send.textContent='Send';}
+      finally{
+        sending=msg.disabled=send.disabled=voice.disabled=$('#wt-photo').disabled=false;send.textContent='Send';
+        transfer.hidden=true;draft();
+      }
     };
     poll(async()=>{await refresh();await seen();},1600);
   }

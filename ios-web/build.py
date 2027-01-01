@@ -29,11 +29,11 @@ def build(destination):
     original = set(imports.findall(page.read_text()))
     runpy.run_path(str(ROOT / 'ios/scripts/combine.py'))['combine'](destination)
     html = page.read_text()
-    html = html.replace("media-src 'self' blob:;", "media-src 'self' blob: https://raw.githubusercontent.com/new-human-shell/yhwh-el/; frame-src https://www.youtube-nocookie.com;")
+    html = html.replace("media-src 'self' blob: https://thedynamiclinker.com/yhwh/ios/ancestral/api/what-files/;", "media-src 'self' blob: https://thedynamiclinker.com/yhwh/ios/ancestral/api/what-files/ https://raw.githubusercontent.com/new-human-shell/yhwh-el/; frame-src https://www.youtube-nocookie.com;")
     version = re.search(r'^MARKETING_VERSION = ([0-9.]+)$', (ROOT / 'ios/Build.xcconfig').read_text(), re.M)[1]
     html = html.replace('</head>', f'<meta name="ancestral-version" content="{version}"></head>')
     bundled = original - set(imports.findall(html))
-    html = html.replace("connect-src wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/ https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search; worker-src blob:", "connect-src 'self' https://api.github.com wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/ https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search; worker-src 'self' blob:; manifest-src 'self'")
+    html = html.replace("connect-src https://thedynamiclinker.com/yhwh/ios/ancestral/api/what-files/ wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/ https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search; worker-src blob:", "connect-src 'self' https://api.github.com https://thedynamiclinker.com/yhwh/ios/ancestral/api/what-files/ wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/ https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search; worker-src 'self' blob:; manifest-src 'self'")
     html = html.replace('</head>', '''<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="handoff.css">

@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeMap;
 
 /** One local origin for storage, no remote pages, subframes or user-supplied code.
  * Only code packaged in the APK can call the native family and account bridges. */
@@ -56,10 +57,33 @@ final class LocalAssets extends WebViewClient {
         return !HOME.equals(url);
     }
 
+    // A What? attachment is never a page or an executable resource. Keep
+    // the transfer in WebView so it can stream selected documents and seek
+    // within a movie without copying the bytes through the JavaScript bridge.
+    private static final String WHAT_FILES = "/yhwh/ios/ancestral/api/what-files/";
+    private static final String WHAT_SOURCE = "https://thedynamiclinker.com" + WHAT_FILES;
+
+    private static boolean whatFile(WebResourceRequest request, Uri url, String path) {
+        if (path == null || !path.startsWith(WHAT_FILES) || request.isForMainFrame()
+                || !"https".equals(url.getScheme()) || !"thedynamiclinker.com".equals(url.getEncodedAuthority())
+                || url.getEncodedQuery() != null || url.getEncodedFragment() != null) return false;
+        String object = path.substring(WHAT_FILES.length());
+        Map<String,String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        headers.putAll(request.getRequestHeaders());
+        if (headers.containsKey("Cookie") || headers.containsKey("Authorization")
+                || headers.containsKey("Proxy-Authorization")) return false;
+        boolean preflight = "OPTIONS".equals(request.getMethod());
+        String method = preflight ? headers.get("Access-Control-Request-Method") : request.getMethod();
+        if ("GET".equals(method) || "HEAD".equals(method)) return object.matches("[a-f0-9]{64}");
+        return "PUT".equals(method) && object.matches("[a-f0-9]{64}/(?:0|[1-9][0-9]?|[1-5][0-9]{2}|6[0-3][0-9])")
+                && (preflight || "application/octet-stream".equalsIgnoreCase(headers.get("Content-Type")));
+    }
+
     @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         Uri url = request.getUrl();
         String path = url.getEncodedPath();
-        // Only weather requests go directly to the network from WebView.
+        if (whatFile(request, url, path)) return null;
+        // The only other direct network requests are for weather.
         // Top-level navigation and every subframe remain locked to the package.
         if (!request.isForMainFrame() && "GET".equals(request.getMethod())
                 && "https".equals(url.getScheme()) && url.getEncodedFragment() == null
@@ -101,7 +125,9 @@ final class LocalAssets extends WebViewClient {
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
             headers.put("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
-                + "style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/ https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search; worker-src blob:; "
+                + "style-src 'self'; font-src 'self'; img-src 'self' data: blob:; "
+                + "media-src 'self' blob: " + WHAT_SOURCE + "; connect-src " + WHAT_SOURCE
+                + " wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/ https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search; worker-src blob:; "
                 + "frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
             return new WebResourceResponse(type, type.startsWith("image/") || type.startsWith("font/") || type.startsWith("audio/") ? null : "UTF-8",
                 200, "OK", headers, data);

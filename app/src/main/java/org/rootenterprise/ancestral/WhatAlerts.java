@@ -136,7 +136,7 @@ final class WhatAlerts {
         Intent intent=new Intent(c,MainActivity.class).setAction(OPEN+grant);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL)
                 :new Notification.Builder(c).setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH);
-        PixelNotice.style(c,b,"what",summary?count+" unread messages":"New message in What?")
+        PixelNotice.style(c,b,"what",count>1?count+" unread messages":"New message in What?")
                 .setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c,JOB,intent,PendingIntent.FLAG_IMMUTABLE));
         if(Build.VERSION.SDK_INT>=26){

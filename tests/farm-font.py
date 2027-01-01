@@ -45,6 +45,7 @@ STUBS={
         import android.net.Uri;
         public class WebResourceRequest {
             String[] fields;
+            public java.util.Map<String,String> getRequestHeaders(){return java.util.Map.of();}
             public WebResourceRequest(String line){fields=line.split(" ",3);}
             public String getMethod(){return fields[0];}
             public boolean isForMainFrame(){return fields[1].equals("main");}
@@ -74,9 +75,39 @@ STUBS={
         import android.content.res.AssetManager;
         import android.webkit.WebResourceRequest;
         public class Probe {
+            static void route(LocalAssets client,boolean pass,String method,String url,String... fields) {
+                var req=new WebResourceRequest(method+" "+url){
+                    public java.util.Map<String,String> getRequestHeaders(){
+                        return fields.length==2?java.util.Map.of(fields[0],fields[1]):java.util.Map.of();
+                    }
+                };
+                if((client.shouldInterceptRequest(null,req)==null)!=pass||!client.shouldOverrideUrlLoading(null,req))
+                    throw new AssertionError(method+" "+url);
+            }
+            static void whatFiles(LocalAssets client){
+                String path="https://thedynamiclinker.com/yhwh/ios/ancestral/api/what-files/",url=path+"a".repeat(64);
+                String type="application/octet-stream",preflight="Access-Control-Request-Method";
+                route(client,true,"GET sub",url,"Range","bytes=0-1");
+                route(client,true,"HEAD sub",url);
+                route(client,true,"OPTIONS sub",url,preflight,"GET");
+                route(client,true,"OPTIONS sub",url+"/639",preflight,"PUT");
+                for(int i=0;i<640;++i)route(client,true,"PUT sub",url+"/"+i,"content-type",type);
+                for(String bad:new String[]{"","/","/-1","/00","/640","/6400","/0?x","/0#x","%2F1"})
+                    route(client,false,"PUT sub",url+bad,"Content-Type",type);
+                for(String bad:new String[]{url+"/0",url+"?x",url+"#x",url+"a",url.substring(0,url.length()-1),
+                         url.replace("https:","http:"),url.replace(".com/",".com.evil/"),path+"A".repeat(64)})
+                    route(client,false,"GET sub",bad);
+                route(client,false,"PUT sub",url+"/0","Content-Type","text/html");
+                route(client,false,"GET sub",url,"COOKIE","test");
+                route(client,false,"GET sub",url,"authorization","test");
+                route(client,false,"GET main",url);
+                route(client,false,"OPTIONS sub",url,preflight,"PUT");
+                route(client,false,"POST sub",url);
+            }
             public static void main(String[] args) throws IOException {
                 var files=new AssetManager();
                 var client=new LocalAssets(files);
+                whatFiles(client);
                 var in=new BufferedReader(new InputStreamReader(System.in));
                 System.out.println(LocalAssets.HOME);
                 for(String line;(line=in.readLine())!=null;){
