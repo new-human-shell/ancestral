@@ -19,7 +19,7 @@ window.FarmDevices=(()=>{
     phone:['Landline','#447557'],album:['Solomon','#bb6555'],music:['Music','#973f66'],research:['Research','#715094'],
     loom:['Wraps','#307f77'],words:['Words','#8a546c'],kitchen:['Kitchen','#a94b49'],reading:['Reading','#754975'],news:['News','#ac313d'],
     proofs:['Margins','#336396'],work:['Workshop','#a76337'],thoughts:['Bunny','#805675'],art:['Gallery','#8e4857'],
-    people:['People','#b06554'],score:['Music','#b36d23'],lab:['With Lulu','#2d7974'],time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
+    people:['People','#b06554'],score:['Tubes','#b3293b'],lab:['With Lulu','#2d7974'],time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
   };
   const screens={
     jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','phone','lab','people','score'],
@@ -111,8 +111,13 @@ window.FarmDevices=(()=>{
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
-    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
-    if(id==='email'){
+    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
+    if(id==='score'){
+      // A stepped red television, lit along the top edge.
+      r(1,3,16,11,'#e43645');r(2,2,14,12,'#eb3546');r(3,2,12,1,'#ff7463');
+      r(3,13,12,1,'#d7233b');r(2,14,14,1,'#991f39');
+      [2,4,6,7,6,4,2].forEach((width,i)=>r(6,5+i,width,1,'#fffbe7'));
+    }else if(id==='email'){
       r(3,5,3,8,'#4285f4');r(12,5,3,8,'#34a853');
       for(let x=0;x<6;x++){
         const y=4+Math.floor(x*.8);
@@ -569,7 +574,7 @@ window.FarmDevices=(()=>{
     const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
-      walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
+      walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
     // Only offer Wobot the apps present on this phone. Opening one still uses
     // its normal screen, permissions and Back stack. No borrowed phones.
@@ -614,7 +619,7 @@ window.FarmDevices=(()=>{
       group('Out of the apartment',[
         group('Call someone',[['People','people','people'],window.FarmRollCall?.entry?.(),window.FarmWires?.entry?.()]),
         group('Take a walk',[['Walks',map,'walks'],window.FarmAlong?.entry?.(),window.FarmDayOff?.entry?.()]),
-        group('Above the music room',[['On three','on-three','lift','My place above the music room'],['Music','score']])]),
+        group('Above the music room',[['On three','on-three','lift','My place above the music room'],['Tubes','score']])]),
       group('Back at the house',[
         group('Through the kitchen window',[
           ['The kitchen window','afternoon','afternoon'],['Things I recognize','growing']]),
@@ -633,7 +638,7 @@ window.FarmDevices=(()=>{
       (wall?canvas(126,62,wall+' bunnies on Ramya’s home screen'):'')+
       '<div class="pocket-bar"></div></div>',[],'phone');
     if(wall)bunnies(root,wall);
-    const shortcuts={people:()=>open('people'),score:()=>open('score'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:()=>cat(),music:()=>music(id),research:()=>research(),
+    const shortcuts={people:()=>open('people'),score:()=>open('score','library'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:()=>cat(),music:()=>music(id),research:()=>research(),
       reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,walkies:()=>FarmRamyaApp.open(()=>drawer(id)),pocket:()=>FarmDesk.open('little',()=>drawer(id),null,id),
       desk:()=>open('company'),shelf:()=>open('library'),memory:()=>open('elsewhen'),work:()=>open('workshop'),
       kitchen:()=>open('fridge'),loom:()=>open('wraps'),map:map,phone:()=>FarmLife.visiting?FarmDay.showClock():Homestead.phone(),

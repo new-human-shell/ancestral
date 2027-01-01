@@ -42,6 +42,12 @@ Open **Phone → Wobot** to type or dictate a question. Choose a screenshot to g
 
 Tap **Read aloud** to hear a reply. Automatic chooses an installed voice for the language of the answer. Tap **Stop** or begin dictation to cut it off. On iOS 17 and later, **Stop when I talk** uses the microphone during playback to detect speech on the device. It stops the reading without transcribing the interruption.
 
+## Tubes
+
+Open **Tubes → Library**, tap a recording’s download arrow, then choose **Audio** (MP3) or **Video** (MP4). Use recordings you have permission to save. The native iPhone app saves to **Files → On My iPhone → Ancestral → Downloads** by default. Choose a different folder through Files to grant access. The game receives a folder name and a device-local identifier. Downloads work without installing a separate app. Keep Ancestral open for long transfers because iOS limits background time.
+
+The first Xcode build fetches the same pinned Python, yt-dlp, EJS, certifi and LAME sources used by the standalone [YTDL app](https://github.com/thedynamiclinker/thedynamiclinker.com/tree/7452cd42f6c243c6a9ea381f08c72b0baa27514a/native/ytdl-ios). The build checks the source digests, links the native bridge and packages the runtime with the app. The device needs no code downloads. After building, run the local transfer and cancellation checks with `PYTHONPATH=/path/to/Ancestral.app/app python3.13 -BS tests/tubes_engine.py` from this directory.
+
 ## Build
 
 The repository's Xcode project reads the homestead from `../app/src/main/assets`. The downloadable Xcode project carries those assets in `Ancestral/Homestead`. The native and Home Screen editions have separate local storage. Use the family backup controls to transfer a saved homestead.

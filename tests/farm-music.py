@@ -32,6 +32,9 @@ def run(browser):
 
     p.evaluate("FarmLife.open('phone')")
     p.locator('[data-shortcut=score]').tap()
+    assert p.locator('.mix-library').is_visible()
+    assert p.locator('[data-choice=score-all][aria-pressed=true]').is_visible()
+    tap('now')
     assert p.get_by_role('button', name='Play', exact=True).is_visible()
     tap('switch')
     track('road')
@@ -83,6 +86,7 @@ def run(browser):
     tap('now')
     assert p.get_by_role('button', name='Play', exact=True).is_visible()
     p.reload()
+    p.wait_for_function("FarmLife.role === 'jason'")
     p.evaluate("FarmLife.open('score')")
     tap('list')
     tap('liked')

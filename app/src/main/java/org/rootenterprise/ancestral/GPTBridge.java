@@ -273,6 +273,9 @@ final class GPTBridge {
         record=null;
         if(old!=null)old.release();
     }
+    boolean closeVisibleRecord(){
+        return record!=null && record.width>0 && record.height>0 && closeRecord();
+    }
     boolean closeRecord(){
         if(record==null)return false;
         releaseRecord();

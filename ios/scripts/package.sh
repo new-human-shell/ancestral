@@ -31,6 +31,10 @@ for index in {1..11}; do
     /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:Alt$index" "$app/Info.plist" >/dev/null
 done
 test -f "$app/Bridge.js"
+test -s "$app/Frameworks/Python.framework/Python"
+test -s "$app/app/engine.py"
+test -s "$app/app/yt_dlp/__init__.py"
+test -s "$app/Notices/LAME/COPYING"
 test -f "$app/Homestead/farm-voice.js"
 test -f "$app/Homestead/farm-game.js"
 for index in {0..11}; do test -s "$app/Homestead/art/icon$index.png"; done

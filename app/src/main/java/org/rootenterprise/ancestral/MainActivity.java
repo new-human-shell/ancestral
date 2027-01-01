@@ -53,6 +53,7 @@ public final class MainActivity extends Activity {
     private String pendingFoosball;
     private AppUpdates updates;
     private FolderStream folders;
+    private TubeFiles tubes;
     private ChatAssistant assistant;
     private AccountDrawer accounts;
     private GPTBridge gpt;
@@ -162,6 +163,8 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(gpt,"AncestralGPT");
         assistant = ChatAssistant.attach(this, web);
         web.addJavascriptInterface(assistant, "Plan");
+        tubes=new TubeFiles(this,web);
+        web.addJavascriptInterface(tubes,"TubeFiles");
         folders=new FolderStream(this,web);
         web.addJavascriptInterface(folders,"FolderStream");
         phone = new Physical(this,web,DeviceTools.install(this,web));
@@ -818,6 +821,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(tubes!=null&&tubes.result(request,result,data))return;
         if(emailClient!=null&&emailClient.result(request,result,data))return;
         if (mediaChooser != null && mediaChooser.result(request, result, data)) return;
         if (request == InviteContacts.PICK) { inviteContacts.result(result,data); return; }
@@ -1015,6 +1019,8 @@ public final class MainActivity extends Activity {
             web.removeJavascriptInterface("AncestralFoosball");
             web.removeJavascriptInterface("AncestralUpdates");
             web.removeJavascriptInterface("Plan");
+            web.removeJavascriptInterface("TubeFiles");
+            if(tubes!=null)tubes.close();
             web.removeJavascriptInterface("FolderStream");
             web.removeJavascriptInterface("DeviceTools");
             if(folders!=null)folders.close();
@@ -1026,7 +1032,8 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
     @Override public void onBackPressed() {
-        if (gpt != null && gpt.closeRecord()) return;
+        // Give an open download sheet priority over the hidden video.
+        if (gpt != null && gpt.closeVisibleRecord()) return;
         web.evaluateJavascript("Boolean(typeof window.handleBack==='function' && window.handleBack())", result -> {
             if (!"true".equals(result)) super.onBackPressed();
         });

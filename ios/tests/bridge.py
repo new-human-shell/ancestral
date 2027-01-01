@@ -310,6 +310,13 @@ def check_native_receipt(browser):
     page.route('https://ios.invalid/',lambda r:r.fulfill(status=200,content_type='text/html',body='<body>'))
     page.goto('https://ios.invalid/')
     page.add_script_tag(content=HOST+(ROOT/'ios/Ancestral/Bridge.js').read_text())
+    request = json.dumps({'id':'fixture', 'op':'folders'})
+    assert page.evaluate("""raw=>{
+      TubeFiles.request(raw)
+      return calls.at(-1)
+    }""", request)=={'op':'tubes','args':[request]}
+    plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
+    assert plist['UIFileSharingEnabled'] and plist['LSSupportsOpeningDocumentsInPlace']
     page.evaluate("""() => {
       Object.defineProperty(window.crypto,'subtle',{value:undefined});
       window.FarmTogether={familyActive:()=>false,transport:async()=>({code:0})};

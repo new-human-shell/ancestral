@@ -173,6 +173,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var web: WKWebView!
     private var record: RecordPlayer?
     private let agent = Agent()
+    private let tubeFiles = TubeFiles()
     private lazy var wobotReader = WobotReader { [weak self] id, speaking, warning in
         self?.call("window.dispatchEvent(new CustomEvent('wobot-speech',{detail:{id,speaking,warning}}))",
                    ["id":id, "speaking":speaking, "warning":warning])
@@ -703,6 +704,11 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil,
                   let destination = links[args[0]], let url = URL(string:destination) else { return }
             UIApplication.shared.open(url)
+        case "tubes" where args.count == 1 && message.webView === web:
+            tubeFiles.request(args[0], from:self) { [weak self, weak sender = message.webView] detail in
+                guard let self, let sender, sender === self.web else { return }
+                self.call("window.dispatchEvent(new CustomEvent('tubes-reply',{detail}))", ["detail":detail])
+            }
         case "playRecord","openRecord":
             guard message.webView === web, args.count == 2,
                   UIApplication.shared.applicationState == .active, presentedViewController == nil,

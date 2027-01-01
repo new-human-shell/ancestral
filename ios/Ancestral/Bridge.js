@@ -17,6 +17,9 @@
       return validIcon(index) && await iconRequest(String(index)) === true;
     }
   })});
+  Object.defineProperty(window,'TubeFiles',{value:Object.freeze({
+    request:raw=>send('tubes',raw)
+  })});
   Object.defineProperty(window,'AncestralGPT',{value:Object.freeze({
     start:id=>send('gptStart',id),
     stop:(id,cancel)=>send('gptStop',id,cancel?'1':'0'),

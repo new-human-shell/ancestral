@@ -22,6 +22,8 @@
 		A00000000000000000000011 /* FoosballNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000011; };
 		A00000000000000000000013 /* SignedUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000013; };
 		A00000000000000000000012 /* WobotReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000012; };
+		A00000000000000000000015 /* TubeFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000015; };
+		A00000000000000000000016 /* TubeMP3.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000016; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +47,8 @@
 		B00000000000000000000011 /* FoosballNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoosballNotifications.swift; sourceTree = "<group>"; };
 		B00000000000000000000013 /* SignedUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignedUpdate.swift; sourceTree = "<group>"; };
 		B00000000000000000000012 /* WobotReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WobotReader.swift; sourceTree = "<group>"; };
+		B00000000000000000000015 /* TubeFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TubeFiles.swift; sourceTree = "<group>"; };
+		B00000000000000000000016 /* TubeMP3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TubeMP3.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -55,7 +59,7 @@
 		};
 		C00000000000000000000002 = {
 			isa = PBXGroup;
-			children = (B00000000000000000000001, B0000000000000000000000D, B0000000000000000000000E, B0000000000000000000000F, B00000000000000000000010, B00000000000000000000014, B00000000000000000000011, B00000000000000000000012, B00000000000000000000013, B0000000000000000000000C, B0000000000000000000000B, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004, B00000000000000000000005, B00000000000000000000008);
+			children = (B00000000000000000000001, B0000000000000000000000D, B0000000000000000000000E, B0000000000000000000000F, B00000000000000000000010, B00000000000000000000014, B00000000000000000000016, B00000000000000000000015, B00000000000000000000011, B00000000000000000000012, B00000000000000000000013, B0000000000000000000000C, B0000000000000000000000B, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004, B00000000000000000000005, B00000000000000000000008);
 			path = Ancestral;
 			sourceTree = "<group>";
 		};
@@ -72,7 +76,7 @@
 		D00000000000000000000001 /* Ancestral */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = F00000000000000000000002;
-			buildPhases = (E00000000000000000000001, E00000000000000000000002, E00000000000000000000003, E00000000000000000000006);
+			buildPhases = (E00000000000000000000007, E00000000000000000000001, E00000000000000000000002, E00000000000000000000003, E00000000000000000000006);
 			buildRules = ();
 			dependencies = ();
 			name = Ancestral;
@@ -133,7 +137,7 @@
 		E00000000000000000000001 = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (A00000000000000000000001, A0000000000000000000000D, A0000000000000000000000E, A0000000000000000000000F, A00000000000000000000010, A00000000000000000000014, A00000000000000000000011, A00000000000000000000012, A00000000000000000000013, A0000000000000000000000C, A0000000000000000000000B, A00000000000000000000002, A00000000000000000000003);
+			files = (A00000000000000000000001, A0000000000000000000000D, A0000000000000000000000E, A0000000000000000000000F, A00000000000000000000010, A00000000000000000000014, A00000000000000000000016, A00000000000000000000015, A00000000000000000000011, A00000000000000000000012, A00000000000000000000013, A0000000000000000000000C, A0000000000000000000000B, A00000000000000000000002, A00000000000000000000003);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E00000000000000000000004 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000006); runOnlyForDeploymentPostprocessing = 0; };
@@ -159,6 +163,28 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+        E00000000000000000000007 /* Prepare Tubes */ = {
+            isa = PBXShellScriptBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            inputPaths = (
+                "$(SRCROOT)/scripts/tubes/build.sh",
+                "$(SRCROOT)/scripts/tubes/MP3/build.sh",
+                "$(SRCROOT)/scripts/tubes/Runtime/engine.py",
+                "$(SRCROOT)/scripts/tubes/Runtime/stage.py",
+                "$(SRCROOT)/scripts/tubes/Runtime/YTDLBridge.h",
+                "$(SRCROOT)/scripts/tubes/Runtime/YTDLBridge.m",
+            );
+            name = "Prepare Tubes";
+            outputPaths = (
+                "$(DERIVED_FILE_DIR)/Tubes/Bridge.h",
+                "$(DERIVED_FILE_DIR)/Tubes/libTubes.a",
+                "$(DERIVED_FILE_DIR)/Tubes/bundle/Frameworks/Python.framework/Python",
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/bash;
+            shellScript = "bash \"$SRCROOT/scripts/tubes/build.sh\"";
+        };
         E00000000000000000000006 /* Bundle homestead */ = {
             isa = PBXShellScriptBuildPhase;
             alwaysOutOfDate = 1;
@@ -204,13 +230,23 @@
 		F10000000000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = B00000000000000000000007;
-			buildSettings = {};
+			buildSettings = {
+                SWIFT_OBJC_BRIDGING_HEADER = "$(DERIVED_FILE_DIR)/Tubes/Bridge.h";
+                FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(DERIVED_FILE_DIR)/Tubes/runtime/slice");
+                LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(DERIVED_FILE_DIR)/Tubes");
+                OTHER_LDFLAGS = ("$(inherited)", "-lTubes", "-framework", Python, "-framework", JavaScriptCore);
+            };
 			name = Debug;
 		};
 		F10000000000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = B00000000000000000000007;
-			buildSettings = {};
+			buildSettings = {
+                SWIFT_OBJC_BRIDGING_HEADER = "$(DERIVED_FILE_DIR)/Tubes/Bridge.h";
+                FRAMEWORK_SEARCH_PATHS = ("$(inherited)", "$(DERIVED_FILE_DIR)/Tubes/runtime/slice");
+                LIBRARY_SEARCH_PATHS = ("$(inherited)", "$(DERIVED_FILE_DIR)/Tubes");
+                OTHER_LDFLAGS = ("$(inherited)", "-lTubes", "-framework", Python, "-framework", JavaScriptCore);
+            };
 			name = Release;
 		};
         F10000000000000000000005 /* Debug */ = {

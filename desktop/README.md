@@ -112,3 +112,7 @@ For a Nix build use `nix build .#ancestral` or `nix build .#ancestral-tty`. The 
 ## Communication
 
 Android SMS uses the carrier, and Email connects directly to IMAP and SMTP. On iOS both use the in-app system composers. Browser and Linux builds hand drafts to the configured handler. What? chats use the signed-in Ancestral account. What? and IMAP notification controls require the native app. Both Android and iOS support periodic What? alerts. Android also offers fast checks with a quiet status notification. Web and Linux show the unread badge during play. Voice notes require a supported microphone and media recorder.
+
+## Tubes
+
+Browser and Linux builds show the same offline covers, search, favorites and YouTube player. Saving MP3 and MP4 files needs a native phone's local download engine and folder permissions. The download arrow appears only when the native Tubes bridge is present. Use the player's external link to open the original video in a browser.

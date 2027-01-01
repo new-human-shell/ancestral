@@ -43,11 +43,11 @@
 .mix .mix-find input::placeholder{color:var(--muted)}
 .mix-filters{margin:8px 0}
 .mix-filters button[aria-pressed=true]{background:#a4f0b425;box-shadow:inset 0 0 0 1px #a4f0b480}
-.mix-list{height:clamp(126px,100dvh - 302px,425px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c2bcd170 transparent}
+.mix-list{height:clamp(126px,100dvh - 334px,425px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c2bcd170 transparent}
 .mix-row,.mix-bar{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center}
 .mix-row .mix-cue,.mix-bar [data-choice=score-now]{text-align:left;align-items:center;justify-content:flex-start;padding:7px 0;gap:11px}
 .mix-row .mix-cue span{min-width:0}
-.mix-row canvas{width:49px;height:49px;object-fit:cover;image-rendering:pixelated;border-radius:4px;flex:none}
+.mix-row canvas{width:56px;height:56px;object-fit:cover;image-rendering:pixelated;border-radius:4px;flex:none}
 .mix-row b,.mix-bar b{display:block;font-size:18px;letter-spacing:-.2px;line-height:1.08;font-weight:400}
 .mix-row small,.mix-bar small{display:block;color:var(--muted);font-size:16px;margin-top:2px;line-height:1.15}
 .mix-bar{grid-template-columns:42px minmax(0,1fr) 46px;gap:5px;background:#fff1;border-radius:7px;padding:5px;margin-top:8px}
@@ -100,7 +100,7 @@
  .mix-live .mix-filters button{font-size:16px}
  .mix-live .mix-stage{height:calc(100% - 51px);aspect-ratio:auto}
 }
-.mix-filters{grid-template-columns:.75fr 1.25fr 1.25fr}
+.mix-filters{grid-template-columns:1fr 1fr}
 .mix-filters button{padding:3px;gap:4px}
 .mix-list{scroll-padding-block:6px}
 .mix-status,.mix-meta span,.mix-time{font:400 17px/1.1 var(--farm-pixel)}
@@ -118,4 +118,57 @@
 @media(max-width:350px){
  .mix-filters svg{display:none}
  .mix-filters button{font-size:17px}
+}
+
+/* Tubes keeps the controls and type of the phone, even in Files. */
+.mix-quote{color:#ffdf98;font:18px/1 var(--farm-pixel);margin:0 0 12px;text-align:center}
+.mix:has(.mix-live) .mix-quote,.mix.tube-open>:not(.tube-sheet){display:none}
+.mix-row.mix-saveable{grid-template-columns:minmax(0,1fr) 40px 40px}
+.mix .tube-save{color:#a7defb;padding:8px;min-height:44px}
+.mix .tube-save svg{width:20px;height:20px}
+.mix-playing:has(.tube-save:not([hidden])){grid-template-columns:minmax(0,1fr) repeat(3,40px)}
+.mix .tube-sheet{font:20px/1.12 var(--farm-pixel);min-width:0;overflow-wrap:anywhere}
+.mix .tube-heading{display:flex;align-items:center;gap:14px;padding:4px 0 14px;border-bottom:2px solid #fff2}
+.mix .tube-heading canvas{width:72px;height:72px;image-rendering:pixelated;flex:none;box-shadow:0 3px #161528}
+.mix .tube-heading b{font-size:23px;line-height:1.03;display:block;color:#ffedc3}
+.mix .tube-sheet small{display:block;font-size:17px;color:var(--muted);margin-top:3px}
+.mix .tube-sheet h3{font-size:23px;line-height:1.1;margin:16px 0 12px}
+.mix .tube-sheet button,.mix .tube-transfer{
+ width:100%;background:#ffffff13;border:1px solid #fff3;border-bottom:3px solid #0b0b1f70;
+ border-radius:3px;min-height:46px;padding:8px 10px;font-size:20px;line-height:1.1;color:var(--paper)
+}
+.mix .tube-sheet button:disabled{opacity:.55}
+.mix .tube-pair{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.mix .tube-sheet [data-format]{display:grid;gap:3px;padding:15px 0;color:var(--muted);font-size:17px}
+.mix .tube-sheet [data-format] span{font-size:24px;color:var(--lime)}
+.mix .tube-sheet [data-format=mp4] span{color:#ffb1a2}
+.mix .tube-name{display:flex;align-items:center;justify-content:space-between;padding:12px 0 4px}
+.mix .tube-name label{display:flex;align-items:center;gap:6px;min-height:38px;margin:0;font:inherit;color:var(--paper)}
+.mix input.tube-fix{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--lime)}
+.mix #tube-file{width:100%;height:44px;background:#0c1029a1;border:1px solid #938eb5;box-shadow:none;color:var(--paper);font-size:20px;padding:8px;border-radius:2px}
+.mix .tube-preview,.mix .tube-filename,.mix .tube-path{display:block;color:#ffdf98;overflow-wrap:anywhere;margin:7px 0 14px;font-size:18px;line-height:1.18}
+.mix .tube-sheet .tube-destination,.mix .tube-folders button,.mix .tube-sheet .tube-pick{gap:10px;justify-content:flex-start;text-align:left}
+.mix .tube-sheet .tube-destination span,.mix .tube-folders button span:first-of-type{flex:1}
+.mix .tube-sheet .tube-destination small,.mix .tube-folders small{color:var(--lime);margin:0}
+.mix .tube-folders{max-height:min(33dvh,250px);overflow-y:auto;overscroll-behavior:contain;margin-bottom:12px;color:var(--muted)}
+.mix .tube-folders button+button{margin-top:4px}
+.mix .tube-sheet .tube-action{background:var(--lime);color:var(--ink);border-bottom-color:#519d86}
+.mix .tube-sheet .tube-start{margin-top:14px;font-size:22px}
+.mix .tube-message:not(:empty){margin-top:12px;color:#ffdf98}
+.mix .tube-message button{margin-top:8px}
+.mix .tube-transfer{min-height:36px;color:var(--lime);margin:0 0 7px;overflow-wrap:anywhere;font-size:17px}
+.mix .tube-sheet progress{width:100%;accent-color:var(--lime)}
+@media(max-height:540px){
+ .mix-quote{display:none}
+ .mix .tube-heading{padding-bottom:6px}
+ .mix .tube-heading canvas{width:48px;height:48px}
+ .mix .tube-sheet h3,.mix .tube-sheet .tube-start{margin:6px 0}
+ .mix .tube-name{padding-top:0}
+ .mix .tube-folders{max-height:25dvh}
+}
+@media(max-width:365px){
+ .mix-row .mix-cue{gap:7px}
+ .mix-row canvas{width:46px;height:46px}
+ .mix .mix-row b{font-size:18px}
+ .mix .mix-row small{font-size:15px}
 }

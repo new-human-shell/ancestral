@@ -462,7 +462,7 @@ window.FarmDay=(()=>{
       (!data.visiting?'<button type="button" class="btn small" id="life-save">Save / load game</button>':'')+
       '<button type="button" class="btn small" id="life-phone">'+'My phone'+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button>'+
       (!data.visiting?'<button type="button" class="btn small" id="life-outlet">Panera · a table with an outlet<small>Laptop and Terminal</small></button>':'')+
-      '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">♫ Music</button>'+
+      '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">▶ Tubes</button>'+
       (starter?'<button type="button" class="btn" id="life-player">'+(inStory?'Back to my own farm':'Jason, Ramya or Mei')+'</button>':'')+
       (!inStory&&!data.visiting&&data.role==='jason'&&(!people.luna||!people.mei||!people.ramya||FarmLife.get('storyFamily'))?'<button type="button" class="btn" id="life-story">'+(FarmLife.get('storyFamily')?'Use only my own household':'Play with the story family')+'</button>':'')+
       (data.visiting?'<button type="button" class="btn" id="farm-return-home">Return to my farm</button>':

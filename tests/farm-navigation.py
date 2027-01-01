@@ -119,12 +119,11 @@ def run(browser):
     back('[data-map=local][aria-current=page]', 'escape')
     back('.pocket-main')
     tap('[data-app=score]')
-    tap('[data-choice=score-list]')
-    tap('[data-choice=score-el]')
+    assert title() == 'Tubes'
+    assert p.locator('.mix-filters button').all_inner_texts() == ['All', 'Favorites']
+    tap('[data-choice=score-all]')  # Re-selecting All should not add another back step.
     tap('[data-choice=score-liked]')
-    back('[data-choice=score-el][aria-pressed=true]')
     back('[data-choice=score-all][aria-pressed=true]')
-    back('.mix-player')
     back('.pocket-main')
     tap('[data-app=gpt]')
     p.fill('#gpt-ask','Draft for later')

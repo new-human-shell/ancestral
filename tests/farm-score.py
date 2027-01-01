@@ -62,7 +62,7 @@ def run(browser):
     assert score()['quiet']
     tap('score-list')
     tracks = p.locator('[data-choice^="cue-"]')
-    assert tracks.count() == score()['tracks'] >= 17
+    assert tracks.count() == 0 and p.locator('[data-choice^="record-"]').count() == 28
     assert p.locator('#modal .life-actions > button:visible').count() <= 4
     query = p.get_by_label('Find music by title or place')
     query.fill('the two mail boats')
@@ -71,17 +71,21 @@ def run(browser):
     assert p.locator('[data-choice=cue-road]').is_visible()
     query.fill('zzzz')
     p.get_by_text('No matches · Clear search').tap()
-    assert not query.input_value() and tracks.count() == score()['tracks']
-    tap('cue-trial')
-    audible('trial')
-    tap('score-list')
-    tap('cue-brass')
-    audible('brass')
-    tap('score-list')
-    tap('cue-sparks')
-    audible('sparks')
-    for track in ('secondCup','blueGlass','forest','chalk','orange','lamps','afterhours','platform','paperback','bottles','reach','shuttle','mornings','greenway','tideline','lanterns','ladle','noon','imprint','edges','receiver','spool','outlet','crossing','paws','wheel','papertrain','thursdays','ferryride','supperbell','dawnwatch','silt','shards','torrent','swaptable','backroad','signalhill','signs','windowlight','sleepwalker','updraft','starfish','columns','brasswater','minutehand','teacup','daywater','stairlight','cushion','windowsill','calipers','waterwheel','busfare','picnic','aisles','porchlight','till','nightwire','elevenseconds','outofframe','yardbell','turnstile','bankholiday','moontide','pawprints','tealeaves','upright','hoist','castors','fourhands','handrail','puddles','sparrows'):
-        tap('score-list')
+    assert not query.input_value() and tracks.count() == 0
+    assert p.locator('[data-choice^="record-"]').count() == 28
+
+    # Find each game cue through the same title search the player uses.
+    # Broad searches collect the titles without depending on a debug API.
+    titles = {}
+    for letter in 'eaiou':
+        query.fill(letter)
+        titles.update(tracks.evaluate_all("""rows => rows.map(row =>
+          [row.dataset.choice.slice(4), row.querySelector('b').textContent])"""))
+        if len(titles) == score()['tracks']:
+            break
+    assert len(titles) == score()['tracks'] >= 17
+    for track in ('trial','brass','sparks','secondCup','blueGlass','forest','chalk','orange','lamps','afterhours','platform','paperback','bottles','reach','shuttle','mornings','greenway','tideline','lanterns','ladle','noon','imprint','edges','receiver','spool','outlet','crossing','paws','wheel','papertrain','thursdays','ferryride','supperbell','dawnwatch','silt','shards','torrent','swaptable','backroad','signalhill','signs','windowlight','sleepwalker','updraft','starfish','columns','brasswater','minutehand','teacup','daywater','stairlight','cushion','windowsill','calipers','waterwheel','busfare','picnic','aisles','porchlight','till','nightwire','elevenseconds','outofframe','yardbell','turnstile','bankholiday','moontide','pawprints','tealeaves','upright','hoist','castors','fourhands','handrail','puddles','sparrows'):
+        query.fill(titles[track])
         tap('cue-'+track)
         audible(track)
     assert p.evaluate('''() => {
@@ -120,12 +124,14 @@ def run(browser):
     p.evaluate("FarmGame.close()")
     silent()
     p.reload()
+    p.wait_for_function("FarmLife.role === 'jason'")
     assert score()['enabled'] and score()['quiet']
     p.locator('#farm-clock').tap()
     reveal(p, p.locator("#life-score"))
     p.locator('#life-score').tap()
     tap('score-switch')
     p.reload()
+    p.wait_for_function("FarmLife.role === 'jason'")
     assert not score()['enabled'] and score()['quiet'] and score()['state'] == 'idle'
     assert not errors, errors
     p.close()

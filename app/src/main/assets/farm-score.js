@@ -1360,14 +1360,15 @@ window.FarmScore=(()=>{
     for(let i=0;i<48*p.meter;i++)points.push(points.at(-1)+beatLength(p,i));
     return points;
   }
-  function listen(){
+  function listen(start){
+    const fromPhone=start==='library';
     const ids=Object.keys(pieces);
     const records=FarmRecords.catalog,collection={...pieces,...records};
     const elIds=Object.keys(records),allIds=[...ids,...elIds];
     const liked=FarmLife.get('scoreLikes',[]);
     const hearts=new Set(Array.isArray(liked)?liked.filter(id=>allIds.includes(id)):[]);
     let current=pieces[route()]||pieces.road,points=timeline(current),hold=0;
-    let favorites=false,elOnly=false,queue=ids,library=false,moving=false,repeat=false,endRecord=null,recordId=null;
+    let favorites=false,queue=ids,library=false,moving=false,repeat=false,endRecord=null,recordId=null;
     const icon={
       play:'M6 3v18l15-9Z',pause:'M5 4h5v16H5zm9 0h5v16h-5z',
       prev:'M4 4h3v16H4zm16 0L7 12l13 8Z',next:'M20 4h-3v16h3zM4 4l13 8-13 8Z',
@@ -1387,8 +1388,8 @@ window.FarmScore=(()=>{
     }
     const button=(action,label,shape,caption='')=>'<button type="button" data-choice="score-'+action+
       '" aria-label="'+label+'" title="'+label+'">'+glyph(shape)+caption+'</button>';
-    const root=FarmPage.show('Music',
-      '<div class="mix"><div class="mix-find">'+glyph('search')+
+    const root=FarmPage.show('Tubes',
+      '<div class="mix"><div class="mix-quote">“The internet is a series of tubes.”</div><div class="mix-find">'+glyph('search')+
       '<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" aria-label="Find music by title or place" placeholder="Song or artist">'+
       '<button type="button" class="mix-cover" aria-label="Edit cover">Cover</button></div>'+
       '<div class="mix-photo" hidden><input type="file" accept="image/*" hidden>'+
@@ -1405,13 +1406,13 @@ window.FarmScore=(()=>{
       button('auto','Follow the world','world','Follow world')+'</div>'+
       '<div class="mix-status"></div></section>'+
       '<section class="mix-library" hidden>'+
-      '<div class="mix-filters">'+button('all','All tracks','list','All')+
-       button('el','YHWH El songs','notes','YHWH El')+button('liked','Favorites','heart','Favorites')+'</div>'+
+      '<div class="mix-filters">'+button('all','All','notes','All')+
+       button('liked','Favorites','heart','Favorites')+'</div>'+
        '<section class="mix-record" hidden><div class="mix-stage"></div>'+
         '<div class="mix-playing"><div aria-live="polite"><h3></h3><p></p></div>'+
         '<a target="_blank" rel="noopener" aria-label="Open original recording">'+
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H5v14h14v-7M11 13 20 4m-7 0h7v7" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>'+
-        '<button type="button" aria-label="Close video" title="Close video">'+
+        '<button type="button" class="mix-stop" aria-label="Close video" title="Close video">'+
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5" stroke="currentColor" stroke-width="3"/></svg></button></div>'+
        '</section><div class="mix-list"></div>'+
        '<div class="mix-bar">'+button('back','Back to player','back')+
@@ -1424,6 +1425,9 @@ window.FarmScore=(()=>{
     const label=(key,title)=>{choice(key).title=title;choice(key).setAttribute('aria-label',title);};
     const pressed=(key,value)=>choice(key).setAttribute('aria-pressed',String(value));
     const player=find('.mix-player'),shelf=find('.mix-library');
+    const downloads=FarmTubes.attach(find('.mix'),records);
+    const playingDownload=downloads.button();
+    if(playingDownload)find('.mix-playing a').before(playingDownload);
     const position=()=>{
       if(!performanceBus||performanceBus.piece!==current)return hold;
       const {next,index,wrapAt}=performanceBus;
@@ -1502,34 +1506,34 @@ window.FarmScore=(()=>{
       if(!show)endRecord?.();
       library=show;player.hidden=show;shelf.hidden=!show;
       find('.mix-cover').hidden=show;find('.mix-photo').hidden=true;
-      document.getElementById('modal-title').textContent=show?'Library':'Music';
       modal.scrollTop=0;
-      if(!keep){search.value='';favorites=false;elOnly=false;}
+      if(!keep){search.value='';favorites=false;}
       if(show){tracks();list.scrollTop=0;}
       else list.replaceChildren();
     }
     const screens=[];
     function remember(){
-      screens.push({library,favorites,elOnly,q:search.value,y:list.scrollTop});
+      screens.push({library,favorites,q:search.value,y:list.scrollTop});
       if(screens.length>48)screens.shift();
     }
     function up(){
+      if(downloads.back())return true;
       if(endRecord){endRecord();return true;}
       const cover=find('.mix-photo');
       if(!cover.hidden){cover.hidden=true;return true;}
       const prior=screens.pop();
-      if(!prior&&!library)return false;
+      if(!prior&&(!library||fromPhone))return false;
       if(!prior){libraryMode(false);return true;}
-      ({favorites,elOnly}=prior);search.value=prior.q;
+      favorites=prior.favorites;search.value=prior.q;
       libraryMode(prior.library,true);list.scrollTop=prior.y;return true;
     }
     FarmNavigation.onBack(up,root);
     set('list',()=>{remember();libraryMode(true);});
-    label('back','Back');set('back',up);
+    label('back','Back');set('back',()=>{if(!up())handleBack();});
     set('now',()=>{remember();libraryMode(false);});
-    for(const filter of ['all','liked','el'])set(filter,()=>{
-      if(favorites!==(filter==='liked')||elOnly!==(filter==='el'))remember();
-      favorites=filter==='liked';elOnly=filter==='el';tracks();list.scrollTop=0;
+    for(const filter of ['all','liked'])set(filter,()=>{
+      if(favorites!==(filter==='liked'))remember();
+      favorites=filter==='liked';tracks();list.scrollTop=0;
     });
     // Keep album art while browsing and searching. The whole cache leaves
     // with this sheet, including every offscreen row.
@@ -1541,6 +1545,7 @@ window.FarmScore=(()=>{
       // Keep the Library, its scroll position and the current filter mounted.
       endRecord?.(true);
       recordId=id;
+      if(playingDownload)downloads.bind(playingDownload,records[id]);
       shelf.classList.add('mix-live');
       modal.scrollTop=0;
       const row=cache.get(id)?.firstChild;
@@ -1569,6 +1574,10 @@ window.FarmScore=(()=>{
         remember();libraryMode(false);select(id);
       };
       row.lastChild.onclick=()=>favorite(id);
+      if(source&&source!=='astounding'){
+        const save=downloads.button();
+        if(save){downloads.bind(save,records[id]);row.lastChild.before(save);row.classList.add('mix-saveable');}
+      }
       const cover=row.querySelector('canvas');
       if(source)FarmRecords.art(cover,records[id]);
       else{sleeve(cover,id);FarmRecords.custom(cover,id);}
@@ -1578,7 +1587,8 @@ window.FarmScore=(()=>{
     const clean=value=>value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     function tracks(){
       const query=clean(search.value),terms=query.split(' ');
-      const rows=(elOnly?elIds:allIds).filter(id=>{
+      // Keep game music searchable and preserve previously saved favorites.
+      const rows=(favorites||query?allIds:elIds).filter(id=>{
         const {title,where,voices}=collection[id];
         const words=clean([title,where,...voices].join(' '));
         return (!favorites||hearts.has(id))&&terms.every(term=>words.includes(term));
@@ -1588,7 +1598,7 @@ window.FarmScore=(()=>{
           clean(collection[id].where).startsWith(query)?2:3;
         rows.sort((a,b)=>rank(a)-rank(b));
       }
-      pressed('all',!favorites&&!elOnly);pressed('el',elOnly);pressed('liked',favorites);
+      pressed('all',!favorites);pressed('liked',favorites);
       const at=list.scrollTop;
       list.replaceChildren();
       for(const id of rows){
@@ -1626,8 +1636,9 @@ window.FarmScore=(()=>{
       player.append(song);
     }
     render();
+    if(fromPhone)libraryMode(true);
     function tick(){
-      if(!root.isConnected||!modal.open){releaseCovers();endRecord?.();return;}
+      if(!root.isConnected||!modal.open){downloads.dispose();releaseCovers();endRecord?.();return;}
       const song=performanceBus;
       if(!moving&&song&&song.piece===current){
         if(song.wrapAt&&ac.currentTime>=song.wrapAt){

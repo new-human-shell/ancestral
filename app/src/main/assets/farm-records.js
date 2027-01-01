@@ -1,6 +1,6 @@
 /* YHWH El's static music shelf. See new-human-shell/yhwh-el 521d2a00
    etc/default/{levels,songs}.json. No search terms or photos leave the device.
-   Only an explicit play request contacts the selected recording's host. */
+   Only an explicit play or download request contacts the selected recording's host. */
 'use strict';
 window.FarmRecords=(()=>{
   const entries=[
@@ -71,18 +71,29 @@ window.FarmRecords=(()=>{
     };
     img.src=data;
   }
+  // One offline atlas, four columns in catalog order. Each tile was
+  // illustrated from its video thumbnail, or a frame from Astounding.
+  let sleeves;
   function art(canvas,track){
-    const i=track.index,ink='#131329',gold='#fff0ae';
-    const [light,shade]=[['#ff9183','#aa3657'],['#ffd067','#d77340'],['#b5eeba','#2f8279'],
-      ['#efb8ff','#7d4da2'],['#94e1f8','#33719c']][i%5];
-    const {rect:r,ellipse:e}=FarmArt.brush(canvas.getContext('2d'));
-    r(0,0,144,96,shade);
-    for(let x=-96;x<144;x+=24)for(let y=0;y<96;y+=4)r(x+y,y,12,4,light);
-    e(75,51,40,40,shade);e(72,48,40,40,ink);
-    for(let radius=35;radius>=20;radius-=6){e(72,48,radius,radius,'#35354e');e(72,48,radius-2,radius-2,ink);}
-    e(72,48,16,16,light);e(72,48,6,6,ink);
-    for(const [x,y] of [[41,17],[108,70]]){r(x-5,y,12,2,gold);r(x,y-5,2,12,gold);}
-    custom(canvas,track.id);
+    if(!sleeves){
+      const sheet=new Image();
+      sleeves=new Promise(resolve=>{
+        sheet.onload=()=>resolve(sheet);
+        sheet.onerror=()=>resolve(null);
+        sheet.src='art/tubes.webp';
+      });
+    }
+    canvas.width=canvas.height=112;
+    const d=canvas.getContext('2d');
+    d.fillStyle='#26233f';d.fillRect(0,0,112,112);
+    sleeves.then(sheet=>{
+      if(sheet){
+        const i=track.index;
+        d.drawImage(sheet,(i%4)*112,Math.floor(i/4)*112,112,112,0,0,112,112);
+        canvas.dataset.art=track.source;
+      }
+      custom(canvas,track.id);
+    });
   }
   // Source bytes stay in memory. Only the tiny sleeve is kept on this device.
   function covers(root,current,refresh){
@@ -167,7 +178,7 @@ window.FarmRecords=(()=>{
       stage.replaceChildren();pane.hidden=true;delete pane.dataset.score;
       if(root.isConnected&&modal.open)back(replacing);
     }
-    pane.querySelector('button').onclick=()=>done();
+    pane.querySelector('button:not(.tube-save)').onclick=()=>done();
     original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
     original.title=movieTrack?'Open video':'Open YouTube';
     original.setAttribute('aria-label',original.title);

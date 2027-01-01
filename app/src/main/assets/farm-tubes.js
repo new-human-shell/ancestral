@@ -1,0 +1,263 @@
+/* Only the native host owns file grants and staging. The game sees
+   display names, opaque folder keys and the running transfer's progress. */
+'use strict';
+window.FarmTubes=(()=>{
+  // Match the order in thedynamiclinker/exec bin/fixnames, including ASCII tr.
+  function fixNames(value){
+    return value.replace(/[A-Z]/g,c=>c.toLowerCase()).replace(/[_ ()]/g,'-')
+      .replace(/-+/g,'-').replace(/-$/,'').replace(/[!,;‘’]/g,'').replace(/\.txt$/,'')
+      .replace(/-\./g,'.').replace(/\.-/g,'-').replace(/\.+/g,'.').replace(/&/g,'-and-')
+      .replace(/[\[\]']/g,'').replace(/[“”]/g,'"').replace(/^-/,'').replace(/\+/g,'-')
+      .replace(/[#"：:｜]/g,'').replace(/⧸/g,'-').replace(/-+/g,'-').replace(/[?＂]/g,'').replace('？','');
+  }
+  function filename(value,format,fix){
+    let stem=value.trim().replace(/\.(mp3|mp4)$/i,'');
+    if(fix)stem=fixNames(stem);
+    stem=stem.replace(/[\x00-\x1f\x7f/\\:*?"<>|\u202a-\u202e\u2066-\u2069]/g,'-');
+    if(fix)stem=stem.replace(/-+/g,'-');
+    const utf8=new TextEncoder();
+    let bytes=0,out='';
+    for(const c of stem){
+      bytes+=utf8.encode(c).length;
+      if(bytes>180)break;
+      out+=c;
+    }
+    return (out.replace(/^[.\s-]+|[.\s-]+$/g,'')||'download')+'.'+format;
+  }
+  let sequence=0;
+  function request(op,fields={}){
+    const id='tube-'+(++sequence);
+    return new Promise((resolve,reject)=>{
+      function finish(){
+        clearTimeout(timeout);
+        window.removeEventListener('tubes-reply',receive);
+      }
+      function receive({detail}){
+        if(detail?.id!==id)return;
+        finish();
+        if(detail.error)reject(Error(detail.error));else resolve(detail);
+      }
+      const timeout=setTimeout(()=>{
+        finish();reject(Error('No response. Try again.'));
+      },op==='pick'?300000:20000);
+      window.addEventListener('tubes-reply',receive);
+      try{window.TubeFiles.request(JSON.stringify({op,id,...fields}));}
+      catch{finish();reject(Error('Downloads are unavailable on this device.'));}
+    });
+  }
+  const folderKey='ancestral.tubes.destination.v1';
+  const downloads={key:'downloads',label:'Downloads'};
+  function savedFolder(){
+    try{
+      const f=JSON.parse(localStorage.getItem(folderKey));
+      if(f&&typeof f.label==='string'&&typeof f.key==='string')return f;
+    }catch{}
+    return downloads;
+  }
+  const arrow='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
+    '<path d="M7 1h4v7h4v2h-2v2h-2v2H7v-2H5v-2H3V8h4zM1 12h2v3h12v-3h2v5H1z"/></svg>';
+  const folderIcon='<svg viewBox="0 0 20 16" aria-hidden="true" shape-rendering="crispEdges">'+
+    '<path fill="#da8044" d="M1 1h7v2h10v12H1z"/><path fill="#ffdf7c" d="M1 2h6v2h11v2H1z"/>'+
+    '<path fill="#fff5c5" d="M3 5h13v4H3z"/><path fill="#f5b352" d="M2 7h17v3h-1v4H2z"/></svg>';
+  function attach(root,records){
+    if(!window.TubeFiles?.request)return {button:()=>null,back:()=>false,dispose(){}};
+    const panel=document.createElement('section'),banner=document.createElement('button');
+    panel.className='tube-sheet';panel.hidden=true;
+    banner.type='button';banner.className='tube-transfer';banner.hidden=true;
+    root.append(panel);root.querySelector('.mix-find').before(banner);
+    const find=s=>panel.querySelector(s);
+    let page='',item,format,original,clean,folder,trigger,scroll,path=[],browse=true;
+    let generation=0,poll,disposed=false,state={},pending=false,revision=0;
+    const active=()=>!disposed&&root.isConnected&&modal.open;
+    const currentTrack=()=>Object.values(records).find(t=>t.source===state.source);
+    function button(){
+      const b=document.createElement('button');
+      b.type='button';b.className='tube-save';b.innerHTML=arrow;
+      return b;
+    }
+    function bind(b,track){
+      b.hidden=track.source==='astounding';
+      b.title='Download '+track.title;
+      b.setAttribute('aria-label',b.title);
+      b.onclick=()=>open(track,b);
+    }
+    function open(track,b){
+      if(!track||track.source==='astounding'||pending)return;
+      item=track;trigger=b;scroll=modal.scrollTop;
+      original=track.where.split(' · ')[0]+' - '+track.title;
+      folder=savedFolder();format='';clean=true;path=[];
+      root.classList.add('tube-open');
+      panel.hidden=false;
+      if(state.busy)showTransfer();else choose();
+    }
+    function close(){
+      page='';generation++;
+      root.classList.remove('tube-open');panel.hidden=true;panel.replaceChildren();
+      modal.scrollTop=scroll;
+      trigger?.focus({preventScroll:true});
+    }
+    function back(){
+      if(!page)return false;
+      if(page==='folders'){
+        if(path.length){path.pop();folders();}
+        else confirm();
+      }else if(page==='confirm')choose();
+      else close();
+      return true;
+    }
+    function draw(next,inner){
+      generation++;page=next;
+      panel.innerHTML='<div class="tube-heading"><canvas aria-hidden="true"></canvas><div><b></b><small></small></div></div>'+
+        inner+'<div role="status" class="tube-message"></div>';
+      FarmRecords.art(find('canvas'),item);
+      find('b').textContent=item.title;find('small').textContent=item.where;
+      modal.scrollTop=0;
+    }
+    function message(text){
+      const box=find('.tube-message');
+      if(!box)return;
+      box.textContent=text;
+      if(/YTDL/.test(text)&&window.NativeCapabilities?.openSuiteUpdates){
+        const b=document.createElement('button');b.type='button';b.textContent='Update All';
+        b.onclick=()=>window.NativeCapabilities.openSuiteUpdates();box.append(b);
+      }
+    }
+    function choose(){
+      draw('choose','<h3>Audio or video?</h3><div class="tube-pair">'+
+        '<button type="button" data-format="mp3"><span>Audio</span> MP3</button>'+
+        '<button type="button" data-format="mp4"><span>Video</span> MP4</button></div>');
+      for(const b of panel.querySelectorAll('[data-format]'))b.onclick=()=>{
+        format=b.dataset.format;confirm();
+      };
+    }
+    function confirm(){
+      draw('confirm','<div class="tube-name"><label for="tube-file">File name</label>'+
+        '<label><input type="checkbox" class="tube-fix"> Fix names</label></div>'+
+        '<input type="text" id="tube-file" maxlength="250" autocomplete="off" autocapitalize="off" spellcheck="false">'+
+        '<output class="tube-preview" for="tube-file"></output>'+
+        '<button class="tube-destination" type="button">'+folderIcon+'<span></span><small>Change</small></button>'+
+        '<button class="tube-start tube-action" type="button">'+arrow+' Download '+format.toUpperCase()+'</button>');
+      const field=find('#tube-file'),fix=find('.tube-fix'),save=find('.tube-start');
+      field.value=original;fix.checked=clean;
+      const preview=()=>{
+        original=field.value;clean=fix.checked;
+        find('output').textContent=filename(original,format,clean);
+      };
+      field.oninput=fix.onchange=preview;preview();
+      field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();field.blur();}};
+      find('.tube-destination span').textContent=folder.label;
+      find('.tube-destination').onclick=()=>{path=[];folders();};
+      save.onclick=async()=>{
+        if(pending)return;
+        const token=generation;
+        pending=true;save.disabled=true;revision++;
+        message('Preparing…');
+        try{
+          const answer=await request('start',{source:item.source,format,name:filename(original,format,clean),folder:folder.key});
+          if(!active())return;
+          state=answer.state;
+          if(generation===token)showTransfer();
+          update();
+        }catch(e){if(active()&&token===generation)message(e.message);}
+        finally{pending=false;save.disabled=false;}
+      };
+    }
+    async function folders(){
+      const here=path.at(-1);
+      draw('folders','<h3>Save to</h3><div class="tube-path"></div><div class="tube-folders"></div>'+
+        (here?'<div class="tube-pair"><button type="button" class="tube-once">Use once</button>'+
+          '<button type="button" class="tube-default tube-action">Set default</button></div>':
+          '<button type="button" class="tube-pick">'+folderIcon+' Choose another folder…</button>'));
+      const box=find('.tube-folders'),token=generation;
+      const current=()=>active()&&token===generation;
+      const openFolder=f=>{path.push(f);folders();};
+      find('.tube-path').textContent=here?path.map(f=>f.label).join(' / '):'On this device';
+      if(here){
+        find('.tube-once').onclick=()=>{folder=here;confirm();};
+        find('.tube-default').onclick=()=>{
+          try{localStorage.setItem(folderKey,JSON.stringify(here));}
+          catch{message('Could not remember this folder. Try Use once.');return;}
+          folder=here;confirm();message('Default folder saved.');
+        };
+      }else{
+        const pick=find('.tube-pick');
+        pick.onclick=async()=>{
+          pick.disabled=true;
+          try{
+            const f=await request('pick');
+            if(current()&&f.folder)openFolder(f.folder);
+          }catch(e){if(current())message(e.message);}
+          finally{pick.disabled=false;}
+        };
+      }
+      box.textContent='Reading folders…';
+      try{
+        const data=here?(!browse||here.key==='downloads'?{folders:[]}:
+          await request('children',{folder:here.key})):await request('folders');
+        if(!current())return;
+        if(!here)browse=data.browse!==false;
+        const saved=savedFolder();
+        let entries=data.folders;
+        if(!here)entries=[...new Map([downloads,saved,...entries].map(f=>[f.key,f])).values()];
+        box.replaceChildren();
+        for(const f of entries){
+          const b=document.createElement('button');
+          b.type='button';b.innerHTML=folderIcon+'<span></span>'+
+            (f.key===saved.key?'<small>Default</small>':'')+'<span aria-hidden="true">›</span>';
+          b.querySelector('span').textContent=f.label;
+          b.onclick=()=>openFolder(f);box.append(b);
+        }
+        if(!entries.length)box.textContent='Save in this folder';
+      }catch(e){
+        if(!current())return;
+        box.textContent='';message(e.message);
+        if(here){find('.tube-once').disabled=true;find('.tube-default').disabled=true;}
+      }
+    }
+    function showTransfer(){
+      item=currentTrack()||item;
+      draw('transfer','<h3 class="tube-status"></h3><progress max="100"></progress>'+
+        '<div class="tube-filename"></div><button type="button" class="tube-end"></button>');
+      find('.tube-end').onclick=async()=>{
+        if(!state.busy){close();return;}
+        revision++;
+        try{state=(await request('cancel')).state;update();}
+        catch(e){message(e.message);poll=setTimeout(check,1200);}
+      };
+      paint();
+    }
+    function paint(){
+      if(page!=='transfer')return;
+      const meter=find('progress');
+      meter.hidden=!state.busy;
+      if(state.percent>=0)meter.value=state.percent;else meter.removeAttribute('value');
+      find('.tube-status').textContent=state.done?'Saved':state.message||'Preparing…';
+      find('.tube-filename').textContent=state.name||'';
+      find('.tube-end').textContent=state.busy?'Cancel download':'Done';
+    }
+    function update(){
+      if(!active())return;
+      clearTimeout(poll);
+      paint();
+      banner.hidden=!state.busy;
+      if(state.busy){
+        banner.textContent=state.message||'Preparing…';
+        banner.onclick=()=>open(currentTrack(),banner);
+        poll=setTimeout(check,650);
+      }
+    }
+    async function check(){
+      if(!active()||pending)return;
+      const rev=revision;
+      try{
+        const next=(await request('state')).state;
+        if(!active()||pending||rev!==revision)return;
+        if(state.busy&&!next.busy&&page!=='transfer')toast(next.done?'Saved '+next.name:next.message);
+        state=next;update();
+      }catch(e){if(state.busy&&active())poll=setTimeout(check,2000);}
+    }
+    check();
+    return {button,bind,back,dispose(){disposed=true;clearTimeout(poll);}};
+  }
+  return {attach,fixNames,filename};
+})();

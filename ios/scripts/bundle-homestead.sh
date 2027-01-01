@@ -20,3 +20,14 @@ PY
 # The web and Xcode exports retain their individual modules. Ship a single
 # copy in the native app to leave room for the offline recordings.
 python3 "$SRCROOT/scripts/combine.py" "$bundle" --compact
+
+# Keep compiler inputs outside the bundle. The family signer seals the nested
+# frameworks later. Personal builds and the simulator sign them here.
+app="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+tubes="$DERIVED_FILE_DIR/Tubes/bundle"
+rsync -a "$tubes/" "$app/"
+if [ "${CODE_SIGNING_ALLOWED:-YES}" != NO ]; then
+    for framework in "$tubes"/Frameworks/*.framework; do
+        /usr/bin/codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --timestamp=none "$app/Frameworks/${framework##*/}"
+    done
+fi
