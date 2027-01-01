@@ -365,13 +365,7 @@ window.FarmAlbumPortraits=(()=>{
     const look=looks[id];
     return {...AvatarMaker.preset(5,look.sex),hat:0,facial:0,detail:0,background:'#a9bbb7',...look};
   }
-  const referencePortraits={
-    'hudson-cooper':'art/faces-hudson-cooper.png',
-    'yury-kiselev':'art/faces-yury-kiselev.png',
-    'dimitry-fisher':'art/faces-dimitry-fisher.png'
-  };
   function image(id){
-    if(Object.hasOwn(referencePortraits,id))return referencePortraits[id];
     if(Object.hasOwn(looks,id)){
       if(!cache.has(id)){
         cache.set(id,AvatarMaker.image(appearance(id),'portrait'));

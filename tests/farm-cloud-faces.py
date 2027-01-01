@@ -30,7 +30,7 @@ with sync_playwright() as w:
     api = 'return {start,foe,'
     assert battle.count(api) == 1
     p.add_script_tag(content=battle.replace(api, 'return {qaEffect:effect,start,foe,', 1))
-    p.evaluate("""()=>{
+    p.evaluate("""async ()=>{
       const ok=(v,label)=>{if(!v)throw Error(label)};
       const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
       const cloud=(t,still=false)=>{
@@ -53,7 +53,23 @@ with sync_playwright() as w:
       cast.portrait(p3.getContext('2d'),'yhwh',0,0,0,{});
       ok(p0.toDataURL()===p3.toDataURL(),'cast portrait bypasses canonical smoke');
       const faces=FarmFaces.portraits();
-      ok(faces('yhwh').includes(p0.toDataURL()),'Faces profile differs from shared smoke');
+      const tile=document.createElement('div');
+      tile.innerHTML=faces('yhwh');
+      const img=tile.querySelector('img');
+      await img.decode();
+      const ctx=canvas(48,48).getContext('2d');
+      ctx.drawImage(img,0,0,48,48);
+      const pixels=ctx.getImageData(0,0,48,48).data;
+      const original=p0.getContext('2d').getImageData(0,0,48,48).data;
+      let area=0,base=0,black=0;
+      for(let i=0;i<48*48;i++){
+        if(original[4*i+3])base++;
+        if(!pixels[4*i+3])continue;
+        area++;
+        if(pixels[4*i]<20&&pixels[4*i+1]<20&&pixels[4*i+2]<32)black++;
+        ok(Math.hypot(i%48-23.5,Math.floor(i/48)-23.5)<22,'smoke brushes the circular edge');
+      }
+      ok(area>base*1.2&&area<base*1.6&&black>area*.3,'Faces needs a fuller black cloud');
       const gpt=faces('gpt');
       ok(gpt!==faces('yhwh')&&gpt.startsWith('<img'),'missing GPT portrait');
       const still=canvas(100,100),walk=canvas(100,100),walking=canvas(100,100);

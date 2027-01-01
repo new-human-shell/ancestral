@@ -189,6 +189,8 @@ function normalize(raw,legacy=0){
   if(raw.groomed===true)v.groomed=true;
   if(raw.smoothSkin===true)v.smoothSkin=true;
   if(raw.highCrown===true)v.highCrown=true;
+  if(raw.silverTemples===true)v.silverTemples=true;
+  if(raw.looseLocks===true)v.looseLocks=true;
   if(raw.broadShoulders===true)v.broadShoulders=true;
   if(raw.suspenders===true)v.suspenders=true;
   if(raw.pendant==='chai')v.pendant='chai';
@@ -307,6 +309,9 @@ const foreHair={
 // A shorter edge to the swept-back style, with the same part and hairline.
 const neatSweep=[P(13,23,11,19,11,15,14,9,14,7,17,7,20,5,25,5,29,6,33,5,35,7,
   35,9,37,13,37,19,36,22,34,23,33,17,31,13,27,11,20,12,17,14,15,18,14,23)];
+// A higher, rounder hairline for a ponytail pulled straight back.
+const highSweep=[P(12,22,10,17,11,12,14,8,19,5,24,4,30,5,34,8,37,13,37,18,36,22,
+  34,21,33,15,31,11,28,9,24,8,20,9,17,11,15,15,14,21)];
 function renderSprite(a,years,rear=false){
  const c=canvas(W,H),r=renderer(c),{rect,shape,flat,pix,paint,union}=r;
  const s=pal(a.skin),h=pal(a.hairColor),shirt=pal(a.shirtColor),pants=pal(a.pantsColor),shoes=pal(a.shoeColor),hat=pal(a.hatColor),glass=pal(a.glassesColor);
@@ -691,7 +696,8 @@ function renderSprite(a,years,rear=false){
  // Forelocks. Carefully distinct silhouettes, individual strand accents.
  if(a.hair&&foreHair[a.hair]){
   const swept=a.hair===24||a.hair===25||a.hair===20;
-  paint(union(tucked?neatSweep:foreHair[a.hair]),h,swept?(x,y,p)=>x>=32?p.d:p.m:hairTone);
+  const hairline=tucked?neatSweep:a.hair===25&&a.highCrown?highSweep:foreHair[a.hair];
+  paint(union(hairline),h,swept?(x,y,p)=>x>=32?p.d:p.m:hairTone);
   const strand=mix(h.m,h.l,.62);
   if(swept){
    const sheen=mix(h.m,'#9387a9',.32),rim=mix(h.m,'#bc9ba8',.48);
@@ -702,6 +708,16 @@ function renderSprite(a,years,rear=false){
     rect(26,6,1,3,h.o);pix(25,9,h.o);
     rect(10,17,1,5,sheen);rect(13,16,1,4,h.d);rect(36,17,1,5,sheen);
     rect(14,25,1,3,sheen);pix(15,28,h.o);
+   }else if(a.hair===25&&a.highCrown){
+    rect(19,6,4,1,rim);rect(16,8,3,1,sheen);rect(28,6,2,1,sheen);
+    if(a.silverTemples){
+     const ash=mix(h.m,'#d4d6db',.48),silver=mix(h.m,'#efece4',.7);
+     for(const x of [12,35]){
+      const step=x<24?1:-1;
+      rect(x,14,1,6,ash);rect(x+step,12,1,4,silver);
+      rect(x+2*step,10,1,3,ash);rect(x+3*step,9,1,2,silver);
+     }
+    }
    }else if(a.hair===25){
     flat(P(11,16,12,10,18,6,24,5,17,9),sheen);
     flat(P(27,5,32,7,36,14,31,9),sheen);
@@ -729,6 +745,14 @@ function renderSprite(a,years,rear=false){
   }
   if(a.hair===12){for(let y=25;y<36;y+=3){rect(12,y,2,1,h.l);rect(33,y,2,1,h.l)}pix(11,36,'#d6955b');pix(35,36,'#d6955b')}
   if(a.hair===13){for(let y=24;y<39;y+=4){pix(12,y,h.l);pix(34,y,h.l);pix(15,y+1,h.d);pix(32,y+1,h.d)}}
+  if(a.hair===9&&a.looseLocks){
+   // Two stray waves across the part and a glint along each shoulder.
+   flat(P(19,8,22,7,25,10,25,15,23,19,23,13),h.d);
+   flat(P(21,7,23,7,26,10,27,15,25,13,24,10),h.l);
+   rect(19,8,3,1,h.h);rect(22,9,2,1,h.l);rect(24,11,1,4,h.m);
+   rect(13,14,1,7,h.l);rect(12,21,1,5,h.d);rect(10,27,1,6,h.l);
+   rect(34,15,1,5,h.l);rect(35,20,1,3,strand);rect(33,28,1,5,h.l);
+  }
   if(a.hair===20){
    const sheen=mix(h.m,'#948194',.38),gloss=mix(h.m,'#c6a8a3',.54);
    flat(P(11,16,12,11,16,7,21,6,16,10),sheen);

@@ -125,14 +125,14 @@ window.FarmFaces=(()=>{
       }
       const album=FarmAlbumPortraits.image(id);
       if(album)return album;
-      if(p0.portraitLook){
-        const sex=p0.portraitSex||'Female',look={...AvatarMaker.preset(5,sex),hat:0,glasses:0,
-          background:'#b0c1c6',...p0.portraitLook};
-        return AvatarMaker.image(look,'portrait');
-      }
       if(id==='yhwh'){
         const c=document.createElement('canvas');c.width=c.height=48;
-        FarmSixArt.portrait(c.getContext('2d'),id,0,0);
+        // Build height into the same still smoke, leaving sky around the tips.
+        const d=c.getContext('2d');
+        d.translate(24,24);d.scale(1,1.5);
+        FarmWeather.drawCloud(d,0,0,46,0,true);
+        d.globalCompositeOperation='source-atop';
+        d.fillStyle='rgba(0,0,0,.22)';d.fillRect(-24,-16,48,32);
         return c.toDataURL();
       }
       const p=actor(id);

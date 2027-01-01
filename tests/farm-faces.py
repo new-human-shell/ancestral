@@ -102,10 +102,20 @@ def run(browser):
         assert max(widths)-min(widths) < 1
         assert all(abs(x-lefts[i%3]) < 1 for i,x in enumerate(lefts))
     snap('list')
-    assert ev("""()=>{
-      const y=AvatarMaker.normalize(FarmFaces.castForInvites()('yury-kiselev').appearance);
-      return y.broadShoulders && y.faceShape===3 && y.expression===1 && y.hairColor==='#e6c77e';
+    # The album used to bypass three character presets with photo thumbnails.
+    # Check the actual tiles and profile headers against the game renderer.
+    sprites = ev("""()=>{
+      const actor=FarmFaces.castForInvites();
+      return Object.fromEntries(['hudson-cooper','dimitry-fisher','yury-kiselev'].map(id=>
+        [id,AvatarMaker.image(actor(id).appearance,'portrait')]));
     }""")
+    assert len(set(sprites.values())) == 3
+    for who, sprite in sprites.items():
+        tile = p.locator(f'.faces-list [data-person="{who}"] img')
+        assert tile.get_attribute('src') == sprite
+        assert tile.evaluate('i=>i.naturalWidth===40 && i.naturalHeight===40')
+    p.locator('.faces-app').evaluate('el=>el.scrollTop=el.scrollHeight')
+    snap('portraits')
     for query,who,details in [
         ('Dimitri Fisher','dimitry-fisher',['Dimitry Fisher','Aicadium','Dynam.AI','Goldman Lab','Weizmann Institute of Science']),
         ('Yuri Kisilev','yury-kiselev',['Yury Kiselev','UC San Diego','October 28']),
@@ -120,8 +130,9 @@ def run(browser):
         assert p.locator('.faces-list button').count()==1
         tap('[data-person="'+who+'"]')
         assert all(detail in body() for detail in details)
+        if who in sprites:
+            assert p.locator('.faces-banner img').get_attribute('src') == sprites[who]
         if query=='Yuri Kissel':
-            assert p.locator('.faces-banner img').get_attribute('src')==ev("FarmAlbumPortraits.image('yury-kiselev')")
             assert 'undefined' not in body() and 'Endorse' not in body()
             assert body().count('Monte Carlo algorithms')==1 and 'numerical modeling' not in body()
             reveal('[aria-controls=faces-text-0]')
@@ -153,8 +164,6 @@ def run(browser):
             for i,text in [(1,'optimized results'),(2,'skunkwork'),(3,'FA8750-15-C-0178')]:
                 reveal(f'[aria-controls=faces-text-{i}]')
                 assert text in body()
-        if who=='hudson-cooper':
-            assert p.locator('.faces-banner img').get_attribute('src')==ev("FarmAlbumPortraits.image('hudson-cooper')")
         snap(who)
         tap('[data-faces-all]')
     assert ev("FarmAlbumPortraits.appearance('beth').glasses===11 && FarmAlbumPortraits.appearance('beth').hair===9")
