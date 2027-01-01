@@ -296,10 +296,21 @@ window.ABCPlay=(()=>{
     });
     return `<svg class="an-tiles" aria-hidden="true" viewBox="0 0 ${32*Math.max(...rows)+1} ${35*rows.length-2}">${groups.join('')}</svg>`;
   }
+  // Each multiplication board gets its own set. Count In and addition still
+  // use the ordered prefix of cards or blocks for their existing activities.
+  function blockSelection(units,byTouch){
+    const touched=new Set();
+    return block=>{
+      if(!block)touched.clear();
+      else if(byTouch)touched.add(block);
+      else return new Set(units.slice(0,Number(block.dataset.unit)));
+      return touched;
+    };
+  }
   // Line up one friend with the rows and one with the columns. The original
   // drawings supply the face and the exact paint of each individual block.
   function productBoard(host,a,b,hear,solved){
-    const w=b*100,h=a*100;
+    const w=b*100,h=a*100,concert=ABCHouse.bts();
     const seq=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
     function axis(n,index){
       const top=index===1,source=document.createElement('template');
@@ -339,7 +350,8 @@ window.ABCPlay=(()=>{
     const rows=seq(a,r=>`<g data-group="${r+1}" transform="translate(0 ${100*r})">`+
       seq(b,c=>{
         const k=r*b+c+1;
-        return `<g data-unit="${k}" transform="translate(${100*c} 0)" aria-label="${k}" role="button" tabindex="${k===1?0:-1}">
+        const label=concert?k:`Square in row ${r+1}, column ${c+1}`;
+        return `<g data-unit="${k}" transform="translate(${100*c} 0)" aria-label="${label}" role="button" tabindex="${k===1?0:-1}">
           <rect width="100" height="100" fill="transparent"/>
           <rect class="an-outline" x="6" y="6" width="88" height="88" rx="14"/>
           <g class="an-ink">
@@ -368,23 +380,27 @@ window.ABCPlay=(()=>{
     });
     const axes=[...host.querySelectorAll('[data-operand]')];
     const axisUnits=axes.map(g=>g.querySelectorAll('[data-axis-unit]'));
-    function count(k){
-      counter.textContent=k||'×';
-      counter.style.fontSize=(k>99?37:k>9?52:70)+'px';
-      for(const [i,cell] of cells.entries()){
-        cell.classList.toggle('an-counted',i<k);
-        cell.classList.toggle('an-current',i+1===k);
+    const select=blockSelection(cells,!concert);
+    function count(item){
+      const counted=select(item),total=counted.size;
+      counter.textContent=total||'×';
+      counter.style.fontSize=(total>99?37:total>9?52:70)+'px';
+      for(const cell of cells){
+        cell.classList.toggle('an-counted',counted.has(cell));
+        cell.classList.toggle('an-current',cell===item);
       }
-      const pos=[Math.floor((k-1)/b),(k-1)%b];
+      const index=cells.indexOf(item);
+      const pos=item?[Math.floor(index/b),index%b]:[];
       axisUnits.forEach((axis,i)=>axis.forEach((u,j)=>u.classList.toggle('an-pointed',j===pos[i])));
+      return total;
     }
     function activate(item){
       if(item.hasAttribute('data-operand')){
-        count(0);hear(item===axes[0]?a:b);
+        count(null);hear(item===axes[0]?a:b);
       }else{
-        const k=Number(item.dataset.unit);
-        count(k);hear(k);
-        if(ABCHouse.bts()){
+        const k=count(item);
+        hear(k);
+        if(concert){
           const cue=host.parentElement.querySelector('.an-cue');
           if(cue)cue.textContent=k===22?'22 · 兔兔 · Jung Kook':solved?'★  +3 tickets':'Tap the answer';
         }
@@ -752,17 +768,20 @@ window.ABCPlay=(()=>{
         const clue=instruction.textContent;
         const grid=button(display,'Count the '+pieces,e=>{
           const block=e.target.closest('[data-unit]');
-          const upto=block?Number(block.dataset.unit):answer;
-          const name=numberName(upto);
-          instruction.textContent=concert&&upto===22?'22 · 兔兔 · Jung Kook':
-            block?upto+' · '+name.en+' · '+name.glyph+' · '+name.reading:clue;
-          for(const u of grid.querySelectorAll('[data-unit]'))u.classList.toggle('an-dim',Number(u.dataset.unit)>upto);
-          hear(upto);
+          const counted=select(block),total=block?counted.size:answer;
+          const name=numberName(total);
+          instruction.textContent=concert&&total===22?'22 · 兔兔 · Jung Kook':
+            block?total+' · '+name.en+' · '+name.glyph+' · '+name.reading:clue;
+          for(const u of units)u.classList.toggle('an-dim',!!block&&!counted.has(u));
+          hear(total);
           if(block&&!reduced())block.animate([{filter:'brightness(1.5)'},{filter:'brightness(1)'}],{duration:400});
         });
         grid.className='an-array';grid.innerHTML=tiles(a,b,op);
+        const units=[...grid.querySelectorAll('[data-unit]')];
+        const select=blockSelection(units,op==='×'&&!concert);
         if(result){
           const label=button(display,'Hear '+answer,()=>{
+            select(null);
             grid.querySelectorAll('.an-dim').forEach(u=>u.classList.remove('an-dim'));
             instruction.textContent=clue;hop(label);hear(answer);
           });

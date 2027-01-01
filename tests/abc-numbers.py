@@ -77,13 +77,33 @@ def play(browser):
             assert a and b
             expect(room.locator('.an-product [data-group]')).to_have_count(a)
             assert room.locator('.an-product [data-unit]').count() == a*b
-            tap(f'.an-product [data-unit="{a*b}"]')
-            expect(room.locator('.an-product text')).to_have_text(str(a*b))
+            board = room.locator('.an-product')
+            expect(board.locator('.an-counted')).to_have_count(0)
+            if (a, b) == (2, 2) and choices == 2:
+                # Touch the bottom right third, repeat an old square, then
+                # finish with the bottom left. Check the actual offline clips.
+                for unit, marked, word in [(1, [1], 'yī'), (2, [1, 2], 'èr'),
+                                            (4, [1, 2, 4], 'sān'), (1, [1, 2, 4], 'sān'),
+                                            (3, [1, 2, 3, 4], 'sì')]:
+                    p.evaluate('window.clips=[]')
+                    tap(f'.an-product [data-unit="{unit}"]')
+                    expect(board.locator('text')).to_have_text(str(len(marked)))
+                    assert board.locator('.an-counted').evaluate_all('xs=>xs.map(x=>+x.dataset.unit)') == marked
+                    expect(board.locator('.an-current')).to_have_attribute('data-unit', str(unit))
+                    p.wait_for_function('clips.length>0')
+                    assert p.evaluate('clips') == [word]
+            else:
+                tap(f'.an-product [data-unit="{a*b}"]')
+                expect(board.locator('text')).to_have_text('1')
+                expect(board.locator('.an-counted')).to_have_count(1)
         answer = a + b if op == '+' else a * b
         before = tickets()
         assert room.locator('[data-choice]').count() == choices
         expect(room.locator('.an-cue')).to_have_text('Tap the answer')
         tap('[data-operand="0"]')
+        if op == '×':
+            expect(board.locator('.an-counted')).to_have_count(0)
+            expect(board.locator('text')).to_have_text('×')
         assert not room.locator('[data-pick],[data-join],[data-result],[data-more]').count()
         wrong = room.locator(f'[data-choice]:not([data-choice="{answer}"])').first
         wrong.tap()
@@ -140,6 +160,10 @@ def play(browser):
     tap('[data-math=more]')
     tap('[data-math=groups]')
     join(70, [10] * 7, '七十')
+    for unit, total in [(70, 1), (4, 2), (70, 2)]:
+        tap(f'.an-array [data-unit="{unit}"]')
+        expect(room.locator('.an-array [data-unit]:not(.an-dim)')).to_have_count(total)
+        expect(room.locator('.an-sum strong')).to_contain_text(f'{total} ·')
     hear('mandarin', ['qī', 'shí'])
     tap('[data-more]')
     change(0, 0)

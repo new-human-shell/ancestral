@@ -94,7 +94,9 @@ Tap a picture to play. You can switch games using the smaller pictures and retur
 
 ### Numbers
 
-Tap rainbow Seven in ABC House to start with small sums. After four answers, the quiz alternates between rows of squares and addition. Tap the question to hear it again. Each correct answer earns three tickets. Tap **Next** for another question or **Back** to return to the yard. Each age and house saves its own progress.
+Tap rainbow Seven in ABC House to alternate between addition and multiplication, or choose **Add** or **Multiply**. Tap the question to hear it again. Each correct answer earns three tickets. Tap **Next** for another question or **Back** to return to the yard. Each age and house saves its own progress.
+
+In **Multiply**, tap squares in any order. Each new square lights up and adds one to the spoken total. Tap a marked square to hear the same total again. Tap a friend along the top or side to hear that factor and start counting again.
 
 ### Number practice
 
