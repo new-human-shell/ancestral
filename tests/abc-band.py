@@ -87,7 +87,10 @@ def run(browser):
     p.tap('#abc-together')
     expect(p.locator('#abc-duel .race-friends svg[data-head]')).to_have_count(2)
     ev("ABCHouse.close();ABCHouse.open()")
-    expect(p.locator('#abc-yard [data-head],#abc-rooms [data-head]')).to_have_count(0)
+    # The ABC-only Family Fling tile has its own portrait of Daddy.
+    expect(p.locator('[data-visit=fling] canvas[data-head=jason]')).to_have_count(1)
+    heads = p.locator('#abc-yard [data-head],#abc-rooms [data-head]')
+    assert heads.evaluate_all('tiles=>tiles.map(c=>c.dataset.head)') == ['jason']
     expect(p.locator('[data-visit=music] b')).to_have_text('Bird Band')
     p.tap('[data-abc-page="2"]')
     expect(p.locator('.ah-kittens canvas')).to_have_count(6)

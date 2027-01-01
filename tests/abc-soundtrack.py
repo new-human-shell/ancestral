@@ -40,6 +40,7 @@ def run(browser):
         ev("window.song=document.querySelector('#abc-angry audio')")
 
     enter()
+    expect(p.locator('[data-ab=music].ab-add-songs')).to_be_visible()
     p.tap('[data-ab=music]')
     names = ['butter', 'dynamite', 'idol', 'boy-with-luv', 'blood-sweat-and-tears', 'permission-to-dance']
     titles = ['Butter', 'Dynamite', 'IDOL', 'Boy With Luv', 'Blood Sweat & Tears', 'Permission to Dance']
@@ -56,6 +57,8 @@ def run(browser):
     status = p.locator('.ab-music [role=status]')
     wait('song.currentTime>0&&!song.paused')
     expect(status).to_contain_text('Butter')
+    expect(status).to_contain_text('6 of 6 songs')
+    expect(p.locator('[data-ab=music].ab-add-songs')).to_have_count(0)
     assert ev('song.volume>0 && song.volume<1 && !JSON.stringify(FarmLife.copy()).includes("official-mv")')
     p.tap('[data-ab=close]')
     ev('window.first=song.src')

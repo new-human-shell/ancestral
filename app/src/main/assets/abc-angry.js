@@ -892,12 +892,17 @@ window.AngryBTS=(()=>{
     function render(){
       const playing=!!url&&!audio.paused;
       button.classList.toggle('ab-playing',playing);
+      const concert=root.dataset.game==='angry';
+      button.classList.toggle('ab-add-songs',concert&&!url);
+      button.title=!url?'Add music':playing?'Playing · '+tracks[index].title:'Soundtrack';
       const card=root.querySelector('.ab-music');
       if(!card)return;
       const title=tracks[index]?.title;
-      card.querySelector('[role=status]').textContent=note||(!url?
-        'Choose up to six MP3s. They stay on this device.':
-        (!enabled?'Sound off · ':paused?'Paused · ':retry?'Tap to play · ':'♪ ')+title);
+      const empty=concert&&grant?'Tap Find on phone to look for the six BTS songs, or choose the MP3s yourself.':
+        'Choose up to six MP3s. They stay on this device.';
+      const count=concert&&selected?' · '+(tracks.length-failed.size)+' of '+setList.length+' songs':'';
+      card.querySelector('[role=status]').textContent=note||(!url?empty:
+        (!enabled?'Sound off · ':paused?'Paused · ':retry?'Tap to play · ':'♪ ')+title+count);
       const toggle=card.querySelector('[data-play]');
       toggle.textContent=playing?'Pause music':'Play music';
       toggle.hidden=!url;
@@ -955,7 +960,7 @@ window.AngryBTS=(()=>{
       if(!tracks.length||closed||!current()||!url)return;
       if(failed.size===tracks.length){
         unload();
-        note=selected?'Couldn’t play these files. Choose audio again.':'No matching downloads found. Choose the MP3s together.';
+        note=selected?'Couldn’t play these files. Choose audio again.':'No matching downloads found. Tap Choose files and select the MP3s together.';
         render();return;
       }
       let i=index;
