@@ -32,6 +32,23 @@ def run(browser):
     def bag():
         return ev('FarmYard.read()')
 
+    # Check both calendar heights on a small screen with a tool hint open.
+    ev("FarmTowns.walk('wilmington')")
+    tool('can')
+    p.set_viewport_size({'width':320,'height':580})
+    for _ in range(2):
+        tick(100)
+        assert ev("""()=>{
+          const rect=q=>document.querySelector(q).getBoundingClientRect();
+          const m=rect('.yard-meter');
+          return m.width>0&&m.height>0&&['.farm-era','#farm-zoom','#farm-context'].every(q=>{
+            const b=rect(q);
+            return m.left>=b.right||m.right<=b.left||m.top>=b.bottom||m.bottom<=b.top;
+          });
+        }""")
+        p.locator('#farm-era').tap()
+    p.set_viewport_size({'width':390,'height':844})
+    ev("FarmTowns.walk('austin')")
     # Pre-water a dry bed. Repeating the same action must not waste water.
     stand('rabbit',21,121)
     tool('can')

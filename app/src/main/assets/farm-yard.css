@@ -23,7 +23,9 @@
 .belt-latch[aria-expanded=false]::after{transform:rotate(180deg)}
 .yard-belt.folded{left:auto;right:8px;transform:none}
 .yard-belt.folded button[data-tool]:is([aria-pressed=false],[data-tool=glasses]){display:none}
-.yard-meter{position:absolute;top:7px;right:7px;background:#2a4035ec;color:#ffef99;box-shadow:inset 0 0 0 1px #c9e498;border:2px solid #4b392a;padding:2px 7px 4px;font:400 18px/1 'Ancestral Pixel',serif;pointer-events:none}
+/* Stack gauges under the date. The opposite corner belongs to zoom, mail and room controls. */
+.farm-era[aria-pressed=true]~.yard-meter{top:59px}
+.yard-meter{position:absolute;top:44px;left:7px;background:#2a4035ec;color:#ffef99;box-shadow:inset 0 0 0 1px #c9e498;border:2px solid #4b392a;padding:2px 4px 4px;font:400 18px/1 'Ancestral Pixel',serif;pointer-events:none}
 .yard-meter.tired{background:#813c23}
 .yard-open .farm-context{bottom:calc(var(--belt-offset) + var(--belt-lines) * (var(--belt-cell) + 1px) + 17px)}
 @media(orientation:portrait) and (max-height:690px){
@@ -90,3 +92,9 @@ b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif
 .field-records b{margin-left:8px}
 .yard-meter .water-level{display:block;color:#e5fbff;margin-top:3px}
 .yard-meter .water-level::after{content:'';display:block;height:6px;margin:3px 0 1px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),#233545 calc(20% - 1px),#233545 20%),linear-gradient(to right,#56dfff var(--wet),#22304a var(--wet));border:1px solid #cbefff}
+
+@media(orientation:portrait),(min-height:541px){
+ #farm-game.at-crossroads .yard-open:has(.yard-meter:not([hidden])) .farm-context{
+   right:54px;max-width:min(55%,calc(100% - 163px))
+ }
+}
