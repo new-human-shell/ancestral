@@ -15,12 +15,13 @@ films = ['https://ld0.org/ancestral/tubes/' + path for path in (
     'v10/I-Drink-Your-Milkshake-YHWH.mp4', 'v16/I-Drink-Your-Milkshake-YHWH-V2.mp4',
     'v9/From-Gods-Perspective-YHWH.mp4',
     'v7/100-Years-Yahweh.mp4', 'v15/100-Years-Yahweh-V2.mp4',
-    'v7/Milk-and-Honey-Yahweh.mp4', 'v15/Milk-and-Honey-Yahweh-V2.mp4', 'v19/Milk-and-Honey-Yahweh-V3.mp4', 'v6/Bound-2-Yahweh.mp4',
+    'v7/Milk-and-Honey-Yahweh.mp4', 'v15/Milk-and-Honey-Yahweh-V2.mp4', 'v19/Milk-and-Honey-Yahweh-V3.mp4',
+    'v20/Milk-and-Honey-Yahweh-V4.mp4', 'v6/Bound-2-Yahweh.mp4',
     'v8/Elastic-Heart-Yahweh.mp4', 'v11/Elastic-Heart-YHWH-Abraham-V2.mp4',
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4', 'v12/Chandelier-Yahweh-V3.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4', 'v12/Take-Me-to-Church-Yahweh-V3.mp4')]
 sources = ['pixel-my-eyes', 'pixel-my-eyes-v2', 'pixel-milkshake', 'pixel-milkshake-v2', 'pixel-gods-perspective', 'pixel-100-years', 'pixel-100-years-v2',
-           'pixel-milk-honey', 'pixel-milk-honey-v2', 'pixel-milk-honey-v3', 'pixel-bound-2',
+           'pixel-milk-honey', 'pixel-milk-honey-v2', 'pixel-milk-honey-v3', 'pixel-milk-honey-v4', 'pixel-bound-2',
            'pixel-elastic-heart', 'pixel-elastic-heart-v2',
            'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-chandelier-v3',
            'pixel-church', 'pixel-church-v2', 'pixel-church-v3']
@@ -32,8 +33,8 @@ titles = {
     'elastic-heart': ('Elastic Heart', '5:07'), 'chandelier': ('Chandelier', '3:51'), 'church': ('Take Me to Church', '4:16')
 }
 latest = [('my-eyes', 2), ('milkshake', 2), ('elastic-heart', 2), ('gods-perspective', 1), ('100-years', 2),
-          ('milk-honey', 3), ('bound-2', 1), ('chandelier', 3), ('church', 3)]
-earlier = [('my-eyes', 1), ('milkshake', 1), ('elastic-heart', 1), ('100-years', 1), ('milk-honey', 1), ('milk-honey', 2),
+          ('milk-honey', 4), ('bound-2', 1), ('chandelier', 3), ('church', 3)]
+earlier = [('my-eyes', 1), ('milkshake', 1), ('elastic-heart', 1), ('100-years', 1), ('milk-honey', 1), ('milk-honey', 2), ('milk-honey', 3),
            ('chandelier', 1), ('chandelier', 2), ('church', 1), ('church', 2)]
 
 
@@ -203,17 +204,18 @@ def run(browser, clip):
         p.tap('.creator-bar button:last-child')
         playing(films[index(key, 2)])
         expect(video).to_have_attribute('poster', f'art/creator-{key}-2.webp')
-    # Keep the same playhead when comparing the new audio with V2.
+    # Switch cuts in either direction without losing the paused moment.
     tabs = p.locator('.creator-bar button')
-    for key, start in (('milk-honey', 2), ('chandelier', 1)):
+    for key, start in (('milk-honey', 3), ('chandelier', 1)):
         poster(key, start).tap()
         playing(films[index(key, start)])
         p.tap('[data-movie=toggle]')
         p.tap('[data-movie=forward]')
         time = video.evaluate('v=>v.currentTime')
         assert 5 <= time < 10
-        expect(tabs).to_have_count(3)
-        for version in (3, 2, 1, 3):
+        last = dict(latest)[key]
+        expect(tabs).to_have_count(last)
+        for version in (*range(last, 0, -1), last):
             tabs.nth(version-1).tap()
             expect(tabs.nth(version-1)).to_have_attribute('aria-pressed', 'true')
             expect(video).to_have_attribute('src', films[index(key, version)])
