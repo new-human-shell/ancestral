@@ -169,7 +169,7 @@ Nothing in the yard earns cash or blocks a story. The laptop at a restaurant sti
 
 Open **Phone → Saves**, **Start → Bag → Save / load** or **Backpack → Save / load game**. Choose **Save to a file**. On a second device open the same menu, choose **Load from a file**, pick `ancestral-game.json` and confirm. On iPhone, use Files. On Linux, open the [browser game](https://ld0.org/yhwh/ios/ancestral/). The native phone builds and the browser share this format. The older Linux family directory is separate.
 
-The file holds one current journey, including your location, game calendar, dialogue speed, belt preference, yard, inventory, letters, drawings and progress in other places. It contains personal writing and is readable as text. Keep it private. The family directory, real inbox, private contact links and extra local save slots stay on the device. **Settings → Profile & family → About** has the separate family backup. Transfers are manual and limited to 2 MB. **On this device → Undo last load** is available in the same session after importing.
+The file holds one current journey, including your location, game calendar, dialogue speed, belt preference, yard, inventory, letters, drawings and progress in other places. It contains personal writing and is readable as text. Keep it private. The family directory, real inbox, private contact links and extra local save slots stay on the device. Open **Phone → System → Family backup** for your profiles, notes, ideas and tasks. Transfers are manual and limited to 2 MB. **On this device → Undo last load** is available in the same session after importing.
 
 ### An evening and twenty-five years
 
@@ -531,7 +531,7 @@ Choose a tool's location button to request approximate location, or its file but
 
 ## iPhone and iPad
 
-Open [Ancestral on the COO page](https://ld0.org/yhwh/ios/) in Safari. Choose Share → Add to Home Screen for offline farm play after the first load. Use **gear → Settings → Profile & family → About** to export or import the same family JSON used on Android and Linux. Use Messages and the inbox recovery key to open an existing inbox on a second device. The native Xcode project and unsigned IPA are on the same COO page. [Native build instructions](ios/README.md).
+Open [Ancestral on the COO page](https://ld0.org/yhwh/ios/) in Safari. Choose Share → Add to Home Screen for offline farm play after the first load. Use **Phone → System → Family backup** to export or import the same family JSON used on Android and Linux. Use Messages and the inbox recovery key to open an existing inbox on a second device. The native Xcode project and unsigned IPA are on the same COO page. [Native build instructions](ios/README.md).
 
 
 ### Town and the family evening
@@ -562,7 +562,7 @@ Open **Invite → My account** to see account options. An existing installation 
 
 ## The phone
 
-The dock holds five apps. With access to Space Time, you’ll find it in the center between Calls and Messages on the left and Invite and Earth on the right. Hold and drag an app to pin it, replace a pinned app or rearrange the row. Drag an app off the dock to unpin it. **Phone → System → Sort by color** groups icons from red to violet with neutral colors last. Mei starts with this on. Other players start with alphabetical order. Each player’s setting and dock are saved separately.
+The dock holds five apps. With access to Space Time, you’ll find it in the center between Calls and Messages on the left and Invite and Earth on the right. Hold and drag an app to pin it, replace a pinned app or rearrange the row. Drag an app off the dock to unpin it. **Phone → System → Sort apps → Color** groups icons from red to violet with neutral colors last. Mei starts with this on. Other players start with alphabetical order. Each player’s setting and dock are saved separately.
 
 - In **Contacts → Saved numbers → Saved contacts**, a matching phone number shows the character’s current face. If you see an initial, tap it to link a character to the number on this device. The link only changes the portrait.
 - **Camera** takes a photo with your permission. **Record** can capture the game or, in supported browsers, a screen you choose. Stop to review or save the result. **Describe a change** takes it to GPT. Attach it separately when handing off to ChatGPT.
@@ -599,7 +599,14 @@ Tap an open spot on the playfield to walk there. Tap near an edge to keep going 
 
 Open **Cloudflare** on the phone and try picking the last carrot from two phones. Compare two copies of the garden with one shared garden. Each chapter starts with a problem and shows how you could solve it on Linux. Tap a problem for the Cloudflare name, a prompt you can copy, and a link to the documentation. **Dictionary** searches both readings by problem, Unix tool or service name. The guide works offline. **Grug** follows your game-wide setting.
 
-The gear opens seven tabs, including Family, Sound and System. On the phone, **System** brings together device permissions, connections and data controls. Open **Ideas** for your projects, open tasks and stage filters. The family list groups collaborations by partner. Tap **Details** on a linked idea to open its original notes and tasks on this device. The envelope opens Messages. Tap **Message history** for letters. For a recovery key, go to **Family → Messages**. Enter phone numbers with a country code for international use. Spaces, parentheses and dashes are fine.
+The gear on the field opens seven tabs, including Family, Sound and System. On the phone, open **System** to change the following settings.
+
+- **Grug** uses simple words throughout Ancestral. Turn it off for standard descriptions.
+- **Sort apps**, **Year** and **Music** change the phone layout, calendar display and walking music. **Controls** lets you move the action buttons, set dialogue speed and adjust your tool belt and glasses.
+- **Permissions** shows what Ancestral can use. Tap a row to see why. **Connections** opens the ChatGPT workshop and GitHub.
+- **Game saves** keeps your world. **Family backup** keeps your profiles, notes, ideas and tasks. **Updates** shows the installed release and checks for a new one.
+
+Tap your portrait for **Profile & family**. Use the gear there for invitations and your shared money goal. Text signatures live in **Family → Messages**. Open **Ideas** for your projects, open tasks and stage filters. The family list groups collaborations by partner. Tap **Details** on a linked idea to open its original notes and tasks on this device. The envelope opens Messages. Tap **Message history** for letters. For a recovery key, go to **Family → Messages**. Enter phone numbers with a country code for international use. Spaces, parentheses and dashes are fine.
 
 Open **Phone → Space Time** as Ramya, Mei, Luna or Jason, or with an eligible upgrade. Its icon is the metric tensor, a lowercase *g* with μν below it. Tap a city postcard to go there. **Folders** and **Earth** offer two more ways to browse. Search for a person, place or time and tap a match to jump. A name takes you to that person once. **Follow** stays with them. Try “Luna”, “Moorgate”, “1996”, “noon” or “Jan 2 2027 4:11 pm”. To visit a place on another day, set the date before you tap the place. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
 

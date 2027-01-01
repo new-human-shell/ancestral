@@ -81,6 +81,7 @@ window.FarmUpdates=(()=>{
     },10000);
     window.FarmMail?.badge();
     document.querySelector('[data-app="updates"]')?.dispatchEvent(new Event('updatebadge'));
+    document.querySelector('.sys-home [data-system="updates"]')?.dispatchEvent(new Event('updatebadge'));
     if(visible())render();
     else if(ready()&&noticed!==(next||step)){
       noticed=next||step;
@@ -288,5 +289,5 @@ window.FarmUpdates=(()=>{
     else if(step==='family')familyInstalls();
     else if(installable())install();
   }
-  return {open,reply,resume,ready,quick,restore,action:()=>({requested:'Try again',family:'Open family installs',metered:'Download update',permission:'Allow installs'})[step]||(ready()?ios?'Install update':'Update now':'Check for updates')};
+  return {open,reply,resume,ready,quick,restore,get version(){return current||((android||ios)&&window.AncestralBundleVersion)||'';},action:()=>({requested:'Try again',family:'Open family installs',metered:'Download update',permission:'Allow installs'})[step]||(ready()?ios?'Install update':'Update now':'Check for updates')};
 })();

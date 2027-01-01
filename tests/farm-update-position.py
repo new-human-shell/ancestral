@@ -77,7 +77,8 @@ def run(browser, ios):
         ev("FarmLife.set('update-test',42);FarmTowns.walk('shanghai')")
         if ios:
             # A crossroads is shared between towns and needs the original city.
-            point = dict(scene='inside',map='crossroads',x=120,y=161,face='right')
+            # Start on the bank. The former (120, 161) is now in the water.
+            point = dict(scene='inside',map='crossroads',x=138,y=143,face='right')
         else:
             ev('FarmDay.previewMoment(Date.UTC(2022,9,31,14,38)/60000)')
             point = dict(scene='inside',map='shanghai-bund',x=273,y=201,face='left')

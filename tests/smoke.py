@@ -79,7 +79,7 @@ with sync_playwright() as p:
     assert page.locator('#modal-title').inner_text()=='Invite Aunt Caroline'
     assert page.locator('#modal [name=phone]').input_value()=='+15550101010'
     assert page.locator('#modal [name=email]').is_visible()
-    assert page.locator('[data-choice=keys-prepare]').inner_text()=='Save'
+    assert page.locator('[data-choice=keys-prepare]').inner_text()=='Save invite'
     assert not page.locator('[data-walk-code],[data-choice=join-copy]').count()
     page.locator('#modal .close').click()
     page.locator('[data-act=add-private-note]').first.click()
@@ -127,7 +127,7 @@ with sync_playwright() as p:
     assert page.locator('#sms-body').input_value()=='Could we build a family archive?'
     page.locator('nav [data-tab=ideas]').click();page.locator('[data-act=open-project]').click()
     assert page.locator('[data-task]').is_checked()
-    page.locator('nav [data-tab=about]').click()
+    page.locator('#admin-settings').click()
     page.locator('[data-act=revenue-settings]').click()
     page.locator('[name=revenueGoal]').fill('10000')
     page.locator('#editor button[type=submit]').click()

@@ -122,14 +122,10 @@ window.FarmAdmin=(()=>{
     const row=(art,label,sub,action)=>'<button type="button" class="admin-row" data-admin="'+action+'">'+
       icon(art)+'<span>'+label+'<small>'+sub+'</small></span><i aria-hidden="true">›</i></button>';
     const {words}=FarmGrug;
-    return pageHead('Settings',words('This device','On this device'))+
-      '<label class="admin-grug"><input type="checkbox" id="admin-grug"> Grug <small>'+
-      words('Few words. Whole game.','Simple wording across Ancestral')+'</small></label><div class="admin-list">'+
-      row('kin',words('Me','My profile'),words('My face. What I like and do.','Character, interests and skills'),'profile')+
-      row('agent',words('ChatGPT','ChatGPT workshop'),words('Pick brain and tools','Account, model and tools'),'gpt')+
-      row('github',words('Link apps','Connections'),words('GitHub and other tools','GitHub and project integrations'),'connections')+
-      row('message',words('Sign texts','Text signature'),words('Words at end of texts','Customize the end of your texts'),'sms')+
-      (window.FarmSystem?row('gear','System',words('Game setup and what game can use','Game settings and permissions'),'system'):'')+
+    return pageHead('Family settings','')+
+      '<div class="admin-list">'+
+      row('kin','My profile',words('My face, interests and skills','Character, interests and skills'),'profile')+
+      (window.FarmSystem?row('gear','System',words('Grug, music and permissions','Preferences and permissions'),'system'):'')+
       '</div>'+settingsPanels();
   }
   const settingsPages=new WeakMap();
@@ -142,8 +138,6 @@ window.FarmAdmin=(()=>{
     return true;
   }
   function activate(action){
-    if(action==='connections')return FarmConnections.open();
-    if(action==='sms')return Inbox.action('sms-footer');
     if(action==='system'){
       const origin={page:snapshot(),navigation:view.navigation};
       Homestead.open();
@@ -186,12 +180,6 @@ window.FarmAdmin=(()=>{
     if(tab==='family'&&!detail)search();
     if(tab==='settings'){
       for(const b of main.querySelectorAll('[data-admin]'))b.onclick=()=>activate(b.dataset.admin);
-      FarmGrug.bind(main.querySelector('#admin-grug'),()=>{
-        const expanded=main.querySelector('details')?.open;
-        main.innerHTML=settings();decorate();
-        if(expanded)main.querySelector('details').open=true;
-        main.querySelector('#admin-grug').focus({preventScroll:true});
-      });
     }
     const heading=main.querySelector('h1');
     main.setAttribute('aria-label',heading?.textContent||'Family apps');

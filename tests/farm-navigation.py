@@ -73,10 +73,8 @@ def run(browser):
 
     tap('[data-app=system]')
     tap('[data-system=game]')
-    for tab in ['family', 'bag', 'bag', 'audio']:
-        tap('#kit-tab-'+tab)
-    for tab in ['bag', 'family', 'settings']:
-        back('#kit-tab-'+tab+'[aria-selected=true]')
+    tap('[data-system=guide]')
+    back('[data-option=pad]', 'device')
     back('[data-system=game]', 'escape')
     back('.pocket-main')
     tap('[data-app=spacetime]')
@@ -176,8 +174,10 @@ def run(browser):
     tap('.game-return')
     # Opening a direct menu after closing the phone cannot resurrect it.
     tap('#farm-settings')
-    tap('#kit-tab-family')
-    back('#kit-tab-settings[aria-selected=true]')
+    for tab in ['family', 'bag', 'bag', 'audio']:
+        tap('#kit-tab-'+tab)
+    for tab in ['bag', 'family', 'settings']:
+        back('#kit-tab-'+tab+'[aria-selected=true]')
     tap('.game-return')
     assert not ev('modal.open')
     assert not errors, errors

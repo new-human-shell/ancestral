@@ -15,6 +15,14 @@ def run(browser):
     def tap(key):
         p.locator('[data-system='+key+']').tap()
         step()
+    def back():
+        p.locator('#modal .game-return').tap()
+        step()
+    def option(key,value):
+        row=p.locator('[data-option='+key+'][data-value="'+value+'"]')
+        row.tap()
+        step()
+        assert row.get_attribute('aria-pressed')=='true'
     def snap(name):
         if os.getenv('SNAPS'):p.screenshot(path=os.getenv('SNAPS')+'/sys-'+name+'.png')
     def fit():
@@ -25,7 +33,48 @@ def run(browser):
     step()
     assert p.locator('#modal-title').inner_text()=='System'
     snap('home')
-    fit()
+    for w,h in [(320,568),(390,844),(740,340)]:
+        p.set_viewport_size(dict(width=w,height=h))
+        step()
+        fit()
+        assert ev('''[...modal.querySelectorAll('.sys button,.sys .kit-row,.sys-grug')].every(n=>
+          n.scrollWidth<=n.clientWidth+1 && n.getBoundingClientRect().height>=44)'''), w
+    p.set_viewport_size(dict(width=320,height=568))
+    assert p.is_checked('#sys-grug')
+    p.tap('#sys-grug')
+    assert ev("!FarmGrug.enabled()")
+    assert not p.locator('.sys summary,[data-system=admin],[data-system=gpt],[data-system=about]').count()
+    tap('sort')
+    assert ev('FarmDevices.sortByColor')
+    tap('name')
+    assert not ev('FarmDevices.sortByColor')
+    option('calendar','old')
+    assert ev("FarmLife.get('oldCalendar') && document.querySelector('#farm-era').textContent.includes('2026')")
+    option('music','quiet')
+    assert ev('FarmScore.inspect().enabled && FarmScore.inspect().quiet')
+    option('music','off')
+    tap('game')
+    assert p.locator('#kit-text').inner_text()=='Dialogue speed'
+    option('pad','left')
+    option('text','instant')
+    option('belt','2')
+    assert ev('''FarmKit.option('beltRows')==='2' && FarmKit.option('text')==='instant' &&
+       document.querySelector('.farm-deck').classList.contains('kit-left')''')
+    back()
+    assert 'left' in p.inner_text('[data-system=game]')
+    p.tap('#sys-grug')
+    assert ev('FarmGrug.enabled()')
+    tap('save')
+    assert p.is_visible('[data-choice=export-game]')
+    back()
+    tap('backup')
+    ev('()=>{window.copies=[];AncestralNative.exportBackup=data=>copies.push(JSON.parse(data))}')
+    p.tap('#modal [data-act=export-backup]')
+    assert ev('copies.length===1 && !copies[0].ancestralGame && copies[0].profile.name==="Jason"')
+    ev('receiveBackup(JSON.stringify({version:1,profile:{name:"Test"},members:[],projects:[]}))')
+    p.tap('#editor [data-act=close-modal]')
+    assert ev('state.profile.name==="Jason" && !!modal.querySelector(".sys-backup")')
+    back()
     # Bind a permission-only test double. Reading status never prompts.
     ev("""()=>{
       window.asks=[];
@@ -53,10 +102,9 @@ def run(browser):
     assert 'Off' in p.locator('[data-system=readSMS]').inner_text()
     tap('settings')
     assert ev('asks.at(-1)')=='settings'
-    tap('back')
+    back()
     p.set_viewport_size({'width':390,'height':844})
-    assert not p.locator('[data-system=connections]').is_visible()
-    p.locator('.sys summary').tap()
+    assert p.locator('[data-system=connections]').is_visible()
     tap('connections')
     assert p.locator('#connections').is_visible()
     p.locator('#links-done').tap()
@@ -87,7 +135,7 @@ def run(browser):
     assert not p.locator('[data-system=request]').count()
     tap('settings')
     assert ev('asks.at(-1)')=='settings'
-    tap('back')
+    back()
     # A browser may not implement a query. It must never report that as allowed.
     ev("""()=>{
       delete window.AncestralNative.appPermissions;
@@ -104,6 +152,11 @@ def run(browser):
     assert ev('asks')==[]
     tap('request')
     assert ev('asks')==[{'audio':False,'video':True},'stopped']
+    back()
+    ev("FarmUpdates.reply('web','1.0.0','1.1.0')")
+    assert 'Ready' in p.inner_text('[data-system=updates]')
+    ev("FarmUpdates.reply('current','1.1.0')")
+    assert '1.1.0' in p.inner_text('[data-system=updates]')
     assert not errors,errors
     p.close()
 if __name__=='__main__':

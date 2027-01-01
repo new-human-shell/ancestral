@@ -1,41 +1,137 @@
-#modal[data-kind=system] {width:min(95vw,450px);max-height:calc(100dvh - 12px);background:#17223b;color:#fff4da;border:3px solid #101426;box-shadow:0 0 0 2px #dfa758}
-#modal[data-kind=system] .dialog-inner {padding:11px}
-#modal[data-kind=system] .dialog-head {margin-bottom:6px}
-#modal[data-kind=system] h2 {color:#ffdd9e}
-#modal .sys {display:grid;gap:7px;font:400 20px/1.06 var(--farm-pixel);min-width:0}
-#modal .sys :is(button,.sys-version) {display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 9px}
-#modal .sys .sys-version {color:#a7e5cc;background:#0f182b;border:2px solid #304761}
-#modal .sys .sys-grug {display:flex;align-items:center;gap:6px;cursor:pointer;font:inherit;color:#ffdb8a;min-height:40px;margin:-6px 0}
-#modal .sys .sys-grug input {width:20px;height:20px;margin:0;accent-color:#89e4c8;cursor:pointer}
-#modal .sys button {font:inherit;text-align:left;min-height:46px;min-width:0;background:#2a3c5c;box-shadow:inset 0 2px #526f96,inset 0 -3px #1f304f;border:2px solid #0c172b;border-radius:2px;color:#fff4da;cursor:pointer}
-#modal .sys button:active,#modal .sys button[aria-expanded=true] {background:#43375a;box-shadow:inset 0 2px #86608c}
-#modal .sys summary {color:#ffdb8a;background:#0f182b;padding:12px;min-height:46px;cursor:pointer}
-#modal .sys details[open] summary {margin-bottom:5px}
-#modal .sys :is(button,summary):focus-visible {outline:2px solid #ffe099;outline-offset:-4px}
-#modal .sys button.sys-primary {background:#ffcd77;box-shadow:inset 0 2px #ffefb7,inset 0 -3px #d58e53;color:#372536;justify-content:center;text-align:center}
-#modal .sys .sys-grid,#modal .sys .sys-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-#modal .sys .sys-grid button {justify-content:flex-start;gap:8px;line-height:1;min-height:64px}
-#modal .sys .sys-grid :is(img,canvas) {width:30px;height:30px;image-rendering:pixelated}
-#modal .sys .sys-grid .sys-sort {position:relative;justify-content:space-between;padding-bottom:13px}
-#modal .sys .sys-sort:after {content:"";position:absolute;left:7px;right:7px;bottom:5px;height:5px;background:linear-gradient(90deg,#f48081 16%,#ffab5e 16% 33%,#ffdf75 33% 50%,#76d796 50% 67%,#62bafa 67% 84%,#b99efc 84%)}
-#modal .sys .sys-sort[aria-checked=true] {background:#21535b}
-#modal .sys .sys-sort[aria-checked=true] .sys-state {color:#9affc5}
-#modal .sys .sys-toolbar button {justify-content:center;color:#ffdb8a;min-height:40px}
-#modal .sys .sys-note {font-size:18px;color:#d6eaff;text-align:center;line-height:1.15}
-#modal .sys .sys-list {max-height:calc(100dvh - 268px);min-height:68px;overflow:auto;overscroll-behavior:contain}
-#modal .sys .sys-list button {width:100%}
-#modal .sys .sys-state {color:#fed194;white-space:nowrap}
-#modal .sys .sys-allowed {color:#9affc5}
-#modal .sys .sys-blocked,#modal .sys .sys-off {color:#ffada6}
-#modal .sys .sys-detail {background:#0f182b;line-height:1.12;padding:9px 12px}
-#modal .sys .sys-detail button {margin-top:8px}
-@media(max-width:365px){#modal .sys{font-size:18px}#modal .sys .sys-grid button{gap:4px;padding-inline:6px}#modal .sys .sys-grid :is(img,canvas){width:24px;height:24px}#modal .sys .sys-sort .sys-state{min-width:1.25em;text-align:right}}
-@media(max-height:600px){#modal .sys .sys-grid button{min-height:58px}}
-@media(orientation:landscape) and (max-height:500px){
-  #modal[data-kind=system] {width:min(96vw,740px)}
-  #modal .sys .sys-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
-  #modal .sys .sys-grid button {min-height:45px}
-  #modal .sys .sys-list {max-height:none;overflow:visible}
+/* System shares the field kit's controls. Only the phone uses this dark face. */
+#modal[data-kind=system]{
+  --sys-bg:#162337;--sys-line:#2b3c50;--sys-muted:#b1c5d8;--sys-ink:#fff4d8;
+  --sys-mint:#87e2c2;--sys-gold:#ffd185;--sys-pad:clamp(12px,4vw,22px);
+  width:min(97vw,484px);max-width:97vw;max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin:auto;background:var(--sys-bg);color:var(--sys-ink);border:2px solid #0a1525;border-radius:5px;
+  box-shadow:0 0 0 2px #506980,0 5px #0b1322;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#486079 var(--sys-bg)
+}
+#modal[data-kind=system]::backdrop{background:#060f20a6}
+#modal[data-kind=system] .dialog-inner{padding:0}
+#modal[data-kind=system] .dialog-head{
+  margin:0;padding:3px 6px;border-bottom:1px solid #35475e;background:#1d2e45;box-shadow:inset 0 2px #2c4057
+}
+#modal[data-kind=system] #modal-title{font:400 28px/1 var(--farm-pixel);color:var(--sys-ink);text-align:center;flex:1}
+#modal[data-kind=system] .dialog-head :is(button.game-return,button.close):not([hidden]){
+  background:none;color:var(--sys-muted);border:0;box-shadow:none;width:44px;height:44px;display:grid;place-items:center
+}
+#modal[data-kind=system] .dialog-head button.game-return:not([hidden]){color:var(--sys-mint)}
+#modal[data-kind=system] :focus-visible{outline:2px solid var(--sys-gold);outline-offset:-3px}
+#modal .sys{font:400 22px/1.06 var(--farm-pixel);min-width:0;padding:0 var(--sys-pad) 10px}
+#modal .sys :is(h3,button,label){font:inherit;color:inherit;margin:0}
+#modal .sys button{background:none;box-shadow:none;min-height:44px;padding:0;border:0;cursor:pointer;text-align:left;touch-action:manipulation;text-shadow:none}
+#modal .sys small{font:400 18px/1.06 var(--farm-pixel);color:var(--sys-muted)}
+#modal .sys canvas,#modal .sys img{image-rendering:pixelated;flex:none}
+#modal .sys :is(.sys-grug,.sys-link,.kit-row h3,.sys-entry>button){
+  display:flex;align-items:center;gap:11px;min-width:0;overflow-wrap:anywhere
+}
+#modal .sys :is(.sys-grug,.sys-link,.kit-row h3,.sys-entry>button)>canvas{width:28px;height:28px}
+#modal .sys :is(.sys-link,.sys-grug,.kit-row,.sys-entry>button){width:100%;min-height:53px;padding:4px 0}
+#modal .sys :is(.sys-link,.kit-row,.sys-entry):not(:first-child){border-top:1px solid var(--sys-line)}
+#modal .sys .sys-link>small,#modal .sys .sys-grug input,#modal .sys .sys-state{margin-left:auto}
+#modal .sys .sys-link>small{text-align:right;min-width:0}
+#modal .sys :is(.sys-family,.sys-link,.sys-entry>button)::after{
+  content:"";display:block;width:8px;height:14px;background:#8da8be;flex:none;margin:0 4px 0 1px;
+  clip-path:polygon(0 0,50% 0,50% 15%,75% 15%,75% 30%,100% 30%,100% 70%,75% 70%,75% 85%,50% 85%,50% 100%,0 100%,0 72%,27% 72%,27% 57%,52% 57%,52% 43%,27% 43%,27% 28%,0 28%)
+}
+#modal .sys .sys-family{
+  position:relative;isolation:isolate;overflow:hidden;width:calc(100% + 2 * var(--sys-pad));margin:0 calc(-1 * var(--sys-pad)) 4px;
+  display:flex;align-items:center;gap:12px;padding:11px var(--sys-pad);background:#203853;border-bottom:2px solid #0c1a2b
+}
+#modal .sys-family canvas{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 28%}
+#modal .sys-family::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#112034f5,#122339d9 40%,#10213820 78%,#10213888)}
+#modal .sys-family .sys-portrait{width:52px;height:52px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 2px #172338}
+#modal .sys .sys-family span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:26px;text-shadow:1px 2px #0b1424}
+#modal .sys .sys-family small{display:block;color:#e0ecf8;margin-top:2px}
+#modal .sys .sys-family::after{margin-left:auto;background:#fff9df;filter:drop-shadow(0 2px #152335)}
+#modal .sys .sys-grug{cursor:pointer;padding:8px 0}
+#modal .sys-grug small{display:block;margin-top:2px}
+#modal .sys-grug input{
+  appearance:none;-webkit-appearance:none;flex:none;cursor:pointer;margin:0 2px 0 0;width:44px;height:26px;
+  border-radius:3px;background:#40546b;border:2px solid #0b1626;display:grid;align-items:center;padding:2px
+}
+#modal .sys-grug input::before{content:"";width:16px;height:16px;background:#cad8e6;border-radius:1px}
+#modal .sys-grug input:checked{background:var(--sys-mint)}
+#modal .sys-grug input:checked::before{justify-self:end;background:#183642}
+#modal .sys-grug input:focus-visible{outline-offset:2px}
+#modal .sys .kit-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#modal .sys .kit-switch{display:flex;gap:0;background:#0d192b;border-radius:4px;padding:0 3px}
+#modal .sys .kit-switch button{
+  position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;flex:auto;
+  min-width:48px;gap:5px;padding:0 8px;text-align:center;line-height:1;font-size:20px;color:var(--sys-muted);text-shadow:none
+}
+#modal .sys .kit-switch button[aria-pressed=true]{color:#122d37}
+#modal .sys .kit-switch button[aria-pressed=true]::before{display:none}
+#modal .sys .sys-prefs .kit-switch{min-width:clamp(156px,48vw,195px)}
+#modal .sys .sys-prefs .kit-switch button{flex:1 0 auto}
+#modal .sys .kit-switch button[aria-pressed=true]::after{
+  content:"";position:absolute;z-index:-1;inset:4px 0;background:var(--sys-mint);border-radius:2px;
+  box-shadow:inset 0 2px #b3f6d6,inset 0 -2px #4fa490
+}
+#modal .sys .sys-order i{width:28px;height:24px;display:grid;place-content:center;flex:none}
+#modal .sys .sys-order i::before{
+  content:"";width:6px;height:6px;background:#ff8781;transform:translate(-8px,-8px);
+  box-shadow:8px 0 #7cc8ff,16px 0 #ffb465,0 8px #ffd985,8px 8px #9c9dfb,16px 8px #a9dc72,0 16px #dc94f4,8px 16px #73e3cd,16px 16px #f9a4bf
+}
+#modal .sys .sys-order.by-color i::before{box-shadow:8px 0 #ffb465,16px 0 #ffd985,0 8px #a9dc72,8px 8px #73e3cd,16px 8px #7cc8ff,0 16px #9c9dfb,8px 16px #dc94f4,16px 16px #f9a4bf}
+#modal .sys .sys-group>h3{color:var(--sys-gold);font-size:19px;padding:15px 0 7px}
+#modal .sys .sys-ready small{color:var(--sys-mint)}
+#modal .sys-controls .kit-row{align-items:stretch;flex-direction:column;gap:9px;padding:14px 0}
+#modal .sys-controls .kit-switch button{min-width:0;padding:0 4px}
+#modal .sys-controls .kit-glasses .kit-switch{display:grid;grid-template-columns:1fr 1fr}
+#modal .sys-controls .kit-glasses button{justify-content:flex-start;padding-left:10px}
+#modal .sys-controls .kit-glasses canvas{width:24px;height:32px}
+#modal .sys-controls .kit-glasses small{line-height:1.2}
+#modal .sys-backup{padding-block:12px}
+#modal .sys-backup p{font:inherit;color:var(--sys-muted);line-height:1.25;margin:0 0 16px}
+#modal .sys-backup .actions{display:grid;gap:8px}
+#modal .sys-backup details{border-color:var(--sys-line);margin-top:14px}
+#modal .sys-backup summary{font:inherit;color:var(--sys-gold)}
+#modal .sys-backup summary::marker{color:inherit}
+#modal .sys .sys-toolbar{display:flex;align-items:center;gap:6px;justify-content:space-between;border-bottom:1px solid var(--sys-line)}
+#modal .sys .sys-toolbar button{font-size:19px;color:var(--sys-mint)}
+#modal .sys .sys-note{font-size:18px;color:var(--sys-muted);line-height:1.15;padding:10px 0}
+#modal .sys .sys-list{max-height:calc(100dvh - 222px);min-height:68px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#modal .sys .sys-state{font-size:18px;color:var(--sys-gold);white-space:nowrap}
+#modal .sys .sys-allowed{color:var(--sys-mint)}
+#modal .sys :is(.sys-blocked,.sys-off){color:#ffaba7}
+#modal .sys .sys-entry>button[aria-expanded=true]{color:var(--sys-mint)}
+#modal .sys .sys-entry>button[aria-expanded=true]::after{transform:rotate(90deg);background:var(--sys-mint)}
+#modal .sys .sys-detail{background:#0e1a2d;line-height:1.18;padding:10px 12px 12px;color:#d8e4f2;font-size:20px;margin-bottom:8px}
+#modal .sys .sys-detail button{margin-top:10px}
+#modal .sys-permissions>button,#modal .sys-permissions>.sys-note{border-top:1px solid var(--sys-line);margin-top:8px}
+#modal .sys button.sys-primary,#modal .sys-backup .actions button{
+  width:100%;background:var(--sys-mint);color:#142b3a;border-radius:3px;text-align:center;justify-content:center;padding:8px
+}
+#modal .sys-backup button[data-act=import-backup]{background:#2b405b;color:var(--sys-ink)}
+@media(hover:hover){
+  #modal .sys :is(.sys-link,.sys-grug,.sys-entry>button):hover{background:#1f314a}
+}
+#modal .sys button:active,#modal[data-kind=system] .dialog-head button:active{filter:brightness(1.15)}
+@media(max-height:700px),(max-width:365px){
+  #modal .sys{font-size:20px}
+  #modal .sys .kit-switch button{min-width:44px;padding:0 5px;font-size:18px}
+  #modal .sys :is(.sys-link,.sys-grug,.kit-row,.sys-entry>button){min-height:45px;padding-block:2px;gap:7px}
+  #modal .sys .kit-row h3{gap:7px}
+  #modal .sys .sys-grug{padding:7px 0}
+  #modal .sys .sys-family{padding-block:6px}
+  #modal .sys .sys-family span{font-size:23px}
+  #modal .sys-family .sys-portrait{width:44px;height:44px}
+  #modal .sys .sys-group>h3{padding:9px 0 5px;font-size:18px}
+  #modal .sys small,#modal .sys .sys-state{font-size:17px}
+  #modal .sys-controls .kit-row{padding-block:10px}
+}
+@media(min-width:680px) and (orientation:landscape){
+  #modal[data-kind=system]:has(.sys-home){width:min(96vw,900px)}
+  #modal .sys-home{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+  #modal .sys .sys-family{grid-column:1/-1}
+  #modal .sys .sys-prefs .kit-switch{min-width:clamp(150px,23vw,195px)}
+  #modal .sys .sys-rest{padding-left:20px;border-left:1px solid var(--sys-line)}
+  #modal .sys .sys-group:first-child>h3{padding-top:5px}
+}
+@media(max-height:430px){
+  #modal .sys .sys-list{max-height:none;overflow:visible}
 }
 /* Public walk. Use the same pair of portraits on the field and in System. */
 .nameless-choice {display:flex;align-items:center;gap:4px;font:19px/1 var(--farm-pixel)}

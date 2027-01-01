@@ -11,6 +11,7 @@ CASES = {
     'farm-invite-expiry': 'farm-join.js',
     'farm-phone-returns': 'farm-air-pass.js farm-flights.js farm-save.js farm-tty.js farm-recorder.js',
     'farm-navigation': 'farm-navigation.js farm-devices.js',
+    'farm-system': 'farm-system.* farm-kit.js',
     'farm-admin-back': 'farm-admin.js',
     'farm-family-ideas': 'farm-family-ideas.js farm-bts-ideas* art/project-*.png',
     'farm-cloudflare': 'farm-cloudflare*',

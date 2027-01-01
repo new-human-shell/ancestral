@@ -245,6 +245,8 @@ window.FarmKit=(()=>{
       if(k==='glasses')btn.prepend(FarmGlasses.preview(v));
       btn.dataset.option=k;btn.dataset.value=v;group.append(btn);
     }
+    // A child settings page can change the same option before Back.
+    row.refresh=refresh;
     refresh();row.append(head,group);panel?.append(row);return row;
   }
   // The latch only changes visibility. Restore the same row count after
@@ -289,10 +291,24 @@ window.FarmKit=(()=>{
     b.append(view,figures,caption);b.setAttribute('aria-label',family?'Open family':traveler?'Choose Nameless traveler':who+' · Player & family');
     panel.append(b);
   }
+  // The field kit and the phone edit the same preferences. Keep their
+  // side effects (live belt, control deck and soundtrack) together here.
+  function controlRows(panel){
+    switcher(panel,'text',words('How fast words appear','Dialogue speed'),'speech',['slow','quick','instant']);
+    beltRows(panel);
+    if(canGuide())switcher(panel,'angryGuide',words('Show aim in fling games','Angry BTS & Family Fling · Aim guide'),'aim',choices.angryGuide);
+    switcher(panel,'glasses',words('Spot robots','They Live glasses'),'glasses',choices.glasses);
+    const glasses=panel.lastElementChild;
+    glasses.classList.add('kit-glasses');
+    glasses.append(el('small','',words('Tap the glasses on your belt. Only robots change.','Use the glasses on your tool belt to spot automated characters. Live players stay the same.')));
+  }
+  function handRow(panel){
+    switcher(panel,'pad',words('Action buttons','Action button side'),'pad',['left','right']);
+  }
   function settings(panel,t){
     const mode=el('label','kit-grug');
     mode.innerHTML='<input id="kit-grug" type="checkbox"> Grug <small></small>';
-    mode.lastChild.textContent=words('Few words. Whole game.','Simple wording across Ancestral');
+    mode.lastChild.textContent=words('Simple words everywhere','Use plain language across Ancestral');
     panel.append(mode);
     FarmGrug.bind(mode.firstChild,()=>{
       panel.replaceChildren();
@@ -302,15 +318,9 @@ window.FarmKit=(()=>{
     if(!FarmLife.visiting)postcard(panel,t);
     actions(panel,action(words('How to play','Controls'),()=>Homestead.controls(),'guide','pad'),
       !window.FarmNameless?.active&&action(words('Old messages','Message history'),()=>FarmMail.open(),'mail','mail'));
-    switcher(panel,'text',words('How fast words appear','Dialogue speed'),'speech',['slow','quick','instant']);
-    beltRows(panel);
-    if(canGuide())switcher(panel,'angryGuide',words('Show where shot goes','Angry BTS & Family Fling · Aim guide'),'aim',choices.angryGuide);
+    controlRows(panel);
     if(window.FarmSixChurch&&(FarmSixChurch.canPlay()||FarmSixChurch.tally()))
       panel.append(action('We the Nameless · '+FarmSixChurch.tally()+' / 10',FarmSixChurch.open,'we-books','journal'));
-    switcher(panel,'glasses',words('Spot robots','They Live glasses'),'glasses',choices.glasses);
-    const glasses=panel.lastElementChild;
-    glasses.classList.add('kit-glasses');
-    glasses.append(el('small','',words('Tap glasses on belt. Real people stay same.','Tap the glasses on your tool belt to spot automated characters. Live players stay the same.')));
     if(window.FarmNameless?.active){
       panel.append(el('p','kit-note','You’re exploring as Nameless. Reload to start a fresh walk.'),action('Space Time',()=>FarmSpaceTime.open(),'space','star'));
       return;
@@ -344,8 +354,17 @@ window.FarmKit=(()=>{
     actions(panel,action(words('Who can play','Manage players'),()=>FarmFamilyKeys.open(),'family-keys','key'),
       action('Play together',()=>FarmTogether.menu(),'porch','star'));
   }
-  function audio(panel){
+  function musicRow(panel,title=words('Music','Soundtrack')){
     const current=()=>FarmScore.inspect();
+    switcher(panel,'music',title,'audio',['off','quiet','full'],()=>{
+      const s=current();return s.enabled?(s.quiet?'quiet':'full'):'off';
+    },v=>{
+      FarmLife.set('score',{...FarmLife.get('score',{}),enabled:v!=='off',quiet:v==='quiet'});
+      if(v==='off')FarmScore.update(FarmGame.inspect().area||'outside',FarmDay.time(),FarmGame.isOpen());
+      else FarmScore.listenHere();
+    });
+  }
+  function audio(panel){
     panel.append(el('h3','kit-count',words('Walking music','Music on your walks')));
     const first=canvas(160,37),{e,box,line,r}=FarmPlacesArt.kit(first);
     first.className='kit-radio';
@@ -360,31 +379,28 @@ window.FarmKit=(()=>{
       line(x+2,y,x+2,y-8,ink,2);e(x,y,4,3,ink);e(x,y-1,3,2,i%2?gold:cream);
     }
     panel.append(first);
-    switcher(panel,'music',words('Music','Soundtrack'),'audio',['off','quiet','full'],()=>{
-      const s=current();return s.enabled?(s.quiet?'quiet':'full'):'off';
-    },v=>{
-      FarmLife.set('score',{...FarmLife.get('score',{}),enabled:v!=='off',quiet:v==='quiet'});
-      if(v==='off')FarmScore.update(FarmGame.inspect().area||'outside',FarmDay.time(),FarmGame.isOpen());
-      else FarmScore.listenHere();
-    });
+    musicRow(panel);
     panel.append(el('p','kit-note',words('New place, new tune. Night sounds different too.','The music changes with the place and time of day.')),
       action('Listen to a track',()=>FarmLife.open('score'),'score','music'),
       action('Open Videos',()=>FarmVideos.open(),'videos','system'));
   }
-  function system(panel,t){
-    switcher(panel,'pad',words('Which hand taps?','Action button side'),'pad',choices.pad);
-    switcher(panel,'calendar',words('Which year?','Show the year as'),'calendar',['P.A.','old'],
+  function yearRow(panel,t,title=words('Which year?','Show the year as')){
+    switcher(panel,'calendar',title,'calendar',['P.A.','old'],
       ()=>FarmLife.get('oldCalendar',false)?'old':'P.A.',()=>{
         FarmFamilyHistory.toggle();FarmFamilyHistory.counter(document.getElementById('farm-era'),t);
       });
     const years=FarmFamilyHistory.yearLabels(t);
     for(const b of panel.querySelectorAll('[data-option=calendar]'))b.textContent=years[b.dataset.value];
+  }
+  function system(panel,t){
+    handRow(panel);
+    yearRow(panel,t);
     if(window.FarmNameless?.active){
       actions(panel,action('System',()=>FarmSystem.open(),'system','system'),
         action('Update All',()=>FarmUpdates.open(),'updates','star'));
       return;
     }
-    panel.append(action(words('What game can use','System & permissions'),()=>FarmSystem.open(),'system','system'));
+    panel.append(action(words('System','System settings'),()=>FarmSystem.open(),'system','system'));
     actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),
       !FarmLife.visiting&&action(words('Save or open','Save / load'),()=>FarmSave.menu(),'save-file','journal'));
     if(!FarmLife.visiting)panel.append(action('Home & projects',()=>FarmAdmin.open('home'),'admin','family'));
@@ -644,7 +660,10 @@ window.FarmKit=(()=>{
     };
     let lastMode=FarmGrug.enabled();
     panel.closest('form').addEventListener('farm-resume',()=>{
-      if(lastMode===FarmGrug.enabled())return;
+      if(lastMode===FarmGrug.enabled()){
+        for(const row of panel.querySelectorAll('.kit-row'))row.refresh?.();
+        return;
+      }
       lastMode=FarmGrug.enabled();
       const key=panel.dataset.page;
       if(['settings','family','system','audio'].includes(key))select(key,false,true);
@@ -652,5 +671,5 @@ window.FarmKit=(()=>{
     select(Object.hasOwn(tabs,first)?first:'settings',true);
   }
   const pad=(hit,a,b)=>modal.querySelector('.kit-case')?.pad?.(hit,a,b);
-  return {open,option,record,awards,pad,icon,purchases,beltRows,toggleBelt};
+  return {open,option,record,awards,pad,icon,purchases,beltRows,toggleBelt,controlRows,handRow,yearRow,musicRow};
 })();

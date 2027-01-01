@@ -87,21 +87,17 @@ window.FarmDevices=(()=>{
   }
   function gear(d){
     d.save();d.resetTransform();d.translate(36,34);
-    // Thin bevel and a round bore. Every tooth is mirrored about its axis.
-    function cog(y,color){
-      d.save();d.translate(0,y);d.fillStyle=color;d.beginPath();
-      for(let i=0;i<8;i++){
-        const a=i*Math.PI/4;
-        for(const [offset,r] of [[-.39,18],[-.21,18],[-.15,23],[.15,23],[.21,18],[.39,18]])
-          d.lineTo(r*Math.cos(a+offset),r*Math.sin(a+offset));
-      }
-      d.closePath();d.moveTo(11,0);d.arc(0,0,11,0,Math.PI*2);
-      d.fill('evenodd');d.restore();
-    }
-    cog(2,'#20364c');
+    // One-pixel steps on the fine grid. Repeat a quarter to keep all eight
+    // teeth aligned and the bore round at both dock and drawer sizes.
+    const quarter=new Path2D('M11 0V3H10V6H9V7H8V8H7V9H6V10H3V11H0'+
+      'V23H3V18H4V17H7V16H9V15H11V16H12V17H13V18H15'+
+      'V17H16V16H17V15H18V13H17V12H16V11H15V9H16V7H17V4H18V3H23V0Z');
+    const cog=new Path2D();
+    for(let i=0;i<4;i++)cog.addPath(quarter,new DOMMatrix().rotate(i*90));
+    d.save();d.translate(0,2);d.fillStyle='#20364c';d.fill(cog);d.restore();
     const metal=d.createLinearGradient(0,-22,0,22);
     metal.addColorStop(0,'#fffceb');metal.addColorStop(.55,'#f4f7f3');metal.addColorStop(1,'#b4d9e0');
-    cog(0,metal);d.restore();
+    d.fillStyle=metal;d.fill(cog);d.restore();
   }
   function appIcon(el,id,star){
     const fine=id==='system'||id==='spacetime'||id==='btsIdeas';

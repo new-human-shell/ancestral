@@ -128,7 +128,14 @@ def run(browser):
     p.evaluate('FarmKit.pad(i=>i===13,0,1)')
     assert p.evaluate("document.activeElement.dataset.option==='pad'")
     p.evaluate('FarmKit.pad(i=>i===0,0,1)')
+    assert p.evaluate("FarmKit.option('pad')==='left'")
+    tap(p,'[data-kit-action=system]')
+    tap(p,'[data-system=game]')
+    tap(p,'[data-option=pad][data-value=right]')
+    tap(p,'.game-return')
+    tap(p,'.game-return')
     assert p.evaluate("FarmKit.option('pad')==='right'")
+    assert p.locator('#kit-panel [data-option=pad][aria-pressed=true]').inner_text()=='Right'
     tab('degrees')
     assert p.locator('.kit-visit').count() == 3
     for action, kind in [('pack', 'life-yard'), ('save', 'life-transfer')]:

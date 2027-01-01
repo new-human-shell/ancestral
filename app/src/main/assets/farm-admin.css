@@ -198,7 +198,4 @@ body:not(.farm-active) #modal[data-kind=life-porch] .little-life :is(button,p,sm
 body:not(.farm-active) #modal[data-kind=life-porch] .little-life .life-option {font-size:20px;line-height:1.05}
 body:not(.farm-active) #main[data-app=settings]{--caption:var(--farm-pixel);font:400 19px/1.15 var(--farm-pixel)}
 body:not(.farm-active) #main[data-app=settings] :is(.muted,small){font:400 18px/1.12 var(--farm-pixel)}
-#main .admin-grug{display:flex;align-items:center;gap:9px;padding:9px 12px;background:#fff0bf;border:2px solid #734331;cursor:pointer;font-size:23px}
-#main .admin-grug input{width:22px;height:22px;flex:none;accent-color:#285b4d}
-#main .admin-grug small{margin-left:auto;color:#704430;text-align:right}
 #modal:is([data-kind=sms-footer],[data-kind=revenue-settings]) :is(label,textarea,input,p,span){font:400 20px/1.1 var(--farm-pixel)}
