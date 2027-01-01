@@ -92,10 +92,10 @@ window.FarmYardMap=(()=>{
     r(x-3,y-10,6,6,'#5f3726');r(x-2,y-10,4,5,'#ffc843');
     r(x-2,y-10,4,1,'#fff5af');r(x-1,y-8,2,2,'#56303b');
   }
-  function garden(place,addBlock,map,blocks,materials){
+  function garden(place,addBlock,map,blocks,materials,toolBin=bins[place]){
     const pots=FarmSoils.pots[place]||(place.startsWith('room-')?[[17,65]]:[]),patches=FarmSoils.beds(place,map);
     if(!lawns[place]&&!pots.length&&!patches.length)return null;
-    const fixed=[],earth=[],[bx,by]=bins[place]||[];
+    const fixed=[],earth=[],[bx,by]=toolBin||[];
     if(bx!==undefined){
       const bin={kind:'yard',resource:'bin',id:'tools:'+place,label:'Tool bin',x:bx,y:by+1,
         hitbox:{x:bx-12,y:by-15,w:24,h:17}};

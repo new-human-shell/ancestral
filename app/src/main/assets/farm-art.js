@@ -105,44 +105,8 @@ window.FarmArt=(()=>{
       if(j%3===0){r(x+1,y-1,3,2,'#eb3865');r(x+1,y-1,1,1,'#ff8e96');}
     }
   }
-  function howseSign(p){
-    const {rect:r,poly:f}=p;
-    // Two split-oak boards with an uneven bark edge, brass nails, and lettering
-    // at sprite resolution. The lower line has a slight tilt.
-    f([[35,58],[48,59],[54,58],[70,58],[72,62],[71,67],[69,68],[72,70],
-       [70,78],[63,78],[60,79],[45,79],[36,80],[35,76],[36,72],[34,69],[37,68],[34,63]],'#4c2328');
-    r(36,59,34,9,'#bb652e');r(36,60,34,7,'#f6ba60');
-    r(36,69,34,9,'#b9562a');r(37,70,32,7,'#f0ad55');
-    for(const i of [0,10]){
-      r(38,59+i,23,1,'#ffd67b');r(64,59+i,5,1,'#ffe2a1');
-      for(let j=0;j<10;j++){
-        const a=38+noise(i,j)%27;
-        r(a,61+i+noise(j,i)%5,2+j%3,1,'#df8843');
-      }
-      for(const a of [36,69]){
-        r(a,62+i,1,3,'#6e3529');r(a,62+i,1,1,'#fff0af');
-      }
-    }
-    // A row is a bit mask. Ascenders on both b's and the drop in the
-    // apostrophe stay clear of the wood grain even on the smallest phone.
-    const letters={
-      R:[4,14,9,14,10,9],a:[3,0,6,3,5,7],b:[3,4,4,6,5,6],
-      i:[1,1,0,1,1,1],t:[3,2,7,2,2,3],"'":[1,1,1,0,0,0],
-      s:[3,0,3,6,1,6],H:[4,9,9,15,9,9],o:[3,0,2,5,5,2],
-      w:[5,0,17,21,21,10],e:[3,0,2,5,6,3]
-    };
-    function line(x,y,text){
-      for(const ch of text){
-        const [width,...rows]=letters[ch];
-        for(const [j,bits] of rows.entries())for(let i=0;i<width;i++)
-          if(bits&(1<<(width-1-i)))r(x+i,y+j,1,1,'#532224');
-        x+=width+1;
-      }
-    }
-    line(39,61,"Rabbit's");line(42,71,'Howse');
-  }
   function twoStorey(p,v,ctx){
-    const {rect:r}=p,howse=v==='howse',base=stamp('cottage',howse?0:v);
+    const {rect:r}=p,base=stamp('cottage',v);
     ctx.drawImage(base,0,0,110,57,0,0,110,57);
     ctx.drawImage(base,0,57,110,39,0,81,110,39);
     r(12,57,84,24,'#723d2a');r(15,57,77,24,'#f6be67');
@@ -152,7 +116,7 @@ window.FarmArt=(()=>{
       for(let i=0;i<3;i++)r(19+i*23+y%7,y+3,5,1,'#db994c');
     }
     r(10,78,88,4,'#713629');r(11,78,85,1,'#ffcf65');r(11,79,85,1,'#c86c30');
-    for(const x of howse?[22,73]:[22,47,73]){
+    for(const x of [22,47,73]){
       windowBox(p,x,60,12,11);
       for(const a of [x-5,x+14]){
         r(a,58,3,14,'#265260');r(a,58,2,1,'#74d3ae');
@@ -160,7 +124,6 @@ window.FarmArt=(()=>{
       }
       for(const a of [x-2,x+11]){r(a,74,3,3,'#914225');r(a,74,1,2,'#d8883e');}
     }
-    if(howse)howseSign(p);
   }
   function tree(p,v){
     const {rect:r,poly:f,ellipse:e}=p;

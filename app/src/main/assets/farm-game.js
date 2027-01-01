@@ -1116,9 +1116,12 @@ window.FarmGame=(()=>{
         if(!yardMap?.removed(key,x,y))addProp(key,x,y);
       }
       for(const d of doors){
-        addProp('cottage',d.x+3,110);
+        if(d.home==='rabbit'){
+          addBlock('cottage',d.x-51,72,96,32);
+          FarmGarage.outsideBlocks(addBlock,d.x,time);
+          scenery('tree',d.x+FarmHowse.oak.x,FarmHowse.oak.y);
+        }else addProp('cottage',d.x+3,110);
         addProp('sign',d.x-26,120);
-        if(d.home==='rabbit')FarmGarage.outsideBlocks(addBlock,d.x,time);
         for(const [key,dx,y] of FarmGarage.yard(yard,d))scenery(key,d.x+dx,y);
         if(d.index<doors.length-1)addProp('sign',d.x-57,158);
       }
@@ -1175,7 +1178,8 @@ window.FarmGame=(()=>{
       });
     }
     if(!map&&materials)materials.finish({blocks,bounds,targets:[]});
-    garden=!model.visiting&&window.FarmYardMap?.garden(place,addBlock,map,blocks,materials);
+    const toolBin=place==='outside'&&doors[0]?.home==='rabbit'?FarmHowse.toolBin:undefined;
+    garden=!model.visiting&&window.FarmYardMap?.garden(place,addBlock,map,blocks,materials,toolBin);
     FarmWalkies.place({area:area||'outside',model,time,actors,makeActor,passable,previous});
     placePlayer();
     map?.pyongyangStep?.(player,0,groundClear);
@@ -2389,6 +2393,7 @@ window.FarmGame=(()=>{
       if(N(x,9)%3===0)r(x,y+N(x,7)%13-5,2,1,'#d99d56');
     }
     for(const t of visibleDoors()){
+      if(t.home==='rabbit'){FarmHowse.path(d,t.x);continue;}
       for(let y=105;y<track(t.x)+1;y++){
         const bend=Math.round(3*Math.sin((y-104)/17));
         r(t.x-9+bend,y,19,1,'#e8b461');r(t.x-6+bend,y,13,1,'#f6c97e');
@@ -2468,8 +2473,12 @@ window.FarmGame=(()=>{
       }});
     }
     for(const h of visibleDoors()){
-      if(h.home==='rabbit')FarmGarage.exterior(d,p,drawables,h.x,player,time);
-      sprite('cottage',h.x+3,110,h.home==='rabbit'?'howse':h.index===0?0:1+(hash(h.id)%2),!!h.home);
+      if(h.home==='rabbit'){
+        // Keep the front oak on the same harvest, stump and regrowth cycle as the orchard.
+        const {x:dx,y}=FarmHowse.oak,x=h.x+dx;
+        const standing=!yardMap?.removed('tree',x,y)&&!materials?.get('prop:'+materials.place+':tree:'+x+':'+y)?.gone;
+        FarmGarage.exterior(d,p,drawables,h.x,player,time,standing);
+      }else sprite('cottage',h.x+3,110,h.index===0?0:1+(hash(h.id)%2),!!h.home);
       drawables.push({y:120,draw:()=>porchSign(p,h.x-26,120)});
       if(h.index<doors.length-1){
         // A west-pointing timber sign marks the path to the next family home.
@@ -2480,12 +2489,13 @@ window.FarmGame=(()=>{
         }});
       }
       for(const [key,dx,y,v] of FarmGarage.yard(yard,h))sprite(key,h.x+dx,y,v??(key==='tree'?h.index%3:0));
+      if(h.home==='rabbit')continue;
       // A little smoke above the terracotta ridge.
       for(let i=0;i<3;i++){const age=(clock*.45+i*.9)%2.7,y=(h.home?-4:20)-Math.floor(age*5);r(h.x+24+Math.floor(age*1.3),y,1+Math.floor(age),2,age>1.7?'#c5d5c1':'#eae9cd');}
     }
     for(const x of [166,214]){sprite('tree',x,106,1);sprite('fence',x+6,188);}
     // A painted arrow and lamps lead through the trees to Main Street.
-    for(const sx of [72,226]){
+    for(const sx of [doors[0]?.home==='rabbit'?136:72,226]){
       r(sx-2,116,4,15,'#5c392b');r(sx-1,118,1,12,'#cd763c');
       p.poly([[sx-11,111],[sx+6,111],[sx+12,116],[sx+6,121],[sx-11,121]],'#573128');
       p.poly([[sx-10,112],[sx+5,112],[sx+10,116],[sx+5,119],[sx-10,119]],'#bb6733');
@@ -2502,7 +2512,7 @@ window.FarmGame=(()=>{
           }
         };
         const l=house.x-52;
-        if(!time.late||house.home!=='parents'){
+        if(house.home!=='rabbit'&&(!time.late||house.home!=='parents')){
           for(const dx of [22,73]){
             lit(l+dx,77);if(house.home)lit(l+dx,52);
           }

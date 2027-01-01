@@ -3,7 +3,7 @@
 'use strict';
 window.FarmGarage=(()=>{
   const pickup=t=>t.dayOfWeek===4;
-  const curb=[20,43];
+  const curb=[40,63],binY=118;
   const colors=[['#183e36','#225e43','#318858','#73c876','#b9ed94'],
                 ['#1d3759','#214d8d','#307ac3','#69b9ee','#b6edff']];
   // Lid and three chasing arrows, stenciled on the sides.
@@ -163,45 +163,17 @@ window.FarmGarage=(()=>{
     return true;
   }
 
-  // Move the well to the west side of the house to make room for the garage.
   function yard(items,house){
-    return house.home==='rabbit'?items.map(item=>item[0]==='well'?['well',-89,108]:item):items;
+    if(house.home!=='rabbit')return items;
+    return items.map(item=>item[0]==='well'?['well',-89,108]:item[0]==='pot'?['pot',-48,111]:item);
   }
   function outsideBlocks(add,x,t){
     add('garage',x+44,74,46,30);
-    if(pickup(t))for(const offset of curb)add('wheelie',x+offset-9,115,19,11);
+    if(pickup(t))for(const offset of curb)add('wheelie',x+offset-9,binY-11,19,11);
   }
-  let facade;
-  function garageStamp(){
-    if(facade)return facade;
-    facade=document.createElement('canvas');facade.width=56;facade.height=52;
-    const {rect:r,ellipse:e,poly:f}=FarmArt.brush(facade.getContext('2d'));
-    const ink='#592739',shadow='#983a32',roof='#d85a32',glow='#f87e3f',gold='#ffc668';
-    e(26,47,25,3,'#51873f');
-    r(2,17,49,30,'#73392c');r(3,20,46,25,'#e7a451');
-    for(let j=24;j<44;j+=4)r(3,j,45,1,gold);
-    r(5,20,41,27,ink);r(7,23,37,23,'#265260');
-    for(let j=24;j<44;j+=5){
-      r(8,j,35,4,'#378480');r(8,j,35,1,'#74d3ae');
-      for(let i=10;i<43;i+=8)r(i,j+1,6,2,j===24?'#bbede1':'#286967');
-    }
-    r(23,40,5,1,gold);
-    f([[0,23],[1,5],[40,5],[55,20],[55,24]],ink);
-    f([[1,20],[1,6],[39,6],[52,20]],roof);
-    for(let j=7;j<=17;j+=5){
-      for(let i=1;i<30+j;i+=8){r(i,j,7,1,glow);r(i,j+3,8,1,shadow);}
-    }
-    r(1,5,39,2,gold);r(0,21,54,1,gold);r(4,46,43,1,'#d8a365');
-    return facade;
-  }
-  function exterior(d,p,drawables,x,player,t){
-    drawables.push({y:104,draw:()=>{
-      const obscured=player.x>x+37&&player.x<x+98&&player.y<104&&player.y>58;
-      if(obscured)d.globalAlpha=.64;
-      d.drawImage(garageStamp(),x+40,58);
-      if(obscured)d.globalAlpha=1;
-    }});
-    if(pickup(t))curb.forEach((a,i)=>drawables.push({y:126,draw:()=>wheelie(p,x+a,126,i)}));
+  function exterior(d,p,drawables,x,player,t,standing){
+    FarmHowse.exterior(d,drawables,x,player,t.night,standing);
+    if(pickup(t))curb.forEach((a,i)=>drawables.push({y:binY,draw:()=>wheelie(p,x+a,binY,i)}));
   }
   return {draw,look,yard,outsideBlocks,exterior};
 })();

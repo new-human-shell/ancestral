@@ -141,6 +141,28 @@ def run(browser):
         assert blocked('bench',94,126)==(hit<3)
         assert bag()['stuff']['wood']==(2 if hit<3 else 5)
     assert not bag()['built'] and 'bench:94:130' in targets()
+    # The live oak beside the Pflugerville porch uses its own footprint. Its
+    # trunk and shade go away together, leaving the door and garage intact.
+    page.locator('.yard-belt button[data-tool="pack"]').tap()
+    pick('rest')
+    stand(26,137)
+    tool('axe')
+    def pixels(x,y,w=1):
+        return page.evaluate('''([x,y,w])=>{
+            const {camera}=FarmGame.inspect();
+            const d=document.querySelector('#farm-canvas').getContext('2d');
+            return Array.from(d.getImageData(x-camera.x,y-camera.y,w,1).data);
+        }''',[x,y,w])
+    trunk, shade = pixels(28,92), pixels(48,86,32)
+    assert blocked('tree',26,116) and 'tree:26:122' in targets()
+    for hit in range(5):
+        tap(27,96,1500 if not hit else 600)
+        assert blocked('tree',26,116)==(hit<4)
+    assert 'tree:26:122' not in targets() and pixels(28,92)!=trunk
+    assert pixels(48,86,32)!=shade
+    assert blocked('garage',66,90) and blocked('cottage',-48,94)
+    farm.preview_date(page,'2026-12-21')
+    assert blocked('tree',26,116) and pixels(28,92)==trunk
     page.evaluate('FarmDay.visit()')
     page.clock.run_for(150)
     assert farm.data(page)['visiting'] and not targets() and not page.locator('.yard-belt').is_visible()
