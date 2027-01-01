@@ -27,6 +27,8 @@ enum TubeFilm {
             "271e9c185f939a71f6ad4255e06dc9fcc1f6003c79a36ccd46bba650eca70eda"),
     ELASTIC_HEART("pixel-elastic-heart", "KWZGAExj-es", "v8", "Elastic-Heart-Yahweh.mp4", 178990560,
             "2823d38c0352be579f74c58742383ac59e7edca73b83212b04b0b5a0bc800c79"),
+    ELASTIC_HEART_V2("pixel-elastic-heart-v2", "KWZGAExj-es", "v11", "Elastic-Heart-YHWH-Abraham-V2.mp4", 302155075,
+            "1932b85236438b25156cd2131e9d82571f3d1d41bd4cf0448d4414f422cd05ad"),
     GODS_PERSPECTIVE("pixel-gods-perspective", "YHWH_PIANO1", "v9", "From-Gods-Perspective-YHWH.mp4", 204210610,
             "e850a0b6d4f049ebd0b8bb839623a686b58c84e4eb895016dcb96f8ecf743bbe"),
     MILKSHAKE("pixel-milkshake", "YHWH_SHAKE1", "v10", "I-Drink-Your-Milkshake-YHWH.mp4", 55746533,

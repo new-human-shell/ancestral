@@ -8,7 +8,10 @@ window.FarmCreator=(()=>{
     {id:'gods-perspective',title:'From God’s Perspective',artist:'Bo Burnham',length:'4:02',source:'YHWH_PIANO1',
       cuts:['https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4']},
     {id:'elastic-heart',title:'Elastic Heart',artist:'Sia',length:'5:07',source:'KWZGAExj-es',
-      cuts:['https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4']},
+      cuts:[
+        'https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4',
+        'https://ld0.org/ancestral/tubes/v11/Elastic-Heart-YHWH-Abraham-V2.mp4'
+      ]},
     {id:'100-years',title:'100 Years',artist:'YHWH & Abraham',length:'1:42',source:'YHWH_SHORT2',
       cuts:['https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4']},
     {id:'milk-honey',title:'Milk & Honey',artist:'YHWH & Abraham',length:'1:33',source:'YHWH_SHORT1',
@@ -86,7 +89,7 @@ window.FarmCreator=(()=>{
         return '<div class="creator-tile"><button type="button" class="creator-cut" data-work="'+work.id+'" data-version="'+version+
           '" aria-label="'+work.title+' · Version '+version+'">'+
           '<span class="creator-still"><img src="'+poster(work,version)+'" alt="">'+
-            (single?'<span class="creator-version">V'+version+'</span>':'')+'<time>'+work.length+'</time></span>'+
+            '<span class="creator-version">V'+version+'</span><time>'+work.length+'</time></span>'+
           '<span class="creator-caption">'+(single?'<span class="creator-title">'+label+'</span>':'Version '+version)+
           '</span></button></div>';
       }).join('')+'</section>';

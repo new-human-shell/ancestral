@@ -159,16 +159,19 @@ def run(browser, clip):
                      {key:'years',source:'pixel-100-years',name:'100-Years-Yahweh.mp4'},
                      {key:'milk',source:'pixel-milk-honey',name:'Milk-and-Honey-Yahweh.mp4'},
                      {key:'heart',source:'pixel-elastic-heart',name:'Elastic-Heart-Yahweh.mp4'},
+                     {key:'heart2',source:'pixel-elastic-heart-v2',name:'Elastic-Heart-YHWH-Abraham-V2.mp4'},
                      {key:'piano',source:'pixel-gods-perspective',name:'From-Gods-Perspective-YHWH.mp4'},
                      {key:'shake',source:'pixel-milkshake',name:'I-Drink-Your-Milkshake-YHWH.mp4'});
           closeModal();FarmVideos.open()""")
-    expect(rows).to_have_count(9)
+    expect(rows).to_have_count(10)
     for title,artist,key in [('Bound 2','Kanye West','bound'), ('100 Years','YHWH & Abraham','years'),
                              ('Milk & Honey','YHWH & Abraham','milk'), ('Elastic Heart','Sia','heart'),
+                             ('Elastic Heart','Sia','heart2'),
                              ('From God’s Perspective','Bo Burnham','piano'),
                              ('I Drink Your Milkshake','There Will Be Blood','shake')]:
-        film=rows.filter(has_text=title)
-        expect(film).to_contain_text(title+' · Version 1')
+        version=2 if key=='heart2' else 1
+        film=rows.filter(has_text=f'{title} · Version {version}')
+        expect(film).to_have_count(1)
         expect(film).to_contain_text(artist)
         film.tap()
         expect(video).to_have_js_property('readyState',4)

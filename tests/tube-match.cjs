@@ -50,6 +50,9 @@ for(const [id,work] of [['BBAtAM7vtgc','bound-2'],['YHWH_SHORT1','milk-honey'],[
   assert.equal(tracks.some(t=>t.source===id),false);
   assert.equal(window.FarmCreator.catalog.get(id)[0].source,'pixel-'+work);
 }
+assert.deepEqual(Array.from(window.FarmCreator.catalog.get('KWZGAExj-es'), cut=>[cut.version,cut.source,cut.name]),[
+  [1,'pixel-elastic-heart','Elastic-Heart-Yahweh.mp4'],[2,'pixel-elastic-heart-v2','Elastic-Heart-YHWH-Abraham-V2.mp4']
+]);
 for(const [source,cuts] of window.FarmCreator.catalog){
   const track=tracks.find(t=>t.source===source)||window.FarmCreator.tracks.find(t=>t.source===source);
   const original=file('YHWH playlist - '+track.title+'.mp4',source);

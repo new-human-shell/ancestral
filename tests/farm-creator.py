@@ -12,11 +12,13 @@ assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
 films = ['https://ld0.org/ancestral/tubes/' + path for path in (
     'v10/I-Drink-Your-Milkshake-YHWH.mp4',
-    'v9/From-Gods-Perspective-YHWH.mp4', 'v8/Elastic-Heart-Yahweh.mp4',
+    'v9/From-Gods-Perspective-YHWH.mp4',
     'v7/100-Years-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v6/Bound-2-Yahweh.mp4',
+    'v8/Elastic-Heart-Yahweh.mp4', 'v11/Elastic-Heart-YHWH-Abraham-V2.mp4',
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4')]
-sources = ['pixel-milkshake', 'pixel-gods-perspective', 'pixel-elastic-heart', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
+sources = ['pixel-milkshake', 'pixel-gods-perspective', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2',
+           'pixel-elastic-heart', 'pixel-elastic-heart-v2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
 
 
 def run(browser, clip):
@@ -104,7 +106,7 @@ def run(browser, clip):
     expect(cuts.first.locator('img')).to_have_attribute('src', 'art/creator-milkshake-1.webp')
     for i, (title, duration) in enumerate((
             ('I Drink Your Milkshake', '2:09'), ('From God’s Perspective', '4:02'),
-            ('Elastic Heart', '5:07'), ('100 Years', '1:42'), ('Milk & Honey', '1:33'), ('Bound 2', '4:13'))):
+            ('100 Years', '1:42'), ('Milk & Honey', '1:33'), ('Bound 2', '4:13'))):
         expect(cuts.nth(i)).to_have_attribute('aria-label', title+' · Version 1')
         expect(links.nth(i)).to_have_attribute('aria-label', 'Download '+title+' · Version 1')
         expect(cuts.nth(i).locator('time')).to_have_text(duration)
@@ -113,6 +115,17 @@ def run(browser, clip):
         expect(p.locator('.creator-bar span')).to_have_text(title)
         expect(p.locator('.creator-bar button')).to_have_count(0)
         expect(cuts.nth(i)).to_have_attribute('aria-current', 'true')
+    heart = sources.index('pixel-elastic-heart')
+    for version in (1, 2):
+        cut = cuts.nth(heart + version - 1)
+        expect(cut).to_have_attribute('aria-label', f'Elastic Heart · Version {version}')
+        expect(cut.locator('time')).to_have_text('5:07')
+        expect(cut.locator('img')).to_have_attribute('src', f'art/creator-elastic-heart-{version}.webp')
+        expect(links.nth(heart + version - 1)).to_have_attribute('aria-label', f'Download Elastic Heart · Version {version}')
+    cuts.nth(heart).tap()
+    playing(films[heart])
+    p.tap('.creator-bar button:last-child')
+    playing(films[sources.index('pixel-elastic-heart-v2')])
     chandelier = sources.index('pixel-chandelier')
     cuts.nth(chandelier).tap()
     playing(films[chandelier])
@@ -209,7 +222,7 @@ def run(browser, clip):
         expected.append(dict(folder='movies', format='mp4', name=film.rsplit('/', 1)[-1], source=sources[i]))
         check_saved(i+1)
         assert p.evaluate('transfers') == expected
-        if sources[i] == 'pixel-chandelier':
+        if sources[i] in ('pixel-elastic-heart', 'pixel-chandelier'):
             # A pre-existing V1 must never mark V2 as saved on a fresh inventory.
             p.tap('.game-return')
             p.tap('[data-app=creator]')

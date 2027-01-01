@@ -100,7 +100,16 @@
 .creator-cut[aria-current=true] .creator-caption::before{background:#281c30}
 .creator-screen button:focus-visible{outline:2px solid #fff3cb}
 @media(hover:hover){#modal .creator-work .creator-cut:hover{border-color:var(--c-gold)}}
+/* Fit the three pairs in the gallery. The poster carries the version
+   and the gold download button gets a separate touch target beside it. */
+.creator-archive .creator-version{display:none}
+.creator-featured .creator-archive .creator-version{display:block}
+#modal .creator-featured .creator-archive .creator-caption{display:none}
+.creator-featured .creator-archive .creator-work{row-gap:4px}
+.creator-featured .creator-archive .creator-still{margin-right:40px}
+#modal .creator-featured .creator-archive .creator-save{height:calc(100% - 2px);border-radius:0 2px 2px 0}
 @media(orientation:portrait){
+ .creator-featured .creator-archive .creator-still img{max-height:max(40px,9dvh - 16px)}
  .creator-banner canvas{max-height:max(48px,min(12dvh,22dvh - 73px));object-fit:cover}
  .creator-still img{max-height:max(35px,12dvh - 44px)}
 }
@@ -139,6 +148,7 @@
  .creator-featured .creator-shelf .creator-archive{
    grid-area:1/2/3/3;display:grid;gap:10px;max-height:100%;overflow:auto;padding:2px 2px 5px
  }
+ .creator-featured .creator-archive .creator-still img{max-height:max(40px,33dvh - 65px)}
  .creator-featured .creator-premieres{max-height:min(74dvh,435px);overflow:auto;padding:0 2px 4px}
  .creator-featured .creator-premieres .creator-still img{max-height:max(36px,min(24dvh - 54px,87px))}
  #modal .creator-title{font-size:19px}
