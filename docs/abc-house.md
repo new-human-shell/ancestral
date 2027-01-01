@@ -52,7 +52,9 @@ Judge the angle from the sling and check your power as you pull. Aim low at a gl
 
 The aim guide starts off for everyone. Jason, Ramya and Mei can turn it on in **Settings → Angry BTS & Family Fling · Aim guide** when they have Space Time access. It shows the predicted arc up to the first obstacle and a faint trace of the last shot. Each player’s choice is saved separately.
 
-Any member can break supports, set off speakers and clear a prop in one hit. The little icon on each portrait shows that member’s in-game dislike. Look for a **gold star** when that prop is on stage. A matching hit makes a gold burst with double the usual reach against copies of the same prop. Try Jung Kook on a stack of microwaves to start a chain reaction.
+Each member smashes the prop he hates in **one hit**. Everyone else needs **two**. The icon on each portrait shows which prop to aim for. A gold star marks the selected member’s match. Numbers on the other props show how many hits they still need. A single shot can crack several props, and anyone can finish a cracked prop on the next shot.
+
+Any member can break supports and set off speakers. A matching hit makes a gold burst with double the usual reach against copies of the same prop. Try Jung Kook on a stack of microwaves to start a chain reaction.
 
 The seven pairings are Jung Kook and microwaves, RM and mint chocolate, Jin and ghosts, SUGA and horror movies, j-hope and cockroaches, Jimin and roller coasters, and V and bitter coffee. These pairings play on [Jung Kook’s interview](https://www.youtube.com/watch?v=e_3ZIVCFAYE), the [mint chocolate debate](https://sbsstar.net/article/N1005157186/who-are-team-mint-chocolate-in-bts), [barista episode](https://sbsstar.net/article/N1004680576/bts-becomes-barista-of-the-day) and [group Q&A](https://www.koreaboo.com/lists/bts-members-scared-responded/).
 

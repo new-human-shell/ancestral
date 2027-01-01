@@ -45,21 +45,32 @@ def run(browser):
         assert not ev("FarmLife.get('abcHouse',{}).angry")
         p.tap('#abc-exit')
 
-    # Every arrangement can earn all three stars by clearing the nearest
-    # target first with either the match or a teammate and a timed wave.
-    assert ev("""() => [0,1].every(offset=>AngryStage.levels.every(([,par],i)=>{
-        const stage=AngryStage.create(i);
-        for(let shot=0;shot<par&&stage.targets().length;shot++){
-            const prop=stage.targets().sort((a,b)=>a.position.x-b.position.x)[0];
-            stage.launch((prop.member+offset)%7,AngryStage.aim(prop.position));
-            for(let step=0;stage.ball&&step<730;step++){
-                const p=stage.ball.position;
-                if(Math.hypot(p.x-prop.position.x,p.y-prop.position.y)<99)stage.amplify();
-                stage.tick();
+    # Three stars remain possible on every stage. Aim first at fresh props
+    # from left to right. Some late stages need a different order or pulse.
+    assert ev("""() => {
+        // Each shot gives target index, pulse distance and optional thrower.
+        // Night shift uses indirect hits from the middle of the bridge.
+        const routes={
+            13:[[0],[2,180]],14:[[1],[0,132]],15:[[2,99,2],[3,99,6]],
+            17:[[3],[2]],18:[[4,132],[1,132]],20:[[1]],
+            21:[[0],[2],[1,180]],24:[[2],[0],[1]]
+        };
+        for(const [i,[name,par]] of AngryStage.levels.entries()){
+            const stage=AngryStage.create(i);
+            for(let shot=0;shot<par&&stage.targets().length;shot++){
+                const [index=0,distance=99,member]=routes[i+1]?.[shot]??[];
+                const prop=stage.targets().sort((a,b)=>a.wear-b.wear||a.position.x-b.position.x)[index];
+                stage.launch(member??prop.member,AngryStage.aim(prop.position));
+                for(let step=0;stage.ball&&step<730;step++){
+                    const p=stage.ball.position;
+                    if(Math.hypot(p.x-prop.position.x,p.y-prop.position.y)<distance)stage.amplify();
+                    stage.tick();
+                }
             }
+            if(stage.ball||stage.targets().length)throw Error(name+' over par');
         }
-        return !stage.ball&&!stage.targets().length;
-    }))""")
+        return true;
+    }""")
     abc()
     ev('ABCHouse.open()')
     tile = p.locator('[data-visit=fling]')
@@ -197,11 +208,11 @@ def run(browser):
     assert book() == result
     p.set_viewport_size({'width': 390, 'height': 844})
     p.tap('.ab-win [data-ab=reset]')
-    # RM can clear the microwave on the first hit. Pull back and release
-    # without a forecast, even for a creator.
+    # RM only cracks the microwave. Even after the tower falls, a second
+    # launch is required. No forecast by default, even for a creator.
     p.tap('.ab-team [data-member=rm]')
     expect(p.locator('.ab-mission b')).to_have_text('RM vs. Microwave')
-    expect(p.locator('.ab-tip')).to_contain_text('Pick Jung Kook')
+    expect(p.locator('.ab-tip')).to_contain_text('Two hits. Pick Jung Kook')
     track_guides()
     start, end = stage.evaluate("""canvas=>{
         const r=canvas.getBoundingClientRect(),ctx=canvas.getContext('2d');
@@ -218,7 +229,14 @@ def run(browser):
     expect(p.locator('.ab-tip')).to_contain_text('Release to launch')
     assert ev('forecasts') == 0
     p.mouse.up()
-    p.clock.run_for(2500)
+    p.clock.run_for(6000)
+    expect(p.locator('.ab-win')).to_have_count(0)
+    expect(p.locator('.ab-tip')).to_contain_text('One more hit')
+    expect(p.locator('.ab-count')).to_have_text('1 shot · 1 left')
+    p.tap('.ab-team [data-member=jin]')
+    expect(p.locator('.ab-tip')).to_contain_text('One more hit')
+    stage.press('Space')
+    p.clock.run_for(4000)
     expect(p.locator('.ab-win')).to_be_visible()
     assert book()['angry']['best'][0] == 1 and book()['tickets'] == 3
     p.tap('[data-ab=next]')

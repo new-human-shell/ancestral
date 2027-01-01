@@ -86,6 +86,7 @@ window.AngryStage=(()=>{
   // A concert match doubles the reach against copies of the same prop.
   // Other targets and the tower still take the ordinary pressure wave.
   const targetRange=180;
+  const hitsNeeded=(target,member)=>target.member===member||target.wear?1:2;
   function create(index,fx=()=>{},roster){
     const engine=Engine.create({positionIterations:12,velocityIterations:9});
     engine.gravity.scale=gravity/1e6;
@@ -162,6 +163,16 @@ window.AngryStage=(()=>{
         if(!b.life&&b.label!==G&&items.length<42)split(b);
       }
     }
+    function strikeTarget(b){
+      // A pulse, falling beam and landing from one launch count as one hit.
+      // Family Fling only lets the matching player hit a target at all.
+      if(b.lastHit===shots)return;
+      b.lastHit=shots;
+      if(!roster&&hitsNeeded(b,ball.member)===2){
+        b.wear=.5;
+        fx('crack',b.position,b.member);
+      }else breakItem(b);
+    }
     function strain(b,energy){
       if(b.label==='target'||!materials[b.label])return;
       const fraction=energy/materials[b.label][3];
@@ -182,8 +193,8 @@ window.AngryStage=(()=>{
           w.touched.add(b);
           const power=1-d/range;
           if(b.label==='target'&&(!roster||match)&&power>.16){
-            breakItem(b);
-            continue;
+            strikeTarget(b);
+            if(!items.includes(b))continue;
           }
           const impulse=w.strength*power,delta=Math.min(620,impulse*b.inverseMass)/60;
           const x=dx/d*delta,y=dy/d*delta;
@@ -214,7 +225,7 @@ window.AngryStage=(()=>{
           if(item.label!=='target'){strain(item,energy);continue;}
           const direct=a===ball||b===ball;
           if(!roster||item.member===ball.member){
-            if(direct||energy>66500)breakItem(item);
+            if(direct||energy>66500)strikeTarget(item);
           }else if(direct)fx('wrong',item.position,item.member);
         }
       }
@@ -273,5 +284,5 @@ window.AngryStage=(()=>{
     return {items,targets,launch,amplify,tick,get ball(){return ball;},get shots(){return shots;},
       get contact(){return contact;},get age(){return age;},get amplified(){return burst;}};
   }
-  return {levels,start,aim,at,limit,dt,create,pouch,guide,spring,reach,radius};
+  return {levels,start,aim,at,limit,dt,create,pouch,guide,spring,reach,radius,hitsNeeded};
 })();

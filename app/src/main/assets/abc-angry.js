@@ -165,9 +165,10 @@ window.AngryBTS=(()=>{
       mission.lastChild.textContent='★★★  in '+par+' shot'+(par===1?'':'s');
       let hint='Pull back and release, or tap the target.';
       if(band){
-        if(target.member!==id)hint='Pick '+names[prop]+' for a bigger blast!';
+        if(E.hitsNeeded(target,id)===2)hint='Two hits. Pick '+names[prop]+' to smash it in one!';
+        else if(target.wear)hint='Already cracked! One more hit with anyone.';
         else if(stage.targets().some(t=>t!==target&&t.member===id))hint='★ One hit blasts nearby copies too!';
-        else hint='★ One hit! Tap the '+props[prop].toLowerCase()+' to smash it.';
+        else hint='★ One hit for '+names[id]+'. Everyone else needs two.';
       }else if(target.member!==i){
         hint=names[id]+' clears '+props[id].toLowerCase()+'. Pick a lit portrait to score.';
       }
@@ -176,7 +177,7 @@ window.AngryBTS=(()=>{
     }
     for(const [i,name] of names.entries()){
       const b=document.createElement('button');
-      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+(band?' · Extra blast against ':' · ')+props[i]);
+      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+(band?' · One-hit smash against ':' · ')+props[i]);
       b.dataset.member=ids[i];
       b.innerHTML='<span>'+targetArt(i)+'</span><b>'+name+'</b>';
       b.firstChild.prepend(images[i]);
@@ -195,6 +196,10 @@ window.AngryBTS=(()=>{
     };
     function effect(kind,{x,y},member,{strength=1,range,smash=false,vx=0,vy=0,fragment=false}={}){
       if(kind==='wrong'){wrong=member;return;}
+      if(kind==='crack'){
+        tip.textContent=props[member]+' cracked! One more hit.';
+        return;
+      }
       if(kind==='miss'||kind==='hit')return;
       const goal=kind==='target',contact=kind==='bounce'||kind==='thud';
       foley.play(kind,fragment ? .34 : strength);
@@ -321,7 +326,11 @@ window.AngryBTS=(()=>{
         if(!remaining.length)return victory();
         const next=combo&&!remaining.some(t=>t.member===id)?remaining[0].member:id;
         let hint='';
-        if(!combo)hint=wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.';
+        if(!combo){
+          const cracked=remaining.find(t=>t.lastHit===stage.shots);
+          if(cracked)hint=props[cracked.member]+' cracked! One more hit with anyone.';
+          else hint=wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.';
+        }
         choose(next,hint);
       }
     }
@@ -701,8 +710,9 @@ window.AngryBTS=(()=>{
 
   // Bake the bevels and surface textures at 3x. Bodies only need a new sprite
   // for a change of material, size or damage. Icons always face the player.
-  function paintProp(c,item,selected,icon,theme,blocks){
+  function paintProp(c,item,id,icon,theme,blocks){
     const {w,h,angle=0,label,member}=item,target=label==='target';
+    const selected=member===id;
     const brick=blocks&&!target&&label!=='speaker';
     const damage=Math.ceil(Math.min(1,item.wear||0)*4);
     const variant=label==='wood'||label==='stone'?Math.abs(item.id|0)%3:0;
@@ -870,12 +880,12 @@ window.AngryBTS=(()=>{
     if(target&&(icon instanceof HTMLCanvasElement||icon?.complete&&icon.naturalWidth)){
       c.rotate(-angle);
       c.drawImage(icon,-23,-23,46,46);
-      if(smash){
+      if(band){
         c.beginPath();c.arc(23,-23,16,0,Math.PI*2);
-        c.fillStyle='#ffda55';c.fill();
+        c.fillStyle=smash?'#ffda55':'#38204f';c.fill();
         c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
-        c.fillStyle='#38204f';c.textAlign='center';c.textBaseline='middle';
-        c.font='bold 24px sans-serif';c.fillText('★',23,-22);
+        c.fillStyle=smash?'#38204f':'#fff';c.textAlign='center';c.textBaseline='middle';
+        c.font='bold 24px sans-serif';c.fillText(smash?'★':String(E.hitsNeeded(item,id)),23,-22);
       }
     }
   }
@@ -1466,7 +1476,7 @@ window.AngryBTS=(()=>{
       for(const item of stage.items){
         c.save();c.translate(item.position.x,item.position.y);
         if(item.life)c.globalAlpha=Math.min(1,item.life*4);
-        paintProp(c,item,item.member===id,targets[item.member],theme,blocks);c.restore();
+        paintProp(c,item,id,targets[item.member],theme,blocks);c.restore();
       }
       if(v&&guideEnabled()){
         for(const p of view.previous||[])dot(p.x,p.y,3,'#fff8','#3a1b426b',1);
