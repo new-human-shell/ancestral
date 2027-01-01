@@ -12,7 +12,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         MailNotifications.register()
+        NotificationCenter.default.addObserver(self, selector:#selector(refreshAvailabilityChanged(_:)),
+            name:UIApplication.backgroundRefreshStatusDidChangeNotification, object:application)
         return true
+    }
+
+    @objc private func refreshAvailabilityChanged(_ notification: Notification) {
+        guard WhatNotifications.enabled, UIApplication.shared.backgroundRefreshStatus == .available else { return }
+        MailNotifications.schedule()
     }
 
     func connectHome() -> HomesteadViewController {

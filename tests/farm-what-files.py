@@ -108,6 +108,7 @@ def run(browser,folder):
           o.headers['Content-Type']!=='application/octet-stream'||o.credentials!=='omit'||
           o.referrerPolicy!=='no-referrer'||o.redirect!=='error')throw Error('Invalid upload');
         parts.push([part,o.body.size]);
+        if(part===639)window.lastByte=new Uint8Array(await o.body.slice(-1).arrayBuffer())[0];
         if(window.slow)return new Promise((_,reject)=>o.signal.addEventListener('abort',()=>reject(Error('stop'))));
         if(part===1&&window.failPart){window.failPart=false;return new Response(null,{status:503});}
         return Response.json({part});
@@ -117,6 +118,7 @@ def run(browser,folder):
     p.tap('.wt-open')
     file=p.locator('.wt-compose [type=file]')
     expect(file).to_have_attribute('accept','*/*')
+    assert p.locator('#modal[open] #wt .wt-compose input[type=file][accept="*/*"]').count()==1
     assert ev("""()=>{
       const size=5*1024**3;
       if(!FarmWhatFiles.asFile({size,type:'video/mp4'},size))return false;
@@ -155,6 +157,23 @@ def run(browser,folder):
     expect(p.locator('#wt-send')).to_be_enabled()
     expect(p.locator('.wt-quote')).to_be_hidden()
     assert ev("by('send').at(-1).body==='notes.txt' && by('upload').at(-1).nonce!==by('upload').at(-2).nonce")
+    # Exercise a real File and the + button. A sparse file keeps the test
+    # small while the final byte catches truncation at the 32-bit boundary.
+    boundary=folder/'large.mp4'
+    with boundary.open('wb') as f:
+        f.seek(5*1024**3-1)
+        f.write(b'Z')
+    ev('parts.length=0')
+    sends=ev('by("send").length')
+    with p.expect_file_chooser() as chooser:
+        p.tap('#wt-photo')
+    chooser.value.set_files(boundary)
+    expect(p.locator('.wt-quote')).to_contain_text('large.mp4 · 5 GiB')
+    p.tap('#wt-send')
+    expect(p.locator('#wt-send')).to_be_enabled(timeout=15000)
+    expect(p.locator('.wt-quote')).to_be_hidden()
+    assert ev('parts.length===640 && parts.every(([i,n],j)=>i===j && n===8*1024**2)')
+    assert ev('lastByte')==ord('Z') and ev('by("send").length')==sends+1
     p.tap('.game-return')
     ev('window.admin=false;FarmWhat.open()')
     p.tap('.wt-open')

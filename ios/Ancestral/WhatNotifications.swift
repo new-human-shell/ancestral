@@ -94,7 +94,7 @@ import UserNotifications
             try Secrets.set(credential,String(decoding:data,as:UTF8.self),forBackgroundRefresh:true)
             defaults.set(latest,forKey:noticed)
             defaults.set("family.what." + UUID().uuidString,forKey:grant)
-            if !MailNotifications.schedule() { disable() }
+            MailNotifications.schedule()
         } catch { if ticket == revision { disable() } }
     }
 
@@ -103,7 +103,11 @@ import UserNotifications
         let granted = await MailNotifications.permitted()
         guard id == identifier else { return false }
         checkPlayer()
-        guard enabled, granted, MailNotifications.schedule() else { disable(); return true }
+        guard enabled else { return true }
+        guard granted else { disable(); return true }
+        // A temporary pause in background refresh doesn't revoke permission.
+        // Keep the opt-in and message cursor for the next scheduling attempt.
+        MailNotifications.schedule()
         return false
     }
 

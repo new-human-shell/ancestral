@@ -248,9 +248,15 @@ def check_foosball(page):
 def check_what(page):
     native=ROOT/'ios/Ancestral'
     assert 'WhatNotifications.swift in Sources' in (ROOT/'ios/Ancestral.xcodeproj/project.pbxproj').read_text()
-    assert 'WhatNotifications.tap(tap.identifier)' in (native/'AppDelegate.swift').read_text()
+    delegate=(native/'AppDelegate.swift').read_text()
+    assert 'WhatNotifications.tap(tap.identifier)' in delegate
+    assert 'UIApplication.backgroundRefreshStatusDidChangeNotification' in delegate
     assert 'WhatNotifications.refresh()' in (native/'MailNotifications.swift').read_text()
     source=(native/'WhatNotifications.swift').read_text()
+    # Submission can fail temporarily. It must not revoke the account grant.
+    for method in ['configure', 'reconcile']:
+        body=source.split('static func '+method+'(',1)[1].split('\n    }',1)[0]
+        assert 'MailNotifications.schedule()' in (line.strip() for line in body.splitlines())
     assert '"what-list"' in source and '"what-ack"' not in source
     assert 'UNNotificationAttachment(' in source
     assert page.evaluate("""()=>{
@@ -474,6 +480,7 @@ def main():
         sms=page.evaluate("calls.filter(c=>c.op==='sms').at(-1).args")
         assert sms[0]==farm.ROWAN and sms[1].startswith('Check the peaches\n\nThis message was sent from the Ancestral app')
         page.locator('nav [data-tab=about]').tap()
+        page.locator('#admin-settings').tap()
         page.locator('[data-act=export-backup]').tap()
         export=page.evaluate("calls.filter(c=>c.op==='export').at(-1).args")
         assert export[0]=='family' and len(json.loads(export[1])['members'])==3
