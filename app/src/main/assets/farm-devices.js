@@ -20,7 +20,7 @@ window.FarmDevices=(()=>{
     phone:['Landline','#447557'],album:['Solomon','#bb6555'],music:['Music','#973f66'],research:['Research','#715094'],
     loom:['Wraps','#307f77'],words:['Words','#8a546c'],kitchen:['Kitchen','#a94b49'],reading:['Reading','#754975'],news:['News','#ac313d'],
     proofs:['Margins','#336396'],work:['Workshop','#a76337'],thoughts:['Bunny','#805675'],art:['Gallery','#8e4857'],
-    people:['People','#b06554'],score:['Tubes','#b3293b'],lab:['With Lulu','#2d7974'],time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
+    people:['People','#b06554'],score:['Tubes','#ffffff'],lab:['With Lulu','#2d7974'],time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
   };
   const screens={
     jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','phone','lab','people','score'],
@@ -114,10 +114,13 @@ window.FarmDevices=(()=>{
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
     const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
     if(id==='score'){
-      // A stepped red television, lit along the top edge.
-      r(1,3,16,11,'#e43645');r(2,2,14,12,'#eb3546');r(3,2,12,1,'#ff7463');
-      r(3,13,12,1,'#d7233b');r(2,14,14,1,'#991f39');
-      [2,4,6,7,6,4,2].forEach((width,i)=>r(6,5+i,width,1,'#fffbe7'));
+      // Inset the play mark on the white tile, using the same grid as What? and GPT.
+      d.save();d.scale(.5,.5);
+      const red='#f51632';
+      r(7,12,22,10,red);r(8,10,20,14,red);r(10,9,16,16,red);
+      r(10,9,16,1,'#ff4550');r(10,24,16,1,'#dc0d28');
+      [1,3,5,7,7,5,3,1].forEach((width,i)=>r(15,13+i,width,1,'#fff'));
+      d.restore();
     }else if(id==='email'){
       r(3,5,3,8,'#4285f4');r(12,5,3,8,'#34a853');
       for(let x=0;x<6;x++){
@@ -385,7 +388,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
-      icon.width=icon.height=['gpt','what','abcHouse','switch','telepathy','fish','trees','rocks'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=['gpt','what','score','abcHouse','switch','telepathy','fish','trees','rocks'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
       function draw(){

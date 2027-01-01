@@ -89,6 +89,30 @@ def run(browser, folder):
         }""",arg=kind)
         assert not p.locator('.mix-stage iframe').count() and not errors,errors
 
+    video=p.locator('.tube-local video')
+    touch=p.context.new_cdp_session(p)
+    def swipes():
+        # Start the gesture above the transport, including when it is visible.
+        box=video.bounding_box()
+        def swipe(side, start, end):
+            x=box['x']+side*box['width']
+            for kind,y in [('touchStart',start),('touchMove',(start+end)/2),('touchMove',end)]:
+                touch.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=[
+                    dict(x=x,y=box['y']+y*box['height'])]))
+            # Lift at rest. Chromium suppresses the next tap after a fling.
+            p.wait_for_timeout(100)
+            touch.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        def levels():
+            return video.evaluate("""v=>[Number(getComputedStyle(v).filter
+                .match(/brightness\\(([.0-9]+)\\)/)?.[1]??1),window.movieGain?.gain.value??v.volume]""")
+        for i,side in enumerate((.25,.75)):
+            before=levels()
+            swipe(side,.22,.48)
+            low=levels()
+            assert low[i]<before[i] and low[1-i]==before[1-i],(before,low)
+            swipe(side,.48,.22)
+            assert levels()[i]>low[i] and video.evaluate('v=>v.paused')
+
     # A download completed while the embed was open. Reselect the same track.
     select()
     p.wait_for_function('()=>started.length===1')
@@ -98,28 +122,52 @@ def run(browser, folder):
     select()
     playing('video')
     assert ev("stops===1&&played.join()==='video'&&!started.length")
+    assert not p.locator('.tube-local :is(canvas,[data-movie=pixels])').count()
     snap('before')
     p.tap('[data-movie=toggle]')
     p.locator('.tube-local input').fill('5')
-    p.tap('[data-movie=forward]')
-    assert ev('Math.abs(document.querySelector(".tube-local video").currentTime-15)<.2'),ev('document.querySelector(".tube-local video").currentTime')
+    for key,label,seconds in [('forward','+5',10),('rewind','−5',5)]:
+        button=p.locator('[data-movie='+key+']')
+        assert button.inner_text().replace('-','−')==label
+        button.tap()
+        assert abs(video.evaluate('v=>v.currentTime')-seconds)<.2
+    swipes()
     for w,h in [(320,568),(740,390),(390,844)]:
         p.set_viewport_size(dict(width=w,height=h))
         assert ev("""()=>{
           const box=s=>document.querySelector(s).getBoundingClientRect();
           const stage=box('.mix-stage'),vid=box('.tube-local video'),list=box('.mix-list');
-          return Math.abs(stage.width-vid.width)<2&&Math.abs(stage.height-vid.height)<2&&
+          const buttons=[...document.querySelectorAll('.tube-local .movie-tools button:not([hidden])')];
+          return buttons.every(b=>{
+                   const r=b.getBoundingClientRect();
+                   return r.width>=32&&r.height>=36&&r.left>=stage.left-1&&r.right<=stage.right+1&&
+                          r.bottom<=stage.bottom+1&&b.scrollWidth<=b.clientWidth+1;
+                 })&&Math.abs(stage.width-vid.width)<2&&Math.abs(stage.height-vid.height)<2&&
                  list.height>50&&(list.top>=stage.bottom||list.left>=stage.right)&&
                  modal.scrollWidth<=modal.clientWidth+1;
         }""")
         snap('local-'+str(w))
     p.tap('[data-movie=size]')
     assert p.locator('.reel-theater').is_visible()
+    swipes()
+    snap('expanded')
+    # Simulate a phone whose volume property is read-only. Observe the gain
+    # connected to this movie, independent of the game's other audio.
+    video.evaluate("""v=>{
+      Object.defineProperty(v,'volume',{get:()=>1,set(){}});
+      const connect=MediaElementAudioSourceNode.prototype.connect;
+      MediaElementAudioSourceNode.prototype.connect=function(node){
+        if(this.mediaElement===v)window.movieGain=node;
+        return connect.call(this,node);
+      };
+    }""")
+    swipes()
     ev('handleBack()')
     assert not p.locator('.reel-theater').count()
     ev("copies.pop()")
     select()
     playing('audio')
+    assert ev("movieGain.context.state==='closed'")
     p.wait_for_selector('.tube-art[data-art]')
     assert ev("!started.length&&released.length===1&&played.at(-1)==='sound'")
     snap('audio')
@@ -160,9 +208,10 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         folder=Path(tmp)
         for source,opts,name in [
-            ('testsrc2=size=160x90:rate=4:duration=150',['-c:v','libx264','-threads','1','-g','4','-movflags','faststart'],'media.mp4'),
+            ('testsrc2=size=160x90:rate=4:duration=150',['-f','lavfi','-i','sine=frequency=440:duration=150',
+                '-c:a','aac','-c:v','libx264','-threads','1','-g','4','-movflags','faststart'],'media.mp4'),
             ('sine=frequency=275:duration=20',['-c:a','libmp3lame'],'media.mp3')]:
             subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i',source,*opts,str(folder/name)],check=True)
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium')) as browser:
             run(browser,folder)
-    print('PASS Tubes offline MP4/MP3 playback, restart, cue, seeking, layout, fallback and late replies')
+    print('PASS Tubes offline MP4/MP3 playback, restart, cue, five-second seeks, swipes, layout, fallback and late replies')

@@ -61,19 +61,22 @@ window.FarmHomeMovies=(()=>{
       return true;
     },box);
   }
-  function playerMarkup(audio=false){
+  const skipSeconds=inline=>inline&&!inline.audio?5:10;
+  function playerMarkup(inline){
+    const skip=skipSeconds(inline),duration=skip===5?'five seconds':'ten seconds';
     const button=(id,label,mark=label)=>'<button type="button" data-movie="'+id+'" aria-label="'+label+'">'+mark+'</button>';
     return '<div class="movie-player">'+button('back','Back','‹ Back')+
         '<div class="movie-title"><bdi></bdi><small></small></div>'+
         '<div class="movie-stage">'+
-        (audio?'<audio preload="auto"></audio>':'<video playsinline preload="metadata" aria-label="Home movie"></video>')+
-        '<canvas aria-hidden="true" hidden></canvas>'+(audio?'<canvas class="tube-art" aria-hidden="true"></canvas>':'')+
+        (inline?.audio?'<audio preload="auto"></audio><canvas class="tube-art" aria-hidden="true"></canvas>':
+          '<video playsinline preload="metadata" aria-label="Home movie"></video>')+
+        (inline?'':'<canvas aria-hidden="true" hidden></canvas>')+
         '<output hidden></output></div>'+
         '<div class="movie-tools">'+
         '<div class="reel-bar"><output>0:00</output><input aria-label="Playback position" type="range" min="0" max="0" step="0.05" value="0"><span>0:00</span></div>'+
-        '<div class="reel-buttons">'+button('prev','Previous video','❙◀')+button('rewind','Back ten seconds','−10')+
-        button('toggle','Play','▶')+button('forward','Forward ten seconds','+10')+button('next','Next video','▶❙')+'</div>'+
-        '<div class="reel-buttons">'+button('pixels','Pixel view','Pixels')+button('speed','Playback speed','1×')+
+        '<div class="reel-buttons">'+button('prev','Previous video','❙◀')+button('rewind','Back '+duration,'−'+skip)+
+        button('toggle','Play','▶')+button('forward','Forward '+duration,'+'+skip)+button('next','Next video','▶❙')+'</div>'+
+        '<div class="reel-buttons">'+(inline?'':button('pixels','Pixel view','Pixels'))+button('speed','Playback speed','1×')+
         button('mute','Mute')+button('size','Expand')+'</div></div></div>';
   }
   // The same decoder, transport and touch gestures serve the file picker and
@@ -82,7 +85,8 @@ window.FarmHomeMovies=(()=>{
     const audio=!!inline?.audio;
     const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
     const player=find('.movie-player'),stage=find('.movie-stage'),video=find('video,audio');
-    const canvas=find('.movie-stage canvas'),ctx=canvas.getContext('2d'),message=find('.movie-status');
+    // Only Home movies has a pixel layer. Tubes shows the decoded frame from the start.
+    const canvas=inline?null:find('.movie-stage canvas'),ctx=canvas?.getContext('2d'),message=find('.movie-status');
     const seek=find('.reel-bar input'),hint=find('.movie-stage output');
     const rates=[1,1.25,1.5,2,.5,.75];
     let url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
@@ -101,7 +105,6 @@ window.FarmHomeMovies=(()=>{
     // Begin as a tiny moving sprite, then let the original video through.
     // Once revealed, the device decoder paints directly with no frame copies.
     function draw(){
-      if(audio)return;
       cancelAnimationFrame(frame);
       if(intro&&video.currentTime>=.9)intro=false;
       canvas.hidden=!(pixels||intro)||video.readyState<2||!video.videoWidth;
@@ -126,7 +129,8 @@ window.FarmHomeMovies=(()=>{
       if(!url)return;
       video.pause();video.removeAttribute('src');video.load();
       if(!inline)URL.revokeObjectURL(url);
-      url='';cancelAnimationFrame(frame);canvas.hidden=true;
+      url='';
+      if(canvas){cancelAnimationFrame(frame);canvas.hidden=true;}
     }
     let hideTimer;
     function hideSoon(){
@@ -143,7 +147,7 @@ window.FarmHomeMovies=(()=>{
       video.setAttribute('aria-label',name);
       seek.max=0;seek.disabled=true;find('.reel-bar span').textContent='0:00';
       if(message)message.textContent='';
-      intro=!pixels&&!reduced.matches;
+      intro=!!canvas&&!pixels&&!reduced.matches;
       video.src=url=src;
       video.playbackRate=rates[speed];transport();play();
     }
@@ -167,11 +171,11 @@ window.FarmHomeMovies=(()=>{
       if(!url)return;
       if(inline){inline.ready();hideSoon();}
       else message.textContent='';
-      transport();draw();
+      transport();if(canvas)draw();
     };
     video.onplay=()=>{player.dataset.score='mute';};
     video.ontimeupdate=video.onvolumechange=transport;
-    video.onseeked=video.onloadeddata=draw;
+    if(canvas)video.onseeked=video.onloadeddata=draw;
     video.onpause=()=>{delete player.dataset.score;cancelAnimationFrame(frame);player.classList.remove('movie-clean');transport();};
     video.onended=()=>step?.(1,true);
     video.onerror=()=>{
@@ -182,34 +186,64 @@ window.FarmHomeMovies=(()=>{
       if(player.classList.contains('reel-theater'))at('size').click();
     };
     at('back').onclick=()=>handleBack();
-    function jump(by){
+    function jump(direction){
       if(seek.disabled)return;
+      const by=direction*skipSeconds(inline);
       video.currentTime=clamp(video.currentTime+by,0,video.duration);
       show((by>0?'+':'')+by+' s');
     }
     seek.oninput=()=>{video.currentTime=Number(seek.value);transport();};
     at('prev').onclick=()=>step(-1);at('next').onclick=()=>step(1);
-    at('rewind').onclick=()=>jump(-10);at('forward').onclick=()=>jump(10);
+    at('rewind').onclick=()=>jump(-1);at('forward').onclick=()=>jump(1);
     at('toggle').onclick=()=>video.paused?play():video.pause();
     at('mute').onclick=()=>{video.muted=!video.muted;};
     at('speed').onclick=()=>{
       speed=(speed+1)%rates.length;video.playbackRate=rates[speed];at('speed').textContent=rates[speed]+'×';
     };
-    at('pixels').setAttribute('aria-pressed','false');
-    at('pixels').onclick=()=>{
-      intro=false;pixels=!pixels;at('pixels').setAttribute('aria-pressed',String(pixels));draw();
-    };
+    if(canvas){
+      at('pixels').setAttribute('aria-pressed','false');
+      at('pixels').onclick=()=>{
+        intro=false;pixels=!pixels;at('pixels').setAttribute('aria-pressed',String(pixels));draw();
+      };
+    }
     at('size').onclick=()=>{
       const wide=player.classList.toggle('reel-theater');
       label(at('size'),wide?'Shrink':'Expand');
       player.classList.remove('movie-clean');
     };
-    // The two sliders affect this movie only. System volume and brightness
-    // are left alone, even on devices with a hardware-only volume control.
+    // Some mobile players ignore element.volume. In that case route only the
+    // local movie through a gain node, leaving system volume untouched.
+    let mixer,gain;
+    function volume(){
+      if(inline&&!audio&&video.muted)return 0;
+      return gain?gain.gain.value:video.volume;
+    }
+    function adjustVolume(value){
+      if(value===0){video.muted=true;show('Volume 0%');return;}
+      if(!gain){
+        try{video.volume=value;}catch{}
+        if(Math.abs(video.volume-value)>.001){
+          if(!inline||audio){show('Use volume buttons');return;}
+          try{
+            mixer??=new (window.AudioContext||window.webkitAudioContext)();
+            const node=mixer.createGain();
+            node.connect(mixer.destination);
+            mixer.createMediaElementSource(video).connect(node);
+            gain=node;
+          }catch{show('Use volume buttons');return;}
+        }
+      }
+      if(gain){
+        gain.gain.value=value;
+        if(mixer.state==='suspended')mixer.resume().catch(()=>show('Use volume buttons'));
+      }
+      video.muted=false;
+      show('Volume '+Math.round(value*100)+'%');
+    }
     stage.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0)return;
       const bounds=stage.getBoundingClientRect(),left=e.clientX<bounds.left+bounds.width/2;
-      drag={id:e.pointerId,y:e.clientY,x:e.clientX,left,start:left?level:video.volume};
+      drag={id:e.pointerId,y:e.clientY,x:e.clientX,left,start:left?level:volume()};
       stage.setPointerCapture(e.pointerId);
     };
     stage.onpointermove=e=>{
@@ -219,21 +253,17 @@ window.FarmHomeMovies=(()=>{
       drag.moved=true;
       const value=drag.start+delta/(stage.clientHeight*.75);
       if(drag.left){
-        level=clamp(value,.15,1.5);video.style.filter=canvas.style.filter='brightness('+level+')';
+        level=clamp(value,.15,1.5);video.style.filter='brightness('+level+')';
+        if(canvas)canvas.style.filter=video.style.filter;
         show('Brightness '+Math.round(level*100)+'%');
-      }else{
-        const v=clamp(value,0,1);
-        try{video.volume=v;}catch{show('Use volume buttons');return;}
-        video.muted=v===0;
-        show(Math.abs(video.volume-v)>.02?'Use volume buttons':'Volume '+Math.round(v*100)+'%');
-      }
+      }else adjustVolume(clamp(value,0,1));
     };
     stage.onpointercancel=()=>{drag=null;};
     stage.onpointerup=e=>{
       if(drag?.id!==e.pointerId)return;
       const last=drag;drag=null;
       if(last.moved||Math.abs(e.clientX-last.x)>12)return;
-      if(tap){clearTimeout(tap);tap=null;jump(last.left?-10:10);return;}
+      if(tap){clearTimeout(tap);tap=null;jump(last.left?-1:1);return;}
       if(video.paused){play();return;}
       tap=setTimeout(()=>{
         tap=null;
@@ -248,10 +278,10 @@ window.FarmHomeMovies=(()=>{
       clearTimeout(hideTimer);
       video.onloadedmetadata=video.onplaying=video.onerror=null;
       release();
+      mixer?.close().catch(()=>{});
     }
     if(inline){
       at('prev').hidden=at('next').hidden=true;
-      at('pixels').hidden=audio;
       if(audio)FarmRecords.art(find('.tube-art'),inline.track);
       find('.movie-tools').addEventListener('pointerdown',()=>clearTimeout(hideTimer));
       find('.movie-tools').addEventListener('pointerup',hideSoon);
@@ -259,11 +289,11 @@ window.FarmHomeMovies=(()=>{
     return {load,release,dispose,pause:()=>video.pause()};
   }
   function inline(stage,track,url,ready,failed){
-    const panel=document.createElement('div'),audio=url.endsWith('.mp3');
+    const panel=document.createElement('div'),options={audio:url.endsWith('.mp3'),track,ready,failed};
     panel.className='reel tube-local';
-    panel.innerHTML=playerMarkup(audio);
+    panel.innerHTML=playerMarkup(options);
     stage.append(panel);
-    const movie=bindPlayer(panel,null,{audio,track,ready,failed});
+    const movie=bindPlayer(panel,null,options);
     movie.load(track.title,url);
     return movie;
   }

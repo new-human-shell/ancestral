@@ -180,20 +180,19 @@
 .tube-local .movie-stage,.tube-local .movie-stage video{height:100%;max-height:none;min-height:0}
 .tube-local .movie-stage .tube-art{image-rendering:pixelated;background:#090913}
 .tube-local .movie-player:not(.reel-theater) .movie-tools{
- position:absolute;inset:auto 0 0;color:var(--paper);padding:12px 7px 5px;
- display:grid;grid-template-columns:3fr 4fr;column-gap:3px;background:linear-gradient(transparent,#070714ba 37%,#070714eb)
+ position:absolute;inset:auto 0 0;padding:10px 5px 5px;
+ display:grid;grid-template-columns:1fr 1.2fr;column-gap:4px;background:linear-gradient(transparent,#000c 40%)
 }
 .tube-local .movie-player:not(.reel-theater) .reel-bar{grid-column:1/-1;margin:0 3px;font-size:11px}
-.tube-local .reel-bar input{accent-color:var(--lime);background:none;border:none;box-shadow:none;margin:0}
-.tube-local .movie-player:not(.reel-theater) .reel-buttons{margin:0;gap:2px}
+.tube-local .reel-bar input{background:none;border:none;box-shadow:none;margin:0}
+.tube-local .movie-player:not(.reel-theater) .reel-buttons{margin:0;gap:4px}
 .tube-local .movie-player:not(.reel-theater) .reel-buttons button{
- padding:0;min-height:38px;border-radius:2px;background:transparent;font-size:16px;white-space:nowrap
+ padding:0;min-height:42px;font-size:17px;white-space:nowrap
 }
-.tube-local .movie-player:not(.reel-theater) .reel-buttons button[data-movie=toggle]{color:var(--lime);font-size:18px}
-.tube-local .movie-player:not(.reel-theater) .reel-buttons button[data-movie=size]{flex:1.4}
-.tube-local .movie-player:not(.reel-theater) .reel-buttons button[data-movie=mute]{flex:1.25}
+.tube-local .movie-player:not(.reel-theater) .reel-buttons button:not([data-movie=toggle]){background:#36333de8}
+.tube-local .movie-player:not(.reel-theater) .reel-buttons button:is([data-movie=size],[data-movie=mute]){flex:1.4}
 .tube-local .reel-theater .movie-tools button{font-size:18px}
-.tube-local .movie-player.movie-clean .movie-tools:not(:focus-within){visibility:hidden}
 @media(max-width:365px){
- .tube-local .movie-player:not(.reel-theater) .reel-buttons button{font-size:14px}
+ .tube-local .movie-player:not(.reel-theater) .reel-buttons{gap:2px}
+ .tube-local .movie-player:not(.reel-theater) .reel-buttons button{font-size:15px}
 }
