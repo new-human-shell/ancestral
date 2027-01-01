@@ -256,7 +256,8 @@ window.ABCCats=(()=>{
     const start=old.board?E.restore(old.board):E.create(ABCHouse.age()===4?2:1);
     let s=start,selected=null,guide=null,feedback='',screen='',focus=null;
     const dressed=()=>s.advanced&&!bts;
-    const prefs={music:old.music===true,haptics:old.haptics===true,pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
+    const houseMusic=bts&&ABCHouse.music();
+    const prefs={music:houseMusic?houseMusic.on():old.music===true,haptics:old.haptics===true,pixel:old.pixel!==false,switch:old.switch!==false,sound:old.sound!==false,
       marks:old.marks===true,zh:old.zh===true,room:rooms[old.room]?Number(old.room):0};
     // Keep the original preference key in ABC saves. BTS has a separate book.
     const t=str=>prefs.zh&&(bts?korean:languages)[str]||str;
@@ -278,7 +279,7 @@ window.ABCCats=(()=>{
     // A quiet, locally synthesized music box, independent of tap sounds.
     let timer=0,beat=0,bus;
     function music(){
-      if(!prefs.music||document.hidden||!root.isConnected){
+      if(houseMusic||!prefs.music||document.hidden||!root.isConnected){
         clearInterval(timer);timer=0;
         if(bus){bus.disconnect();bus=null;}
         return;
@@ -857,7 +858,7 @@ window.ABCCats=(()=>{
       else if(id==='language')prefs.zh=!prefs.zh;
       else if(['sound','music','haptics','switch','marks'].includes(id)){
         prefs[id]=!prefs[id];
-        if(id==='music')music();
+        if(id==='music'){if(houseMusic){houseMusic.toggle();prefs.music=houseMusic.on();}else music();}
         if(id==='haptics')vibrate();
       }
       else if(/^room[0-4]$/.test(id))prefs.room=+id.at(-1);

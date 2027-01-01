@@ -138,6 +138,11 @@ window.ABCCatSudoku=(()=>{
     const previous=[...dialog.children].filter(c=>!c.inert);
     previous.forEach(c=>c.inert=true);
     dialog.append(root);
+    if(band&&ABCHouse.music()){
+      const music=dialog.querySelector('#abc-bts-music').cloneNode(true);
+      music.removeAttribute('id');music.onclick=ABCHouse.music().toggle;
+      $('.sud-tools').append(music);
+    }
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     function tile(parent,type,id,label){
       const b=document.createElement('button');b.type='button';b.dataset[type]=id;

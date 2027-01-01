@@ -338,8 +338,8 @@ window.FarmSeoulShow=(()=>{
     output.imageSmoothingEnabled=false;
     output.drawImage(frame,0,0,canvas.width,canvas.height);
   }
-  // Use the same on-device recordings as Angry BTS. The stadium owns
-  // only its own imports. Never write to the game's playlist or cloud save.
+  // Use the same cached tracks as Angry BTS. The stadium owns only its
+  // own imports. Never write to the game's playlist or cloud save.
   function concertMusic(host,changed){
     const profile=()=>FarmLife.profile&&FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
     const owner=profile(),key='seoul:'+owner;
@@ -347,19 +347,11 @@ window.FarmSeoulShow=(()=>{
       '<button type="button" disabled>Add songs</button><input type="file" accept="audio/*" multiple hidden>'+
       '<audio hidden preload="none"></audio><small role="status"></small>';
     const [menu,add,input,player,status]=host.children;
-    const tracks=[],failed=new Set();
-    let saved=[],index=0,src='',revision=0,closed=false,wanted=false,live=false;
+    const tracks=window.AngryBTS.titles.map((title,i)=>({title,path:window.AngryBTS.scoreURL(i)}));
+    const opener=2,failed=new Set(); // IDOL, also preloaded on arrival in Seoul.
+    let saved=[],index=opener,src='',revision=0,closed=false,wanted=false,live=false;
     const current=()=>!closed&&host.isConnected&&owner===profile();
     const notify=()=>queueMicrotask(()=>{if(current())changed();});
-    const native=window.AncestralNative;
-    function useTracks(folder){
-      ['Butter','Dynamite','IDOL','Boy With Luv (feat. Halsey)','Blood Sweat & Tears','Permission to Dance']
-        .forEach((title,i)=>tracks.push({title,path:folder+'/'+i+'.mp3'}));
-    }
-    try{
-      if(native?.hasBtsSoundtrack?.()===true)useTracks('bts-score');
-    }catch{/* A detached native bridge still allows local imports. */}
-
     function storage(files){
       return new Promise((resolve,reject)=>{
         const open=indexedDB.open('angry-bts.soundtrack',1);
@@ -395,10 +387,13 @@ window.FarmSeoulShow=(()=>{
     function play(){
       if(!current()||document.hidden)return;
       wanted=true;
+      if(failed.size===tracks.length){
+        failed.clear();index=opener;render();
+      }
       const song=tracks[index];
-      if(!song)return; // The first gesture may precede IndexedDB restoration.
       if(!src){
         src=song.path||URL.createObjectURL(song.blob);
+        if(song.path)status.textContent='Loading '+song.title+'…';
         player.src=src;
       }
       const attempt=++revision;
@@ -422,29 +417,20 @@ window.FarmSeoulShow=(()=>{
         i=(i+1)%tracks.length;
         if(!failed.has(tracks[i]))return choose(i);
       }while(i!==index);
-      release();wanted=false;failed.clear();
-      status.textContent='Couldn’t play these songs. Try adding an MP3.';
+      // Keep the silent stage running and all titles selectable for retry.
+      release();
+      status.textContent='Music unavailable. Choose a song to retry or add one from this device.';
       notify();
     }
     player.onended=next;
     player.onerror=()=>{
       if(!src||!player.error||!current())return;
-      // A numbered download may be absent even with a media grant.
-      // Drop unavailable device routes without deleting any saved files.
-      if(tracks[index]?.path){
-        release();tracks.splice(index,1);
-        if(index>=tracks.length)index=0;
-        render();
-        if(!tracks.length)status.textContent='No local tracks found. Add songs to play music.';
-        else if(wanted)play();
-        return;
-      }
       failed.add(tracks[index]);
       if(wanted)next();else release();
     };
     player.onplaying=()=>{
       if(!current()||!wanted||document.hidden){pause();return;}
-      if(status.textContent==='Tap Play to start the music.')status.textContent='';
+      if(status.textContent==='Tap Play to start the music.'||status.textContent.startsWith('Loading '))status.textContent='';
       live=true;notify();
     };
     player.onpause=()=>{if(player.paused){live=false;notify();}};
@@ -454,7 +440,7 @@ window.FarmSeoulShow=(()=>{
       tracks.splice(base,saved.length,...files);
       saved=files;failed.clear();
       wanted=startPlaying&&tracks.length>0;
-      choose(files.length?base+start:0);
+      choose(files.length?base+start:opener);
       add.disabled=true;
       status.textContent='Saving on this device…';
       storage(files).then(()=>{
@@ -489,29 +475,23 @@ window.FarmSeoulShow=(()=>{
       update([...songs.values()],[...songs.keys()].indexOf(first),true);
     };
     const valid=list=>Array.isArray(list)?list.filter(t=>typeof t?.title==='string'&&t.blob instanceof Blob&&t.blob.size):[];
-    if(tracks.length)render();
+    render();
     storage().catch(()=>[]).then(([angry,local])=>{
       if(!current())return;
       saved=valid(local);
       tracks.push(...valid(angry),...saved);
-      // The Android bridge can open only Angry BTS's six named downloads.
-      // Reuse an existing grant, never prompt or scan the user's library.
-      if(!tracks.length&&native?.hasBtsSoundtrack&&native.appPermissions){
-        try{
-          const grants=JSON.parse(native.appPermissions());
-          if((grants.music||grants.media)==='allowed')useTracks('angry-bts');
-        }catch{/* No bridge access. Keep the file picker available. */}
-      }
       add.disabled=false;
-      if(!tracks.length)status.textContent='Add music from this device. Songs stay here.';
       render();
-      if(wanted&&!src)play();
+      if(wanted&&!src&&failed.size<tracks.length){
+        status.textContent='';
+        choose(tracks.findIndex(track=>!failed.has(track)));
+      }
     });
     function hide(){if(document.hidden)pause();}
     document.addEventListener('visibilitychange',hide);
     window.addEventListener('pagehide',pause);
     return {play,pause,get time(){return player.currentTime||0;},get playing(){return live&&!player.paused;},
-      get loaded(){return tracks.length>0;},
+      get running(){return wanted;},
       destroy(){
         closed=true;wanted=false;
         document.removeEventListener('visibilitychange',hide);
@@ -557,11 +537,8 @@ window.FarmSeoulShow=(()=>{
       }
       raf=requestAnimationFrame(tick);
     }
-    let hadTracks=false;
     function sync(){
-      if(music.loaded)running=music.playing;
-      else if(hadTracks)running=true;
-      hadTracks=music.loaded;
+      running=music.running;
       play.textContent=running?'Pause':'Play';
       cancelAnimationFrame(raf);
       last=performance.now();

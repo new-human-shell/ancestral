@@ -254,6 +254,7 @@ window.ABCMusic=(()=>{
       if(!mixer)return;
       const time=ctx.currentTime,hz=notes[n][2],night=data.night;
       window.FarmScore?.duck(750);
+      if(bts)ABCHouse.music()?.duck(900);
       for(const [multiple,volume,duration] of night?[[1,.13,.91],[2.01,.055,.6],[4.01,.016,.19]]:[[1,.135,.43],[2,.03,.29]]){
         const osc=ctx.createOscillator(),amp=ctx.createGain();
         osc.frequency.setValueAtTime(hz*multiple*(night?1:.936),time);

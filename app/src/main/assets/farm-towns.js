@@ -103,6 +103,7 @@ window.FarmTowns=(()=>{
   const cityFor=k=>window.FarmWeRegion?.has(k||'')?k.slice(3):Object.keys(known).find(id=>known[id].test(k||'outside'))||'';
   function report(k){
     document.getElementById('farm-game')?.classList.toggle('at-crossroads',k==='crossroads'||k==='town-walk');
+    if((has(k)?here().id:cityFor(k))==='seoul')window.AngryBTS?.seoul();
     if(has(k))return;
     const key=cityFor(k);
     if(key)set(key);

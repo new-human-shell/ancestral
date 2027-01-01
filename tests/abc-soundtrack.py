@@ -30,7 +30,7 @@ def run(browser, server):
     directory = os.getenv('BTS_SCORE_DIR')
     requests = server.requests
     ev("""() => {
-       AncestralNative.hasBtsSoundtrack=()=>true;
+       delete AncestralNative.hasBtsSoundtrack;
        AncestralNative.appPermissions=()=>{throw Error('BTS should never request a media grant')};
        localStorage.setItem('angry-bts.songs.'+FarmLife.keyFor(FarmLife.profile,FarmLife.visiting),'1');
     }""")
@@ -41,24 +41,38 @@ def run(browser, server):
         expect(p.locator('[data-visit=sudoku]')).to_be_hidden()
         expect(p.locator('[data-visit=cats]')).to_be_visible()
         expect(p.locator('[data-visit=angry]')).to_be_visible()
+        ev("window.song=document.querySelector('#abc-house > audio')")
+        expect(p.locator('#abc-bts-music')).to_be_visible()
         p.get_by_role('button', name='Adults').tap()
         p.tap('[data-visit=sudoku]')
         expect(p.locator('#abc-sudoku [data-cell]')).to_have_count(81)
         expect(p.locator('#abc-sudoku [data-color]')).to_have_count(9)
+        p.tap('#abc-sudoku [data-bts-music]')
+        assert ev("song.paused")
+        p.tap('#abc-sudoku [data-bts-music]')
         assert ev("handleBack()")
         expect(p.locator('[data-abc-page="2"]')).to_have_attribute('aria-pressed', 'true')
         p.tap('[data-visit=angry]')
-        ev("window.song=document.querySelector('#abc-angry audio')")
+        assert ev("document.querySelector('#abc-house > audio')===song")
+        expect(p.locator('#abc-house audio')).to_have_count(1)
 
+    # No music request while in another city. Arrival quietly preloads IDOL.
+    assert not requests
+    ev("FarmTowns.report('seoul-river')")
+    for _ in range(100):
+        if requests:
+            break
+        p.wait_for_timeout(30)
+    assert requests and requests[0]=='2.mp3'
     enter()
     wait('song.currentTime>0&&!song.paused')
-    assert requests[0]=='0.mp3'
+    wait('song.currentSrc.endsWith("/2.mp3")')
     p.tap('[data-ab=music]')
     titles = ['Butter', 'Dynamite', 'IDOL', 'Boy With Luv', 'Blood Sweat & Tears', 'Permission to Dance']
     expect(p.locator('[data-track]')).to_have_count(6)
     expect(p.locator('.ab-music input,[data-find],[data-pick],[data-clear]')).to_have_count(0)
     status = p.locator('.ab-music [role=status]')
-    expect(status).to_contain_text('Butter')
+    expect(status).to_contain_text('IDOL')
     assert ev('song.volume>0 && song.volume<1 && !JSON.stringify(FarmLife.copy()).includes("bts-score/")')
     p.tap('[data-ab=close]')
     ev('window.first=song.src')
@@ -73,15 +87,15 @@ def run(browser, server):
     wait('!song.paused')
     p.tap('[data-ab=music]')
     ev('song.currentTime=song.duration-.08')
-    expect(status).to_contain_text('Dynamite')
-    for i in [1,2,3,4,5,0]:
-        if i!=1:
+    expect(status).to_contain_text('Boy With Luv')
+    for i in [3,4,5,0,1,2]:
+        if i!=3:
             p.tap('[data-skip]')
         expect(status).to_contain_text(titles[i])
         wait(f'song.currentSrc.endsWith("/{i}.mp3") && song.currentTime>0 && !song.paused')
         if directory:
             assert ev('song.duration')>150
-            print('PASS original playback',titles[i],ev('song.duration'))
+            print('PASS trimmed playback',titles[i],ev('song.duration'))
     assert set(requests)=={str(i)+'.mp3' for i in range(6)}
     p.tap('[data-play]')
     assert ev('song.paused')
@@ -89,22 +103,33 @@ def run(browser, server):
     wait('!song.paused')
     p.tap('[data-ab=close]')
     p.tap('[data-ab=back]')
+    assert ev("!song.paused && song.isConnected")
+    p.tap('#abc-bts-music')
+    assert ev("song.paused")
+    ev('ABCHouse.close()')
     assert ev("song.paused && !song.isConnected && !song.hasAttribute('src')")
-    p.add_init_script("window.addEventListener('DOMContentLoaded',()=>AncestralNative.hasBtsSoundtrack=()=>true)")
     p.reload()
-    enter()
-    wait('song.currentTime>0&&!song.paused')
-    p.tap('[data-ab=music]')
-    expect(status).to_contain_text('Butter')
-    # An installation without a companion or previous playlist should
-    # never send the user to a file picker or request a music permission.
-    p.tap('[data-ab=close]')
-    p.tap('[data-ab=back]')
-    ev("AncestralNative.hasBtsSoundtrack=()=>false")
+    ev("ABCHouse.open('btsHouse')")
+    expect(p.locator('#abc-bts-music')).to_have_attribute('aria-pressed','false')
     p.tap('[data-visit=angry]')
     p.tap('[data-ab=music]')
-    expect(status).to_contain_text('BTS House Offline')
+    expect(status).to_contain_text('Paused')
+    p.tap('[data-play]')
+    wait("document.querySelector('#abc-house > audio').currentTime>0")
+    ev("ABCHouse.close(); ABCHouse.open('abcHouse')")
+    expect(p.locator('#abc-bts-music')).to_be_hidden()
+    expect(p.locator('#abc-house > audio')).to_have_count(0)
+    # All servers unavailable. The game still opens and can retry in place.
+    ev("ABCHouse.close()")
+    p.route('**/bts-score/*.mp3',lambda r:r.abort())
+    ev("ABCHouse.open('btsHouse')")
+    p.tap('[data-visit=angry]')
+    p.tap('[data-ab=music]')
+    expect(status).to_contain_text('Try again')
     expect(p.locator('.ab-music input,[data-find],[data-pick]')).to_have_count(0)
+    p.unroute('**/bts-score/*.mp3')
+    p.tap('[data-play]')
+    wait("document.querySelector('#abc-house > audio').currentTime>0")
     assert not errors, errors
     p.close()
 
@@ -157,4 +182,4 @@ if __name__ == '__main__':
                 run(browser, server)
         finally:
             server.shutdown()
-    print('PASS BTS tabs, Cat Sudoku, six automatic tracks, no picker, advance, loop, mute, reload, exit and missing companion')
+    print('PASS BTS tabs, Cat Sudoku, six automatic tracks, no picker, advance, loop, mute, reload, exit and connection recovery')

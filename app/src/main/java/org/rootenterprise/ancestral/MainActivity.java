@@ -379,10 +379,6 @@ public final class MainActivity extends Activity {
                 if (phone != null && resumed) phone.open(id,kind,data);
             });
         }
-        @JavascriptInterface public boolean hasBtsSoundtrack() {
-            return AngryBtsMusic.installed(getApplicationContext());
-        }
-
         @JavascriptInterface public String appPermissions() {
             return DevicePermissions.read(MainActivity.this);
         }

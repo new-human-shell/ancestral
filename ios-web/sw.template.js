@@ -55,6 +55,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  const track = /^\/bts-house\/score\/v1\/([0-5])\.mp3$/.exec(url.pathname);
+  if (url.origin === self.location.origin && track) return event.respondWith(btsAudio(event.request, track[1]));
   if (event.request.mode === 'navigate' && url.origin === self.location.origin &&
       (url.pathname === new URL(scope).pathname || url.pathname === indexPath)) url.href = scope;
   if (!files.has(url.href)) return;
@@ -135,3 +137,41 @@ self.addEventListener('notificationclick',event=>{
     await home.focus();home.postMessage(mail?'mail-open':'porch-open');
   })());
 });
+
+// Cache complete recordings on demand, independently of the installed game.
+// WebKit probes with short byte ranges even when the network is offline.
+const btsHashes = [
+  '38lhGNldUJhuw5yFzJ6lUow50YzPBZgy2+HAzQH3cl0=',
+  'MDBk3kV7OMYuG7AJ22lD1+lLSHiKajcvS2hhT7pUTcI=',
+  '2vh/XhS9OQ3KwMV7of0oIBpD16DxAkBaK1Ko869uyQc=',
+  'ACDbfMFwF48ofJdVBoiT6i/v1KcwApv3Wv2ZgxCdH48=',
+  '4QQxRPZPQi3e4oxsLdQiblXhsqfzkamxBbTp7OUyDoM=',
+  'raV+26BPa+4YYX07zFxqcdXsekqkt6e+hAkpRAONymY='
+];
+const btsPending = new Map();
+async function btsFile(url, i) {
+  const cache = await caches.open('bts-house-score-v1').catch(() => null);
+  const hit = await cache?.match(url);
+  if (hit) return hit.blob();
+  const res = await fetch(url, {integrity:'sha256-' + btsHashes[i], credentials:'omit', redirect:'error'});
+  if (res.status !== 200) throw Error('Recording unavailable');
+  const blob = await res.blob();
+  if (cache) await cache.put(url, new Response(blob)).catch(() => {});
+  return blob;
+}
+async function btsAudio(req, i) {
+  const url = new URL(req.url);
+  url.search = '';
+  if (!btsPending.has(i))
+    btsPending.set(i, btsFile(url.href, i).finally(() => btsPending.delete(i)));
+  const file = await btsPending.get(i);
+  const headers = {'Content-Type':'audio/mpeg', 'Accept-Ranges':'bytes', 'Content-Length':String(file.size)};
+  const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('Range') || '');
+  if (!r || (!r[1] && !r[2])) return new Response(file, {headers});
+  const start = r[1] ? +r[1] : Math.max(0, file.size - Number(r[2]));
+  const end = r[1] && r[2] ? Math.min(Number(r[2]), file.size - 1) : file.size - 1;
+  if (start > end) return new Response(null, {status:416, headers:{'Content-Range':'bytes */' + file.size}});
+  headers['Content-Length'] = String(end - start + 1);
+  headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + file.size;
+  return new Response(file.slice(start, end + 1), {status:206, headers});
+}

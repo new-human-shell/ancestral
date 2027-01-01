@@ -51,6 +51,7 @@ window.ABCHouse=(()=>{
     stop();
     if(!dialog?.open||document.hidden||!text)return;
     const line=String(text).slice(0,500);
+    music?.duck(Math.min(9500,500+line.length*70));
     if(line==='How many carrots did you add?')return say(['family-voice','added']);
     if(everly.has(line))return say(['everly',everly.get(line)]);
     try{
@@ -110,6 +111,7 @@ window.ABCHouse=(()=>{
         if(language==='korean'||language==='korean-en'||language==='speech'){
           const locale=language==='korean'?'ko-KR':'en-US';
           if(!window.ABCKorean){speak(word);return;}
+          music?.duck(Math.min(8000,700+word.length*110));
           const ok=await ABCKorean.speak(word,locale);
           if(id!==turn)return;
           if(!ok&&bts()&&dialog.dataset.activity==='trace'&&language!=='speech')
@@ -122,6 +124,7 @@ window.ABCHouse=(()=>{
         const bytes=Uint8Array.from(atob(clips[word]),c=>c.charCodeAt(0));
         const buffer=await audio.decodeAudioData(bytes.buffer);
         if(id!==turn)return;
+        music?.duck(buffer.duration*1000+300);
         window.FarmScore?.duck(buffer.duration*1000+300);
         const src=voice=audio.createBufferSource();
         src.buffer=buffer;src.connect(audio.destination);
@@ -140,6 +143,7 @@ window.ABCHouse=(()=>{
   const english=()=>['english',current()[1]],chinese=()=>['mandarin',current()[2]];
   function readLetter(index,row,prompt=false){
     stop();
+    music?.duck(1600);
     ABCAlphabet.speak(index,row,()=>{
       if(window.AncestralNative?.speakQuest)speak(ABCAlphabet.fallback(index,row));
       else if(!prompt)$('message').textContent='No voice installed';
@@ -634,7 +638,7 @@ window.ABCHouse=(()=>{
     close();return true;
   }
   // Signing out must never play backwards through a child's activities.
-  let suspended=false;
+  let suspended=false,music;
   function close(){
     window.ABCDuel?.close();
     if(!dialog?.open&&!suspended)return;
@@ -642,13 +646,15 @@ window.ABCHouse=(()=>{
     if(suspended)modal.removeEventListener('close',abandon);
     suspended=false;
     closeActivities();
+    music?.destroy();music=null;
     porch.leave();shop.leave();dialog.close();
+    if(bts())window.FarmScore?.refresh?.();
     if(FarmGame.isOpen())FarmGame.pause(false);
     savedFocus?.focus?.({preventScroll:true});
   }
   function abandon(){if(!modal.open)close();}
   function alerts(pane){
-    suspended=true;stop();
+    suspended=true;stop();music?.mute(true);
     pane.close();dialog.close();
     modal.addEventListener('close',abandon);
     FarmFoosball.settings(()=>{
@@ -656,7 +662,7 @@ window.ABCHouse=(()=>{
       modal.removeEventListener('close',abandon);
       suspended=false;
       if(!FarmNavigation.pop())closeModal();
-      dialog.showModal();pane.showModal();
+      dialog.showModal();pane.showModal();music?.mute(false);
       pane.querySelector('[data-race=alerts]').focus({preventScroll:true});
       return true;
     });
@@ -667,6 +673,12 @@ window.ABCHouse=(()=>{
     dialog.innerHTML=`
       <div class="abc-top">
         <button id="abc-exit" aria-label="Return to Ancestral"><i class="abc-left"></i></button>
+        <button id="abc-bts-music" data-bts-music hidden aria-label="Mute BTS music">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 17V5l11-2v12M9 9l11-2M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/>
+            <path class="bts-off" d="M3 3l18 18"/>
+          </svg>
+        </button>
         <div id="abc-ages" role="group" aria-label="Choose an age">
           <button data-age="3">Age 3</button><button data-age="4">Age 4</button>
         </div>
@@ -881,6 +893,11 @@ window.ABCHouse=(()=>{
     FarmGame.pause(true);
     porch.start(book);
     if(!dialog.open)dialog.showModal();
+    if(bts()&&!music&&window.AngryBTS?.houseMusic){
+      music=AngryBTS.houseMusic(dialog,owner);
+      window.FarmScore?.refresh?.();
+    }
+    $('bts-music').hidden=!music;
     mask=null;
     const fonts=new Set(['Ancestral Practice','Ancestral Traditional',...ABCAlphabet.decks.map(d=>d[3])]);
     if(bts())fonts.add('Ancestral Hangul');
@@ -1126,5 +1143,5 @@ window.ABCHouse=(()=>{
     };
     return dispose;
   }
-  return {open,back,close,alerts,shortcut,say,stop,speak,writeNumber,age:()=>level,bts,traditional:()=>!!book?.traditional};
+  return {open,back,close,alerts,shortcut,say,stop,speak,writeNumber,age:()=>level,bts,music:()=>music,traditional:()=>!!book?.traditional};
 })();

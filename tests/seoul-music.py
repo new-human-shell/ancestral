@@ -1,11 +1,10 @@
-"""The Seoul stage reads the offline APK or local audio, using only test beeps."""
+"""Seoul shares the BTS House score, with optional on-device songs."""
 from functools import partial
 from http.server import ThreadingHTTPServer
 import os
 from pathlib import Path
 import runpy
 from threading import Thread
-from unittest.mock import patch
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -37,33 +36,39 @@ def run(browser, requests):
         p.tap('[data-concert=leave]')
         wait("song.paused && !song.hasAttribute('src')")
 
-    ev("AncestralNative.hasBtsSoundtrack=()=>true")
+    ev('''() => {
+      delete AncestralNative.hasBtsSoundtrack;
+      window.grantReads=0;
+      AncestralNative.appPermissions=()=>{grantReads++;return '{"music":"denied"}'};
+      AncestralNative.requestAppPermission=()=>{throw Error('Unexpected music permission request')};
+    }''')
     watch()
     expect(menu.locator('option')).to_have_count(6)
-    wait("song.currentTime>0 && !song.paused")
-    assert requests[0] == '0.mp3'
+    expect(menu.locator('option:checked')).to_have_text('IDOL')
+    wait("song.currentSrc.endsWith('/bts-score/2.mp3') && song.currentTime>0 && !song.paused")
+    assert requests[0] == '2.mp3'
     p.tap('[data-concert=play]')
     wait('song.paused')
     p.tap('[data-concert=play]')
     wait('!song.paused')
     ev('song.currentTime=song.duration-.08')
-    wait("song.currentSrc.endsWith('/1.mp3') && song.currentTime>0")
+    wait("song.currentSrc.endsWith('/bts-score/3.mp3') && song.currentTime>0")
+    for i in [4, 5, 0, 1]:
+        menu.select_option(str(i))
+        wait(f"song.currentSrc.endsWith('/bts-score/{i}.mp3') && song.currentTime>0")
+    assert ev('grantReads===0')
+    assert set(requests)=={str(i)+'.mp3' for i in range(6)}
     leave()
 
-    ev('''() => { AncestralNative.hasBtsSoundtrack=()=>false;
-      AncestralNative.appPermissions=()=>'{"music":"allowed"}';
-      AncestralNative.requestAppPermission=()=>{throw Error('Unexpected music permission request')}; }''')
-    p.route('**/angry-bts/1.mp3',lambda route:route.fulfill(body=beep()['buffer'],content_type='audio/wav'))
+    p.route('**/bts-score/*.mp3',lambda route:route.abort())
     watch()
-    wait("song.currentSrc.endsWith('/angry-bts/1.mp3') && song.currentTime>0")
-    leave()
-    p.unroute('**/angry-bts/1.mp3')
-    watch()
-    wait("!song.hasAttribute('src') && document.querySelector('.seoul-music select').hidden")
-    leave()
-    ev('''AncestralNative.appPermissions=()=>'{"music":"denied"}' ''')
-    watch()
-    expect(menu).to_be_hidden()
+    expect(p.locator('.seoul-music [role=status]')).to_contain_text('Music unavailable')
+    expect(menu.locator('option')).to_have_count(6)
+    expect(p.locator('[data-concert=play]')).to_have_text('Pause')
+    assert ev('grantReads===0')
+    p.unroute('**/bts-score/*.mp3')
+    menu.select_option(label='IDOL')
+    wait("song.currentSrc.endsWith('/bts-score/2.mp3') && song.currentTime>0")
     with p.expect_file_chooser() as picker:
         add.tap()
     assert picker.value.is_multiple()
@@ -76,13 +81,22 @@ def run(browser, requests):
 
     ev("window.owner=FarmLife.profile; FarmLife.start({profile:{...owner,id:'other'}})")
     watch()
-    expect(menu).to_be_hidden()
+    expect(menu.locator('option')).to_have_count(6)
+    expect(menu.locator('option:checked')).to_have_text('IDOL')
     leave()
     ev('FarmLife.start({profile:owner})')
     watch()
-    expect(menu.locator('option:checked')).to_have_text('test-beep')
+    expect(menu.locator('option')).to_have_count(8)
+    expect(menu.locator('option:checked')).to_have_text('IDOL')
     menu.select_option(label='second')
     wait("song.currentSrc.startsWith('blob:') && song.currentTime>0")
+    menu.select_option(label='Remove this song')
+    expect(add).to_be_enabled()
+    expect(menu.locator('option:checked')).to_have_text('test-beep')
+    menu.select_option(label='Remove this song')
+    expect(add).to_be_enabled()
+    expect(menu.locator('option')).to_have_count(6)
+    wait("song.currentSrc.endsWith('/bts-score/2.mp3') && song.currentTime>0")
     ev('handleBack()')
     wait("song.paused && !song.hasAttribute('src')")
     assert not errors, errors
@@ -92,7 +106,7 @@ def run(browser, requests):
 if __name__ == '__main__':
     assets = tests.parent / 'app/src/main/assets'
     handler = partial(fixture['Assets'], directory=str(assets))
-    with patch.dict(os.environ, BTS_SCORE_DIR=''), ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
         server.requests = []
         Thread(target=server.serve_forever, daemon=True).start()
         household.__globals__['URL'] = f'http://127.0.0.1:{server.server_port}/index.html'
@@ -101,4 +115,4 @@ if __name__ == '__main__':
                 run(browser, server.requests)
         finally:
             server.shutdown()
-    print('PASS Seoul offline playback, pause, advance, local imports, profile isolation and exit')
+    print('PASS Seoul six tracks, pause, advance, offline recovery, imports, removal, profile isolation and exit')

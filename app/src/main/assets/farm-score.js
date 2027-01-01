@@ -1110,7 +1110,7 @@ window.FarmScore=(()=>{
     muting=setTimeout(adjust,Math.ceil(duckEnd-performance.now())+5);
   }
   function route(){
-    if(document.querySelector('#abc-angry'))return '';
+    if(document.querySelector('#abc-angry,#abc-house[open][data-edition=btsHouse]'))return '';
     const dialog=document.querySelector('#modal[open]');
     if(dialog){
       const tag=dialog.querySelector('[data-score]')?.dataset.score;

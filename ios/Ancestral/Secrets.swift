@@ -96,9 +96,16 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
     // Only the signed bundle chooses the filename, length and digest. The
     // existing ephemeral transport rejects redirects, including to other hosts.
     func recording(_ name: String, size: Int, sha256: String) async throws -> Data {
-        guard name.range(of:#"\A[a-z]+(?:-[a-z]+)*\.opus\z"#,options:.regularExpression) != nil,
-              size > 0, size <= 25 * 1024 * 1024,
-              let url = URL(string:"https://ld0.org/yhwh/ios/ancestral/six-music/" + name) else {
+        guard size > 0, size <= 25 * 1024 * 1024 else { throw URLError(.badURL) }
+        let roots: [String]
+        let cache: String
+        if name.range(of:#"\A[0-5]\.mp3\z"#,options:.regularExpression) != nil {
+            roots = ["https://ld0.org/bts-house/score/v1/", "https://thedynamiclinker.com/bts-house/score/v1/"]
+            cache = "BTSHouse-v1"
+        } else if name.range(of:#"\A[a-z]+(?:-[a-z]+)*\.opus\z"#,options:.regularExpression) != nil {
+            roots = ["https://ld0.org/yhwh/ios/ancestral/six-music/"]
+            cache = "SixMusic"
+        } else {
             throw URLError(.badURL)
         }
         func verified(_ file: URL) -> Data? {
@@ -108,21 +115,29 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
             return data
         }
         let base = FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first
-        let folder = base?.appendingPathComponent("SixMusic",isDirectory:true)
+        let folder = base?.appendingPathComponent(cache,isDirectory:true)
         let cached = folder?.appendingPathComponent(name)
         if let cached, let bytes = verified(cached) { return bytes }
-        try Task.checkCancellation()
-        let request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:20)
-        let (temp,response) = try await session.download(for:request)
-        defer { try? FileManager.default.removeItem(at:temp) }
-        try Task.checkCancellation()
-        guard (response as? HTTPURLResponse)?.statusCode == 200, response.url == url,
-              let bytes = verified(temp) else { throw URLError(.badServerResponse) }
-        if let folder, let cached {
-            try? FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
-            try? bytes.write(to:cached,options:.atomic)
+        for root in roots {
+            try Task.checkCancellation()
+            guard let url = URL(string:root + name) else { throw URLError(.badURL) }
+            let request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:20)
+            do {
+                let (temp,response) = try await session.download(for:request)
+                defer { try? FileManager.default.removeItem(at:temp) }
+                try Task.checkCancellation()
+                guard (response as? HTTPURLResponse)?.statusCode == 200, response.url == url,
+                      let bytes = verified(temp) else { throw URLError(.badServerResponse) }
+                if let folder, let cached {
+                    try? FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+                    try? bytes.write(to:cached,options:.atomic)
+                }
+                return bytes
+            } catch {
+                if root == roots.last || Task.isCancelled { throw error }
+            }
         }
-        return bytes
+        throw URLError(.badServerResponse)
     }
 
     // Use the same redirect-denying, cookie-free transport for both reads.

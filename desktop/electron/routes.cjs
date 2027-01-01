@@ -15,6 +15,7 @@ function route(url, method) {
   const u = new URL(url);
   if (u.protocol !== 'https:' || u.username || u.password) return null;
   if (u.origin !== game.origin) return 'network'; // remote media and weather, subject to CSP
+  if (method === 'GET' && /^\/bts-house\/score\/v1\/[0-5]\.mp3$/.test(u.pathname)) return 'network';
   if (method === 'POST' && (u.pathname === game.pathname + 'api/together' ||
       /^\/api\/ancestral\/v1\/(claim|peer|inbox|thread|send)$/.test(u.pathname))) return 'network';
   if (method !== 'GET' || !u.pathname.startsWith(game.pathname)) return null;

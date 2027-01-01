@@ -19,6 +19,29 @@ import UserNotifications
               let data = try? Data(contentsOf:manifest) else { return [:] }
         return (try? JSONDecoder().decode([String:Recording].self,from:data)) ?? [:]
     }()
+    // No MP3s in the Ancestral download. Only accept these six trimmed tracks.
+    private let concert: [String:Recording] = [
+        "0.mp3": Recording(sha256:"dfc96118d95d50986ec39c85cc9ea5528c39d18ccf059832dbe1c0cd01f7725d",size:5462756),
+        "1.mp3": Recording(sha256:"303064de457b38c62e1bb009db6943d7e94b48788a6a372f4b68614fba544dc2",size:7320284),
+        "2.mp3": Recording(sha256:"daf87f5e14bd390dcac0c57ba1fd28201a43d7a0f102405a2b52a8f3af6ec907",size:7390460),
+        "3.mp3": Recording(sha256:"0020db7cc170178f287c9755068893ea2fefd4a730029bf75afd9983109d1f8f",size:7887884),
+        "4.mp3": Recording(sha256:"e1043144f64f422ddee28c6c2dd4226e55e1b2a7f391a9b105b4e9ece5320e83",size:10948172),
+        "5.mp3": Recording(sha256:"ada57edba04f6bee18617d3bcc5c6a71d5ec7a4aa4b7a7be84092944038dca66",size:9338588),
+    ]
+    private var transfers: [String:Task<Data,Error>] = [:]
+
+    // The Seoul preload and WebKit's first byte-range probe can arrive together.
+    // Keep one transfer per recording even if the user changes screens.
+    private func fetchConcert(_ name: String, _ track: Recording) async throws -> Data {
+        if let transfer = transfers[name] { return try await transfer.value }
+        let transfer = Task {
+            try await HomesteadTransport.shared.recording(name, size:track.size, sha256:track.sha256)
+        }
+        transfers[name] = transfer
+        defer { transfers.removeValue(forKey:name) }
+        return try await transfer.value
+    }
+
     private var pending: [ObjectIdentifier:Task<Void,Never>] = [:]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -27,19 +50,21 @@ import UserNotifications
             task.didFailWithError(URLError(.badURL)); return
         }
         let path = url.path == "/" ? "index.html" : String(url.path.dropFirst())
-        let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","webp":"image/webp","ttf":"font/ttf","woff":"font/woff","opus":"audio/ogg"]
+        let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","webp":"image/webp","ttf":"font/ttf","woff":"font/woff","opus":"audio/ogg","mp3":"audio/mpeg"]
         let file = folder.appendingPathComponent(path)
-        guard path.range(of:#"\A(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|art/(?:scarborough/)?[A-Za-z0-9_-]+\.webp|fonts/[A-Za-z0-9_-]+\.(?:ttf|woff)|six-music/[a-z]+(?:-[a-z]+)*\.opus)\z"#,options:.regularExpression) != nil,
+        guard path.range(of:#"\A(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|art/(?:scarborough/)?[A-Za-z0-9_-]+\.webp|fonts/[A-Za-z0-9_-]+\.(?:ttf|woff)|six-music/[a-z]+(?:-[a-z]+)*\.opus|bts-score/[0-5]\.mp3)\z"#,options:.regularExpression) != nil,
               let mime = types[file.pathExtension] else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
-        if let bytes = try? Data(contentsOf:file) {
+        if !path.hasPrefix("bts-score/"), let bytes = try? Data(contentsOf:file) {
             respond(task,url,mime,bytes)
             return
         }
         let name = file.lastPathComponent
+        let isConcert = path == "bts-score/" + name
         guard task.request.httpMethod == "GET", url.query == nil, url.fragment == nil,
-              path == "six-music/" + name, let track = recordings[name] else {
+              isConcert || path == "six-music/" + name,
+              let track = (isConcert ? concert : recordings)[name] else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
         // WebKit forbids callbacks after stop. Serialize completion and
@@ -47,14 +72,49 @@ import UserNotifications
         let key = ObjectIdentifier(task)
         pending[key] = Task { @MainActor [weak self] in
             do {
-                let bytes = try await HomesteadTransport.shared.recording(name, size:track.size, sha256:track.sha256)
-                guard self?.pending.removeValue(forKey:key) != nil else { return }
-                self?.respond(task,url,mime,bytes)
+                guard let self else { return }
+                let bytes: Data
+                if isConcert {
+                    bytes = try await self.fetchConcert(name,track)
+                } else {
+                    bytes = try await HomesteadTransport.shared.recording(name, size:track.size, sha256:track.sha256)
+                }
+                guard self.pending.removeValue(forKey:key) != nil else { return }
+                if isConcert { self.sendTrack(task,url,bytes) }
+                else { self.respond(task,url,mime,bytes) }
             } catch {
                 guard self?.pending.removeValue(forKey:key) != nil else { return }
                 task.didFailWithError(error)
             }
         }
+    }
+
+    // WebKit probes the first two bytes, then seeks within the verified copy.
+    private func sendTrack(_ task: WKURLSchemeTask, _ url: URL, _ bytes: Data) {
+        var first = 0, last = bytes.count - 1
+        var status = 200
+        var headers = ["Content-Type":"audio/mpeg", "Accept-Ranges":"bytes", "Cache-Control":"no-store"]
+        if let range = task.request.value(forHTTPHeaderField:"Range"), range.hasPrefix("bytes=") {
+            let pair = range.dropFirst(6).split(separator:"-",omittingEmptySubsequences:false)
+            if pair.count == 2 {
+                if let offset = Int(pair[0]), offset >= 0 {
+                    first = offset
+                    last = min(last,Int(pair[1]) ?? last)
+                } else if pair[0].isEmpty, let tail = Int(pair[1]), tail > 0 {
+                    first = max(0,bytes.count - tail)
+                }
+                status = first <= last ? 206 : 416
+                headers["Content-Range"] = status == 206 ?
+                    "bytes \(first)-\(last)/\(bytes.count)" : "bytes */\(bytes.count)"
+            }
+        }
+        headers["Content-Length"] = String(status == 416 ? 0 : last - first + 1)
+        guard let response = HTTPURLResponse(url:url,statusCode:status,httpVersion:"HTTP/1.1",headerFields:headers) else {
+            task.didFailWithError(URLError(.badServerResponse)); return
+        }
+        task.didReceive(response)
+        if status != 416 { task.didReceive(bytes[first...last]) }
+        task.didFinish()
     }
 
     private func respond(_ task: WKURLSchemeTask, _ url: URL, _ mime: String, _ bytes: Data) {

@@ -26,7 +26,7 @@ Open **Phone → BTS House** anywhere in Ancestral. Look for the purple house wi
 
 You can also visit the concert. Open **Flights → Book a flight → Asia → Seoul** and board at Gate 1. In Seoul, tap the purple **BTS concert** shuttle sign or go through town via the Han River. You arrive inside the stadium, wearing a clear bag and carrying an ARMY Bomb. Tap **Watch Show** for a fan-made light show with seven instrument friends. Switch between **Stadium**, **Floor** and **Upper deck**. Tap the picture to expand it and tap again to get the controls back.
 
-The show can play the same six recordings as Angry BTS on Android with BTS House Offline installed, or an earlier Angry BTS playlist on this device and profile. If neither is available and Ancestral already has Android music access, it checks for the six original downloads by name. **Add songs** lets you choose multiple audio files. Those recordings stay on this device for the current player, separate from the game save. Select a song to play it or choose **Remove this song** to forget a concert import. The show works silently too.
+The show starts with **IDOL** and uses the same six tracks as BTS House. Arriving in Seoul lets Ancestral start downloading the first song in the background. You can also play earlier Angry BTS playlists on this device and profile. **Add songs** lets you choose multiple audio files. Those recordings stay on this device for the current player, separate from the game save. Select a song to play it or choose **Remove this song** to forget a concert import. The show works silently too.
 
 Walk east or west to pair a different light color. Each concourse has restrooms, hot dogs and a beer stand with cold water. The center exits lead to the Han River, town and the airport. Copy the lights at **Encore** to play together. The gift booth on the right opens the same BTS House as your phone.
 
@@ -42,7 +42,9 @@ The games share the seven cutouts from **Angry BTS**. Try the fan chant in **OT7
 
 In [BTS House](https://ld0.org/bts-house/), **Kids** has the learning games and Cutie Sort. **Adults** has the full Cat Sudoku game with its own saved puzzle. Tap **Angry BTS** on either tab. In BTS House, **Back** returns directly to the menu on your current tab. **Done** closes a panel and keeps you in the game.
 
-On Android, install **BTS House Offline** once. Opening **Angry BTS** there or in Ancestral starts the six bundled recordings automatically. The playlist includes Butter, Dynamite, IDOL, Boy With Luv, Blood Sweat & Tears and Permission to Dance. Both games read the same offline tracks without requesting media access. The public downloads contain no recordings. Previously saved playlists still work on devices without the offline edition. Tap **♪** to switch songs or pause. The same song continues through retries and replays. The speaker button mutes both music and effects. Leaving Angry BTS stops the music.
+Music starts when you enter BTS House and continues across the yard and games until you leave. Tap the music button to turn it off. The house remembers that choice for each player. In Angry BTS, tap **♪** to pause, skip or choose among IDOL, Boy With Luv, Blood Sweat & Tears, Permission to Dance, Butter and Dynamite. Use the speaker to mute game sounds too.
+
+Each app downloads the recordings from Cloudflare as needed. The first song loads in the background and the next song can load while you play. The mobile apps keep completed tracks for offline play. You can always start the games without a connection, file selection or another app.
 
 Pick any of the seven portraits, pull back on the launcher and release. You can also tap a target to aim and fire. Tap again in flight to send out a sound wave. On a keyboard, focus the stage, use the arrows to aim and press Space to launch or pulse.
 

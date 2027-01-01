@@ -88,6 +88,7 @@ final class LocalAssets extends WebViewClient {
                     : assets.open(path.substring(1), AssetManager.ACCESS_STREAMING);
             if (data == null) return missing();
             Map<String, String> headers = new HashMap<>();
+            if (concert) headers.put("Content-Length", String.valueOf(data.available()));
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
             headers.put("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
