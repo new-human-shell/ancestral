@@ -10,7 +10,12 @@ A='{http://schemas.android.com/apk/res/android}'
 
 def manifest():
     app=ElementTree.parse(MAIN/'AndroidManifest.xml').find('application')
-    assert app.get(A+'icon')=='@mipmap/ic_launcher'
+    assert app.get(A+'icon')=='@mipmap/launcher_0'
+    resources=ElementTree.parse(MAIN/'res/values/launcher_icons.xml')
+    phones={e.get('name'):e.text for e in resources.findall('item[@type="mipmap"]')}
+    inset=resources.find('fraction[@name="launcher_inset"]').text
+    # The art must cover the entire 72-unit mask within a 108-unit layer.
+    assert inset.endswith('%') and 72 < 108*(1-2*float(inset[:-1])/100) <= 80
     main=app.find(f'activity[@{A}name=".MainActivity"]')
     assert main.get(A+'enabled','true')=='true' and main.get(A+'exported')=='true'
     assert main.get(A+'launchMode')=='singleTask'
@@ -28,7 +33,15 @@ def manifest():
         assert alias.get(A+'targetActivity')=='.MainActivity' and alias.get(A+'exported')=='true'
         assert alias.get(A+'enabled')==str(i==0).lower()
         name='ic_launcher' if i==0 else f'ic_launch_{i}'
-        assert alias.get(A+'icon')=='@mipmap/'+name
+        icon=f'launcher_{i}'
+        assert alias.get(A+'icon')=='@mipmap/'+icon
+        assert phones[icon]=='@mipmap/'+name
+        tablet=ElementTree.parse(MAIN/'res/mipmap-sw600dp-anydpi-v26'/(icon+'.xml')).getroot()
+        assert tablet.tag=='adaptive-icon'
+        assert tablet.find('background').get(A+'drawable')==f'@color/launcher_backdrop_{i}'
+        art=tablet.find('foreground/inset')
+        assert art.get(A+'drawable')==phones[icon]
+        assert art.get(A+'inset')=='@fraction/launcher_inset'
         png=(MAIN/'res/mipmap-xxxhdpi'/(name+'.png')).read_bytes()
         assert png.startswith(b'\x89PNG\r\n\x1a\n') and png[16:20]==png[20:24]
         icons.add(png)
@@ -161,4 +174,4 @@ def switches():
 if __name__=='__main__':
     manifest()
     switches()
-    print('PASS launcher aliases, SMS and return filters, API 23–35 icon changes and recovery')
+    print('PASS phone and tablet launcher icons, SMS and return filters, API 23–35 icon changes and recovery')

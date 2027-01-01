@@ -1,0 +1,33 @@
+<resources>
+    <!-- Phones and pre-O tablets keep the original, unmodified PNGs. -->
+    <item type="mipmap" name="launcher_0">@mipmap/ic_launcher</item>
+    <item type="mipmap" name="launcher_1">@mipmap/ic_launch_1</item>
+    <item type="mipmap" name="launcher_2">@mipmap/ic_launch_2</item>
+    <item type="mipmap" name="launcher_3">@mipmap/ic_launch_3</item>
+    <item type="mipmap" name="launcher_4">@mipmap/ic_launch_4</item>
+    <item type="mipmap" name="launcher_5">@mipmap/ic_launch_5</item>
+    <item type="mipmap" name="launcher_6">@mipmap/ic_launch_6</item>
+    <item type="mipmap" name="launcher_7">@mipmap/ic_launch_7</item>
+    <item type="mipmap" name="launcher_8">@mipmap/ic_launch_8</item>
+    <item type="mipmap" name="launcher_9">@mipmap/ic_launch_9</item>
+    <item type="mipmap" name="launcher_10">@mipmap/ic_launch_10</item>
+    <item type="mipmap" name="launcher_11">@mipmap/ic_launch_11</item>
+
+    <!-- Android shows the middle 72 of 108 units. Keep 70% of the layer
+         (75.6 units) for the art so it slightly overfills the mask. -->
+    <fraction name="launcher_inset">15%</fraction>
+
+    <!-- Matching backdrops for launchers that move the foreground. -->
+    <color name="launcher_backdrop_0">#231972</color>
+    <color name="launcher_backdrop_1">#B3C6AD</color>
+    <color name="launcher_backdrop_2">#F0BF8B</color>
+    <color name="launcher_backdrop_3">#A3C5B4</color>
+    <color name="launcher_backdrop_4">#CEBFCB</color>
+    <color name="launcher_backdrop_5">#E4C086</color>
+    <color name="launcher_backdrop_6">#ABC9C1</color>
+    <color name="launcher_backdrop_7">#BECEB4</color>
+    <color name="launcher_backdrop_8">#CEBFCB</color>
+    <color name="launcher_backdrop_9">#BDCE98</color>
+    <color name="launcher_backdrop_10">#D2C9D8</color>
+    <color name="launcher_backdrop_11">#B4D3C2</color>
+</resources>
