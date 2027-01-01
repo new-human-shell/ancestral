@@ -393,6 +393,215 @@ window.FarmWhat=(()=>{
       throw Error('Choose a smaller picture.');
     }finally{img.close();}
   }
+  // One choice per person. The message stays mounted while polls update
+  // the counts, so neither a playing clip nor an open picker gets reset.
+  const quick=['👍','❤️','😂','😮','😢','🙏'];
+  const extra=('🔥 😍 🥰 🤣 😭 🥹 🥳 😎 🤔 😅 😬 🙃 😘 🤗 🤯 😱 😡 😴 🤐 🤤 😇 '+
+    '😆 😊 😉 🫡 🥲 😏 😜 🤪 🥺 😩 🙄 🤨 🤓 🧐 🫠 🤭 🤫 🤷 🤦 👀 💀 '+
+    '👏 🙌 🤩 💪 👌 🤝 ✌️ 👎 🤞 🫶 👋 🤘 🫂 💯 ✅ ❌ ❓ ❗ 🎉 🎊 ✨ '+
+    '💔 💕 💜 💙 💚 💛 🧡 🖤 🤍 🩷 🌹 🌻 🌈 ⭐ 🌙 ☀️ 🎶 🎸 🏆 🚀 🍻 '+
+    '🐱 🐶 🐷 🦄 🐵 🐣 🍕 🍔 🍰 ☕ 🎂 🎁 🌎 ⚡ 🗻 🌋 ⛰️').split(' ');
+  function reactionPicker(data,log,alive,warn,room,find){
+    const saves=new Map(),visible=new Set(),painted=new WeakMap();
+    let held,blocked,selected,layer,version=0,latest=0;
+    const viewport=new IntersectionObserver(entries=>{
+      for(const e of entries){
+        const id=+e.target.dataset.id;
+        if(e.isIntersecting)visible.add(id);else visible.delete(id);
+      }
+    },{root:log});
+    // A regular thread poll only returns the newest page. Include the few
+    // older bubbles on screen when someone has scrolled back in history.
+    function watch(){
+      const ids=[...visible].filter(id=>id<latest).slice(0,28);
+      return ids.length?{watch:ids}:{};
+    }
+    function merge(messages,packet,older,started){
+      if(!older)latest=packet.messages[0]?.id||0;
+      for(const m of packet.messages){
+        const prev=messages.get(m.id);
+        if(!prev)messages.set(m.id,{...m});
+        else{
+          const reactions=started<version?prev.reactions:m.reactions;
+          Object.assign(prev,m,{reactions});
+        }
+      }
+      if(started===version)for(const {id,reactions} of packet.watched||[]){
+        const m=messages.get(id);
+        if(m)m.reactions=reactions;
+      }
+    }
+    function current(m){
+      const items=m.reactions||[];
+      if(!saves.has(m.id))return items;
+      const others=items.filter(r=>r.sender!==data.self),emoji=saves.get(m.id);
+      if(emoji)others.push({sender:data.self,emoji});
+      return others;
+    }
+    const mine=m=>current(m).find(r=>r.sender===data.self)?.emoji;
+    function paint(el,m){
+      const items=current(m),key=items.length?JSON.stringify(items):undefined;
+      if(painted.get(el)===key)return;
+      painted.set(el,key);
+      const old=el.querySelector('.wt-reactions');
+      if(!items.length){old?.remove();return;}
+      const strip=document.createElement('div'),groups=new Map();
+      strip.className='wt-reactions';
+      for(const {sender,emoji} of items){
+        if(!groups.has(emoji))groups.set(emoji,[]);
+        groups.get(emoji).push(sender);
+      }
+      for(const [emoji,ids] of groups){
+        const b=document.createElement('button');
+        b.type='button';b.className='wt-reaction';b.textContent=emoji;
+        if(ids.length>1){
+          const count=document.createElement('span');count.textContent=ids.length;b.append(count);
+        }
+        b.title=ids.map(id=>name(data,id)).join(', ');
+        b.setAttribute('aria-label',emoji+' · '+b.title);
+        b.setAttribute('aria-pressed',String(ids.includes(data.self)));
+        b.onclick=()=>choose(el,m,emoji);
+        strip.append(b);
+      }
+      if(old)old.replaceWith(strip);else el.querySelector('footer').before(strip);
+    }
+    async function choose(el,m,value){
+      if(!alive())return;
+      const busy=saves.has(m.id);
+      saves.set(m.id,mine(m)===value?'':value);
+      close();warn('');
+      function update(){
+        const end=log.scrollHeight-log.scrollTop-log.clientHeight<8;
+        paint(el,m);
+        if(end)log.scrollTop=log.scrollHeight;
+      }
+      update();
+      if(busy)return;
+      // Show the latest tap immediately, but send changes in order. A
+      // failed save returns to the last state confirmed by the service.
+      while(saves.has(m.id)){
+        const emoji=saves.get(m.id);
+        try{
+          const result=await api('react',{room:room(),message:m.id,emoji});
+          m.reactions=result.reactions;version++;
+        }catch(e){if(saves.get(m.id)===emoji)warn(e);}
+        if(!alive()||saves.get(m.id)===emoji)saves.delete(m.id);
+      }
+      update();
+    }
+    function cancel(){clearTimeout(held?.timer);held=null;}
+    function close(){
+      cancel();
+      if(!layer)return false;
+      layer.remove();layer=null;
+      selected.classList.remove('wt-selected');
+      if(alive())selected.focus({preventScroll:true});
+      selected=null;
+      return true;
+    }
+    function open(el){
+      cancel();
+      if(layer||!alive()||document.hidden)return;
+      const m=find(+el.dataset.id);
+      if(!m)return;
+      selected=el;el.classList.add('wt-selected');
+      layer=document.createElement('div');layer.className='wt-overlay';
+      layer.innerHTML='<div class="wt-picker" role="group" aria-label="React to message"></div>';
+      // Mobile browsers can retarget the release click to the newly
+      // opened overlay. Only a fresh press or keyboard action may pick.
+      let pressed=false;
+      layer.onpointerdown=()=>{pressed=true;};
+      layer.addEventListener('click',e=>{
+        if(e.detail&&!pressed){e.preventDefault();e.stopImmediatePropagation();}
+      },true);
+      layer.onclick=e=>{if(e.target===layer)close();};
+      log.parentNode.append(layer);
+      const panel=layer.firstChild,own=mine(m);
+      const choices=(box,icons)=>{
+        for(const emoji of icons){
+          const b=document.createElement('button');
+          b.type='button';b.dataset.emoji=b.textContent=emoji;
+          b.setAttribute('aria-pressed',String(own===emoji));
+          b.setAttribute('aria-label',(own===emoji?'Remove ':'React with ')+emoji);
+          b.onclick=()=>choose(el,m,emoji);box.append(b);
+        }
+      };
+      choices(panel,own&&!quick.includes(own)?[own,...quick.slice(0,5)]:quick);
+      const more=document.createElement('button');
+      more.type='button';more.className='wt-more-emoji';more.textContent='＋';
+      more.setAttribute('aria-label','More emoji');panel.append(more);
+      more.onclick=()=>{
+        panel.classList.add('expanded');panel.replaceChildren();
+        const grid=document.createElement('div');grid.className='wt-emoji-grid';
+        choices(grid,[...new Set([...quick,...extra,...(own?[own]:[])])]);
+        const field=document.createElement('input'),ok=document.createElement('button');
+        field.placeholder='Any emoji';field.maxLength=32;field.setAttribute('aria-label','Any emoji');
+        ok.type='button';ok.textContent='React';
+        ok.onclick=()=>{
+          const value=field.value.trim();
+          if(!/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(value)||
+              Intl.Segmenter&&[...new Intl.Segmenter().segment(value)].length!==1){
+            field.setCustomValidity('Choose one emoji.');field.reportValidity();return;
+          }
+          choose(el,m,value);
+        };
+        field.oninput=()=>field.setCustomValidity('');
+        field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();ok.click();}};
+        panel.append(field,ok);
+        // Holding a message takes over the phone's normal text selection.
+        if(m.body&&(window.PorchNative?.copy||navigator.clipboard?.writeText)){
+          const copy=document.createElement('button');
+          copy.type='button';copy.textContent='Copy';copy.setAttribute('aria-label','Copy message');
+          copy.onclick=async()=>{
+            try{
+              if(window.PorchNative?.copy)PorchNative.copy(m.body);
+              else await navigator.clipboard.writeText(m.body);
+              if(panel.isConnected)close();
+            }catch{warn('Could not copy this message.');}
+          };
+          panel.append(copy);
+        }
+        panel.append(grid);
+        grid.firstChild.focus({preventScroll:true});
+      };
+      const r=el.getBoundingClientRect(),box=layer.getBoundingClientRect();
+      const top=r.top-box.top-panel.offsetHeight-6;
+      panel.style.setProperty('--above',(top>=4?top:r.bottom-box.top+6)+'px');
+      panel.classList.toggle('outgoing',el.classList.contains('mine'));
+      panel.firstChild.focus({preventScroll:true});
+    }
+    const bubble=e=>!e.target.closest('input,video[controls],audio,.wt-face,.wt-reaction,.wt-media button:not(.wt-poster,.wt-play)')&&e.target.closest('article');
+    log.addEventListener('pointerdown',e=>{
+      cancel();blocked=null;
+      const el=bubble(e);
+      if(!el||e.button!==0||!e.isPrimary)return;
+      held={id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{
+        blocked=el;open(el);
+      },420)};
+    });
+    log.addEventListener('pointermove',e=>{
+      if(held&&e.pointerId===held.id&&Math.hypot(e.clientX-held.x,e.clientY-held.y)>10)cancel();
+    });
+    for(const type of ['pointerup','pointercancel','pointerleave','scroll'])log.addEventListener(type,cancel);
+    log.addEventListener('contextmenu',e=>{
+      const el=bubble(e);
+      if(!el)return;
+      e.preventDefault();
+      if(e.pointerType==='mouse'||!e.pointerType&&e.button===2){blocked=el;open(el);}
+    });
+    // A phone may synthesize a click on release, even over a photo or link.
+    log.addEventListener('click',e=>{
+      if(blocked?.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();blocked=null;}
+    },true);
+    log.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&e.target.matches('article')){e.preventDefault();open(e.target);}
+    });
+    function observe(el){
+      el.tabIndex=0;el.setAttribute('aria-keyshortcuts','Enter');
+      viewport.observe(el);
+    }
+    return {close,watch,observe,merge,paint,get version(){return version;}};
+  }
   function chat(data,target,title){
     const group=!!target.participants||target.room?.startsWith('g.');
     const thread=data.threads.find(t=>t.id===target.room);
@@ -446,7 +655,12 @@ window.FarmWhat=(()=>{
     menu.setAttribute('aria-controls','wt-actions');
     menu.onclick=()=>toggle(actions.hidden);
     toggle(false);
-    FarmNavigation.onBack(()=>{if(actions.hidden)return false;toggle(false);return true;},root);
+    const reactions=reactionPicker(data,log,alive,warn,()=>target.room,id=>rows.find(m=>m.id===id));
+    FarmNavigation.onBack(()=>{
+      if(reactions.close())return true;
+      if(actions.hidden)return false;
+      toggle(false);return true;
+    },root);
     $('#wt-options').onclick=()=>{toggle(false);FarmNavigation.push();settings(data);};
     save.onclick=async()=>{
       if(save.disabled)return;
@@ -570,7 +784,7 @@ window.FarmWhat=(()=>{
     },{root:log});
     const watch=new MutationObserver(()=>{
       if(alive())return;
-      watch.disconnect();
+      watch.disconnect();reactions.close();
       lastAttempt?.upload?.cancel();
       for(const release of remote.values())release();
       for(const [box,release] of clips){
@@ -648,6 +862,7 @@ window.FarmWhat=(()=>{
               m.media?'<div class="wt-media">Loading…</div>':'')+
             '<div class="wt-body" dir="auto">'+esc(caption)+'</div><footer></footer>';
           if(after)after.after(el);else log.prepend(el);
+          reactions.observe(el);
           if(caption)window.FarmLinkPreview?.attach(el.querySelector('.wt-body'),caption,alive,target.room);
           if(m.media){
             const b=el.querySelector(':scope > .wt-thumb,:scope > .wt-media');
@@ -663,6 +878,7 @@ window.FarmWhat=(()=>{
           }
           el.onclick=e=>{if(!sending&&!e.target.closest('button,a,input,audio,video,.wt-media')){quote=m;draft();msg.focus();}};
         }
+        reactions.paint(el,m);
         el.querySelector('footer').innerHTML=stamp(m.at)+status(m.status);
         after=el;
       }
@@ -672,7 +888,8 @@ window.FarmWhat=(()=>{
     }
     async function refresh(older=false,own=false){
       if(target.participants||sending&&!own)return;
-      const seq=++revision,packet=await api('thread',{...target,typing:Date.now()-typing<2600,...(older?{before:rows[0].id}:{})});
+      const seq=++revision,started=reactions.version;
+      const packet=await api('thread',{...target,typing:Date.now()-typing<2600,...(older?{before:rows[0].id}:reactions.watch())});
       if(!alive()||seq!==revision)return;
       delete log.dataset.new;
       if(packet.unreadIds)refreshPhone(packet,data.self);
@@ -680,7 +897,8 @@ window.FarmWhat=(()=>{
       if(group&&!editing&&((packet.picture||null)!==version||version&&!$('.wt-tools img')))displayPhoto(packet.picture||null);
       if(packet.messages.length)target={room:packet.room};
       if(older||!rows.length||packet.messages[0]?.id<=rows[0].id)more=packet.more;
-      const merged=new Map(rows.map(m=>[m.id,m]));for(const m of packet.messages)merged.set(m.id,m);
+      const merged=new Map(rows.map(m=>[m.id,m]));
+      reactions.merge(merged,packet,older,started);
       rows=[...merged.values()].sort((a,b)=>a.id-b.id);
       draw(older,own);
     }

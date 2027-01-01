@@ -118,3 +118,38 @@ body.farm-active #wt .wt-check.c3,#wt .c3 i{color:#046ab9}
 #wt .wt-full{display:block;width:100%;height:100%;max-height:none;min-height:0;object-fit:contain}
 @media(max-width:410px){#wt button{padding:6px}#wt{padding:8px}#wt header{gap:4px}}
 @media(max-height:440px){#wt{gap:4px;padding:5px}#wt .wt-menu{align-items:stretch;padding:3px;gap:4px}#wt .wt-menu button{flex-basis:20%;font-size:17px;padding:3px}}
+
+/* Reactions live in the bubble, clear of the voice player's timestamp. */
+#wt{position:relative;--emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#wt article:focus-visible,#wt article.wt-selected{outline:2px solid var(--leaf);outline-offset:0}
+@media(any-pointer:coarse){
+  #wt article,#wt article *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+}
+#wt .wt-reactions{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;white-space:normal}
+#wt article .wt-media:not([data-kind=video])+.wt-body:empty+.wt-reactions{padding-right:74px}
+body.farm-active #wt button.wt-reaction{
+  display:inline-flex;align-items:center;gap:3px;padding:2px 5px;min-height:28px;
+  background:#ffedc0;border:2px solid #c99c63;border-radius:6px;box-shadow:none;font:17px/1 var(--emoji)
+}
+body.farm-active #wt .wt-reaction span{font-size:17px}
+#wt .wt-overlay{position:absolute;inset:0;z-index:5;background:#38232421}
+#wt .wt-picker{
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:absolute;left:5px;
+  top:clamp(4px,var(--above),100% - 60px);width:min(322px,100% - 10px);padding:3px;
+  background:#fff4cd;border:2px solid #53352a;border-radius:6px;
+  box-shadow:inset 0 -3px #dfad68,0 3px #432920,0 6px 12px #29181538
+}
+#wt .wt-picker.outgoing{left:auto;right:5px}
+body.farm-active #wt .wt-picker button[data-emoji],body.farm-active #wt .wt-more-emoji{
+  min-height:43px;box-shadow:none;border:2px solid transparent;background:none;padding:0;
+  font:clamp(21px,7.5vw,26px)/1 var(--emoji);border-radius:5px;touch-action:manipulation
+}
+body.farm-active #wt button.wt-more-emoji{color:var(--leaf);background:#dcebbc;font:26px/1 var(--farm-pixel)}
+body.farm-active #wt button.wt-reaction[aria-pressed=true],
+body.farm-active #wt .wt-picker button[data-emoji][aria-pressed=true]{border-color:var(--leaf);background:#bce9c7;color:#103f35}
+body.farm-active #wt .wt-picker button[data-emoji]:active{background:#ffcf7d}
+#wt .wt-picker.expanded{
+  inset:0;margin:auto;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr);
+  gap:5px;padding:7px;width:min(335px,100% - 10px);height:min(330px,100% - 14px)
+}
+#wt .wt-emoji-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:auto;overscroll-behavior:contain;padding:3px}

@@ -63,6 +63,7 @@ CASES = {
     'farm-sms': 'farm-sms.* farm-inbox.js farm-email.css',
     'farm-gpt': 'farm-gpt.*',
     'farm-what': 'farm-what.*',
+    'what-reactions': 'farm-what.* farm-together.js',
     'farm-what-export': 'farm-what.js farm-recorder.js',
     'farm-wobot': 'farm-wobot*.js farm-wobot.css farm-gpt.js farm-voice.js',
     'abc-yard': 'abc-yard.* abc-everly.js abc-dress.* abc-garden.* abc-music.* abc-picnic.*',
