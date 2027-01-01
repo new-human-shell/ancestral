@@ -22,13 +22,14 @@ window.FarmWilmingtonVisit=(()=>{
   function local(t){
     return t.wilmington?{...t,...t.wilmington}:t;
   }
+  const activeStay=(saved,now)=>!!(saved&&saved.profile===FarmLife.profile?.id&&
+    now>=saved.start&&now<saved.until&&!FarmLife.visiting);
+  function liveStay(){
+    return window.FarmTogether?.familyActive()?FarmTogether.staying():activeStay(FarmLife.get(laterKey),FarmWorld.instant());
+  }
   function annotate(t){
     const w=t.preview?t:eastern();
-    const now=t.preview?Date.UTC(t.year,t.month,t.day,0,t.minutes):FarmWorld.instant();
-    const saved=t.preview?rehearsal:FarmLife.get(laterKey);
-    const shared=!t.preview&&window.FarmTogether?.familyActive();
-    t.wilmingtonStay=shared?FarmTogether.staying():!!(saved&&saved.profile===FarmLife.profile?.id&&
-      now>=saved.start&&now<saved.until&&!FarmLife.visiting);
+    t.wilmingtonStay=t.preview?activeStay(rehearsal,Date.UTC(t.year,t.month,t.day,0,t.minutes)):liveStay();
     if(!t.preview){
       const {minutes,label,day,month,year,dayOfWeek,bedtime,late,night,sleep,meiSleep,ramyaSleep,nap,breakfast}=w;
       t.wilmington={minutes,label,day,month,year,dayOfWeek,bedtime,late,night,sleep,meiSleep,ramyaSleep,nap,breakfast};
@@ -182,5 +183,5 @@ window.FarmWilmingtonVisit=(()=>{
       }
     }
   }
-  return {adults,party,inside,atHouse,annotate,local,visiting,bedtime,locked,message,canStay,toggle,travel,prepare,wall};
+  return {adults,party,inside,atHouse,annotate,local,liveStay,visiting,bedtime,locked,message,canStay,toggle,travel,prepare,wall};
 })();

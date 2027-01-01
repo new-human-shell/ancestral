@@ -506,29 +506,31 @@ window.FarmGame=(()=>{
     if(FarmTowns.has(place)&&FarmTowns.all.some(c=>c.id===pic.townId))FarmLife.set('townId',pic.townId);
     if(pic.scene==='inside'){
       if(elsewhere(place)||townMaps.includes(place))changeArea({to:place});
-      else{enter(house.id,place==='parents-yard',true);if(place!=='outside'&&place!==area)changeArea({to:place,exact:true});}
+      else{enter(house.id,place==='parents-yard'?'driveway':null,true);if(place!=='outside'&&place!==area)changeArea({to:place,exact:true});}
     }
     Object.assign(player,{x:pic.x,y:pic.y,face:pic.face});
     placePlayer();centerCamera();updateNear();updateHud();paint();return true;
   }
-  function returnHomeNow(){
+  function returnHomeNow({frontDoor}={}){
     if(!playing)return;
     // Discard a path, a seat, a sleeping pose or a carried child from the
     // other year before walking the current household back through the gate.
     clearInput();sitting=null;actorSprites.clear();
     const previous=time;
     time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
-    if(FarmTowns.vacation(time)){
-      visitParents();note('Wilmington · '+time.label,3);
+    // Space Time resolves the outdoor map on tap. Story returns still go inside.
+    if(frontDoor?frontDoor==='parents-yard':FarmTowns.vacation(time)){
+      visitParents(frontDoor?'front':undefined);note('Wilmington · '+time.label,3);
       ui.canvas.focus({preventScroll:true});return;
     }
-    const canGoIn=!model.visiting||FarmKeys.canEnter(model.houseKey);
+    const canGoIn=!frontDoor&&(!model.visiting||FarmKeys.canEnter(model.houseKey));
     if(canGoIn&&(!FarmNight.read(time,model)?.inBed||area==='rabbit')&&houseId==='home'&&scene==='inside'&&['rabbit','upstairs','yard'].includes(area)){
       // Keep your spot beside the telephone when answering across years.
       rebuild();
     }else{
       scene='outside';houseId=null;area=null;returnSpot=null;statusMessage='';
-      Object.assign(player,{x:0,y:doorY+20,face:'up'});
+      const home=doors.find(d=>d.id==='home');
+      Object.assign(player,{x:home?.x??0,y:doorY+20,face:'up'});
       rebuild();
       if(canGoIn)enter('home');
     }
@@ -537,7 +539,8 @@ window.FarmGame=(()=>{
     paint();ui.canvas.focus({preventScroll:true});
   }
   function visitParents(entrance){
-    if(entrance!=='driveway'&&closedDoor('parents'))return false;
+    const yardDoor=entrance==='driveway'||entrance==='front'?entrance:null;
+    if(!yardDoor&&closedDoor('parents'))return false;
     const h=model?.houses.find(h=>FarmDay.homeKind(h,model.profile)==='parents');
     if(!h){
       model.houses.push(parentsHome());
@@ -545,7 +548,7 @@ window.FarmGame=(()=>{
     }
     if(modal.open)closeModal();clearInput();
     if(scene==='inside')laneReturn();
-    return enter(h.id,entrance==='driveway')===true;
+    return enter(h.id,yardDoor)===true;
   }
   function goHome(){
     if(modal.open)closeModal();
@@ -1201,18 +1204,18 @@ window.FarmGame=(()=>{
   function guestClosing(t=FarmDay.time()){
     return FarmWilmingtonVisit.locked(area,t)||model.visiting&&!model.houseKey&&houseId==='home'&&!FarmKeys.canEnter(false);
   }
-  function enter(id,driveway=false,exact=false){
+  function enter(id,yardDoor=null,exact=false){
     const parent=model.houses.find(h=>h.id===id&&FarmDay.homeKind(h,model.profile)==='parents');
     const door=doors.find(d=>d.id===id)||(parent&&{x:0});if(!door)return;
     if(parent){
       time=FarmNight.timeFor(model);
-      if(!driveway&&closedDoor('parents',time))return false;
+      if(!yardDoor&&closedDoor('parents',time))return false;
     }
     if(model.visiting&&id==='home'&&!FarmKeys.canEnter(model.houseKey))return note('Rabbit’s Howse is closed. Visiting hours: 6:45 AM–8:30 PM.');
     clearInput();returnSpot={x:door.x,y:doorY+9};scene='inside';houseId=id;Object.assign(player,{x:0,y:135,face:'up'});
     statusMessage='';gateUntil=clock+.35;
-    if(driveway)area='parents-yard';
-    rebuild(driveway?{from:'neighbor-street',doorId:'driveway',exact}:{from:'outside',exact});
+    if(yardDoor)area='parents-yard';
+    rebuild(yardDoor?{from:yardDoor==='front'?'parents':'neighbor-street',doorId:yardDoor,exact}:{from:'outside',exact});
     paint();return true;
   }
   function leave(){

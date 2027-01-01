@@ -31,9 +31,9 @@ window.FarmSpaceTime=(()=>{
     if(!allowed()||!FarmGame.isOpen())return;
     const p=FarmLife.get('visitsByAge')?.['@'];
     if(p===undefined&&FarmLife.household){
-      const away=FarmTowns.liveHoliday();
-      return {home:true,age:3,townId:away?'wilmington':'austin',map:away?'parents':'rabbit',
-        label:away?'Wilmington':'Austin'};
+      const away=FarmTowns.scheduledHoliday()||FarmWilmingtonVisit.liveStay();
+      return {home:true,age:3,townId:away?'wilmington':'austin',map:away?'parents-yard':'outside',
+        label:away?'Wilmington':'Pflugerville'};
     }
     if(!p||!['inside','outside'].includes(p.scene)||typeof p.map!=='string'||typeof p.label!=='string'||
       !['up','down','right','left'].includes(p.face)||![p.x,p.y].every(n=>Number.isFinite(n)&&Math.abs(n)<1000000)||
@@ -41,6 +41,17 @@ window.FarmSpaceTime=(()=>{
       !Number.isInteger(p.preview)||p.preview<0||p.preview>=1440||
       typeof p.previewDate!=='string'||!/^\d{4}-\d\d-\d\d$/.test(p.previewDate)||!FarmVoid.plan(p.previewDate))return;
     return p;
+  }
+  function resetAt(){
+    if(!allowed()||!FarmLife.household||!FarmGame.isOpen())return false;
+    // Legacy automatic departures look just like saved trips. Only an
+    // explicit reset clears one, and the absence of @ always means home now.
+    const marks={...FarmLife.get('visitsByAge',{})};
+    if(Object.hasOwn(marks,'@')){
+      delete marks['@'];
+      if(!FarmLife.merge({visitsByAge:marks}))return false;
+    }
+    return goAt();
   }
   function goAt(){
     const point=at();
@@ -54,7 +65,7 @@ window.FarmSpaceTime=(()=>{
       if(modal.open)closeModal();
       FarmDay.restoreClock({preview:null,previewDate:null});
       if(FarmTowns.guiding)FarmTowns.guide('');
-      FarmGame.returnHomeNow();
+      FarmGame.returnHomeNow({frontDoor:point.map});
       FarmGame.note('Home · '+point.label,3);
       return true;
     }
@@ -178,7 +189,7 @@ window.FarmSpaceTime=(()=>{
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
           <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
-          <button type="button" data-st="reset-at" title="Reset @ to home" hidden>Reset @</button></div>
+          <button type="button" data-st="reset-at" title="Reset @ and go home now" hidden>Reset @</button></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
         <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
         <button type="button" data-st="now">Now</button></div>
@@ -219,20 +230,13 @@ window.FarmSpaceTime=(()=>{
     function showAt(){
       const p=at();
       jump.disabled=!p;
-      reset.hidden=!FarmLife.household||p?.home===true;
+      reset.hidden=!FarmLife.household;
       get('#st-mark span').textContent=p?p.label:'No saved spot';
       get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save here to return';
       jump.title=p?'Go to @ · '+p.label:'Save a spot first';
     }
-    // Older devices saved the first departure and Set @ identically. Let
-    // the owner choose to restore home without touching other bookmarks.
     reset.onclick=()=>{
-      if(!allowed()||!FarmLife.household||!FarmGame.isOpen())return;
-      const marks={...FarmLife.get('visitsByAge',{})};
-      delete marks['@'];
-      const saved=FarmLife.set('visitsByAge',marks);
-      showAt();
-      msg.textContent=saved?'Tap @ to go home.':'Couldn’t reset @ on this device.';
+      if(!resetAt())msg.textContent='Couldn’t reset @ on this device.';
     };
     get('[data-st=set-at]').onclick=()=>{
       const saved=setAt();
@@ -615,6 +619,7 @@ window.FarmSpaceTime=(()=>{
         {id:'follow',name:FarmFollow.target?'Stop following':'Follow someone',hint:'Travel together.',icon:'people',visit:()=>follow.click()},
         {id:'mark',name:'Save @',hint:'Remember this place and time.',icon:'bookmark',visit:()=>get('[data-st=set-at]').click()},
         {id:'return',name:'Go to @',hint:'Return to your saved spot.',icon:'home',visit:()=>{if(jump.disabled)msg.textContent='Save a spot first.';else jump.click();}},
+        ...(FarmLife.household?[{id:'reset-at',name:'Reset @',hint:'Clear your saved spot and go home now.',icon:'home',visit:()=>reset.click()}]:[]),
         {id:'live',name:'Return to the present',icon:'clock',visit:()=>when({stamp:'home'})},
         {id:'cloud-form',name:'We the Nameless',hint:FarmSixChurch.canPlay()?'Change form · YHWH':'See your books',icon:'book',visit:()=>FarmSixChurch.open()}];
     }
@@ -650,6 +655,6 @@ window.FarmSpaceTime=(()=>{
     select(start);
     return true;
   }
-  return {allowed,open,setAt,at,goAt,page,school:FarmSpaceAtlas.school,key:FarmSpaceAtlas.door};
+  return {allowed,open,setAt,at,goAt,resetAt,page,school:FarmSpaceAtlas.school,key:FarmSpaceAtlas.door};
 })();
 

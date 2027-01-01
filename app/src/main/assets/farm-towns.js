@@ -331,9 +331,12 @@ window.FarmTowns=(()=>{
   // completed trip on its own day may shorten a visit. Replaying a day in
   // December must still put the whole family at Mark and Susie's.
   const flightDay='2027-01-02',departure=16*60+11;
+  // A ticket used in a replay cannot change the family's real departure.
+  const scheduledHoliday=(now=FarmWorld.instant())=>
+    now>=Date.UTC(2026,11,20,5)&&now<Date.UTC(2027,0,2,5,departure);
   function liveHoliday(){
     const now=FarmWorld.instant();
-    return now>=Date.UTC(2026,11,20,5)&&now<Date.UTC(2027,0,2,5,departure)&&
+    return scheduledHoliday(now)&&
       (now<Date.UTC(2027,0,2,5)||FarmLife.get('familyFlightLeg',0)!==2);
   }
   const holiday=(t,n=FarmDogs.day(t))=>{
@@ -359,5 +362,5 @@ window.FarmTowns=(()=>{
     ];
   }
   return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,coach,guide,compass,gate,addRoad,use,make,locals:()=>[],holiday,vacation,sitters,
-    liveHoliday,flightDay,get guiding(){return guiding;},get key(){return here().id;}};
+    scheduledHoliday,liveHoliday,flightDay,get guiding(){return guiding;},get key(){return here().id;}};
 })();
