@@ -13,9 +13,9 @@ farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
 chandelier = dict(source='pixel-chandelier', format='mp4',
-                  name='Chandelier-Starlight.mp4', folder='movies')
+                  name='Chandelier-Yahweh.mp4', folder='movies')
 church = dict(source='pixel-church', format='mp4',
-              name='Take-Me-to-Church-Reanimated.mp4', folder='movies')
+              name='Take-Me-to-Church-Yahweh.mp4', folder='movies')
 
 
 def run(browser, clips):
@@ -292,6 +292,20 @@ def run(browser, clips):
     playing('pixel-church-local')
     p.tap('.mix-stop')
 
+    # Both previous gold downloads stay removable after the YHWH update.
+    ev("""copies=[{name:'Chandelier-Starlight.mp4',source:'pixel-chandelier',key:'old-sia',removable:true,stale:true},
+                  {name:'Take-Me-to-Church-Reanimated (1).mp4',source:'pixel-church',key:'old-hozier',removable:true,stale:true}];
+          document.dispatchEvent(new Event('visibilitychange'))""")
+    for track in [sia,hozier]:
+        gold = track.locator('.tube-animated')
+        expect(gold).to_have_accessible_name(re.compile('download',re.I))
+        hold(gold)
+        expect(dialog.locator('.tube-remove')).to_contain_text('Previous 16-bit')
+        dialog.locator('.tube-remove').tap()
+        expect(dialog).not_to_be_visible()
+    assert ev('copies.length') == 0
+    expect(sia.locator('.mix-like')).to_have_attribute('aria-pressed','true')
+
     # A retired receipt must be manageable, but never count as the current film.
     ev("""copies=[{name:'chandelier-reanimated.mp4',source:'pixel-chandelier',key:'legacy',removable:true,stale:true},
                   {name:'Chandelier-Reanimated (1).WEBM',key:'imported'}];
@@ -302,7 +316,7 @@ def run(browser, clips):
     dialog.locator('.tube-remove').tap()
     assert ev('copies.map(c=>c.key)')==['imported']
     # Current imports play without a receipt, but cannot be deleted by Tubes.
-    ev("""copies.push({name:'Chandelier-Starlight (1).MP4',key:'new-import'});
+    ev("""copies.push({name:'Chandelier-Yahweh (1).MP4',key:'new-import'});
           document.dispatchEvent(new Event('visibilitychange'))""")
     hold(sia.locator('.mix-cue'))
     expect(dialog.locator('.tube-remove')).to_have_count(0)

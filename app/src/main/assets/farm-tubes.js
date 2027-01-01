@@ -27,8 +27,8 @@ window.FarmTubes=(()=>{
   // These are two separate films. Only a known catalog recording can
   // offer a second edition. No filter or canvas is involved in playback.
   const films=new Map([
-    ['2vjPBrBU-TM',{source:'pixel-chandelier',name:'Chandelier-Starlight.mp4',format:'mp4'}],
-    ['PVjiKRfKpPI',{source:'pixel-church',name:'Take-Me-to-Church-Reanimated.mp4',format:'mp4'}]
+    ['2vjPBrBU-TM',{source:'pixel-chandelier',name:'Chandelier-Yahweh.mp4',format:'mp4'}],
+    ['PVjiKRfKpPI',{source:'pixel-church',name:'Take-Me-to-Church-Yahweh.mp4',format:'mp4'}]
   ]);
   function animatedCopy(film,movies){
     if(!film||!Array.isArray(movies))return null;

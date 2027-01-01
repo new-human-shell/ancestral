@@ -28,17 +28,17 @@ struct TubeMovie: Sendable {
         let sha256: String
     }
     static let animations = [
-        "pixel-chandelier": Animation(name:"Chandelier-Starlight.mp4",
-                                      root:"https://ld0.org/ancestral/tubes/v3/",
-                                      size:135676341,sha256:"768abedd73966098bfce64ce4474e7341a1e1baa741288c6e6891583c28f1617"),
-        "pixel-church": Animation(name:"Take-Me-to-Church-Reanimated.mp4",
-                                  root:"https://ld0.org/ancestral/tubes/v2/",
-                                  size:17110847,sha256:"48f0c5fed9228d6d0c9cb643728d3cf550903dc63a13ebee1143db1f52771446")
+        "pixel-chandelier": Animation(name:"Chandelier-Yahweh.mp4",
+                                      root:"https://ld0.org/ancestral/tubes/v4/",
+                                      size:193535684,sha256:"27a92bb800b18796a7c5d930d7eba17338a1823293f154f7b2812ff87f0e0feb"),
+        "pixel-church": Animation(name:"Take-Me-to-Church-Yahweh.mp4",
+                                  root:"https://ld0.org/ancestral/tubes/v4/",
+                                  size:50870485,sha256:"82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90")
     ]
     private static func baseName(_ name: String) -> String {
         name.lowercased().replacingOccurrences(of:#"\s*\(\d+\)(?=\.[a-z0-9]+$)"#,with:"",options:.regularExpression)
     }
-    private static let retired = ["chandelier-reanimated.mp4","chandelier-reanimated.webm","chandelier-ancestral.webm"]
+    private static let retired = ["chandelier-starlight.mp4","take-me-to-church-reanimated.mp4","chandelier-reanimated.mp4","chandelier-reanimated.webm","chandelier-ancestral.webm"]
     static func reserved(_ name: String) -> Bool {
         let base = baseName(name)
         return retired.contains(base) || animations.values.contains { $0.name.lowercased() == base }

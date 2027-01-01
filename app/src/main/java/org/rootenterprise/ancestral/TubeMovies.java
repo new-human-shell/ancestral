@@ -110,6 +110,7 @@ final class TubeMovies {
         }
         String title = MediaColumns.DISPLAY_NAME;
         selection += " AND " + MediaColumns.SIZE + ">0 AND (" + (filmsOnly ?
+                title + " LIKE 'chandelier-yahweh%' OR " + title + " LIKE 'take-me-to-church-yahweh%' OR " +
                 title + " LIKE 'chandelier-starlight%' OR " + title + " LIKE 'chandelier-reanimated%' OR " +
                 title + " LIKE 'chandelier-ancestral%' OR " + title + " LIKE 'take-me-to-church-reanimated%'" :
                 title + " LIKE '%.mp4' OR " + title + " LIKE '%.mp3' OR " +

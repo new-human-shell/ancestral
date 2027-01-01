@@ -39,7 +39,7 @@ def run(browser, clip):
       window.saved=[
         {key:'a',source:'tH2w6Oxx0kQ',name:'My renamed song.mp4'},
         {key:'b',name:'sia-chandelier.mp3'},
-        {key:'c',source:'pixel-chandelier',name:'Chandelier-Starlight.mp4'},
+        {key:'c',source:'pixel-chandelier',name:'Chandelier-Yahweh.mp4'},
         {key:'d',name:'not a download.mp4'}];
       window.trees=[];window.released=[];window.opened=[];window.requests=[];window.removed=[];
       const handles=new Map();
@@ -135,7 +135,7 @@ def run(browser, clip):
         # The confirmation can appear directly beneath the first finger.
         assert ev("!requests.includes('removeTubeDownload')")
         expect(dialog).to_be_visible()
-        expect(dialog.locator('button.tube-remove')).to_contain_text('Chandelier-Starlight.mp4')
+        expect(dialog.locator('button.tube-remove')).to_contain_text('Chandelier-Yahweh.mp4')
     hold_film()
     dialog.locator('button.tube-keep').tap()
     expect(dialog).not_to_be_visible()

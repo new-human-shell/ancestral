@@ -11,10 +11,10 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Pinned complete downloads. The file passed to MediaStore must match the release exactly. */
 enum TubeFilm {
-    CHANDELIER("pixel-chandelier", "2vjPBrBU-TM", "v3", "Chandelier-Starlight.mp4", 135676341,
-            "768abedd73966098bfce64ce4474e7341a1e1baa741288c6e6891583c28f1617"),
-    CHURCH("pixel-church", "PVjiKRfKpPI", "v2", "Take-Me-to-Church-Reanimated.mp4", 17110847,
-            "48f0c5fed9228d6d0c9cb643728d3cf550903dc63a13ebee1143db1f52771446");
+    CHANDELIER("pixel-chandelier", "2vjPBrBU-TM", "v4", "Chandelier-Yahweh.mp4", 193535684,
+            "27a92bb800b18796a7c5d930d7eba17338a1823293f154f7b2812ff87f0e0feb"),
+    CHURCH("pixel-church", "PVjiKRfKpPI", "v4", "Take-Me-to-Church-Yahweh.mp4", 50870485,
+            "82938902d9b0c3564592dab27c183fcf1ea9c04424eba62febef6861f6b7bb90");
 
     private static final Pattern DUPLICATE = Pattern.compile("\\s*\\([0-9]+\\)(?=\\.[^.]+$)");
     final String source, recording, filename, ext;
@@ -40,7 +40,9 @@ enum TubeFilm {
     static TubeFilm named(String name) {
         String normalized = DUPLICATE.matcher(name).replaceFirst("");
         // Retired names remain reserved. A receipt may still allow their removal.
-        if ("chandelier-reanimated.mp4".equalsIgnoreCase(normalized)
+        if ("take-me-to-church-reanimated.mp4".equalsIgnoreCase(normalized)) return CHURCH;
+        if ("chandelier-starlight.mp4".equalsIgnoreCase(normalized)
+                || "chandelier-reanimated.mp4".equalsIgnoreCase(normalized)
                 || "chandelier-reanimated.webm".equalsIgnoreCase(normalized)
                 || "chandelier-ancestral.webm".equalsIgnoreCase(normalized)) return CHANDELIER;
         for (TubeFilm film : values()) if (film.filename.equalsIgnoreCase(normalized)) return film;
