@@ -277,3 +277,140 @@
   #abc-house .ah-idea-tools button:nth-child(2){font-size:0;padding-inline:4px}
   .ah-idea-tools .abc-speaker{font-size:18px}
 }
+
+/* ABC's first page. Keep the age and page switches in reach while the
+   games scroll as one native list. Page two and the concert keep their yard. */
+#abc-yard.ah-home{
+  position:relative;display:block;
+  --top:clamp(68px,10vmin,94px);--logo:clamp(45px,12vmin,80px)
+}
+.ah-home .ah-front{
+  position:absolute;inset:0;z-index:-1;mask-image:none;
+  background:linear-gradient(#a7ecff11,#f4f7d322 54%,#a3cc68aa),url(art/abc-yard.webp) center/cover
+}
+#abc-house .ah-home .ah-sign{top:var(--top);left:50%;font-size:var(--logo)}
+.ah-home .ah-shelf{
+  width:min(100%,850px);height:100%;margin:auto;
+  padding:calc(var(--top) + 1.4 * var(--logo)) 0 0;gap:0
+}
+#abc-yard.ah-home #abc-choices{
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;
+  grid-auto-rows:clamp(116px,min(44cqw,38cqh),300px);
+  align-content:start;gap:clamp(14px,2.5cqw,24px) clamp(10px,2.6cqw,23px);
+  padding:clamp(14px,2.8cqw,24px) clamp(12px,3cqw,24px) clamp(24px,5cqw,42px);
+  overflow:hidden auto;overscroll-behavior-y:contain;touch-action:pan-y;scroll-padding:16px;
+  scrollbar-width:thin;scrollbar-color:#fffdf1b3 transparent
+}
+#abc-house .ah-home #abc-choices button{grid-column:auto;touch-action:pan-y;padding:clamp(4px,2cqh,12px) 3%;gap:3%;border-radius:clamp(24px,6cqw,46px)}
+#abc-house .ah-home #abc-choices b{font:1000 clamp(18px,min(6cqw,5.1cqh),38px)/1.12 var(--round);letter-spacing:-.035em}
+.ah-home [data-visit=dress] b svg{display:none!important}
+#abc-house .ah-home #abc-choices [data-visit=house]{--face:#ffbdd7;--base:#d36d9a;--ink:#8a2d5b}
+#abc-house .ah-home #abc-choices [data-visit=house] span{
+  width:auto;max-width:100%;aspect-ratio:1.3;border-radius:48% 48% 28% 28% / 58% 58% 28% 28%;
+  background:url(art/abc-yard.webp) center 52%/cover;box-shadow:0 0 0 3px #fffbea;overflow:hidden
+}
+#abc-choices [data-visit=house] span svg{width:76%;height:79%;left:16%;top:25%;filter:drop-shadow(1px -2px 0 #fff9f1) drop-shadow(-2px 1px 0 #fff9f1)}
+#abc-house .ah-home #abc-choices [data-visit=family]{--face:#ffdc90;--base:#dd9145;--ink:#713f1e}
+#abc-house .ah-home #abc-choices [data-visit=family] span{width:auto;max-width:100%;aspect-ratio:1.5}
+#abc-choices [data-visit=family] svg{width:50%;height:60%;top:0;left:6%}
+#abc-choices [data-visit=family] svg:nth-child(2){left:45%}
+#abc-choices [data-visit=family] svg:nth-child(3){top:41%;left:45%}
+#abc-choices [data-visit=family] svg:nth-child(4){top:43%;left:6%}
+#abc-house .ah-home #abc-choices [data-visit=puppies]{--face:#c3e3ff;--base:#668fcf;--ink:#204d88}
+#abc-house .ah-home #abc-choices [data-visit=dress]{--face:#ffd6e3;--base:#cc7c9d;--ink:#863f64}
+#abc-house .ah-home #abc-choices #abc-together{grid-column:1/-1;--face:#baf5ef;--base:#549f9f;--ink:#17575c}
+@media(min-aspect-ratio:11/10){
+  #abc-yard.ah-home{--top:clamp(63px,10vmin,98px);--logo:clamp(29px,7vmin,62px)}
+  #abc-house .ah-home .ah-sign{top:var(--top);left:calc(50% - clamp(117px,20vmin,180px))}
+  .ah-home .ah-shelf{padding-top:var(--top);width:min(100%,108dvh,870px)}
+  .ah-home .ah-pages{margin-left:clamp(208px,35vmin,340px);margin-block:2px}
+  #abc-yard.ah-home #abc-choices{grid-auto-rows:clamp(115px,37cqh,288px)}
+}
+@media(max-height:450px){
+  #abc-yard.ah-home{--top:58px}
+  #abc-house .ah-home .ah-sign{display:none}
+  .ah-home .ah-pages{margin:0}
+  .ah-home .ah-shelf{width:min(100%,490px);padding-top:var(--top)}
+  #abc-yard.ah-home #abc-choices{grid-auto-rows:clamp(80px,34cqh,128px);gap:12px}
+  #abc-house .ah-home #abc-choices button{padding:4px 2%;border-radius:18px}
+}
+
+/* Real-world games wait on a big, replayable card. */
+#abc-house:is([data-activity=house],[data-activity=family]){
+  background:#afd988 url(art/abc-yard.webp) center/cover;
+  --air:clamp(10px,2.8vmin,26px)
+}
+#abc-house:is([data-activity=house],[data-activity=family]) .abc-top{position:relative;background:#fffbec}
+#abc-house:is([data-activity=house],[data-activity=family]) :is(#abc-host,.abc-bank,#abc-together){display:none}
+.ah-title{position:absolute;left:50%;transform:translateX(-50%);font:1000 clamp(21px,4vmin,36px)/1 var(--round);color:var(--teal)}
+#abc-house:is([data-activity=house],[data-activity=family]) #abc-studio{
+  display:grid;place-items:center;background:linear-gradient(#dcf6ff90,#f0ffda45 68%,#8cb755bb);container-type:size
+}
+.ah-outing,.ah-who{
+  width:min(100%,850px);height:100%;min-height:0;
+  display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--air);padding:var(--air) var(--air) calc(var(--air) + 6px);
+  color:var(--pine)
+}
+#abc-house .ah-say{
+  position:relative;padding:0;min-height:0;flex-direction:column;gap:var(--air);
+  background:none;border:none;box-shadow:none;touch-action:manipulation
+}
+.ah-bubble{
+  position:relative;background:#fffdf1;border-radius:clamp(22px,5vmin,42px);padding:.8em .85em;
+  font:1000 clamp(23px,min(7.4cqw,6.2cqh),48px)/1.21 var(--round);color:#224c58;
+  text-wrap:balance;text-align:center;box-shadow:0 5px #e6ad65,0 9px 16px #5033113b
+}
+.ah-bubble:after{
+  content:"";position:absolute;bottom:-.62em;left:48%;width:1.1em;height:.7em;
+  background:#fffdf1;clip-path:polygon(0 0,100% 0,76% 100%)
+}
+.ah-friend{width:100%;height:0;min-height:0;flex:1;max-height:min(50cqh,425px);margin-top:1em;position:relative}
+.ah-friend>*{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 0 #fffde8) drop-shadow(2px -2px 0 #fffde8) drop-shadow(-2px 0 0 #fffde8) drop-shadow(0 4px 6px #522c1877)}
+.ah-play-actions{display:flex;justify-content:center;align-items:stretch;gap:clamp(8px,2.7vmin,25px)}
+#abc-house .ah-play-actions button,#abc-house .ah-question{
+  padding:.55em .8em;min-height:48px;border:3px solid #fffdf1;color:#245461;
+  box-shadow:0 4px #c08f56,0 8px 12px #542d2144;border-radius:2em;
+  font:1000 clamp(18px,4.7vmin,31px)/1.1 var(--round);white-space:nowrap
+}
+#abc-house .ah-play-actions button:last-child{
+  background:#13796f;color:white;box-shadow:0 4px #115357,0 8px 12px #542d2144;padding-inline:1em
+}
+#abc-house .ah-play-actions button:disabled{background:#dfebdf;color:#54706f;box-shadow:0 4px #869f86}
+#abc-house .ah-play-actions button:active,#abc-house .ah-question:active{box-shadow:none}
+.ah-play-actions svg{width:1.2em;height:1.2em}
+.ah-who{grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(14px,3vmin,30px)}
+#abc-house .ah-question{justify-self:center}
+.ah-people{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+  gap:clamp(12px,2.3vmin,24px);align-self:center;width:100%;height:min(100%,135cqw);max-height:780px
+}
+#abc-house .ah-people button{
+  position:relative;padding:4px;gap:1px;flex-direction:column;border-radius:clamp(18px,5vmin,40px);
+  background:#fff5db;border:4px solid white;box-shadow:0 5px #d69a57,0 9px 12px #542d2144;
+  font:900 clamp(16px,min(5.2cqw,4cqh),30px)/1.14 var(--round);color:#633b20
+}
+#abc-house .ah-people button:last-child{grid-column:1/-1;width:50%;justify-self:center}
+.ah-people span{flex:1;width:100%;min-height:0;height:0}
+.ah-people span>*{display:block;width:100%;height:100%;object-fit:contain}
+.ah-people i{
+  position:absolute;top:5%;right:5%;display:grid;width:clamp(24px,6.6vmin,40px);aspect-ratio:1;
+  background:#fff;color:transparent;box-shadow:inset 0 0 0 2px #9a886d;border-radius:50%
+}
+.ah-people i svg{display:block;width:100%;height:100%}
+#abc-house .ah-people [aria-pressed=true]{background:#beffdd;border-color:#1b8775;color:#115447;box-shadow:0 5px #115447}
+.ah-people [aria-pressed=true] i{color:white;background:#117065;box-shadow:none}
+@container (min-aspect-ratio: 6/5){
+  .ah-outing{width:min(100%,1050px)}
+  #abc-house .ah-say{flex-direction:row-reverse}
+  .ah-bubble{width:59%;font-size:clamp(19px,min(5.6cqw,7.2cqh),43px)}
+  .ah-bubble:after{bottom:35%;left:-.84em;transform:rotate(90deg)}
+  .ah-friend{height:96%;max-height:440px;width:0;margin:0}
+  .ah-who{width:min(100%,1100px)}
+  .ah-people{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,1fr);max-height:340px}
+  #abc-house .ah-people button:last-child{grid-column:auto;width:100%}
+}
+@container (max-height: 470px){
+  .ah-outing,.ah-who{gap:10px;padding:7px 9px 12px}
+  #abc-house .ah-play-actions button,#abc-house .ah-question{padding:.35em .62em;min-height:43px}
+  .ah-bubble{padding:.56em .7em}
+}

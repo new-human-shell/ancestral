@@ -42,34 +42,36 @@ def run(browser):
 
     def heard(index):
         for _ in range(60):
-            if p.evaluate('n=>lines.at(n)?.includes("pillow")', index):
+            if p.evaluate('n=>lines.at(n)?.includes("elephant")', index):
                 return
             p.wait_for_timeout(50)
-        raise AssertionError('Missing spoken pillow clue')
+        raise AssertionError('Missing spoken elephant clue')
 
     # Each level keeps its next idea. Repeating it doesn't advance the deck.
-    caption = p.locator('#abc-caption')
-    p.tap('[data-host=pig]')
+    caption = p.locator('.ah-bubble')
+    room('house')
     expect(caption).to_contain_text('pink')
     p.tap('[aria-label="Next idea"]')
-    expect(caption).to_contain_text('round')
+    expect(caption).to_contain_text('elephant')
+    back()
     age(4)
-    p.tap('[data-host=pig]')
-    expect(caption).to_contain_text('socks')
+    room('house')
+    expect(caption).to_have_text('Can you find two things that are pink?')
     p.tap('[aria-label="Next idea"]')
     heard(-1)
     p.tap('[aria-label="Hear this idea again"]')
     heard(-2)
     assert p.evaluate('accents.slice(-2)') == ['en-GB', 'en-GB']
-    assert p.evaluate('lines.at(-1)===lines.at(-2) && lines.at(-1).includes("pillow")')
-    assert saved()['idea'] == 2
+    assert p.evaluate('lines.at(-1)===lines.at(-2) && lines.at(-1).includes("elephant")')
+    assert saved()['rounds']['house'] == 2
     p.tap('[aria-label="Previous idea"]')
-    expect(caption).to_contain_text('socks')
-    p.tap('[aria-label="Close idea"]')
+    expect(caption).to_contain_text('two things')
+    back()
     expect(caption).to_be_hidden()
     age(3)
-    p.tap('[data-host=pig]')
+    room('house')
     expect(caption).to_contain_text('nose')
+    back()
     age(4)
 
     room('dress')

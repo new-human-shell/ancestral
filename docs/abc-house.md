@@ -10,7 +10,9 @@ In either house, use **Back** at the top left to leave an activity. From the yar
 
 **Age 3** opens the original games with the same tickets, drawings and saved rounds. Tap **Age 4** in the yard for a separate set of challenges. Each character can switch back at any time. Each house remembers the last age that player chose.
 
-Try finding a matching pair in the room with **Ideas**. At Age 3 there are 35 ideas, including the original ten. At Age 4 there are 33. At either age, Piggy can ask you to find a movie about a pig. A child might choose a pattern, show the part that repeats and predict what comes next. Piggy speaks British English. All 35 ideas at Age 3 and 12 at Age 4 have offline recordings. For the remaining ideas the app prefers a local UK voice and uses another installed English voice if needed. Use **Again** to hear the idea or the arrows to browse. The prompt waits while you look around.
+**House** has 50 real-world games for each age. Age 3 starts with “Can you find something pink in your room?” Age 4 starts with “Can you find two things that are pink?” Look for a match, make a little bed for your elephant or try a silly walk. The original pig movie question comes after the 50 games at either age.
+
+Tap the picture or **Again** to hear the same idea. The arrows move one card at a time. The card waits for you, and each age remembers its own place. The first visit after updating starts at the beginning. Piggy uses the original recordings where available, then an installed British English voice or another local English voice.
 
 Age 4 also asks children to work out how many carrots are missing, work out spoken clues, solve puppy riddles, build from silhouettes, echo a longer tune, compare changes in the garden and dress for two clues at once. The picture race offers a fourth choice in local play. The original multiplayer rules still apply to invitations.
 
@@ -86,7 +88,9 @@ In ABC, a gold dot shows a bit of the line that's still gray. Trace it yourself 
 
 ## From the front yard
 
-Tap the waving dog for **Puppies**, the player for **Dress up** or the pig for **Ideas**. The pig suggests things to try together in the room, from making a letter in the air to finding two things that roll. Tap a little host inside a game to hear how to play. The house button takes you back to the yard.
+The first row is **ABC** and **House**. The next row is **Numbers** and **Family**. Swipe up on the tiles for the other games, including **Puppies**, **Dress up** and **Together**. Use the back arrow to return to the yard.
+
+In **Family**, tap everyone who’s home and press **Play**. Choose any of Daddy, Mommy, Ramya, Luna and Solomon. **Skip** includes all five. Take turns through ten spoken games per person or pet. You might give Daddy a high five or ask Ramya to count to three in her language. Back takes you to the pictures to change your choices. Leaving Family clears the checkmarks. The game saves only the turn number.
 
 - **Dress up** starts with Luna’s Ancestral look. Try a hairstyle, hair color, skin tone, clothes and accessories. Tap **Mix** for a surprise. **Undo** brings back the outfit you had before mixing or resetting. Each player keeps a separate look on this device. Dressing up leaves the character outside ABC House unchanged.
 - **Picnic** is a five-part story with Everly and Poopsie. Find the cat, pack fruit, finish a pattern, share the food and play with hats. Grandma Susie and Grandpa Mark visit too.
@@ -109,7 +113,7 @@ Choose **Pixel**, **Cartoon** or **Real** at any time. For color initials, tap *
 
 Tap a picture to play. You can switch games using the smaller pictures and return to a round in progress. If you tap **Next** too soon in Puppies, Count, Listen, Twins or Build, tap the curved **Undo** button to return to your unfinished round.
 
-- **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Choose **Simplified** or **Traditional** above the tracing paper. Tap **First words** to browse decks. Age 4 opens with **Word families**. Choose **Sound** for letter names and shapes. Each section remembers your place.
+- **ABC** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Choose **Simplified** or **Traditional** above the tracing paper. Tap **First words** to browse decks. Age 4 opens with **Word families**. Choose **Sound** for letter names and shapes. Each section remembers your place.
 - **Puppies** asks a question out loud. Touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. Then try twelve comparisons with new combinations. Count sheep or paw prints before you choose.
 - **Numbers** opens the mixed quiz. Count the blocks and tap the answer.
 - **Count** is the carrot button in the strip of games beside the alphabet pad. Tap a carrot to feed the bunny and grow a numbered flower. After five, fill two rows of five. Count how many you added, double a number or find out how many make ten.
@@ -182,7 +186,7 @@ The local practice font is an outline subset of Noto Sans CJK SC. See [the font 
 
 The Listen recordings in English and Mandarin, the ticket request, the family game prompts, Everly’s greeting, the room directions, the play ideas, the puppy questions and answers, ticket cheer and kitten sound were synthesized with OpenAI Sound. English tracing vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin tracing audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
 
-Changing prompts can also use a local English voice on the device. The short directions, ideas and greeting have their own bundled audio.
+Family and new House prompts use an English voice installed on the device. The cards stay visible even if the device has no local voice.
 
 ## Implementation
 
@@ -198,6 +202,7 @@ Run from the repository root with Playwright and Chromium. Set `CHROMIUM` for a 
 
 ```sh
 python3 tests/abc-yard.py
+python3 tests/abc-home.py
 python3 tests/abc-trace-ages.py
 python3 tests/abc-handwriting.py
 python3 tests/abc-four-yard.py

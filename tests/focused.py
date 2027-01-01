@@ -21,6 +21,7 @@ CASES = {
     'abc-soundtrack': 'abc-angry.js abc-porch.js',
     'farm-images-android': '',
     'abc-angry': 'abc-angry* abc-matter.js art/abc-angry.webp farm-kit.js',
+    'abc-home': 'abc-porch.* abc-house.js',
     'abc-back': 'abc-house.js abc-porch.* abc-family.*',
     'abc-sudoku': 'abc-sudoku* abc-cats-art.js art/abc-sudoku.webp',
     'abc-handwriting': 'abc-house.js abc-house.css abc-korean.js',

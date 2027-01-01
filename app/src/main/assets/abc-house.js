@@ -872,7 +872,7 @@ window.ABCHouse=(()=>{
     if(bts())book.angry=saved?.angry;
     else book.fling=saved?.fling;
     book.rounds={};
-    const rounds=['count','find','twins','build','puppies','numbers','write','hanzi','plus','times'];
+    const rounds=['count','find','twins','build','puppies','numbers','write','hanzi','plus','times','house','family'];
     for(const id of rounds){
       const value=saved?.rounds?.[id];
       if(Number.isSafeInteger(value)&&value>=0)book.rounds[id]=value;

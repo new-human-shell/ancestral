@@ -34,7 +34,9 @@ def run(browser):
     first = yard.locator('[data-abc-page="1"]')
     second = yard.locator('[data-abc-page="2"]')
     expect(first).to_have_attribute('aria-pressed', 'true')
-    expect(yard.locator('#abc-choices button:visible')).to_have_count(8)
+    games = yard.locator('#abc-choices button:visible')
+    expect(games).to_have_count(13)
+    assert games.locator('b').all_text_contents()[:4] == ['ABC','House','Numbers','Family']
     expect(yard.locator('[data-visit=cats]')).to_be_hidden()
     expect(yard.locator('[data-visit=sudoku]')).to_be_hidden()
 
@@ -64,7 +66,18 @@ def run(browser):
     assert p.evaluate('clips.some(d=>d>3)'), errors
     for w, h in ((320,480),(568,320),(360,740),(1024,768),(820,1180),(1280,800)):
         p.set_viewport_size({'width':w,'height':h})
-        visible_controls('#abc-yard button, #abc-exit')
+        # Both columns are touch targets, even after scrolling to the last row.
+        board = yard.locator('#abc-choices')
+        board.evaluate('b=>b.scrollTop=0')
+        visible_controls('.ah-pages button, #abc-exit, #abc-choices button:nth-child(-n+4)')
+        boxes = [games.nth(i).bounding_box() for i in range(4)]
+        for i in (0, 2):
+            assert boxes[i]['y'] == boxes[i+1]['y']
+            assert boxes[i]['x'] < boxes[i+1]['x']
+        assert boxes[0]['x'] == boxes[2]['x'] and boxes[0]['y'] < boxes[2]['y']
+        assert board.evaluate('b=>b.scrollHeight>b.clientHeight && b.scrollWidth===b.clientWidth')
+        games.last.scroll_into_view_if_needed()
+        visible_controls('#abc-together')
         second.tap()
         expect(second).to_have_attribute('aria-pressed', 'true')
         expect(yard.locator('[data-visit]:visible')).to_have_count(3)
@@ -73,13 +86,14 @@ def run(browser):
         expect(yard.locator('[data-visit=sudoku]')).to_have_accessible_name('Cat Sudoku')
         visible_controls('#abc-yard button, #abc-exit')
         first.tap()
-    p.tap('[data-host=pig]')
-    expect(p.locator('#abc-caption')).to_contain_text('pink')
+    room('house')
+    expect(p.locator('.ah-bubble')).to_contain_text('pink')
     for _ in range(60):
         if p.evaluate("!!ABCSounds['pig-3']"):
             break
         p.wait_for_timeout(50)
     assert p.evaluate("Object.keys(ABCSounds['pig-3']).length")==34
+    back()
     room('trace')
     expect(p.locator('[data-room=cats]')).to_have_accessible_name('Cutie Sort')
     expect(p.locator('[data-room=cats] b')).to_have_text('Cutie Sort')

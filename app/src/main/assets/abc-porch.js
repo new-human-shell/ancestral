@@ -43,85 +43,114 @@ window.ABCPorch=(()=>{
     puppies:['Puppies',null,'wave','Listen to the question. Tap a picture to hear more about it.'],
     dress:['Dress Luna',null,'pig','Tap the clothes to try them on!']
   };
-  // ABC recordings use the alternate captions in the third field.
-  const movie=['Can you find me a movie about a pig?'];
-  const ideas=[
-    ['Can you find something pink in your room?', 'cats'],
-    ['Touch your nose. Now touch two knees!', 'count'],
-    ['Make a letter in the air with your finger.', 'trace'],
-    ['Find two things that match. Are they exactly the same?', 'twins'],
-    ['Invite a toy to a picnic. What would it eat?', 'picnic'],
-    ['Hop twice. Now hop once more!', 'music'],
-    ['Can you clap this name? Lu-na!', 'music'],
-    ['Where is your shadow? Can you jump over it?', 'garden'],
-    ['Pick a sound. Can someone else make it too?', 'find'],
-    ['Find two things that roll. Try a sock!', 'build']
+  // One collection of home games, ordered after sorting by the action.
+  // Keep the opening cards predictable, even on an upgrade from Ideas.
+  const houseThree=[
+    "Can you find something pink in your room?",
+    "Can you give your elephant a big hug?",
+    "Can you wiggle your nose like a bunny?",
+    "Find something soft enough to cuddle.",
+    "Where are your shoes?",
+    "Can you make a piggy noise?",
+    "Show me your favourite toy.",
+    "Can you find something round?",
+    "Make a funny face. Can someone copy you?",
+    "Point to something blue.",
+    "Touch your nose. Now touch two knees!",
+    "Can you find a sock?",
+    "Give a soft toy a little blanket.",
+    "Show me how a kitten stretches.",
+    "Can you spot a wheel?",
+    "Find something yellow.",
+    "Can you hum like a sleepy bee?",
+    "Show me where you sleep.",
+    "Make your pillow go squish!",
+    "Where is your shadow? Can you jump over it?",
+    "Point to the biggest thing you can see.",
+    "Pretend your hand is a puppy. Where will it nap?",
+    "Can you find a pocket?",
+    "Hop twice. Now hop once more!",
+    "Show me a book you like.",
+    "Can you roar like a lion?",
+    "Find something with stripes. What colours do you see?",
+    "Pick a toy to sit beside you for a story.",
+    "Can you wave with your toes?",
+    "Point to something as green as a leaf.",
+    "Can you put one toy away?",
+    "Pick a sound. Can someone else make it too?",
+    "Find something fluffy.",
+    "Pretend your arm is an elephant’s trunk.",
+    "Point to a door. Where is its handle?",
+    "Make a drum out of a cushion.",
+    "Find something red in your room.",
+    "Show me how you brush your teeth.",
+    "Where would a tiny ant hide at your picnic?",
+    "Can you see a tree out the window?",
+    "Can you flap your arms like a bird?",
+    "Find something to wear on your head.",
+    "Give your toy a silly name.",
+    "What colour is your favourite shirt?",
+    "Can you find a toy with a tail?",
+    "Make your hands into a roof over a toy.",
+    "Can you point to your belly button?",
+    "Can you find something shiny?",
+    "Can you yawn like a sleepy cat?",
+    "Whisper goodnight to your favourite toy."
   ];
-  // Mix in hunts right away, keeping the original ten in the rotation.
-  const hunts=[
-    ['Point to something round. Can you trace its edge in the air?', 'trace'],
-    ['Find a sock that has lost its friend.', 'twins'],
-    ['Show me something softer than your shoe.', 'dress'],
-    ['Make a tiny bed for a toy with a washcloth.', 'build', 'Make a tiny bed for a toy with a flannel.'],
-    ['Can you find a picture of an animal in a book?', 'find'],
-    ['Pretend your hand is a puppy. Where will it nap?', 'puppies'],
-    ['Count the legs on a chair. Point to each one!', 'count'],
-    ['Tap a tune on your knees for a toy to dance to.', 'music'],
-    ['Find something with stripes. What colors do you see?', 'cats', 'Find something with stripes. What colours do you see?'],
-    ['Where would a tiny ant hide at your picnic?', 'picnic'],
-    ['Can you curl up like a seed and grow into a flower?', 'garden'],
-    ['Find a book with a big letter on the front.', 'trace'],
-    ['Point to a door. Where is its handle?', 'build'],
-    ['Make your hands into a roof over a toy.', 'build'],
-    ['What is the quietest sound in this room?', 'find'],
-    ['Make a funny face. Can someone copy you?', 'twins'],
-    ['Find a toy smaller than your hand.', 'count'],
-    ['Give a stuffed animal a little blanket.', 'puppies', 'Give a soft toy a little blanket.'],
-    ['Can you hum like a sleepy bee?', 'music'],
-    ['Find two shoes that belong to the same person.', 'twins'],
-    ['What color is your favorite shirt?', 'dress', 'What colour is your favourite shirt?'],
-    ['Can you spot a square? Point to its corners.', 'trace'],
-    ['Pick a toy to sit beside you for a story.', 'picnic'],
-    ['Point to something as green as a leaf.', 'garden']
+  const houseFour=[
+    "Can you find two things that are pink?",
+    "Make a little bed for your elephant.",
+    "Find a sock that has lost its friend.",
+    "Can you clap this name? Lu-na!",
+    "Can you hide a toy behind a pillow?",
+    "Can you make a sock talk?",
+    "Find two things that match. Are they exactly the same?",
+    "Can you waddle like a duck in slow motion?",
+    "Can you find a picture of an animal in a book?",
+    "Make your fingers walk like a spider.",
+    "Count the legs on a chair. Point to each one!",
+    "Make a silly hat for a toy.",
+    "Find a toy smaller than your hand.",
+    "Make a letter in the air with your finger.",
+    "Can you build a block tower as tall as your shoe?",
+    "Tap your fingers like raindrops on the floor.",
+    "Find a circle in a picture book.",
+    "Find two things that roll. Try a sock!",
+    "Walk like a robot with squeaky knees!",
+    "Put a different sock on each foot.",
+    "Invite a toy to a picnic. What would it eat?",
+    "Find two shoes that belong to the same person.",
+    "Can you make a triangle with your fingers?",
+    "Put a toy between your shoes.",
+    "Tap a tune on your knees for a toy to dance to.",
+    "Show me something softer than your shoe.",
+    "Can you make a snake out of socks?",
+    "How many cushions are on the sofa?",
+    "Find a book with a big letter on the front.",
+    "Can you fold a towel in half?",
+    "Can you curl up like a seed and grow into a flower?",
+    "Put three toys in a line.",
+    "Can you spot a square? Point to its corners.",
+    "Let me hear your quietest roar!",
+    "Make a road out of books.",
+    "Point to something round. Can you trace its edge in the air?",
+    "Can you tiptoe as quietly as a mouse?",
+    "Can you draw a smiley face in the air?",
+    "Find something longer than your foot.",
+    "Make a cave for a toy.",
+    "Can you find two things with wheels?",
+    "Can you roll up a sock like a little ball?",
+    "Find a picture of someone you know.",
+    "Give two toys a ride on a towel.",
+    "Clap twice. Now give a little stomp!",
+    "Find two toys the same colour.",
+    "Can you make a tunnel with your legs?",
+    "What is the quietest sound in this room?",
+    "Can you draw a cat with your finger on a pillow?",
+    "Can you sing a toy to sleep?"
   ];
-  const missions=[
-    ['Find two socks that match. Now find one that is different. How can you tell?', 'twins'],
-    ['Put a toy beside a pillow. Now hide it behind the pillow.', 'build'],
-    ['Clap twice, then pat your knees once. Can you do the whole thing again?', 'music'],
-    ['Find something soft and something round. Can you find one thing that is both?', 'find'],
-    ['Show three fingers. Fold one down. How many are still up?', 'count'],
-    ['Choose a toy. Give two clues and let someone guess which toy you picked.', 'puppies'],
-    ['Point to a rectangle. Which sides are longer? Trace them in the air.', 'trace'],
-    ['Make a picnic for two toys. Give each one a napkin. How many did you use?', 'picnic'],
-    ['Find three books. Put the smallest one on top and the biggest on the bottom.', 'build'],
-    ['Pretend to plant a seed. Show how it grows after one drop, then three drops!', 'garden'],
-    ['Make a silly outfit for a toy. Change one thing. Can someone spot the change?', 'dress'],
-    ['Make a quiet sound, then a loud one. Can you do them in reverse?', 'music'],
-    ['Find two things the same color but different shapes. Name both shapes.', 'cats', 'Find two things the same colour but different shapes. Name both shapes.'],
-    ['Pick a book. Find the same letter on two different pages.', 'trace'],
-    ['Find a toy with legs. Does it have more legs than you? Count to check.', 'puppies'],
-    ['Line up three toys. Which one is in the middle? Switch it with the first one.', 'count'],
-    ['Make two pairs of socks. Mix them up and match them again.', 'twins'],
-    ['Ask a grown-up to tap a rhythm. Copy it. Now you lead!', 'music'],
-    ['Make a square with four crayons. How many would you need for a triangle?', 'build'],
-    ['Find something blue. Give a clue without saying blue. Can someone guess?', 'find'],
-    ['Put two toys on a towel. Invite one more. How many came to the picnic?', 'picnic'],
-    ['Stretch up like a tree. Now bend like a tree in a breeze. Which was taller?', 'garden'],
-    ['Find two shirts. Which has longer sleeves? Put the sleeves side by side.', 'dress'],
-    ['Put a toy between two shoes. Can you move the shoes so the toy is outside?', 'build'],
-    ['Pick two toys. Say their names slowly. Do they start with the same sound?', 'trace'],
-    ['Count the pillows on the couch. Show that number on your fingers.', 'count', 'Count the pillows on the sofa. Show that number on your fingers.'],
-    ['Make a puppy sound. Now make it softer each time until the puppy is asleep.', 'puppies'],
-    ['Find something with a pattern. What part repeats? What would come next?', 'cats'],
-    ['Listen for two sounds. Which one seems farther away?', 'find', 'Listen for two sounds. Which one seems further away?'],
-    ['Find a sock and a towel. Which would make a better blanket for a big toy? Why?', 'picnic'],
-    ['Tap your head, then your toes. Can someone copy you backwards?', 'twins'],
-    ['Point to something taller than you. Now find something shorter than your knee.', 'garden']
-  ];
-  const starters=ideas.flatMap((pair,i)=>[pair,hunts[i]]).concat(hunts.slice(ideas.length));
-  // An off-screen activity has no matching game tile.
-  starters.splice(3,0,movie);
-  missions.splice(3,0,movie);
+  // The old pig movie is a shared encore after the real-world games.
+  const movie='Can you find me a movie about a pig?';
   const concertStarters=[
     ['Can you make a round Hangul letter with your arms?', 'trace'],
     ['Make a toy microphone out of a sock. Sing your name!', 'music'],
@@ -191,6 +220,165 @@ window.ABCPorch=(()=>{
     if(key==='puppies')return sprite('wave');
     return index===null?sprite(key==='cats'?'poopsie':key):sheet('icons',index,3);
   }
+  // Presence is local to the open picker. The book remembers only a turn
+  // number, never who was in the house.
+  const family={
+    jason:['Daddy',[
+      'Give Daddy a high five!',
+      'Ask Daddy to make an elephant sound.',
+      'Show Daddy something pink.',
+      'Ask Daddy what his favourite toy was.',
+      'Can you make Daddy laugh?',
+      'Ask Daddy to sing a silly song.',
+      'Give Daddy a tiny toy.',
+      'Can you copy Daddy’s dance?',
+      'Ask Daddy where he hides his tickles.',
+      'Tell Daddy a story about your elephant.'
+    ]],
+    mei:['Mommy',[
+      'Show Mommy your favourite toy.',
+      'Ask Mommy how to say “cat” in Chinese.',
+      'Can you make a funny face with Mommy?',
+      'Ask Mommy for a butterfly kiss.',
+      'Bring Mommy a book you love.',
+      'Ask Mommy what colour she likes best.',
+      'Can you sing Mommy a song?',
+      'Ask Mommy to count to three in Chinese.',
+      'Can you copy Mommy’s smile?',
+      'Pretend to be a sleepy kitten with Mommy.'
+    ]],
+    ramya:['Ramya',[
+      'Ask Ramya to count to three in her language.',
+      'Give Ramya a big wave!',
+      'Can you make Ramya giggle?',
+      'Ask Ramya what sound a duck makes.',
+      'Show Ramya your best dance move.',
+      'Ask Ramya how to say “elephant” in her language.',
+      'Bring Ramya something soft.',
+      'Ask Ramya to clap with you.',
+      'Can you copy Ramya’s silliest face?',
+      'Ask Ramya about a game she played as a little girl.'
+    ]],
+    luna:['Luna',[
+      'Luna, show us your biggest smile!',
+      'Luna, can you do your elephant walk?',
+      'Luna, what’s your favourite animal?',
+      'Luna, can you teach us a dance?',
+      'Luna, show us your favourite book.',
+      'Luna, can you make us laugh?',
+      'Luna, what name would you give a baby elephant?',
+      'Luna, show us how a bunny hops.',
+      'Luna, can you sing your name?',
+      'Luna, tell us about your favourite toy.'
+    ]],
+    solomon:['Solomon',[
+      'Can you meow like Solomon?',
+      'Where does Solomon like to nap?',
+      'Can you spot Solomon’s whiskers?',
+      'Stretch like Solomon waking up.',
+      'What colour is Solomon’s tail?',
+      'Can you walk as quietly as Solomon?',
+      'Give Solomon a slow blink.',
+      'Can you purr like Solomon?',
+      'Where would Solomon hide in this room?',
+      'Whisper goodnight to Solomon.'
+    ]]
+  };
+  function portrait(id,small=false){
+    if(id==='solomon')return '<img alt="" src="'+ABCCatArt.head(false,5)+'">';
+    if(id==='luna')return small?ABCDressing.lunaHead():ABCDressing.portrait('luna');
+    return ABCFamilyArt.portrait(id,'wave',small);
+  }
+  function familyIcon(){
+    return ['jason','ramya','mei','luna'].map(id=>portrait(id,true)).join('');
+  }
+  function familyCards(ids){
+    // Rotate through everyone checked before giving anyone a second turn.
+    const cards=[];
+    for(let turn=0;turn<Math.max(...ids.map(id=>family[id][1].length));turn++){
+      for(const id of ids){
+        const line=family[id][1][turn];
+        if(line)cards.push([id,line]);
+      }
+    }
+    return cards;
+  }
+  function realWorld(stage,key,book,tools){
+    const isHouse=key==='house',selected=new Set();
+    const arrow=symbol('M11 7 20 16l-9 9M3 16h17');
+    const tick=symbol('M5 17l7 7L27 8');
+    const speaker='<i class="abc-speaker" aria-hidden="true"></i>';
+    const all=Object.keys(family);
+    function choose(){
+      stage.back=null;
+      stage.innerHTML=`<section class="ah-who">
+        <button type="button" class="ah-question">${speaker} Who’s home?</button>
+        <div class="ah-people" role="group" aria-label="Who’s home?">${all.map(id=>
+          `<button type="button" data-person="${id}" aria-pressed="${selected.has(id)}">
+            <span>${portrait(id)}</span><b>${family[id][0]}</b><i>${tick}</i>
+          </button>`).join('')}</div>
+        <div class="ah-play-actions">
+          <button type="button" data-home="skip" aria-label="Skip, everyone is home">Skip</button>
+          <button type="button" data-home="play">Play ${arrow}</button>
+        </div>
+      </section>`;
+      const question=stage.querySelector('.ah-question');
+      question.onclick=()=>tools.speak('Who’s home? Tap their pictures. Then tap Play.');
+      const play=stage.querySelector('[data-home=play]');
+      play.disabled=!selected.size;
+      for(const tile of stage.querySelectorAll('[data-person]'))tile.onclick=()=>{
+        const id=tile.dataset.person;
+        if(selected.has(id))selected.delete(id);
+        else selected.add(id);
+        tile.setAttribute('aria-pressed',String(selected.has(id)));
+        play.disabled=!selected.size;
+        tools.speak(selected.has(id)?family[id][0]+' is home.':family[id][0]+' is away.');
+      };
+      play.onclick=()=>show(familyCards(all.filter(id=>selected.has(id))));
+      stage.querySelector('[data-home=skip]').onclick=()=>{
+        all.forEach(id=>selected.add(id));
+        show(familyCards(all));
+      };
+      question.onclick();
+    }
+    function show(cards){
+      if(!isHouse)stage.back=()=>{choose();return true;};
+      stage.innerHTML=`<section class="ah-outing">
+        <button type="button" class="ah-say" aria-label="Hear this idea again">
+          <span class="ah-bubble" role="status"></span>
+          <span class="ah-friend" aria-hidden="true"></span>
+        </button>
+        <div class="ah-play-actions">
+          <button type="button" aria-label="Previous idea">${outIcon}</button>
+          <button type="button" aria-label="Again">${speaker} Again</button>
+          <button type="button" aria-label="Next idea">Next ${arrow}</button>
+        </div>
+      </section>`;
+      const say=stage.querySelector('.ah-say'),bubble=say.firstElementChild,friend=say.lastElementChild;
+      const [previous,again,next]=stage.querySelector('.ah-play-actions').children;
+      let index=(book.rounds[key]||0)%cards.length;
+      function deal(){
+        const [id,line]=cards[index];
+        bubble.textContent=line;
+        friend.innerHTML=isHouse?sprite('pig'):portrait(id);
+        friend.dataset.who=id;
+        // The old pig-3 pack holds the original recordings, including
+        // the ones now in the upper half. Unrecorded lines use local speech.
+        say.onclick=again.onclick=()=>{
+          if(!isHouse)tools.speak(line);
+          else tools.say([line===movie?'directions':'pig-3',line]);
+        };
+        book.rounds[key]=(index+1)%cards.length;
+        tools.save();
+        say.onclick();
+      }
+      previous.onclick=()=>{index=(index+cards.length-1)%cards.length;deal();};
+      next.onclick=()=>{index=(index+1)%cards.length;deal();};
+      deal();
+    }
+    if(isHouse)show([...(ABCHouse.age()===4?houseFour:houseThree),movie].map(line=>['pig',line]));
+    else choose();
+  }
   function attach(d,tools){
     const $=id=>d.querySelector('#abc-'+id);
     const yard=$('yard'),newGame=$('studio'),guide=$('host'),caption=$('caption');
@@ -235,6 +423,14 @@ window.ABCPorch=(()=>{
       board.append(b);
     }
     let book,cleanup,where,host,timer,focus,restoreHost;
+    const puppies=cast.querySelector('[data-visit=puppies]'),dress=doll.parentElement;
+    const pig=cast.querySelector('[data-host=pig]');
+    const group=document.createElement('button');
+    group.type='button';group.dataset.visit='family';
+    group.innerHTML='<span></span><b>Family</b>';
+    group.onclick=()=>visit('family');
+    const title=document.createElement('strong');
+    title.className='ah-title';title.hidden=true;guide.before(title);
     let deck;
     // History is local to this visit. Store navigation only, never snapshots
     // of the player's balance, saved progress or actions like taking a turn.
@@ -253,6 +449,7 @@ window.ABCPorch=(()=>{
       <button type="button" aria-label="Close idea">×</button>`;
     function refresh(){
       doll.innerHTML=ABCHouse.bts()?BTSHouse.avatar(ABCDressing.member()):ABCDressing.portrait('luna');
+      if(!ABCHouse.bts())group.firstChild.innerHTML=familyIcon();
     }
     // The two apps share a single dialog. Restore both rows of buttons
     // on edition changes, including the row inside a running lesson.
@@ -278,15 +475,17 @@ window.ABCPorch=(()=>{
     }
     function showShelf(page){
       const cats=page==='2';
-      for(const b of pages.children)b.setAttribute('aria-pressed',String(b.dataset.abcPage===page));
+      yard.classList.toggle('ah-home',!cats&&!ABCHouse.bts());
+      board.scrollTop=0;
+      if(paged)for(const b of pages.children)b.setAttribute('aria-pressed',String(b.dataset.abcPage===page));
       for(const b of board.children){
         const key=b.dataset.visit;
         // Keep the same Angry BTS tile and save on either shelf.
         if(ABCHouse.bts())b.hidden=key!=='angry'&&(key==='sudoku')!==cats;
-        else b.hidden=(puzzles.includes(key)||key==='fling')!==cats;
+        else b.hidden=(paged&&(puzzles.includes(key)||key==='fling'))!==cats;
       }
       board.classList.toggle('ah-puzzles',cats);
-      cast.hidden=cats;kittens.hidden=!cats;
+      cast.hidden=cats||!ABCHouse.bts();kittens.hidden=!cats;
       if(cats&&!kittens.childElementCount){
         // Reuse Cutie Sort's art without moving its cached canvases into the yard.
         if(ABCHouse.bts())kittens.append(...BTSHouse.names.slice(0,7).map((_,i)=>BTSHouse.face(i,128)));
@@ -314,17 +513,12 @@ window.ABCPorch=(()=>{
       if(!ABCHouse.bts()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
         b.animate([{transform:'translateY(0)'},{transform:'translateY(-10%) rotate(-5deg)',offset:.38},{transform:'translateY(0)'}],{duration:380,easing:'ease-out'});
     }
-    const pig=cast.querySelector('[data-host=pig]');
     function playIdea(offset){
       clearTip();
       const next=Number.isSafeInteger(book.idea)&&book.idea>=0?book.idea:0;
       const index=(next+deck.length+offset)%deck.length;
-      const pair=deck[index],[original,target,british=original]=pair;
-      const band=ABCHouse.bts(),line=band?original:british;
-      if(pair===movie)tools.say(['directions',line]);
-      else if(!band)tools.say([deck===missions?'pig-4':'pig-3',line]);
-      else if(ideas.includes(pair))tools.say(['directions',line]);
-      else tools.speak(line);
+      const [line,target]=deck[index];
+      tools.speak(line);
       caption.replaceChildren(line,replay);
       caption.hidden=false;
       if(target)board.querySelector('[data-visit='+target+']')?.classList.add('ah-idea');
@@ -333,7 +527,8 @@ window.ABCPorch=(()=>{
     const [previous,again,next,close]=replay.children;
     previous.onclick=()=>playIdea(-2);
     again.onclick=()=>playIdea(-1);
-    pig.onclick=next.onclick=()=>{bounce(pig);playIdea(0);};
+    next.onclick=()=>{bounce(pig);playIdea(0);};
+    pig.onclick=()=>ABCHouse.bts()?next.onclick():visit('house');
     close.onclick=()=>{clearTip();tools.stop();pig.focus({preventScroll:true});};
     function leave(){
       ABCFamily.leave();clearTip();clearTimeout(restoreHost);tools.stop();
@@ -350,16 +545,28 @@ window.ABCPorch=(()=>{
         !front&&ABCHouse.bts()?'Back to BTS House':'Back');
       yard.hidden=!front;
       newGame.hidden=front||classic;
+      const outside=key==='house'||key==='family';
+      title.hidden=!outside;
       if(front){
         trail.length=0;
-        cast.insertBefore(together,cast.lastElementChild);
+        if(ABCHouse.bts())cast.insertBefore(together,pig);
+        else{
+          board.append(together);
+          together.hidden=board.classList.contains('ah-puzzles');
+        }
         together.innerHTML='<span>'+sprite('everly')+'</span><b>Together</b>';
         together.setAttribute('aria-label',ABCHouse.bts()?'Play together with the band or family':'Play together with Everly, Mena or family');
         refresh();
         if(focus?.isConnected)focus.focus({preventScroll:true});
         return;
       }
+      if(outside){
+        title.textContent=key==='house'?'House':'Family';
+        realWorld(newGame,key,book,tools);
+        return;
+      }
       if(key==='angry')return;
+      together.hidden=false;
       toolbar.insertBefore(together,toolbar.lastElementChild);
       together.innerHTML='<span>'+sprite('everly')+'</span><b>Play together</b>';
       const band=ABCHouse.bts()?BTSHouse.rooms[key]:null;
@@ -387,6 +594,7 @@ window.ABCPorch=(()=>{
         newGame.back=stage.back;
         return;
       }
+      if(key==='house'||key==='family'){setPage(key);return;}
       if(key==='count'){clearTip();tools.numbers();return;}
       if(key==='sudoku'){clearTip();tools.sudoku();return;}
       if(['dress','picnic','music','garden'].includes(key)){
@@ -405,6 +613,20 @@ window.ABCPorch=(()=>{
       const four=window.ABCHouse.age()===4;
       const band=ABCHouse.bts(),sign=porch.querySelector('.ah-sign');
       board.querySelector('[data-visit=angry], [data-visit=fling]')?.remove();
+      // Reuse the buttons so the two editions share handlers and focus.
+      // Moving them also keeps keyboard and screen reader order in sync.
+      const count=board.querySelector('[data-visit=count]');
+      const abc=board.querySelector('[data-visit=trace]');
+      for(const b of [puppies,dress,together,pig])b.hidden=false;
+      if(band){
+        group.remove();
+        delete pig.dataset.visit;
+        cast.append(puppies,dress,together,pig);
+        board.querySelector('[data-visit=build]').before(count);
+      }else{
+        pig.dataset.visit='house';
+        abc.after(pig,count,group,puppies,dress);
+      }
       reskin(band);
       if(!band&&paged&&window.AngryBTS&&window.FamilyFling){
         const tile=document.createElement('button');
@@ -422,15 +644,17 @@ window.ABCPorch=(()=>{
       }
       sign.setAttribute('aria-label',band?'BTS House':'ABC House');
       sign.querySelectorAll('span').forEach((b,i)=>b.textContent=(band?'BTS':'ABC')[i]);
-      pig.setAttribute('aria-label',band?'Concert play ideas':'Piggy’s play ideas');
+      pig.setAttribute('aria-label',band?'Concert play ideas':'House');
+      pig.lastElementChild.textContent=band?'Ideas':'House';
       pig.firstChild.innerHTML=sprite('pig');
-      deck=band?fanIdeas.concat(four?concertMissions:concertStarters):four?missions:starters;
+      if(!band)pig.firstChild.firstChild.setAttribute('viewBox','270 133 890 760');
+      deck=band?fanIdeas.concat(four?concertMissions:concertStarters):null;
       book=saved;ABCDressing.use(book);focus=null;
       if(paged){
         pages.firstElementChild.textContent=band?'Kids':'Page 1';
         pages.lastElementChild.innerHTML=paw+(band?' Adults':' Page 2');
-        showShelf('1');
       }
+      showShelf('1');
       home();
     },classic:setPage,home,cheer,remember,leave(){trail.length=0;leave();},back(){
       if(replay.isConnected){close.onclick();return true;}

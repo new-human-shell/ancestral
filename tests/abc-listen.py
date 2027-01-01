@@ -111,13 +111,13 @@ def run(browser):
         else:
             p.tap('[data-age="3"]')
         p.evaluate('heard.length=0')
-        p.tap('[data-host=pig]')
-        for _ in range(3):
-            p.tap('[aria-label="Next idea"]')
-        expect(p.locator('#abc-caption')).to_contain_text('Can you find me a movie about a pig?')
+        p.tap('[data-visit=house]')
+        # The movie is the shared last card, after all the off-screen ideas.
+        p.tap('[aria-label="Previous idea"]')
+        expect(p.locator('.ah-bubble')).to_have_text('Can you find me a movie about a pig?')
         p.wait_for_timeout(200)
         assert p.evaluate('heard.at(-1)>3 && heard.at(-1)<4 && peak===1')
-        p.tap('[aria-label="Close idea"]')
+        p.tap('#abc-exit')
     assert not errors, errors
     p.close()
 
