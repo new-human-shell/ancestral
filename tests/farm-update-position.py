@@ -90,9 +90,9 @@ def run(browser, ios):
         assert ev('traces') == ['check']
         assert ev('checkpoint') is None
         if ios:
-            ev("FarmUpdates.reply('ipa','1.0.0','1.0.1')")
-            page.tap('[data-choice=save-ipa]')
-            assert ev('traces') == ['check','download']
+            ev("FarmUpdates.reply('ready','1.0.0','1.0.1')")
+            page.tap('[data-choice=install-update]')
+            assert ev('traces') == ['check','install']
         else:
             ev("FarmUpdates.reply('metered','1.0.0','1.0.1')")
             page.tap('[data-choice=download-update]')

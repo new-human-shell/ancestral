@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 output="$1"
 work="$2"
 mkdir -p "$output" "$work/Payload" "$work/project/Ancestral"
+xcrun swiftc Ancestral/SignedUpdate.swift scripts/check-update.swift -o "$work/check-update"
+"$work/check-update"
 for item in Ancestral AncestralUITests Ancestral.xcodeproj Build.xcconfig README.md scripts; do
     ditto --norsrc "$item" "$work/project/Ancestral/$item"
 done

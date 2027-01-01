@@ -8,8 +8,9 @@ window.FarmFamilyKeys=(()=>{
   // cannot admit a new player. Only cache an account after trust-me succeeds.
   const trustSlot='ancestral.trusted-player.v1',deviceSlot='ancestral.family-device.v1';
   const validKey=key=>/^[0-9a-f]{64}$/.test(key);
-  let admitted=false,initialized=false;
+  let admitted=false,initialized=false,restoreTimer;
   const authorized=()=>admitted;
+  const restoring=()=>restoreTimer!==undefined;
   function unlock(){
     admitted=true;
     localStorage.removeItem(blocked);
@@ -47,7 +48,9 @@ window.FarmFamilyKeys=(()=>{
     const old=localStorage.getItem(deviceSlot);
     if(validKey(old)||!vault?.playerRead)return;
     try{
-      const record=JSON.parse(vault.playerRead('legacy')||'null');
+      const raw=vault.playerRead('legacy');
+      if(raw===null&&window.AncestralNative?.platform==='ios')return false;
+      const record=JSON.parse(raw||'null');
       if(!validKey(record?.key))return;
       localStorage.setItem(deviceSlot,record.key);
       localStorage.setItem(trustSlot,record.key.slice(0,16)+'.'+record.as);
@@ -113,8 +116,20 @@ window.FarmFamilyKeys=(()=>{
     if(profile)FarmGame.goHome();
   }
   function start(){
-    recoverLegacy();
-    if(FarmJoin.waiting()||localStorage.getItem(blocked)){signIn();return false;}
+    const signedOut=!!localStorage.getItem(blocked);
+    if(!FarmJoin.ready(signedOut)||recoverLegacy()===false){
+      if(!restoring()){
+        sheet('Restoring sign-in',text('Unlock your device to open Ancestral.'),[
+          ['Try again',resumeSignIn,'identity-retry']]);
+        modal.querySelector('.close').hidden=true;
+      }
+      clearTimeout(restoreTimer);
+      restoreTimer=setTimeout(resumeSignIn,2500);
+      return false;
+    }
+    clearTimeout(restoreTimer);
+    restoreTimer=undefined;
+    if(FarmJoin.waiting()||signedOut){signIn();return false;}
     const session=FarmJoin.current();
     if(session&&!session.paused){
       if(session.card)FarmJoin.portraits({[session.role]:session.card});
@@ -138,6 +153,12 @@ window.FarmFamilyKeys=(()=>{
     }).catch(()=>{});
     return false;
   }
+  function resumeSignIn(){
+    if(restoring()){
+      if(!document.hidden&&start())FarmJoin.resume();
+    }else if(FarmJoin.waiting())FarmJoin.resume();
+  }
+  document.addEventListener('visibilitychange',()=>{if(restoring())resumeSignIn();});
   function play(page,take=false){
     act(page,async()=>{
       const info=await api('family-me');
@@ -314,5 +335,5 @@ window.FarmFamilyKeys=(()=>{
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {start,authorized,seat,switchAdmin,unlock,testBack,remember,signedOut,open,invitePerson:FarmInvites.contact};
+  return {start,authorized,restoring,resumeSignIn,seat,switchAdmin,unlock,testBack,remember,signedOut,open,invitePerson:FarmInvites.contact};
 })();

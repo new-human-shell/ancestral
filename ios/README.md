@@ -2,6 +2,12 @@
 
 Ancestral opens on the family farm. Its native iOS app bundles the same homestead, family settings and character dialogue as Android. The personal-signing project supports iOS 16 and later.
 
+## Install or update on a family device
+
+Open the family invite in Safari and tap **Install Ancestral**. Keep the existing app installed. For later releases, open **Phone → Updates → Install update** in Ancestral and confirm the iOS prompt. If it does not appear, tap **Open family installs**.
+
+The family signing service provides a private Ancestral update feed only in signed builds. The app checks the version, build number, expiration date and install manifest before opening the iOS installer. It never sends the private link to the game.
+
 ## Install from Xcode
 
 1. Unzip **Ancestral-Xcode.zip** on a Mac and open **Ancestral.xcodeproj**.
@@ -9,6 +15,12 @@ Ancestral opens on the family farm. Its native iOS app bundles the same homestea
 3. Select your iPhone, iPad or a simulator as the run destination and click **Run**.
 
 The **Ancestral-unsigned.ipa** download contains the arm64 iPhone and iPad build. It requires signing and a provisioning profile for installation on physical devices. Use the COO page’s **Open Ancestral** link to run the Home Screen edition directly in Safari.
+
+## Staying signed in
+
+Install updates over the existing app using the same family invite. Ancestral keeps this iPhone’s approval in Keychain, separate from saved games. If you open the app while the device is locked, it retries when you unlock. A connection failure after approval also retries with the original device key.
+
+After deleting and reinstalling the app, Ancestral can restore access if iOS retained that key. If the key is gone, or you signed out or had your device disconnected, sign in again. The Safari edition has its own sign-in.
 
 ## Home Screen icon
 

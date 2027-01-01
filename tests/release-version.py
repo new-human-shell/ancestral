@@ -31,7 +31,7 @@ print('PASS release versions through 0.100.0 and 0.1000000.0 and independent bui
 import re
 root=Path(__file__).resolve().parents[1]
 android=(root/'app/src/main/java/org/rootenterprise/ancestral/AppUpdates.java').read_text()
-ios=(root/'ios/Ancestral/Secrets.swift').read_text()
+ios=(root/'ios/Ancestral/SignedUpdate.swift').read_text()
 formats=[android.split('getString("versionName").matches("')[1].split('"')[0],
          ios.split('version.range(of:#"')[1].split('"')[0].removeprefix(r'\A').removesuffix(r'\z')]
 for regex in formats:

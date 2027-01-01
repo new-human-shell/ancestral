@@ -309,7 +309,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
 
     func resumeSignIn() {
         guard documentReady else { return }
-        call("if (window.FarmJoin?.waiting?.()) window.FarmJoin.resume()", [:])
+        call("window.FarmFamilyKeys?.resumeSignIn?.()", [:])
     }
 
     func openBedtime() {
@@ -376,6 +376,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             let name = "ancestral.player.v1." + args[1]
             do {
                 if op == "playerRead", args.count == 2 {
+                    // nil means retry after unlock. Only a successful lookup
+                    // with no matching item should return the empty string.
+                    guard UIApplication.shared.isProtectedDataAvailable else { completionHandler(nil); return }
                     let record = try Secrets.get(name) ?? ""
                     let data = try JSONSerialization.data(withJSONObject:record,options:.fragmentsAllowed)
                     completionHandler(String(decoding:data,as:UTF8.self))
@@ -444,32 +447,39 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
               let args = body["args"] as? [String] else { return }
         switch op {
         case "release" where args.count == 1 && message.webView === web:
-            guard !checkingRelease, ["check","download"].contains(args[0]) else { return }
+            guard !checkingRelease, ["check","install","family"].contains(args[0]) else { return }
             checkingRelease = true
-            let sender = web, download = args[0] == "download"
+            let sender = web, action = args[0]
             let current = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
             Task { @MainActor in
                 defer { checkingRelease = false }
+                var step = "failed", version = ""
                 do {
-                    let (version,file) = try await HomesteadTransport.shared.release(download:download)
-                    guard sender === web else { return }
-                    if let file {
-                        guard UIApplication.shared.applicationState == .active, presentedViewController == nil else {
-                            try? FileManager.default.removeItem(at:file)
-                            throw URLError(.cancelled)
-                        }
-                        let sheet = UIActivityViewController(activityItems:[file],applicationActivities:nil)
-                        if let popover = sheet.popoverPresentationController {
-                            popover.sourceView = view
-                            popover.sourceRect = CGRect(x:view.bounds.midX,y:view.bounds.midY,width:1,height:1)
-                        }
-                        sheet.completionWithItemsHandler = { _,_,_,_ in try? FileManager.default.removeItem(at:file) }
-                        present(sheet,animated:true)
+                    let app = UIApplication.shared
+                    if action == "family" {
+                        guard sender === web, app.applicationState == .active,
+                              presentedViewController == nil else { throw URLError(.cancelled) }
+                        if await app.open(SignedUpdate.familyPage,options:[:]) { step = "family" }
+                    } else {
+                        // Recheck on every tap. Background checks never start an install.
+                        let (latest,installer) = try await HomesteadTransport.shared.release(current:current)
+                        version = latest
+                        if let installer {
+                            step = "ready"
+                            if action == "install" {
+                                guard sender === web, documentReady, app.applicationState == .active,
+                                      presentedViewController == nil else { throw URLError(.cancelled) }
+                                let opened = await app.open(installer,options:[:])
+                                step = opened ? "requested" : "family"
+                            }
+                        } else { step = "current" }
                     }
+                } catch let error as URLError where error.code == .resourceUnavailable {
+                    step = "family"
+                } catch { step = "failed" }
+                if sender === web {
                     call("window.FarmUpdates?.reply(step,current,version)",
-                         ["step":version.isEmpty ? "current" : "ipa","current":current,"version":version])
-                } catch {
-                    if sender === web { call("window.FarmUpdates?.reply('failed',current,'')",["current":current]) }
+                         ["step":step,"current":current,"version":version])
                 }
             }
         case "foosballConfigure" where args.count == 3 && message.webView === web:

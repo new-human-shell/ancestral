@@ -259,21 +259,63 @@ def native(browser, ios):
     base = 'window.traces=[];'
     if ios:
         base += """window.AncestralNative={platform:'ios',load:()=>'',save:()=>true};
-        window.webkit={messageHandlers:{homestead:{postMessage({op,args}){
-          if(op==='release')traces.push(args[0]);
+        window.webkit={messageHandlers:{homestead:{postMessage(message){
+          if(message.op!=='release')return;
+          traces.push(message);
+          window.spot=JSON.parse(localStorage.getItem('ancestral.after-update.'+FarmLife.keyFor(FarmLife.profile)));
         }}}};"""
     else:
         base += """window.AncestralUpdates={check:allow=>traces.push(allow?'metered':'check'),install:()=>traces.push('install')};"""
     page.add_init_script(base)
+    page.context.set_offline(True)
     page.goto((ROOT/'app/src/main/assets/index.html').as_uri())
     page.evaluate('FarmUpdates.open()')
-    assert page.evaluate('traces') == ['check']
     if ios:
-        page.evaluate("FarmUpdates.reply('ipa','1.0.0','1.0.1')")
-        expect(page.locator('#modal [role=status]')).to_contain_text('sign it')
-        page.locator('[data-choice=save-ipa]').click()
-        assert page.evaluate('traces') == ['check','download']
+        def messages(*commands):
+            assert page.evaluate('traces.splice(0)') == [{'op':'release','args':[c]} for c in commands]
+
+        status = page.locator('#modal [role=status]')
+        install = page.locator('[data-choice=install-update]')
+        family = page.get_by_role('button', name='Open family installs')
+        messages('check')
+        assert page.evaluate('spot') is None
+        page.evaluate("FarmUpdates.reply('current','1.0.0')")
+        expect(status).to_contain_text('up to date')
+        expect(install).to_have_count(0)
+        page.evaluate('FarmUpdates.quick()')
+        messages('check')
+        page.evaluate("FarmUpdates.reply('failed','1.0.0')")
+        expect(status).to_contain_text('Couldn’t verify')
+        expect(install).to_have_count(0)
+        page.locator('[data-choice=check-update]').click()
+        messages('check')
+        page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1');FarmUpdates.resume()")
+        expect(status).to_contain_text('iOS will ask you to confirm')
+        expect(install).to_have_text('Install update')
+        expect(page.locator('#modal')).not_to_contain_text('Android')
+        expect(page.locator('#modal')).not_to_contain_text('IPA')
+        messages()  # A verified release never opens the installer on its own.
+        install.click()
+        messages('install')
+        assert page.evaluate('spot.key===FarmLife.keyFor(FarmLife.profile) && spot.point.map===FarmDay.position().map')
+        expect(install).to_have_count(0)
+        page.evaluate("FarmUpdates.reply('requested','1.0.0','1.0.1')")
+        expect(status).to_contain_text('Tap Install')
+        expect(family).to_be_visible()
+        expect(install).to_have_text('Try again')
+        messages()
+        install.click()
+        messages('install')
+        page.evaluate("FarmUpdates.reply('family','1.0.0','1.0.1')")
+        expect(status).to_contain_text('Safari')
+        expect(install).to_have_count(0)
+        messages()
+        family.click()
+        messages('family')
+        page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1');closeModal();FarmUpdates.quick()")
+        messages('install')
     else:
+        assert page.evaluate('traces') == ['check']
         page.evaluate("FarmUpdates.reply('metered','1.0.0','1.0.1')")
         expect(page.locator('#modal [role=status]')).to_contain_text('Data charges')
         page.locator('[data-choice=download-update]').click()

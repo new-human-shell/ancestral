@@ -29,7 +29,8 @@ window.FarmJoin=(()=>{
         if(raw===null)return null;
         if(raw)cache.set(k,raw);
         else{
-          const old=JSON.parse(localStorage.getItem(k));
+          let old;
+          try{old=JSON.parse(localStorage.getItem(k));}catch{}
           if(valid(old))write(k,old);
           else cache.set(k,'');
         }
@@ -49,6 +50,16 @@ window.FarmJoin=(()=>{
   const shown=root=>root?.isConnected&&modal.open;
   let cards={},opening=false,retry,poll,panel;
   const platform=()=>window.AncestralNative?.platform==='ios'?'ios':vault?'android':'browser';
+  function ready(signedOut){
+    if(!vault||platform()!=='ios')return true;
+    const session=current(),request=read(pending);
+    // Empty slots are cached. An interrupted Keychain read is not.
+    if(!cache.has(slot)||!cache.has(pending))return false;
+    // A relaunch can interrupt entry between saving the approved session
+    // and clearing its request. Never replay it or take over another device.
+    if(!signedOut&&session?.identity&&session.key===request?.key&&!request.handoff)write(pending,null);
+    return true;
+  }
   function portraits(src){
     if(!src)return;
     cards=src;
@@ -142,6 +153,7 @@ window.FarmJoin=(()=>{
       if(shown(panel)&&!document.hidden)check(panel);
       return;
     }
+    if(!FarmFamilyKeys.authorized())return;
     const c=current();
     if(!c||c.paused&&!c.identity||opening||document.hidden||FarmTogether.familyActive())return;
     if(FarmLife.visiting){retry=setTimeout(resume,30000);return;}
@@ -298,6 +310,7 @@ window.FarmJoin=(()=>{
   const manual=result=>result?.relay||result?.delivery==='sponsor';
   function signIn(){
     if(window.FarmNameless?.active||FarmLife.visiting)return;
+    if(FarmFamilyKeys.restoring())return;
     if(FarmFamilyKeys.authorized()&&FarmTogether.active())return FarmFamilyKeys.open();
     if(waiting())return wait();
     const first=!FarmFamilyKeys.authorized();
@@ -519,12 +532,13 @@ window.FarmJoin=(()=>{
     clearTimeout(poll);
     const active=()=>shown(root)&&read(pending)?.key===c.key&&!root.hasAttribute('aria-busy');
     const status=root.querySelector('.porch-hint');
-    let expired=false;
+    let expired=false,unconfirmed=false;
     // Cancellation stays responsive even while a background poll is in flight.
     root.dataset.checking='true';
     try{
       const result=await request('identity-check',c.key,{version});
       if(!active())return;
+      unconfirmed=result.waiting&&!result.done;
       if(result.done){
         if(result.group!=='home'||!/^(jason|mei|ramya|luna|p[a-f0-9]{12})$/.test(result.role))throw Error('Check your invitation.');
         await act(root,()=>enter({key:c.key,group:result.group,role:result.role,identity:true},true));
@@ -550,15 +564,15 @@ window.FarmJoin=(()=>{
         write(pending,null);panel=null;
         return FarmCome.join('', 'This invitation ended. Ask for a new one.');
       }
-      if(c.relay||!c.come&&!c.handoff&&!c.code&&(e.code===503||!c.sent&&e.code===410))return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
+      if(c.relay||!c.come&&!c.handoff&&!c.code&&!c.sent&&e.code===410)return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
       expired=e.code===410;
       status.textContent=e.message||'Please try again.';
     }finally{delete root.dataset.checking;}
     if(!active())return;
-    // Check once upon returning even after the deadline. A confirmation
-    // made in time still works if the game was closed until the next day.
+    // A deadline applies to unapproved requests only. An offline check or
+    // interrupted family connection cannot invalidate an approved device.
     const left=c.until-Date.now();
-    if(!expired&&left>0)poll=setTimeout(()=>check(root),Math.min(left,2500));
+    if(!expired&&(!unconfirmed||left>0))poll=setTimeout(()=>check(root),left>0?Math.min(left,2500):5000);
     else{
       panel=null;
       const expired=sheet('Sign-in expired',text('Start again for a new code or link.'),[
@@ -573,5 +587,5 @@ window.FarmJoin=(()=>{
   window.addEventListener('online',resume);
   window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',resume);
-  return {identity,signIn,help,handoff,meet,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
+  return {identity,signIn,help,handoff,meet,ready,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
 })();

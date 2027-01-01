@@ -26,7 +26,8 @@ window.FarmUpdates=(()=>{
     return !!entry&&!entry.value&&!modal.querySelector('[aria-busy]')&&!location.hash&&!location.search;
   }
   let current=document.querySelector('meta[name="ancestral-version"]')?.content||'',next='';
-  const ready=()=>['ready','permission','ipa','web','linux','refresh','metered'].includes(step);
+  const installable=()=>step==='ready'||(ios?step==='requested':step==='permission');
+  const ready=()=>installable()||step==='family'&&!!next||['web','linux','refresh','metered'].includes(step);
   const busy=()=>['checking','downloading','applying'].includes(step);
   const visible=()=>modal.open&&modal.dataset.kind==='life-updates';
   const status={
@@ -35,12 +36,13 @@ window.FarmUpdates=(()=>{
     checking:'Looking for an update…',
     publishing:'A release is going live. You can keep playing while it finishes.',
     downloading:'Downloading and checking the update…',
-    applying:'Switching to the new version…',
+    applying:ios?'Checking the update before installation…':'Switching to the new version…',
     current:'You’re up to date.',
-    ready:'Ready to install. Android will ask you to confirm.',
+    ready:ios?'Ready to install. iOS will ask you to confirm.':'Ready to install. Android will ask you to confirm.',
+    requested:'Tap Install when iOS asks you to confirm. If the prompt didn’t appear, try again.',
+    family:'Open family installs in Safari and choose Ancestral to update this device.',
     permission:'Allow installs from Ancestral in Android settings. Then come back to install the update.',
     metered:'Download now or wait for Wi-Fi. Data charges may apply.',
-    ipa:'This saves a file to Files. You’ll need to sign it before you can install the update.',
     web:guest?'A new version is ready.':'Refresh now or get the update next time you open Ancestral.',
     refresh:'Another window updated Ancestral. Refresh here when you’re ready.',
     failed:'Couldn’t verify an update. You can keep playing this version.',
@@ -51,7 +53,7 @@ window.FarmUpdates=(()=>{
     const edition=guest?'Ancestral · Nameless':linux?'Linux':web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
     const info=guest?'Updating keeps your robe and location. Other changes to this world reset.':
       linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
-      ios?'Ancestral checks for updates automatically.':
+      ios?'Ancestral checks automatically. Update in place to keep your sign-in and saved game.':
       android?'Ancestral checks automatically. Android may restart the app after an update.':'';
     show(guest?'Update All':'Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
       '<div role="status">'+text(status[step])+'</div>'+fine(info),[
@@ -59,7 +61,8 @@ window.FarmUpdates=(()=>{
         (step==='web'||step==='refresh')&&[guest?'Update now':'Refresh now',apply,'apply-update'],
         step==='permission'&&['Allow installs',install,'allow-update'],
         step==='ready'&&['Install update',install,'install-update'],
-        step==='ipa'&&['Save unsigned IPA',()=>check(true),'save-ipa'],
+        step==='requested'&&['Try again',install,'install-update'],
+        (step==='requested'||step==='family')&&['Open family installs',familyInstalls,'family-update'],
         step==='metered'&&['Download now',()=>check(true),'download-update'],
         !busy()&&step!=='local'&&step!=='refresh'&&['Check again',()=>check(),'check-update'],
         ['Keep playing',closeModal,'later']
@@ -84,11 +87,19 @@ window.FarmUpdates=(()=>{
       toast(guest?'New version available. Open Update All on your phone.':'An update is available. Open Updates on your in-game phone.');
     }
   }
+  function familyInstalls(){
+    if(!ios||!['requested','family'].includes(step))return;
+    rememberSpot();
+    try{ios.postMessage({op:'release',args:['family']});}catch{reply('failed');}
+  }
   function install(){
-    if(!['ready','permission'].includes(step))return;
+    if(!installable())return;
     rememberSpot();
     reply('applying',current,next);
-    try{android.install();}catch{reply('failed');}
+    try{
+      if(ios)ios.postMessage({op:'release',args:['install']});
+      else android.install();
+    }catch{reply('failed');}
   }
   function staged(worker,refreshNow){
     if(!worker)return reply('current');
@@ -134,12 +145,11 @@ window.FarmUpdates=(()=>{
   function check(download=false,retry=false,refreshNow=false){
     if(busy()||step==='refresh')return;
     rollouts=retry?rollouts+1:0;
-    if(ios&&download)rememberSpot();
     last=Date.now();
     reply(download?'downloading':'checking',current,download?next:'');
     try{
       if(android)android.check(download);
-      else if(ios)ios.postMessage({op:'release',args:[download?'download':'check']});
+      else if(ios)ios.postMessage({op:'release',args:['check']});
       else if(linux||guest)checkpointCheck().catch(()=>reply('failed'));
       else if(web){
         const request=webRequest={refreshNow};
@@ -270,8 +280,9 @@ window.FarmUpdates=(()=>{
     if(!ready())return open();
     render();
     if(step==='web'||step==='refresh')apply();
-    else if(step==='ready'||step==='permission')install();
-    else if(step==='ipa'||step==='metered')check(true);
+    else if(step==='metered')check(true);
+    else if(step==='family')familyInstalls();
+    else if(installable())install();
   }
-  return {open,reply,resume,ready,quick,restore,action:()=>({ipa:'Save unsigned IPA',metered:'Download update',permission:'Allow installs'})[step]||(ready()?'Update now':'Check for updates')};
+  return {open,reply,resume,ready,quick,restore,action:()=>({requested:'Try again',family:'Open family installs',metered:'Download update',permission:'Allow installs'})[step]||(ready()?ios?'Install update':'Update now':'Check for updates')};
 })();

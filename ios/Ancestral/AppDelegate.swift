@@ -22,6 +22,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         return home
     }
 
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        homestead?.resumeSignIn()
+    }
+
     func setActive(_ active: Bool) {
         homestead?.setPorchActive(active)
         guard active else { return }

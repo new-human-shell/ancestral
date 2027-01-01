@@ -24,6 +24,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
             if(req.op==='identity-request'&&window.sendResult)return sendResult;
             if(req.op==='identity-check'&&window.checkResult)return checkResult;
             if(!online)throw Error('offline');
+            if(req.op==='family-me')return {code:200,body:{as:'ramya',other:'jason',id:'c'.repeat(32)}};
             if(req.op==='identity-logout')return {code:200,body:{removed:true}};
             return {code:200,body:{waiting:true}};
         };
@@ -153,3 +154,33 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert not ev('FarmJoin.waiting()')
     fit()
     print('PASS updating with an existing device request preserves the code')
+
+    # Approval is on time, but the phone misses the reply and then loses
+    # its connection again between identity-check and family-me.
+    ev("""()=>{
+      ops.length=0;
+      sendResult=checkResult={code:200,body:{waiting:true,delivery:'device',code:'87654321'}};
+    }""")
+    page.fill('.invite-entry','friend@example.org')
+    choose('identity-pair')
+    ev("""()=>{
+      window.approved={code:200,body:{done:true,group:'home',role:'ramya'}};
+      checkResult=null;online=false;
+    }""")
+    page.clock.fast_forward(900001)
+    assert ev("ops.at(-1)[0]==='identity-check' && FarmJoin.waiting()")
+    assert page.inner_text('#modal-title')!='Sign-in expired'
+    ev("checkResult=approved;dispatchEvent(new Event('online'))")
+    assert ev("ops.at(-1)[0]==='family-me' && !FarmFamilyKeys.authorized()")
+    assert page.inner_text('#modal-title')!='Sign-in expired'
+    ev("""()=>{
+      online=true;
+      window.fetch=async()=>Response.json({as:'ramya',other:'jason',state:'together',seq:0,inbox:[]});
+      dispatchEvent(new Event('online'));
+    }""")
+    page.wait_for_function('FarmFamilyKeys.authorized() && FarmTogether.familyActive()', polling=50, timeout=5000)
+    assert ev("""FarmJoin.current()?.role==='ramya' && !FarmJoin.waiting() &&
+      FarmJoin.current().key===ops[0][1] && ops[0][0]==='identity-pair' &&
+      !ops.slice(1).some(([op])=>['identity-logout','identity-pair','identity-request'].includes(op))""")
+    assert not errors, errors
+    print('PASS an approved device reconnects with its original key after the link deadline')

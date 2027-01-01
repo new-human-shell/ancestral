@@ -125,41 +125,28 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
         return bytes
     }
 
-    // The COO publishes the native receipt and the unsigned package at fixed
-    // paths. The app can hand a verified file to a signer, never execute it.
-    @MainActor func release(download: Bool) async throws -> (String, URL?) {
-        let base = URL(string:"https://ld0.org/yhwh/ios/ancestral/")!
-        let name = "Ancestral-unsigned.ipa"
-        let request = URLRequest(url:base.appendingPathComponent("coo-release.json"),
-                                 cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:12)
+    // Use the same redirect-denying, cookie-free transport for both reads.
+    @MainActor private func updateData(_ url: URL) async throws -> Data {
+        let request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:12)
         let (data,response) = try await porchSession.data(for:request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 512 * 1024,
-              let receipt = try JSONSerialization.jsonObject(with:data) as? [String:Any],
-              let version = receipt["version"] as? String,
-              version.range(of:#"\A[0-9]+([.][0-9]+){2}\z"#,options:.regularExpression) != nil,
-              let hashes = receipt["sha256"] as? [String:String], let hash = hashes[name],
-              hash.range(of:#"\A[0-9a-f]{64}\z"#,options:.regularExpression) != nil else {
-            throw URLError(.badServerResponse)
+        guard (response as? HTTPURLResponse)?.statusCode == 200, response.url == url,
+              !data.isEmpty, data.count <= 65536 else { throw URLError(.badServerResponse) }
+        return data
+    }
+
+    @MainActor func release(current: String) async throws -> (String, URL?) {
+        guard Bundle.main.bundleIdentifier == SignedUpdate.identifier,
+              let file = Bundle.main.url(forResource:"AncestralUpdates",withExtension:"txt"),
+              let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String else {
+            throw URLError(.resourceUnavailable)
         }
-        let installed = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
-        guard !installed.isEmpty, version.compare(installed,options:.numeric) == .orderedDescending else {
+        let catalog = try SignedUpdate.catalog(String(contentsOf:file,encoding:.ascii))
+        let data = try await updateData(catalog)
+        guard let update = try SignedUpdate.newer(data,catalog:catalog,installed:current,build:build) else {
             return ("",nil)
         }
-        guard download else { return (version,nil) }
-        // The IPA sits on the COO downloads page, one directory above the web receipt.
-        let url = base.deletingLastPathComponent().appendingPathComponent(name)
-        let (temp,res) = try await session.download(for:URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:60))
-        defer { try? FileManager.default.removeItem(at:temp) }
-        guard (res as? HTTPURLResponse)?.statusCode == 200,
-              let count = try temp.resourceValues(forKeys:[.fileSizeKey]).fileSize,
-              count > 0, count <= 96 * 1024 * 1024 else { throw URLError(.badServerResponse) }
-        let bytes = try Data(contentsOf:temp,options:.mappedIfSafe)
-        guard SHA256.hash(data:bytes).map({String(format:"%02x",$0)}).joined() == hash else {
-            throw URLError(.cannotDecodeContentData)
-        }
-        let target = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        try bytes.write(to:target,options:.atomic)
-        return (version,target)
+        let manifest = try await updateData(update.manifest)
+        return (update.version,try update.installer(manifest))
     }
 
     @MainActor func porch(_ raw: String) async -> (Int,[String:Any]) {

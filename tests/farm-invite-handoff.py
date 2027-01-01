@@ -27,7 +27,7 @@ const request=async(id,raw)=>{
   const [code,data]=await relay(JSON.parse(raw));
   porchResult(id,code,data);
 };
-const playerRead=k=>sessionStorage.getItem(k)||'';
+const playerRead=k=>sessionStorage.locked?null:sessionStorage.getItem(k)||'';
 const playerWrite=(k,v)=>{sessionStorage.setItem(k,v);return true};
 """
 ANDROID = """
@@ -138,6 +138,40 @@ def run(browser, server, direct):
         phone.reload()
         phone.wait_for_function(active, arg=name.lower())
         assert not errors, errors
+
+    def reinstall(phone, pending_record):
+        # Replace the entire WebView, keeping only this iPhone's Keychain.
+        # Simulate a relaunch between saving the session and clearing the request.
+        session = phone.evaluate("sessionStorage.session")
+        assert json.loads(session)['key'] == json.loads(pending_record)['key']
+        phone.close()
+        before = len(operations)
+        resume = re.search(r'func resumeSignIn\(\).*?call\("([^"]+)"',
+                           (ROOT/'ios/Ancestral/HomesteadViewController.swift').read_text(), re.S)[1]
+        restored = device(IOS + """
+          if(!sessionStorage.installed){
+            sessionStorage.installed='1';
+            sessionStorage.locked='1';
+            sessionStorage.session=%s;
+            sessionStorage.pending=%s;
+          }
+        """ % (json.dumps(session), json.dumps(pending_record)))
+        assert not restored.evaluate('FarmFamilyKeys.authorized() || FarmGame.isOpen()')
+        expect(restored.locator('.invite-entry')).to_have_count(0)
+        assert restored.evaluate("sessionStorage.session") == session
+        restored.evaluate('()=>{delete sessionStorage.locked;'+resume+'}')
+        signed_in(restored, 'Ramya')
+        assert not restored.evaluate("sessionStorage.pending || localStorage.getItem('ancestral.joined-world.v1')")
+        assert json.loads(restored.evaluate('sessionStorage.session'))['key'] == json.loads(session)['key']
+        assert not {'identity-check','identity-request','identity-pair','identity-logout'}.intersection(operations[before:])
+        restored.evaluate('FarmJoin.logout()')
+        choice(restored, 'identity-logout').tap()
+        expect(restored.locator('.invite-entry')).to_be_visible()
+        restored.reload()
+        expect(restored.locator('.invite-entry')).to_be_visible()
+        assert not restored.evaluate('sessionStorage.session || FarmFamilyKeys.authorized()')
+        print('PASS approved iPhone restores after Keychain unlock, WebView replacement and relaunch. Sign-out sticks.', flush=True)
+        return restored
 
     def approve(phone, code, name):
         approve_button = choice(owner, 'identity-decide')
@@ -283,7 +317,10 @@ def run(browser, server, direct):
         expect(owner.locator('#modal')).to_contain_text(name)
         fit(owner, f'review-{mode}-{channel}')
         if direct:
+            pending_record = phone.evaluate("sessionStorage.pending")
             approve(phone, code, name)
+            if manual:
+                phone = reinstall(phone, pending_record)
         else:
             forward(phone, name, channel, contact)
         assert not errors, errors
