@@ -47,23 +47,25 @@ window.FarmSMS=(()=>{
     return root;
   }
   function settings(panel,g){
+    const {words}=FarmGrug;
     panel.replaceChildren();
     if(!android()){
-      panel.textContent=apple()?'Messages opens here. iOS keeps your inbox in Messages.':
-        'Use the Android app to send and receive SMS here. This browser can only open a text app.';
+      panel.textContent=apple()?words('Write here. Old texts stay in Messages.','Compose here and read your inbox in Messages.'):
+        words('Send with your text app.','This browser opens your messaging app to send a text.');
       return;
     }
-    if(!g.read)panel.append(button('carrier-link','Show phone history',()=>native.requestSms('read')));
-    if(!g.send)panel.append(button('carrier-link','Allow sending',()=>native.requestSms('send')));
+    if(!g.read)panel.append(button('carrier-link',words('Show old texts','Show phone history'),()=>native.requestSms('read')));
+    if(!g.send)panel.append(button('carrier-link',words('Let app send texts','Allow sending'),()=>native.requestSms('send')));
     if(g.roleAvailable&&!g.roleHeld&&native.requestSmsRole){
       const detail=node('details','');
-      detail.append(node('summary','','Default SMS app'),
-        node('small','','Receive SMS notifications here, even when Ancestral is closed. Photo and group MMS and RCS need a compatible app.'),
-        button('carrier-link','Make Ancestral my SMS app',()=>native.requestSmsRole()));
+      detail.append(node('summary','',words('Main text app','Default SMS app')),
+        node('small','',words('Get text alerts even with game closed. Use another app for photos, group texts and RCS.',
+          'Receive SMS notifications even when Ancestral is closed. Photo and group MMS and RCS need a compatible app.')),
+        button('carrier-link',words('Use Ancestral for texts','Make Ancestral my SMS app'),()=>native.requestSmsRole()));
       panel.append(detail);
     }
     if((!g.read||!g.send)&&native.smsSettings)
-      panel.append(button('carrier-link','Settings',()=>native.smsSettings()));
+      panel.append(button('carrier-link',words('Phone settings','SMS settings'),()=>native.smsSettings()));
   }
   function inbox(drafts=new Map(),initial=''){
     const root=page(
@@ -214,7 +216,7 @@ window.FarmSMS=(()=>{
         status.textContent=result||'Check the SIM and SMS permissions.';updateButton();return;
       }
       clear();
-      status.textContent=g.read?'':'Submitted to Android';
+      status.textContent=g.read?'':'Queued for sending';
       log.scrollTop=log.scrollHeight;
       root.update();
     };

@@ -2,6 +2,7 @@
    campus stamps, the yard and the journal from one device to the next. */
 'use strict';
 window.FarmKit=(()=>{
+  const {words}=FarmGrug;
   const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Discoveries',degrees:'Degrees',audio:'Sound',system:'System'};
   const choices={text:['quick','slow','instant'],belt:['full','small'],beltRows:['1','2','3'],pad:['right','left'],glasses:FarmGlasses.modes,angryGuide:['off','on']};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -255,7 +256,7 @@ window.FarmKit=(()=>{
   function beltRows(panel){
     const current=()=>option('belt')==='small'?'small':option('beltRows')==='1'?'full':option('beltRows');
     const change=v=>v==='small'?write({belt:v}):write({belt:'full',beltRows:v==='full'?'1':v});
-    const row=switcher(panel,'belt','Tool belt','belt',['small','full','2','3'],current,change,
+    const row=switcher(panel,'belt',words('Tool rows','Tool belt'),'belt',['small','full','2','3'],current,change,
       {small:'Tuck',full:'1 row',2:'2 rows',3:'3 rows'});
     row.classList.add('kit-belt');
     return row;
@@ -289,18 +290,27 @@ window.FarmKit=(()=>{
     panel.append(b);
   }
   function settings(panel,t){
+    const mode=el('label','kit-grug');
+    mode.innerHTML='<input id="kit-grug" type="checkbox"> Grug <small></small>';
+    mode.lastChild.textContent=words('Few words. Whole game.','Simple wording across Ancestral');
+    panel.append(mode);
+    FarmGrug.bind(mode.firstChild,()=>{
+      panel.replaceChildren();
+      settings(panel,t);
+      panel.querySelector('#kit-grug').focus({preventScroll:true});
+    });
     if(!FarmLife.visiting)postcard(panel,t);
-    actions(panel,action('Controls',()=>Homestead.controls(),'guide','pad'),
-      !window.FarmNameless?.active&&action('Message history',()=>FarmMail.open(),'mail','mail'));
-    switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
+    actions(panel,action(words('How to play','Controls'),()=>Homestead.controls(),'guide','pad'),
+      !window.FarmNameless?.active&&action(words('Old messages','Message history'),()=>FarmMail.open(),'mail','mail'));
+    switcher(panel,'text',words('How fast words appear','Dialogue speed'),'speech',['slow','quick','instant']);
     beltRows(panel);
-    if(canGuide())switcher(panel,'angryGuide','Angry BTS & Family Fling · Aim guide','aim',choices.angryGuide);
+    if(canGuide())switcher(panel,'angryGuide',words('Show where shot goes','Angry BTS & Family Fling · Aim guide'),'aim',choices.angryGuide);
     if(window.FarmSixChurch&&(FarmSixChurch.canPlay()||FarmSixChurch.tally()))
       panel.append(action('We the Nameless · '+FarmSixChurch.tally()+' / 10',FarmSixChurch.open,'we-books','journal'));
-    switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);
+    switcher(panel,'glasses',words('Spot robots','They Live glasses'),'glasses',choices.glasses);
     const glasses=panel.lastElementChild;
     glasses.classList.add('kit-glasses');
-    glasses.append(el('small','','Tap the glasses on your tool belt to spot automated characters. Live players stay the same.'));
+    glasses.append(el('small','',words('Tap glasses on belt. Real people stay same.','Tap the glasses on your tool belt to spot automated characters. Live players stay the same.')));
     if(window.FarmNameless?.active){
       panel.append(el('p','kit-note','You’re exploring as Nameless. Reload to start a fresh walk.'),action('Space Time',()=>FarmSpaceTime.open(),'space','star'));
       return;
@@ -308,7 +318,7 @@ window.FarmKit=(()=>{
     const light=action('Play together',()=>FarmTogether.menu(),'together','key');
     light.classList.add('porch-open');light.id='kit-together';
     actions(panel,light,FarmIcons.button(panel));
-    const edit=action('Profile & family',()=>{closeModal();FarmGame.editFamily();},'family','family');
+    const edit=action(words('Me and family','Profile & family'),()=>{closeModal();FarmGame.editFamily();},'family','family');
     edit.id='kit-family';panel.append(edit);
   }
   function family(panel,t){
@@ -327,16 +337,16 @@ window.FarmKit=(()=>{
       return;
     }
     postcard(panel,t,true);
-    actions(panel,action('My profile',()=>FarmAdmin.open('profile'),'profile','stamp'),
-      action('Change player',()=>FarmKin.menu(),'switch','family'));
+    actions(panel,action(words('Me','My profile'),()=>FarmAdmin.open('profile'),'profile','stamp'),
+      action(words('Play as…','Change player'),()=>FarmKin.menu(),'switch','family'));
     panel.append(action('Invite someone',()=>FarmInvites.picker(),'invite','mail'),
       action('My family book',()=>FarmKin.book(),'people','journal'));
-    actions(panel,action('Manage players',()=>FarmFamilyKeys.open(),'family-keys','key'),
+    actions(panel,action(words('Who can play','Manage players'),()=>FarmFamilyKeys.open(),'family-keys','key'),
       action('Play together',()=>FarmTogether.menu(),'porch','star'));
   }
   function audio(panel){
     const current=()=>FarmScore.inspect();
-    panel.append(el('h3','kit-count','Music on your walks'));
+    panel.append(el('h3','kit-count',words('Walking music','Music on your walks')));
     const first=canvas(160,37),{e,box,line,r}=FarmPlacesArt.kit(first);
     first.className='kit-radio';
     r(0,0,160,37,pine);
@@ -350,20 +360,20 @@ window.FarmKit=(()=>{
       line(x+2,y,x+2,y-8,ink,2);e(x,y,4,3,ink);e(x,y-1,3,2,i%2?gold:cream);
     }
     panel.append(first);
-    switcher(panel,'music','Soundtrack','audio',['off','quiet','full'],()=>{
+    switcher(panel,'music',words('Music','Soundtrack'),'audio',['off','quiet','full'],()=>{
       const s=current();return s.enabled?(s.quiet?'quiet':'full'):'off';
     },v=>{
       FarmLife.set('score',{...FarmLife.get('score',{}),enabled:v!=='off',quiet:v==='quiet'});
       if(v==='off')FarmScore.update(FarmGame.inspect().area||'outside',FarmDay.time(),FarmGame.isOpen());
       else FarmScore.listenHere();
     });
-    panel.append(el('p','kit-note','The music changes with the place and time of day.'),
+    panel.append(el('p','kit-note',words('New place, new tune. Night sounds different too.','The music changes with the place and time of day.')),
       action('Listen to a track',()=>FarmLife.open('score'),'score','music'),
       action('Open Videos',()=>FarmVideos.open(),'videos','system'));
   }
   function system(panel,t){
-    switcher(panel,'pad','Action button side','pad',choices.pad);
-    switcher(panel,'calendar','Show the year as','calendar',['P.A.','old'],
+    switcher(panel,'pad',words('Which hand taps?','Action button side'),'pad',choices.pad);
+    switcher(panel,'calendar',words('Which year?','Show the year as'),'calendar',['P.A.','old'],
       ()=>FarmLife.get('oldCalendar',false)?'old':'P.A.',()=>{
         FarmFamilyHistory.toggle();FarmFamilyHistory.counter(document.getElementById('farm-era'),t);
       });
@@ -374,9 +384,9 @@ window.FarmKit=(()=>{
         action('Update All',()=>FarmUpdates.open(),'updates','star'));
       return;
     }
-    panel.append(action('System & permissions',()=>FarmSystem.open(),'system','system'));
+    panel.append(action(words('What game can use','System & permissions'),()=>FarmSystem.open(),'system','system'));
     actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),
-      !FarmLife.visiting&&action('Save / load',()=>FarmSave.menu(),'save-file','journal'));
+      !FarmLife.visiting&&action(words('Save or open','Save / load'),()=>FarmSave.menu(),'save-file','journal'));
     if(!FarmLife.visiting)panel.append(action('Home & projects',()=>FarmAdmin.open('home'),'admin','family'));
   }
   function purchaseIcon(name,snack,shirt){
@@ -486,7 +496,7 @@ window.FarmKit=(()=>{
     }
     if(!FarmLife.visiting){
       const actions=el('div','kit-actions');
-      actions.append(action('Backpack',()=>FarmYard.pack(),'pack','bag'),action('Collection',()=>FarmKeepsakes.cabinet(),'collection','journal'),action('Save / load',()=>FarmSave.menu(),'save','journal'));panel.append(actions);
+      actions.append(action('Backpack',()=>FarmYard.pack(),'pack','bag'),action('Collection',()=>FarmKeepsakes.cabinet(),'collection','journal'),action(words('Save or open','Save / load'),()=>FarmSave.menu(),'save','journal'));panel.append(actions);
     }
   }
   function journal(panel){
@@ -590,7 +600,7 @@ window.FarmKit=(()=>{
     }
     function move(dir){
       const tab=strip.querySelector('[aria-selected=true]'),active=document.activeElement;
-      const enabled=[...panel.querySelectorAll('button:enabled')].filter(b=>b.offsetWidth);
+      const enabled=[...panel.querySelectorAll('button:enabled,#kit-grug')].filter(b=>b.offsetWidth);
       const vertical=matchMedia('(min-width:550px) and (max-height:520px)').matches;
       if(!enabled.includes(active)){
         if(!enabled.length&&(dir==='up'||dir==='down')){panel.scrollBy(0,(dir==='up'?-1:1)*panel.clientHeight*.8);return;}
@@ -632,6 +642,13 @@ window.FarmKit=(()=>{
       }else for(const [i,key] of ['up','down','left','right'].entries())if(hit(i+12))move(key);
       return true;
     };
+    let lastMode=FarmGrug.enabled();
+    panel.closest('form').addEventListener('farm-resume',()=>{
+      if(lastMode===FarmGrug.enabled())return;
+      lastMode=FarmGrug.enabled();
+      const key=panel.dataset.page;
+      if(['settings','family','system','audio'].includes(key))select(key,false,true);
+    });
     select(Object.hasOwn(tabs,first)?first:'settings',true);
   }
   const pad=(hit,a,b)=>modal.querySelector('.kit-case')?.pad?.(hit,a,b);

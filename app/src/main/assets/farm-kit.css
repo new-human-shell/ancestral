@@ -302,3 +302,6 @@
   #modal[data-kind=farm-kit] .dialog-head h2{font-size:clamp(20px,6vw,25px)}
   #modal[data-kind=farm-kit] .kit-heading small{font-size:16px;white-space:nowrap}
 }
+#kit-panel .kit-grug{display:flex;align-items:center;gap:9px;min-height:42px;cursor:pointer;font:400 24px/1 var(--kit-font);color:#265a52;grid-column:1/-1}
+#kit-panel .kit-grug input{width:22px;height:22px;accent-color:#265a52;flex:none;margin:0}
+#kit-panel .kit-grug small{margin-left:auto;text-align:right;font-size:18px}

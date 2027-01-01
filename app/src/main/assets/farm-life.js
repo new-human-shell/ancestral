@@ -174,3 +174,32 @@ window.FarmPage=(()=>{
   }
   return {get,set,open,event,today,text,fine,jump,button,group,arrange,actions,show,scene,portrait,say,turn,canvas,animate};
 })();
+
+// One reading preference for the whole game, outside individual saves.
+// Honor a previous opt-out until a player picks a mode here.
+window.FarmGrug=(()=>{
+  const key='ancestral.grug';
+  let fallback=true;
+  function enabled(){
+    try{
+      const value=localStorage.getItem(key)??localStorage.getItem('ancestral.wobot.grug')??
+        localStorage.getItem('ancestral.cloudflare.grug')??localStorage.getItem('ancestral.cloudflare.grog');
+      return value===null?fallback:value!=='0';
+    }catch{return fallback;}
+  }
+  const words=(short,full)=>enabled()?short:full;
+  function bind(box,paint){
+    box.checked=enabled();
+    box.onchange=()=>{
+      fallback=box.checked;
+      try{localStorage.setItem(key,box.checked?'1':'0');}catch{}
+      paint();
+    };
+    // Back restores the actual form, including its former checkbox state.
+    const form=box.closest('form')||box.closest('dialog')?.querySelector('form');
+    form?.addEventListener('farm-resume',()=>{
+      if(box.isConnected&&box.checked!==enabled()){box.checked=enabled();paint();}
+    });
+  }
+  return {enabled,words,bind};
+})();

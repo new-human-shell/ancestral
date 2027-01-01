@@ -437,7 +437,7 @@ window.FarmTogether=(()=>{
     flush();
   }
   function what(op,fields={}){
-    if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media)$/.test(op))
+    if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media|picture)$/.test(op))
       throw Error('Sign in with your own Ancestral account to use What?');
     return api(op,fields);
   }

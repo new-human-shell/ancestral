@@ -398,9 +398,12 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p>Instead of making small talk, we can undertake meaningful projects together, share the work and the rewards, and build our own little family-centered economy. And perhaps our work can bring us closer to the people it should have been about all along.</p>
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  `+settingsPanels()}
-function settingsPanels(){return `<div class="panel"><h2>Invitations</h2><p class="muted details">Family notes and ideas stay on this device. Inviting someone adds their sign-in address to their character.</p><div class="actions">${btn('Invite someone','invite-picker','','small green')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
- <div class="panel"><h2>Harvest goal</h2><p class="muted details">How much you hope to earn together for the third row of hearts.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">This is a goal. Ancestral doesn’t track income.</p></div>
- <div class="panel"><h2>Back up this device</h2><p class="muted details">Save a private copy of your family, notes, ideas and tasks. Keep the file somewhere safe.</p><details class="project-fold"><summary>Moving to a new phone?</summary><p class="muted details">Choose Restore backup on the new phone and open the file. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To keep your Ancestral inbox, save your key first. Open Messages on your old phone and choose Show recovery key.</p></details><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div>`}
+function settingsPanels(){
+ const {words}=FarmGrug;
+ return `<div class="panel"><h2>${words('Invite people','Invitations')}</h2><p class="muted details">${words('Notes and ideas stay here. Invite links a person to their character.','Family notes and ideas stay on this device. Inviting someone adds their sign-in address to their character.')}</p><div class="actions">${btn(words('Invite','Invite someone'),'invite-picker','','small green')}${btn(words('Hearts','Heart milestones'),'heart-roadmap','','small')}</div></div>
+ <div class="panel"><h2>${words('Money goal','Harvest goal')}</h2><p class="muted details">${words('How much to earn together for row three of hearts.','How much you hope to earn together for the third row of hearts.')}</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">${words('Game does not count real money.','Ancestral doesn’t track income.')}</p></div>
+ <div class="panel"><h2>${words('Save a copy','Back up this device')}</h2><p class="muted details">${words('Keep family, notes, ideas and tasks in one file. Keep file safe.','Save a private copy of your family, notes, ideas and tasks. Keep the file somewhere safe.')}</p><details class="project-fold"><summary>${words('Moving?','Moving to a new device?')}</summary><p class="muted details">${words('Open Messages. Tap Show recovery key. Keep key for inbox. On new device, tap Restore backup and pick file.','To keep your Ancestral inbox, open Messages and choose Show recovery key first. On the new device, choose Restore backup and open the file.')}</p></details><div class="actions">${btn(words('Save copy','Export backup'),'export-backup','','green')}${btn('Restore backup','import-backup')}</div></div>`
+}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
@@ -669,7 +672,8 @@ function heartRoadmap(id){
  <div class="milestone"><div class="milestone-title">${icon('heart-harvest')}<strong>3. Harvest together</strong></div><p>Coming later. Unlock the third row at your first dollar earned together, then grow toward your chosen goal of ${money(state.settings.revenueGoal)}. No revenue is monitored today.</p></div>`);
 }
 function revenueSettings(){
- showModal('Harvest goal','revenue-settings',`<p class="note">Choose how much shared revenue will fill the future third heart row. This is a local preference only.</p><label class="field"><span>Revenue goal (USD)</span><input type="number" name="revenueGoal" min="1" max="1000000000" step="1" required value="${state.settings.revenueGoal}"></label>`+foot('Save goal'),f=>{const n=Number(f.get('revenueGoal'));if(!Number.isSafeInteger(n)||n<1||n>1000000000)return toast('Enter a positive whole-dollar amount');state.settings.revenueGoal=n;save();closeModal();render();toast('Harvest goal saved')});
+ const {words}=FarmGrug;
+ showModal(words('Money goal','Harvest goal'),'revenue-settings',`<p class="note">${words('How much to earn together? Goal stays here.','Choose how much shared revenue will fill the future third heart row. This is a local preference only.')}</p><label class="field"><span>${words('Dollars','Revenue goal (USD)')}</span><input type="number" name="revenueGoal" min="1" max="1000000000" step="1" required value="${state.settings.revenueGoal}"></label>`+foot('Save goal'),f=>{const n=Number(f.get('revenueGoal'));if(!Number.isSafeInteger(n)||n<1||n>1000000000)return toast('Enter a positive whole-dollar amount');state.settings.revenueGoal=n;save();closeModal();render();toast('Harvest goal saved')});
 }
 function githubEditor(projectId){
  const p=project(projectId);if(!p)return;
@@ -746,7 +750,7 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
   if(!window.FarmDevices?.inviteBack())closeModal();
   break;
  case 'export-backup':exportBackup();break;case 'import-backup':native?.importBackup?native.importBackup():$('#backup-file').click();break;
- case 'pick-contact':native?native.pickContact():toast('Contact picker available on Android');break;
+ case 'pick-contact':native?native.pickContact():toast('Contact picker unavailable here');break;
  case 'open-chat':navigate('messages',id);break;
  default:Inbox.action(act,id);
 }}

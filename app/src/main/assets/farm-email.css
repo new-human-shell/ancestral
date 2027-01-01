@@ -73,6 +73,12 @@ body.farm-active #modal[data-kind=life-email] .little-life .em-app button.em-mes
 body.farm-active #modal[data-kind=life-email] .little-life .em-app h3 {font-weight:700}
 body.farm-active #modal[data-kind=life-email] .little-life .em-app .em-account {font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.farm-active #modal[data-kind=life-email] .little-life .em-app .em-from {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Keep the mailbox and message text unchanged outside account screens. */
+body.farm-active #modal[data-kind=life-email] .little-life .em-app.em-settings :is(button,label,span,p,.em-note,select,h3) {
+  font:400 18px/1.12 var(--farm-pixel);
+  overflow-wrap:anywhere;
+}
+body.farm-active #modal[data-kind=life-email] .little-life .em-app.em-settings h3 {font-size:23px}
 @media (max-width:360px) {
   #modal[data-kind=life-email] .em-app{padding:9px}
   #modal[data-kind=life-email] .em-app .em-line button:not(.em-star){padding:8px 6px}

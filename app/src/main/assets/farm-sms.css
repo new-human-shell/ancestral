@@ -44,6 +44,10 @@ body.farm-active #modal[data-kind=life-sms] .carrier-sms :is(button,summary,p,sm
 .carrier-options:empty,.carrier-status:empty{display:none}
 #modal .carrier-options summary{padding:11px 7px}
 #modal .carrier-options small{display:block;padding:0 7px 5px}
+body.farm-active #modal[data-kind=life-sms] .carrier-sms .carrier-options,
+body.farm-active #modal[data-kind=life-sms] .carrier-sms .carrier-options :is(button,summary,small){
+  font:400 18px/1.12 var(--farm-pixel);overflow-wrap:anywhere
+}
 .carrier-rows,.carrier-log{
   min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin
 }

@@ -68,8 +68,12 @@ def exercise(browser):
     tap('#cf-guide [data-cf-index]')
     tap('[data-cf-guide]')
     tap('.game-return')
+    tap('[data-app=wobot]')
+    assert not page.is_checked('#wb-grug')
+    tap('.game-return')
     # Upgrading preserves an explicit choice. The new key takes precedence.
-    page.evaluate('''localStorage.removeItem('ancestral.cloudflare.grug')
+    page.evaluate('''localStorage.removeItem('ancestral.grug')
+                     localStorage.removeItem('ancestral.cloudflare.grug')
                      localStorage.setItem('ancestral.cloudflare.grog','0')''')
     tap('[data-app=cloudflare]')
     assert not page.is_checked('#cf-grug')

@@ -5,6 +5,8 @@
 #modal .sys {display:grid;gap:7px;font:400 20px/1.06 var(--farm-pixel);min-width:0}
 #modal .sys :is(button,.sys-version) {display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 9px}
 #modal .sys .sys-version {color:#a7e5cc;background:#0f182b;border:2px solid #304761}
+#modal .sys .sys-grug {display:flex;align-items:center;gap:6px;cursor:pointer;font:inherit;color:#ffdb8a;min-height:40px;margin:-6px 0}
+#modal .sys .sys-grug input {width:20px;height:20px;margin:0;accent-color:#89e4c8;cursor:pointer}
 #modal .sys button {font:inherit;text-align:left;min-height:46px;min-width:0;background:#2a3c5c;box-shadow:inset 0 2px #526f96,inset 0 -3px #1f304f;border:2px solid #0c172b;border-radius:2px;color:#fff4da;cursor:pointer}
 #modal .sys button:active,#modal .sys button[aria-expanded=true] {background:#43375a;box-shadow:inset 0 2px #86608c}
 #modal .sys summary {color:#ffdb8a;background:#0f182b;padding:12px;min-height:46px;cursor:pointer}

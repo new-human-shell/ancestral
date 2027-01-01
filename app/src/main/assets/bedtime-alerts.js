@@ -36,7 +36,7 @@ window.BedtimeAlerts = (() => {
     try {
       window.AncestralNative.bedtime(action,JSON.stringify(schedule));
     } catch {
-      update({...status,error:'Could not reach phone notifications. Reopen Ancestral to try again.'});
+      update({...status,error:FarmGrug.words('No alert. Open game again.','Could not reach phone notifications. Reopen Ancestral to try again.')});
     }
   }
   function update(result) {
@@ -44,13 +44,14 @@ window.BedtimeAlerts = (() => {
     if (result.quiet) quietNight = evening();
     const panel = document.querySelector('#bedtime-controls');
     if (!panel) return;
+    const {words} = FarmGrug;
     const {enabled,allowed,error,tested} = result;
     const blocked = enabled && !allowed, available = schedule.length > 0;
     const message = error || (tested ? 'Test notification sent.' :
-      !available ? 'Add Mei or Ramya to this household to receive bedtime messages.' :
-      blocked ? 'Allow Ancestral notifications in your phone settings to see these messages.' :
-      enabled && quietNight===evening() ? 'Quiet for tonight. Reminders return next evening.' :
-      enabled ? 'Bedtime notifications are on.' : 'Bedtime notifications are off.');
+      !available ? words('Add Mei or Ramya for reminders.','Add Mei or Ramya to this household to receive bedtime messages.') :
+      blocked ? words('Let Ancestral show alerts in phone settings.','Allow Ancestral notifications in your phone settings to see these messages.') :
+      enabled && quietNight===evening() ? words('Quiet now. Back tomorrow night.','Quiet for tonight. Reminders return next evening.') :
+      enabled ? words('Bedtime alerts on.','Bedtime notifications are on.') : 'Bedtime notifications are off.');
     panel.querySelector('[role=status]').textContent = message;
     const buttons = panel.querySelector('.actions');
     buttons.replaceChildren();
@@ -72,15 +73,17 @@ window.BedtimeAlerts = (() => {
     else if (available) button('Turn on','enable',true);
   }
   function settings() {
+    const {words} = FarmGrug;
     const rows = schedule.map(n =>
       '<p><strong>'+esc(n.name)+' · 8:'+n.minute+' pm</strong><br>'+esc(n.body)+'</p>').join('');
-    showModal('Bedtime notifications','bedtime-alerts',
+    showModal(words('Time for bed','Bedtime notifications'),'bedtime-alerts',
       (rows ? '<div class="panel">'+rows+'</div>' : '')+
-      '<p>These characters can send a reminder to this device each evening, even when Ancestral is closed. Times follow your local clock. No SMS is sent.</p>'+
-      '<div id="bedtime-controls"><p class="details" role="status">Checking notifications…</p><div class="actions"></div></div>',
+      '<p>'+words('Phone reminds you each night, even with game closed. Local time. No text sent.',
+        'These characters can send a reminder to this device each evening, even when Ancestral is closed. Times follow your local clock. No SMS is sent.')+'</p>'+
+      '<div id="bedtime-controls"><p class="details" role="status">'+words('Checking…','Checking notifications…')+'</p><div class="actions"></div></div>',
       closeModal);
     if (supported()) send('sync');
-    else update({error:'Phone notifications are available in the native Android and iOS apps.'});
+    else update({error:words('Use phone app for alerts.','Bedtime notifications are available in the Ancestral phone app.')});
   }
   // Pick up a permission change on returning from system settings.
   document.addEventListener('visibilitychange',()=>{

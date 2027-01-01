@@ -185,9 +185,10 @@ const Inbox = (() => {
   }
 
   function editFooter() {
-    showModal('Text signature','sms-footer',
+    const {words}=FarmGrug;
+    showModal(words('Sign texts','Text signature'),'sms-footer',
       '<label class="mail-footer"><input type="checkbox" name="enabled" ' + (state.settings.smsFooterEnabled === false ? '' : 'checked')
-      + '> Add a footnote to phone texts</label><label class="field"><span>Footnote text</span><textarea name="footer" maxlength="1200">'
+      + '> '+words('Add these words to my texts','Add a footnote to phone texts')+'</label><label class="field"><span>'+words('My words','Footnote text')+'</span><textarea name="footer" maxlength="1200">'
       + esc(state.settings.smsFooter ?? footer) + '</textarea></label>' + foot(), values => {
         state.settings.smsFooterEnabled = values.has('enabled');
         state.settings.smsFooter = String(values.get('footer') || '').trim();
@@ -370,7 +371,7 @@ const Inbox = (() => {
       }
       if (scroll) main.scrollTop = main.scrollHeight;
     } catch {
-      log.innerHTML = '<p>Android could not load this conversation.</p>' + btn('SMS settings','sms-settings','','small');
+      log.innerHTML = '<p>Could not load this conversation.</p>' + btn('SMS settings','sms-settings','','small');
     }
   }
 

@@ -647,7 +647,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case "clipPart" where args.count == 4 && message.webView === web:
-            guard let offset = Int(args[1]), let size = Int(args[2]), ["mp4","webm","png"].contains(args[0]),
+            guard let offset = Int(args[1]), let size = Int(args[2]), ["mp4","webm","png","tsv"].contains(args[0]),
                   size > 0, size <= 24 * 1024 * 1024, args[3].utf8.count <= 131072,
                   let bytes = Data(base64Encoded:args[3]), !bytes.isEmpty else { return }
             if offset == 0 { clipStage = Data() }
@@ -658,7 +658,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             if clipStage.count == size {
                 defer { clipStage = Data() }
                 guard presentedViewController == nil else { toast("Close the open sheet and try saving again."); return }
-                exportData(clipStage,name:"Ancestral-\(Int(Date().timeIntervalSince1970)).\(args[0])")
+                let prefix = args[0] == "tsv" ? "What" : "Ancestral"
+                exportData(clipStage,name:"\(prefix)-\(Int(Date().timeIntervalSince1970)).\(args[0])")
             }
         case "porchShare" where args.count == 1 && message.webView === web:
             guard presentedViewController == nil, !args[0].isEmpty, args[0].utf8.count <= 4096 else { return }

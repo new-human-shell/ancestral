@@ -60,6 +60,7 @@ window.FarmEmail=(()=>{
   function open(person){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(!FarmFamilyKeys.authorized()||FarmLife.visiting)return toast('Open Email on your own phone.');
+    const {words}=FarmGrug;
     const bridge=window.AncestralEmail,ios=window.AncestralNative?.composeEmail;
     const root=FarmPage.show('Email','<div class="em-app"></div>',[],'email');
     const box=root.querySelector('.em-app'),state=current={box,owner:owner(),session:session(),previous:null};
@@ -71,6 +72,7 @@ window.FarmEmail=(()=>{
     function screen(previous){
       ++version;
       box.replaceChildren();
+      box.classList.remove('em-settings');
       state.previous=previous;
       note=node(box,'div','em-note');
       note.setAttribute('role','status');
@@ -131,7 +133,7 @@ window.FarmEmail=(()=>{
     function external(){
       screen(null);
       if(ios){
-        node(box,'p','em-info','Use your Mail account to compose, attach files and send here. Your inbox stays in Mail.');
+        node(box,'p','em-info',words('Write here. Read mail in Mail.','Use your Mail account to compose, attach files and send here. Your inbox stays in Mail.'));
         const to=input(box,'To',shortcut,'Optional');
         const show=contacts(box,to),bar=line(box);
         button(bar,'Contacts',show);
@@ -143,7 +145,8 @@ window.FarmEmail=(()=>{
     }
     function setup(){
       screen(null);
-      node(box,'h3','','Connect your mailbox');
+      box.classList.add('em-settings');
+      node(box,'h3','',words('Add email','Connect your mailbox'));
       const select=node(box,'select');
       select.setAttribute('aria-label','Email provider');
       for(const name of Object.keys(providers))node(select,'option','',name);
@@ -154,24 +157,28 @@ window.FarmEmail=(()=>{
       address.autocomplete='email';
       address.autocapitalize='none';
       const extra=node(box,'div');
-      const imap=input(extra,'IMAP','','imap.example.com'),smtp=input(extra,'SMTP','','smtp.example.com');
+      const imap=input(extra,words('Get mail · IMAP','Incoming server · IMAP'),'','imap.example.com'),
+        smtp=input(extra,words('Send mail · SMTP','Outgoing server · SMTP'),'','smtp.example.com');
       const port=node(extra,'select');
       port.setAttribute('aria-label','SMTP port');
       for(const [num,name] of [[587,'587 · STARTTLS'],[465,'465 · TLS']])node(port,'option','',name).value=num;
       const info=node(box,'p','em-info');
-      const help=button(box,'Create a Google app password',e=>action('help',{},()=>{},'',e.currentTarget),'em-wide');
+      const help=button(box,words('Make Google app password','Create a Google app password'),e=>action('help',{},()=>{},'',e.currentTarget),'em-wide');
       function provider(){
         const other=select.value==='Other';
         help.hidden=google.hidden=select.value!=='Gmail';
         extra.hidden=!other;
         [imap.value,smtp.value,port.value]=providers[select.value];
-        info.textContent=select.value==='Gmail'?'Use a Google app password with 2-Step Verification. The password stays on this phone.':
-          'Use your provider’s app password. Incoming mail uses TLS on port 993.';
+        info.textContent=select.value==='Gmail'?
+          words('Turn on 2-Step Verification. Make app password. Password stays here.',
+            'Use a Google app password with 2-Step Verification. The password stays on this phone.'):
+          words('Use app password. Mail comes in on port 993 with TLS.',
+            'Use your provider’s app password. Incoming mail uses TLS on port 993.');
       }
       select.onchange=provider;
       provider();
       button(box,'Connect',e=>{
-        if(!address.value.trim()||!address.checkValidity()){note.textContent='Enter your email address.';address.focus();return;}
+        if(!address.value.trim()||!address.checkValidity()){note.textContent=words('Type email here.','Enter your email address.');address.focus();return;}
         action('connect',{address:address.value.trim(),imap:imap.value.trim(),smtp:smtp.value.trim(),port:Number(port.value)},
           connected,'Connecting…',e.currentTarget);
       },'em-wide em-main');
@@ -193,11 +200,13 @@ window.FarmEmail=(()=>{
     }
     function settings(){
       screen(account.address?()=>inbox():null);
-      node(box,'h3','',account.address||'Email account');
-      node(box,'p','em-info','Disconnecting removes your saved login and local draft from this phone. Your mailbox stays with your provider.');
-      button(box,'Disconnect',e=>action('disconnect',{},()=>{
+      box.classList.add('em-settings');
+      node(box,'h3','',account.address||words('My email','Email account'));
+      node(box,'p','em-info',words('Sign out? Phone forgets login and deletes draft. Mail stays with provider.',
+        'Disconnecting removes your saved login and local draft from this phone. Your mailbox stays with your provider.'));
+      button(box,words('Sign out','Disconnect'),e=>action('disconnect',{},()=>{
         account={};rows=[];folder='INBOX';filter=search='';setup();
-      },'Disconnecting…',e.currentTarget),'em-danger');
+      },words('Signing out…','Disconnecting…'),e.currentTarget),'em-danger');
     }
     function folders(previous,move){
       screen(previous);
@@ -331,7 +340,7 @@ window.FarmEmail=(()=>{
       }
       const bar=line(box);
       if(desktop){
-        node(box,'p','em-info','Opens the email app on your device. Android can connect directly to your inbox.');
+        node(box,'p','em-info',words('Send with your email app.','This opens the email app on your device to finish sending.'));
         button(bar,'Open in email app',()=>{
           const d=draft();
           location.href='mailto:'+encodeURIComponent(d.to)+'?'+['cc','bcc','subject','body'].map(key=>key+'='+encodeURIComponent(d[key])).join('&');

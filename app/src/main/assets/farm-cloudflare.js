@@ -1,7 +1,6 @@
 /* Local documentation only. The two readings share chapter, paragraph and term IDs. */
 'use strict';
 window.FarmCloudflare=(()=>{
-  const setting='ancestral.cloudflare.grug';
   const diagram='<figure class="cf-map" aria-label="Three phones connected to one Durable Object">'+
     '<div><span>Jason’s phone</span><span>Mei’s phone</span><span>Ramya’s phone</span></div>'+
     '<div class="cf-wires" aria-hidden="true"><span>↕</span><span>↕</span><span>↕</span></div>'+
@@ -41,10 +40,7 @@ window.FarmCloudflare=(()=>{
     label.innerHTML='<input id="cf-grug" type="checkbox" checked> Grug';
     modal.querySelector('.dialog-head h2').after(label);
     const toggle=label.firstElementChild;
-    try{
-      // Honor the spelling used by the first release until the user picks a mode.
-      toggle.checked=(localStorage.getItem(setting)??localStorage.getItem('ancestral.cloudflare.grog'))!=='0';
-    }catch{}
+    toggle.checked=FarmGrug.enabled();
     const read=pair=>pair[Number(toggle.checked)]??pair[0];
     function render(){
       chapter.replaceChildren();
@@ -122,8 +118,7 @@ window.FarmCloudflare=(()=>{
         progress();
       }
     }
-    toggle.onchange=()=>{
-      try{localStorage.setItem(setting,toggle.checked?'1':'0');}catch{}
+    FarmGrug.bind(toggle,()=>{
       const restore=book.hidden?mark(list,'details'):mark(book,'section > :not(table), tbody tr');
       const refs=[...book.querySelectorAll('details')].map(d=>d.open);
       render();
@@ -131,7 +126,7 @@ window.FarmCloudflare=(()=>{
       if(list.children.length)translateTerms();
       else if(!dictionary.hidden)filter();
       restore();progress();
-    };
+    });
     chapter.onchange=()=>{
       const section=book.children[chapter.selectedIndex];
       book.scrollTop+=y(book,section);

@@ -2,7 +2,6 @@
    stays inert. Android's signed Wobot keeps control of live sessions. */
 'use strict';
 window.FarmWobot=(()=>{
-  const setting='ancestral.wobot.grug';
   const mint='#abe3aa',light='#e2ffbf',shade='#5aab8a',ink='#102136',amber='#ff965b',gold='#ffda80';
   function paint(d,mood='icon',blink=false){
     // Snap both edges to the pixel grid, even on the larger portrait.
@@ -88,7 +87,7 @@ window.FarmWobot=(()=>{
     const field=get('draft'),toggle=get('grug'),reply=get('reply'),mic=get('mic'),ask=get('ask'),
       stop=get('stop'),transfer=get('open'),local=get('local'),status=get('note'),photo=get('pick'),
       preview=get('preview').querySelector('img'),art=get('head').querySelector('canvas').getContext('2d');
-    try{toggle.checked=localStorage.getItem(setting)!=='0';}catch{}
+    toggle.checked=FarmGrug.enabled();
     const active=()=>root.isConnected&&modal.open,words=(short,full)=>toggle.checked?short:full;
     const note=value=>{status.textContent=value;};
     let recording=null,busy=false,login=false,selected=-1,signedIn=false,picking=false,image='',
@@ -177,7 +176,7 @@ window.FarmWobot=(()=>{
       }
       local.hidden=lock||!!image;
     }
-    toggle.onchange=()=>{try{localStorage.setItem(setting,toggle.checked?'1':'0');}catch{}deviceControls();controls();};
+    FarmGrug.bind(toggle,()=>{deviceControls();controls();});
     field.onfocus=field.onpointerdown=reader.stop;
     field.oninput=()=>{answer('');controls();};
     field.onbeforeinput=e=>{if(locked())e.preventDefault();else reader.stop();};

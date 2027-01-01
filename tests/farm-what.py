@@ -18,7 +18,7 @@ def run(browser):
       FarmTogether.familyCacheId=()=>'isolated-test';
       FarmTogether.what=async(op,payload)=>{
         actions.push({op,payload});
-        if(op==='what-list')return {self:'self',people:[{id:'peer',name:'Test person'}],pending:[message],receipts:true,
+        if(op==='what-list')return {self:'self',people:[{id:'peer',name:'Test person',role:'mei'}],pending:[message],receipts:true,
           threads:[{id:'chat',sender:'peer',preview:message.body,at:message.at,latest:1,unread:1,ids:['peer','self']}]};
         if(op==='what-lookup')return {matches:[]};
         if(op==='what-ack')return {ok:true};
@@ -38,7 +38,22 @@ def run(browser):
     tap('[data-app=what]')
     assert p.evaluate("actions.some(x=>x.op==='what-ack'&&!x.payload.read)&&!actions.some(x=>x.payload?.read)")
     assert p.evaluate("document.querySelector('#wt-new').getBoundingClientRect().bottom<=document.querySelector('#wt input').getBoundingClientRect().top")
+    assert p.locator('.wt-row .wt-character img').count()==1
+    tap('#wt-settings')
+    assert p.is_checked('#wt-grug')
+    assert p.locator('.wt-self img').count()==1 and not p.locator('#wt input[type=file]').count()
+    assert p.evaluate("getComputedStyle(document.querySelector('#wt label span')).fontFamily.includes('Ancestral Pixel')")
+    assert 'Blue checks' in p.inner_text('#wt')
+    tap('#wt-grug')
+    assert 'Read receipts' in p.inner_text('#wt')
+    assert not any(x in p.inner_text('#wt') for x in ('Cloudflare','encrypted','Android'))
+    tap('.game-return')
     tap('.wt-row')
+    tap('#wt-menu')
+    assert p.inner_text('#wt-export')=='Export chat'
+    assert not p.locator('#wt-group-photo').count()
+    tap('.game-return')
+    assert p.locator('#wt-actions').is_hidden()
     assert p.evaluate("actions.some(x=>x.payload?.read&&x.payload.ids[0]===1)")
     p.fill('#wt textarea','See you at 5!')
     tap('#wt-send')
@@ -59,6 +74,10 @@ def run(browser):
     tap('#modal button:text-is("Invite")')
     assert p.input_value('#invite-name') == 'Example Guest'
     assert p.input_value('#invite-to') == '+12025550118'
+    p.evaluate("FarmKit.open('settings')")
+    assert not p.is_checked('#kit-grug')
+    tap('#kit-grug')
+    assert p.evaluate('FarmGrug.enabled()')
     p.close()
 
 if __name__=='__main__':

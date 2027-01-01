@@ -143,13 +143,14 @@ window.FarmRecorder=(()=>{
     });
     watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
   }
-  async function save(file){
-    if(saving)return;
+  async function save(file,valid=()=>true){
+    if(saving)return toast('Finish saving the other file first.');
     saving=true;
     try{
       if(window.AncestralNative?.clipPart){
-        if(!file.size||file.size>limit)throw Error();
-        const ext=file.type==='image/png'?'png':file.type==='video/mp4'?'mp4':'webm';
+        if(file.size>limit)return toast('This file is over 24 MB. Save it in a browser.');
+        if(!file.size)throw Error();
+        const ext=file.type==='text/tab-separated-values'?'tsv':file.type==='image/png'?'png':file.type==='video/mp4'?'mp4':'webm';
         const chunk=96*1024;
         for(let offset=0;offset<file.size;offset+=chunk){
           const raw=await new Promise((ok,fail)=>{
@@ -157,6 +158,7 @@ window.FarmRecorder=(()=>{
             reader.onload=()=>ok(reader.result.split(',')[1]);reader.onerror=fail;
             reader.readAsDataURL(file.slice(offset,offset+chunk));
           });
+          if(!valid())return;
           if(AncestralNative.clipPart(ext,offset,file.size,raw)===false)throw Error();
         }
       }else{
