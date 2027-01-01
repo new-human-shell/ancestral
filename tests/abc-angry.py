@@ -46,12 +46,12 @@ def run(browser):
         p.tap('#abc-exit')
 
     # Every arrangement can earn all three stars by clearing the nearest
-    # target first with a teammate and a well-timed sound wave.
-    assert ev("""() => AngryStage.levels.every(([,par],i)=>{
+    # target first with either the match or a teammate and a timed wave.
+    assert ev("""() => [0,1].every(offset=>AngryStage.levels.every(([,par],i)=>{
         const stage=AngryStage.create(i);
         for(let shot=0;shot<par&&stage.targets().length;shot++){
             const prop=stage.targets().sort((a,b)=>a.position.x-b.position.x)[0];
-            stage.launch((prop.member+1)%7,AngryStage.aim(prop.position));
+            stage.launch((prop.member+offset)%7,AngryStage.aim(prop.position));
             for(let step=0;stage.ball&&step<730;step++){
                 const p=stage.ball.position;
                 if(Math.hypot(p.x-prop.position.x,p.y-prop.position.y)<99)stage.amplify();
@@ -59,7 +59,7 @@ def run(browser):
             }
         }
         return !stage.ball&&!stage.targets().length;
-    })""")
+    }))""")
     abc()
     ev('ABCHouse.open()')
     tile = p.locator('[data-visit=fling]')
@@ -156,10 +156,10 @@ def run(browser):
     p.tap('[data-level="0"]')
     expect(p.locator('.ab-panel')).to_be_hidden()
 
-    # Jung Kook's wave, impact and landing all belong to the same shot.
-    # They can knock down the tower but only crack the microwave once.
-    expect(p.locator('.ab-tip')).to_contain_text('needs 2 hits')
-    expect(p.locator('.ab-team [data-member=jk]')).to_have_class('ab-fear')
+    # The suggested member now smashes the microwave on the first hit.
+    expect(p.locator('.ab-tip')).to_contain_text('One hit')
+    expect(p.locator('.ab-team [data-member=jk]')).to_have_class('ab-smash')
+    expect(p.locator('.ab-team .ab-smash')).to_have_count(1)
     x, y = stage.evaluate("""canvas=>{
         const r=canvas.getBoundingClientRect();
         const first=AngryStage.create(0).targets()[0].position;
@@ -171,17 +171,8 @@ def run(browser):
     p.touchscreen.tap(x, y)
     expect(p.locator('.ab-tip')).to_contain_text('Sound wave')
     p.clock.run_for(3400)
-    expect(p.locator('.ab-count')).to_contain_text('1 left')
-    expect(p.locator('.ab-tip')).to_contain_text('resisted')
-    assert not book()['tickets']
-
-    # Keyboard aim tracks the displaced prop. Replay improves the record but
-    # cannot award a second set of tickets.
-    p.tap('.ab-team [data-member=jk]')
-    stage.press('Space')
-    p.clock.run_for(2500)
     expect(p.locator('.ab-win')).to_be_visible()
-    assert book()['angry']['best'][0] == 2 and book()['tickets'] == 3
+    assert book()['angry']['best'][0] == 1 and book()['tickets'] == 3
     # Inspect a winning shot, seek, rotate and return without simulating
     # another shot or paying out tickets again.
     result = book()
@@ -210,7 +201,7 @@ def run(browser):
     # without a forecast, even for a creator.
     p.tap('.ab-team [data-member=rm]')
     expect(p.locator('.ab-mission b')).to_have_text('RM vs. Microwave')
-    expect(p.locator('.ab-tip')).to_contain_text('One hit')
+    expect(p.locator('.ab-tip')).to_contain_text('Pick Jung Kook')
     track_guides()
     start, end = stage.evaluate("""canvas=>{
         const r=canvas.getBoundingClientRect(),ctx=canvas.getContext('2d');
@@ -231,6 +222,8 @@ def run(browser):
     expect(p.locator('.ab-win')).to_be_visible()
     assert book()['angry']['best'][0] == 1 and book()['tickets'] == 3
     p.tap('[data-ab=next]')
+    expect(p.locator('.ab-tip')).to_contain_text('nearby copies')
+    expect(p.locator('.ab-team [data-member=rm]')).to_have_class('ab-smash')
     p.tap('[data-ab=levels]')
     p.tap('.ab-list [data-level="11"]')
     assert book()['angry']['stage'] == 11

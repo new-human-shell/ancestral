@@ -81,8 +81,8 @@ assert.ok(split.chunks.every(b => b.velocity.x > 0));
 assert.ok(strike('stone', 720).broken);
 
 // A timed wave has travel time. A far speaker should still be present
-// the instant the player taps. A wave and the resulting collisions still
-// count as only one shot against a feared prop.
+// the instant the player taps. A wave and the resulting collisions
+// award just one clear, including when Jung Kook hits the microwave.
 for (const member of [6, 0]) {
   const hits = [];
   const stage = E.create(0,(kind,p,id)=>hits.push([kind,id]));
@@ -96,25 +96,18 @@ for (const member of [6, 0]) {
   assert.ok(stage.items.includes(goal));
   for (let n = 0; n < 730 && stage.ball; n++) stage.tick();
   assert.ok(!stage.ball);
-  if (member === 6) {
-    assert.equal(stage.targets().length, 1);
-    assert.equal(goal.wear, .5);
-    assert.equal(E.hitsNeeded(goal, member), 1);
-    assert.deepEqual(hits.filter(([kind]) => kind === 'resist'), [['resist', 6]]);
-    release(stage, E.aim(goal.position), member);
-    for (let n = 0; n < 730 && stage.ball; n++) {
-      if (Math.hypot(stage.ball.position.x-goal.position.x, stage.ball.position.y-goal.position.y)<99) stage.amplify();
-      stage.tick();
-    }
-  }
+  assert.equal(stage.shots, 1);
   assert.equal(stage.targets().length, 0);
   assert.deepEqual(hits.filter(([kind]) => kind === 'target'), [['target', 6]]);
 }
-// Check the exact same physical impact with and without each fear.
+// Check the exact same physical impact with and without each match.
 // This isolates direct hits from the collapsing supports and sound waves.
 for (let id=0; id<7; id++) {
   for (const thrower of [id,(id+1)%7]) {
-    const stage = E.create(11);
+    const hits=[];
+    const stage = E.create(11,(kind,p,member,info)=>{
+      if(kind==='target')hits.push([member,info.smash,info.range]);
+    });
     const goal = stage.targets().find(t=>t.member===id);
     Body.setPosition(goal,{x:335,y:-350});
     release(stage,{x:100,y:0},thrower);
@@ -122,9 +115,29 @@ for (let id=0; id<7; id++) {
     Body.setVelocity(stage.ball,{x:10,y:0});
     stage.tick();
     assert.ok(stage.contact);
-    assert.equal(stage.targets().includes(goal), thrower===id);
-    if (thrower===id) assert.equal(goal.wear,.5);
+    assert.ok(!stage.targets().includes(goal));
+    assert.deepEqual(hits,[[id,id===thrower,id===thrower?360:180]]);
   }
 }
+// Isolate two props just beyond ordinary blast range. Retire the note
+// away from the second one so only the expanding front can touch it.
+for (const [thrower,second,roster,remaining] of [
+  [6,6,undefined,0], [0,6,undefined,1], [6,5,undefined,1],
+  [6,6,[0,1,2,3,4,5,6],1], [0,6,[0,1,2,3,4,5,6],2]
+]) {
+  const fixture=E.levels.push(['Pair',1,[400,[],6],[684,[],second]])-1;
+  const stage=E.create(fixture,undefined,roster);
+  E.levels.pop();
+  release(stage,{x:100,y:0},thrower);
+  Body.setPosition(stage.ball,{x:371-E.radius-.1,y:-29});
+  Body.setVelocity(stage.ball,{x:10,y:0});
+  stage.tick();
+  assert.ok(stage.contact);
+  assert.ok(stage.targets().length>=1,'the wave takes time to travel');
+  Body.setPosition(stage.ball,{x:900,y:-300});
+  for(let n=0;n<730&&stage.ball;n++)stage.tick();
+  assert.equal(stage.shots,1);
+  assert.equal(stage.targets().length,remaining);
+}
 assert.equal(E.levels.length, 24);
-console.log('PASS 24 stable sets, trajectory, contact, spin, material thresholds, debris, fear hits and waves');
+console.log('PASS 24 stable sets, trajectory, contact, spin, material thresholds, debris, seven one-hit matches and selective waves');

@@ -73,7 +73,7 @@ window.AngryBTS=(()=>{
     const old=book[saveKey];
     const best=levels.map((_,i)=>Number.isSafeInteger(old?.best?.[i])&&old.best[i]>0?old.best[i]:0);
     let level=Number.isInteger(old?.stage)&&levels[old.stage]?old.stage:0;
-    let sound=old?.sound!==false,stage,id,drag,v,raf,last,debt=0,editor,screen,focus,won,wrong,combo,resisted;
+    let sound=old?.sound!==false,stage,id,drag,v,raf,last,debt=0,editor,screen,focus,won,wrong,combo;
     const persist=()=>{book[saveKey]={stage:level,best,sound};save();};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const particles=[],trail=[];
@@ -142,17 +142,16 @@ window.AngryBTS=(()=>{
       count.textContent=stage.shots+' shot'+(stage.shots===1?'':'s')+' · '+n+' left';
       team.querySelectorAll('button').forEach((b,i)=>{
         b.setAttribute('aria-pressed',String(i===id));
-        const active=targets.some(t=>t.member===i&&(!band||E.hitsNeeded(t,i)===2));
+        const active=targets.some(t=>t.member===i);
         b.classList.toggle('ab-live',!band&&active);
-        b.classList.toggle('ab-fear',band&&active);
+        b.classList.toggle('ab-smash',band&&active);
         b.setAttribute('aria-disabled',String(!!stage.ball));
       });
     }
     function primary(i){
       const targets=stage.targets();
       // Keep keyboard aim and the mission card on the same live prop.
-      return (band&&targets.find(t=>E.hitsNeeded(t,i)===2))||
-        targets.find(t=>t.member===i)||targets[0];
+      return targets.find(t=>t.member===i)||targets[0];
     }
     function choose(i,feedback=''){
       if(stage.ball||won)return;
@@ -166,9 +165,9 @@ window.AngryBTS=(()=>{
       mission.lastChild.textContent='★★★  in '+par+' shot'+(par===1?'':'s');
       let hint='Pull back and release, or tap the target.';
       if(band){
-        hint=E.hitsNeeded(target,id)===2?
-          names[id]+' needs 2 hits to beat his fear. Switch for 1.':
-          'One hit! Tap a prop or pull back and release.';
+        if(target.member!==id)hint='Pick '+names[prop]+' for a bigger blast!';
+        else if(stage.targets().some(t=>t!==target&&t.member===id))hint='★ One hit blasts nearby copies too!';
+        else hint='★ One hit! Tap the '+props[prop].toLowerCase()+' to smash it.';
       }else if(target.member!==i){
         hint=names[id]+' clears '+props[id].toLowerCase()+'. Pick a lit portrait to score.';
       }
@@ -177,7 +176,7 @@ window.AngryBTS=(()=>{
     }
     for(const [i,name] of names.entries()){
       const b=document.createElement('button');
-      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+(band?' · Needs two hits on ':' · ')+props[i]);
+      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+(band?' · Extra blast against ':' · ')+props[i]);
       b.dataset.member=ids[i];
       b.innerHTML='<span>'+targetArt(i)+'</span><b>'+name+'</b>';
       b.firstChild.prepend(images[i]);
@@ -194,30 +193,27 @@ window.AngryBTS=(()=>{
       wood:['#ffcb75','#de823c','#ab5631'],stone:['#ded0bf','#a89bae','#746e85'],
       glass:['#caffff','#74e3ff','#ffffff'],speaker:['#262440','#71406c','#ffc750']
     };
-    function effect(kind,{x,y},member,{strength=1,range,vx=0,vy=0,fragment=false}={}){
+    function effect(kind,{x,y},member,{strength=1,range,smash=false,vx=0,vy=0,fragment=false}={}){
       if(kind==='wrong'){wrong=member;return;}
-      if(kind==='resist'){
-        resisted=true;status();
-        tip.textContent=props[member]+' held up! One more hit.';
-        return;
-      }
       if(kind==='miss'||kind==='hit')return;
       const goal=kind==='target',contact=kind==='bounce'||kind==='thud';
       foley.play(kind,fragment ? .34 : strength);
       if(goal){
         combo++;status();
-        tip.textContent=combo>1?combo+' in one shot!':props[member]+' cleared!';
+        tip.textContent=combo>1?combo+' in one shot!':
+          smash?'★ '+names[id]+' smashed the '+props[member].toLowerCase()+'!':props[member]+' cleared!';
       }
-      if(range)particles.push({x,y,r:range,life:range/990,max:range/990,color:goal?colors[id]:'#fff2ad'});
+      if(range)particles.push({x,y,r:range,life:range/990,max:range/990,
+        smash:smash&&!reduced,color:smash?'#ffdc54':goal?colors[id]:'#fff2ad'});
       if(reduced)return;
       if(kind==='bounce'||kind==='speaker'||goal){
         view.kick=Math.max(view.kick,4*strength);
         if(strength>.6&&stage.age<1.55)view.slow=.056;
       }
       if(contact||kind==='pulse')return;
-      const palette=debris[kind]||[colors[id],'#ffdb72','#ff7ea0','#fff'];
-      for(let j=0;j<(goal?24:fragment?4:13)&&particles.length<140;j++){
-        const a=Math.random()*Math.PI*2,speed=70+Math.random()*330;
+      const palette=smash?['#fff9d9','#ffc434','#ff9044',colors[id]]:debris[kind]||[colors[id],'#ffdb72','#ff7ea0','#fff'];
+      for(let j=0;j<(smash?36:goal?24:fragment?4:13)&&particles.length<140;j++){
+        const a=Math.random()*Math.PI*2,speed=70+Math.random()*(smash?515:330);
         const k=1.5+Math.random()*3;
         particles.push({x,y,vx:vx*.55+Math.cos(a)*speed,vy:vy*.55+Math.sin(a)*speed-135,
           life:.36+Math.random()*.42,w:k,h:k*(kind==='wood'?2.6:1.2),rotation:a,spin:Math.sin(a)*14,
@@ -274,9 +270,9 @@ window.AngryBTS=(()=>{
       if(stage.ball){
         if(stage.amplify()&&!combo)tip.textContent='Sound wave!';
       }else if(velocity&&stage.launch(id,velocity)){
-        status();wrong=null;resisted=false;combo=0;last=debt=0;tip.textContent='Tap midair for a sound wave!';
+        status();wrong=null;combo=0;last=debt=0;tip.textContent='Tap midair for a sound wave!';
         view.x=E.start.x;view.previous=guideEnabled()?[]:null;view.zoom=view.slow=view.kick=0;
-        poses=[];recording=stage.targets().every(b=>band?E.hitsNeeded(b,id)===1:b.member===id);
+        poses=[];recording=band||stage.targets().every(b=>b.member===id);
         if(recording)capture();
         foley.play('fire',.25+.75*Math.hypot(velocity.x,velocity.y)/E.reach);
       }
@@ -323,10 +319,9 @@ window.AngryBTS=(()=>{
         trail.length=0;
         const remaining=stage.targets();
         if(!remaining.length)return victory();
-        const next=!band&&combo&&!remaining.some(t=>t.member===id)?remaining[0].member:id;
+        const next=combo&&!remaining.some(t=>t.member===id)?remaining[0].member:id;
         let hint='';
-        if(resisted)hint=props[id]+' resisted. Hit it once more with anyone!';
-        else if(!combo)hint=wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.';
+        if(!combo)hint=wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.';
         choose(next,hint);
       }
     }
@@ -864,10 +859,10 @@ window.AngryBTS=(()=>{
       cache.set(key,canvas);
     }
     const band=theme===concert;
-    const tough=target&&band&&selected&&!item.wear;
+    const smash=target&&band&&selected;
     if(target&&(band||selected)){
       c.beginPath();c.arc(0,0,37,0,Math.PI*2);
-      c.fillStyle=tough?'#f04570':'#ffde5fb0';c.fill();
+      c.fillStyle=smash?'#ffba24':'#ffde5fb0';c.fill();
       c.lineWidth=4;c.strokeStyle='#fffef1';c.stroke();
     }
     c.rotate(angle);
@@ -875,12 +870,12 @@ window.AngryBTS=(()=>{
     if(target&&(icon instanceof HTMLCanvasElement||icon?.complete&&icon.naturalWidth)){
       c.rotate(-angle);
       c.drawImage(icon,-23,-23,46,46);
-      if(band&&(tough||item.wear)){
+      if(smash){
         c.beginPath();c.arc(23,-23,16,0,Math.PI*2);
-        c.fillStyle=tough?'#ad184d':'#362058';c.fill();
+        c.fillStyle='#ffda55';c.fill();
         c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
-        c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
-        c.font='bold 24px sans-serif';c.fillText(tough?'2':'1',23,-22);
+        c.fillStyle='#38204f';c.textAlign='center';c.textBaseline='middle';
+        c.font='bold 24px sans-serif';c.fillText('★',23,-22);
       }
     }
   }
@@ -1433,6 +1428,17 @@ window.AngryBTS=(()=>{
         c.globalAlpha=1-progress*.92;
         dot(p.x,p.y,progress*p.r,null,p.color,6-4*progress);
         dot(p.x,p.y,progress*p.r*.87,null,'#fff9',2);
+        if(p.smash){
+          // The flash stays centered on the broken prop, including in replays.
+          c.translate(p.x,p.y);
+          c.globalAlpha=(1-progress)**2;
+          c.beginPath();
+          for(let i=0;i<24;i++){
+            const a=i*Math.PI/12,r=(i%2?29:i%4?66:93)*(1+progress);
+            c.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+          }
+          c.closePath();finish('#fff2a7','#ffad22',5);
+        }
       }else{
         c.translate(p.x,p.y);c.rotate(p.rotation);
         const {w,h}=p;

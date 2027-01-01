@@ -245,12 +245,11 @@
   #abc-angry[data-game=fling] .ab-photo-grid>div{width:calc(12.5% - 6px)}
 }
 
-/* The small prop on a portrait is that member's fear. The same color and
-   count mark resistant props on stage, even on narrow phone screens. */
-#abc-angry .ab-team .ab-fear svg{box-shadow:0 0 0 2px #ef4970}
-#abc-angry .ab-team .ab-fear span::after{
-  content:"2";position:absolute;bottom:0;right:-8%;width:1.3em;line-height:1.3;
-  border-radius:50%;background:#ad184d;border:1px solid #fff;color:#fff;font-weight:900
+/* Match the gold star on the target to the member's prop badge. */
+#abc-angry .ab-team .ab-smash svg{box-shadow:0 0 0 2px #ffda55}
+#abc-angry .ab-team .ab-smash span::after{
+  content:"★";position:absolute;bottom:0;right:-8%;width:1.3em;line-height:1.3;
+  border-radius:50%;background:#ffda55;border:1px solid #fff;color:#38204f;font-weight:900
 }
 #abc-angry .ab-heading{position:sticky;top:-1px;background:#fff7e7;z-index:1}
 /* The music button stays beside Back in the house. The two fullscreen
