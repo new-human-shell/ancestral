@@ -363,7 +363,7 @@ final class TubeMovies {
             headers.put("Content-Length", Long.toString(body.length));
             if (range != null) headers.put("Content-Range", "bytes " + body.start + "-" + body.end + "/" + movie.size);
             WebResourceResponse response = new WebResourceResponse(mime, null,
-                    range == null ? 200 : 206, range == null ? "OK" : "Partial Content", headers, body);
+                    range == null ? 200 : 206, range == null ? "OK" : "Partial Content", headers, body.forWebView());
             fd = null; // WebView owns and closes the response stream.
             return response;
         } catch (IOException | RuntimeException missing) {
