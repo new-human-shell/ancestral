@@ -237,41 +237,40 @@ window.FarmDevices=(()=>{
       r(10,26,16,4,ink);for(let x=11;x<26;x+=2){r(x,27,1,2,gold);r(x,27,1,1,sun);}
       d.restore();
     }else if(id==='goStrokeYourself'){
-      // The standalone app's grinning comedy mic, down to the two sparks.
+      // The sweating cane from the standalone app, redrawn for the phone grid.
       d.save();d.scale(.5,.5);
-      const ink='#192920',light='#fff8df',shade='#e7c875';
-      e(18,17,12,12,'#ee502a');
-      const mic=[
-        '.......oooooo.......',
-        '......owwwwwwo......',
-        '.....owwwwwwwso.....',
-        '.....owwwwwwwso.....',
-        '.....oooowwoooo.....',
-        '.....owwwwwwwso.....',
-        '..oo.owwwwwwwso.oo..',
-        '.owo.oooowwoooo.owo.',
-        '.owo.owwwwwwwso.owo.',
-        '.owo.owowwwowso.owo.',
-        '.owo.owwooowwso.owo.',
-        '.owo.owwwwwwwso.owo.',
-        '..owo.owwwwwso.owo..',
-        '..owo..oooooo..owo..',
-        '...owo........owo...',
-        '....owoooooooowo....',
-        '.....owwwwwwwwo.....',
-        '......oooooooo......',
-        '........ooso........',
-        '........ooso........',
-        '.......oooooo.......',
-        '.....oowwwwwwoo.....',
-        '....oooooooooooo....'
+      const colors={o:'#14221c',r:'#f75525',s:'#bb301c',w:'#fff5ce',b:'#30c4ff',a:'#188ace'};
+      const cane=[
+        '..................ooo......',
+        '.................obbwo.....',
+        '................obbwbo.....',
+        '................obaao...oo.',
+        '................ooo...oobbo',
+        '..........ooooo......obbbwo',
+        '........oorwwrroo...obbwbao',
+        '.......orwwrrrrrso..ooaaao.',
+        '......orwrrrooorrro...ooo..',
+        '.....orwrrro..orrso........',
+        '.....orrrro...orrso.oooo...',
+        '....orrrso...orrrso..obboo.',
+        '....orrrso...orrso....obwbo',
+        '...orrrso....osso.....oabao',
+        '...orrrso.....oo.......ooo.',
+        '...orrrso..................',
+        '..orrrso...................',
+        '..orrrso...................',
+        '..orrrso...................',
+        '.orrrso....................',
+        '.oooooo....................',
+        '.owooowo...................',
+        'owowowoo...................',
+        'owowowoo...................',
+        'oooooooo...................',
+        '..ooooo....................'
       ];
-      const colors={o:ink,w:light,s:shade};
-      mic.forEach((row,j)=>[...row].forEach((v,i)=>{
-        if(v!=='.')r(8+i+Math.round((16-j)/5),5+j,1,1,colors[v]);
+      cane.forEach((row,y)=>[...row].forEach((c,x)=>{
+        if(c!=='.')r(5+x,4+y,1,1,colors[c]);
       }));
-      r(8,6,2,7,light);r(6,8,6,2,light);
-      r(30,13,1,5,light);r(28,15,5,1,light);
       d.restore();
     }else if(id==='btsIdeas'){
       // The standalone icon's speech bubble and spark, at phone scale.
