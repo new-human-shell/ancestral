@@ -6,10 +6,10 @@ window.FarmSixAscension=(()=>{
   const sat=n=>max(0,min(1,n)),ease=n=>{const v=sat(n);return v*v*(3-2*v);};
   const art={};
   function preload(){
-    for(const id of ['heavens','regent','caller']){
+    for(const id of ['heavens','regent','caller','gurion','regentFace']){
       if(art[id])continue;
       const image=art[id]=new Image();
-      image.src='art/side-b-'+id+'.webp';
+      image.src=id==='regentFace'?'art/regent-face.webp':'art/side-b-'+id+'.webp';
       image.decode?.().catch(()=>{});
     }
   }
@@ -219,7 +219,7 @@ window.FarmSixAscension=(()=>{
       if(!ready('regent'))return;
       const {late,t}=options;
       c.save();c.globalAlpha*=1-fade;
-      const model=window.FarmSixRegent?.draw(c,w,h,options,art.regent);
+      const model=window.FarmSixRegent?.draw(c,w,h,options,art.regent,art.regentFace);
       if(model){
         const {project}=model;
         c.save();c.globalCompositeOperation='lighter';
@@ -227,6 +227,7 @@ window.FarmSixAscension=(()=>{
         const power=options.cast||0;
         const key=options.shot?.enemy&&options.shot.threat.key;
         for(const s of [-1,1]){
+          if(s===-1&&options.phone>0)continue;
           const [ax,ay,scale]=project('hand'+s,[s*441,167,312]);
           const lit=key==='fork'?s<0:key==='curfew'?s>0:true;
           const r=scale*(44+95*power*lit+11*cos(3*t+s));
@@ -269,6 +270,28 @@ window.FarmSixAscension=(()=>{
       // invocation banner even in short landscape.
       const headroom=sat((420-h)/200),frame=samson||reduced?1:ease(q/.38);
       opts.focusY=100+(427-(182+164*headroom)*frame)/(1+4*opts.close);
+      // Only the indicated shots break the neutral expression. The camera
+      // holds through the change in gaze before cutting to the target.
+      const phone=key==='chains'&&p>=.55,beat=phone?ease((p-.55)/.106):push;
+      const expression=phone?'sideEye':samson?'glare':
+        key==='necromancy'?'smirk':key==='idf'?'command':key==='mossad'?'sideEye':null;
+      if(expression&&!reduced&&(!samson||p>=.71)){
+        const dramatic=samson||phone||key==='necromancy';
+        opts.expression=expression;
+        if(!dramatic){
+          opts.close+=.255*beat;opts.focusY+=(156-opts.focusY)*beat;
+          opts.orbit*=1-.54*beat;opts.flare*=1-.99*beat;
+        }
+        opts.expressionAmount=phone?ease((p-.573)/.071):ease((beat-.18)/.65);
+        if(dramatic){
+          opts.close=phone?.74+.52*beat:samson?.69+.68*beat:opts.close+.73*beat;
+          opts.focusY=phone||samson?103:opts.focusY+(101-opts.focusY)*beat;
+          opts.orbit=phone?.23-.16*beat:samson?-.23+.29*beat:-.31*beat;
+          opts.tilt=-.043*beat;opts.flare=0;opts.cast*=1-.92*beat;
+          rect(c,0,0,w,h,'rgba(2,1,18,'+(.67*beat)+')');
+        }
+        if(phone){opts.phone=ease((p-.553)/.081);opts.cast=0;}
+      }
       if(!body(c,w,h,opts))paintedBoss(c,w,h,opts,opts.cast);
     }
     function stageBoss(c,w,h,t,late,power,fade,scene){
@@ -809,6 +832,18 @@ window.FarmSixAscension=(()=>{
       c.save();
       c.globalAlpha=sat((1-p)*4);
       const hue=shot.guard||shot.shield?ice:kind==='physical'||key==='flare'?gold:kind==='magic'?'#95c8ff':'#ff86c9';
+      if(key==='objection'){
+        // A parliamentary gavel interrupts from the new ally's spot.
+        const u=bx+(x-bx)*q,v=by+(y-by)*q-unit*.23*sin(q*PI);
+        c.translate(u,v);c.scale(unit/640,unit/640);c.rotate(-1.7+q*6.14);
+        const cam=window.FarmSixTableaux.camera(c,160,160,[0,0,0],4,q*3,.38,330);
+        cam.tube([0,-.84,0],[0,0,0],.069,.044,0x92512d);
+        for(const s of [-1,1]){
+          cam.tube([0,0,0],[s*.34,0,0],.14,.17,0x813527);
+          cam.tube([s*.19,0,0],[s*.26,0,0],.186,.188,0xfbc649);
+        }
+        cam.flush();c.restore();return;
+      }
       if(key==='claw'){
         // The rings on his knuckles leave three short, parallel scratches.
         c.save();c.translate(bx,by);c.rotate(Math.atan2(y-by,x-bx));
@@ -889,14 +924,22 @@ window.FarmSixAscension=(()=>{
         const impact=shot?.resolved&&!reduced?sin(PI*sat((p-at)/(1-at))):0;
         const dx=impact*(spell?3:1.5)*cos(t*51);
         const effect=window.FarmSixInvocations;
-        const typesetter=spell&&shot.threat.caster==='typesetter';
+        const caster=spell&&shot.threat.caster,other=caster&&caster!=='boss';
         const {feet,high,offset}=reinforcement(w,h);
-        // The book belongs to the armoured summon on the right. Keep the same
-        // suit through the dissolve, then frame it to the left of the token.
+        const gx=cx,gy=h*.52;
+        const subject=spell&&{
+          id:shot.threat.victims?.[0],name:shot.threat.victimName,portrait:art.gurion,
+          line:shot.threat.line,reply:shot.threat.answer,
+          draw(ctx,x,y,k,pose='idle',face='down'){
+            if(this.id)drawActor(ctx,this.id,x,y,t,k,pose,face);
+          }
+        };
+        // Keep the same suit through the dissolve, then frame it opposite
+        // its token. No second copy of either the boss or the caster.
         const castFrame=(ctx,width,height,key,progress)=>{
-          if(!typesetter)return drawCast(ctx,width,height,key,progress,scene);
-          const q=ease(progress/.15),size=high+(unit*.88-high)*q;
-          effect.giant(ctx,'typesetter',cx+offset*(1-q)-unit*.08*q,
+          if(!other)return drawCast(ctx,width,height,key,progress,scene);
+          const dir=caster==='bailiff'?-1:1,q=ease(progress/.15),size=high+(unit*.88-high)*q;
+          effect.giant(ctx,caster,cx+dir*(offset*(1-q)-unit*.11*q),
             feet+(h*.52+size*.5-feet)*q,size,t);
         };
         const samson=spell&&shot.threat.key==='samson';
@@ -908,11 +951,11 @@ window.FarmSixAscension=(()=>{
         // The middle of every spell is opaque. Do not composite a second
         // full-size sky or draw the rest of the party underneath the effect.
         if(spell&&!quick&&(reduced||p>=.08&&p<=.90)){
-          effect.draw(c,w,h,shot.threat.key,reduced ? .62 : p,ready('heavens')?art.heavens:null,castFrame);
+          effect.draw(c,w,h,shot.threat.key,reduced ? .62 : p,ready('heavens')?art.heavens:null,castFrame,subject);
           banner(c,w,24,shot.threat.name);
           answerLight(c,w,h,shot,t);
           if(shot.resolved&&shot.lost&&!shot.answered)
-            label(c,(shot.guard?'BRACE   ':'')+damageReadout+' HP',cx,h*.84,24,white);
+            label(c,(shot.guard?'BRACE   ':'')+damageReadout+' HP',cx,h*(shot.threat.key==='blew'?.925:.866),22,white);
           return;
         }
         c.save();c.translate(dx,0);
@@ -920,11 +963,11 @@ window.FarmSixAscension=(()=>{
         // While the sky dissolves the casting shot draws the only model.
         // Rendering both poses produces a second set of hands in the fade.
         const casting=spell&&!quick&&!samson&&p>0&&p<.08;
-        const [bx,by]=casting&&!typesetter?[cx,h*.32]:
-          stageBoss(c,w,h,t,late,typesetter?0:power,sat(fall*3),typesetter?{...scene,shot:null}:scene);
+        const [bx,by]=casting&&!other?[cx,h*.32]:
+          stageBoss(c,w,h,t,late,other?0:power,sat(fall*3),other?{...scene,shot:null}:scene);
         const aim=hit?shot.target:scene.target,dir=aim==='bailiff'?-1:aim==='typesetter'?1:0;
-        const aimX=dir?cx+dir*offset:bx,aimY=dir?feet-high*.63:by;
-        const hasAdds=adds.bailiff||adds.typesetter;
+        const center=aim==='gurion',aimX=center?gx:dir?cx+dir*offset:bx,aimY=center?gy:dir?feet-high*.63:by;
+        const hasAdds=adds.bailiff||adds.typesetter||adds.gurion;
         platform(c,w,h,t,late);
         for(const [key,dir] of [['bailiff',-1],['typesetter',1]]){
           // Let the final strike land before the armour leaves the field.
@@ -935,8 +978,22 @@ window.FarmSixAscension=(()=>{
           effect?.giant?.(c,key,cx+dir*offset,feet,high,t);
           c.restore();
         }
+        if(adds.gurion){
+          const tall=unit*.225;
+          oval(c,gx,gy+tall*.48,tall*.4,tall*.082,'#100524cb');
+          glow(c,gx,gy,tall*.78,'#70f9be7c');
+          if(ready('gurion'))c.drawImage(art.gurion,gx-tall/3,gy-tall*.5,2*tall/3,tall);
+          else label(c,'Ben-Gurion',gx,gy,16,ice,tall);
+          if(scene.gurionLine){
+            const bw=min(w*.78,scene.gurionLine.length*8+22),y=gy-tall*.5-33;
+            c.save();c.fillStyle='#120c27';c.strokeStyle='#a2ffcf';c.lineWidth=1.5;
+            c.beginPath();c.roundRect(gx-bw*.5,y-12,bw,24,5);c.fill();c.stroke();
+            c.beginPath();c.moveTo(gx+6,y+12);c.lineTo(gx+14,y+12);c.lineTo(gx+5,y+19);c.fillStyle='#a2ffcf';c.fill();
+            label(c,scene.gurionLine,gx,y+1,16,white,bw-10);c.restore();
+          }
+        }
         if(hasAdds&&!spell&&!fall){
-          const y=dir?aimY-high*.44:by-unit*.18;
+          const y=center?gy-unit*.117:dir?aimY-high*.44:by-unit*.18;
           c.save();c.translate(aimX,y+(reduced?0:2*sin(t*5)));
           c.beginPath();c.moveTo(-9,-10);c.lineTo(9,-10);c.lineTo(0,0);c.closePath();
           c.fillStyle=gold;c.fill();c.strokeStyle=night;c.lineWidth=1.5;c.stroke();c.restore();
@@ -948,16 +1005,26 @@ window.FarmSixAscension=(()=>{
           const x=cx+(i-(n-1)/2)*min(w*.131,unit*.164),y=min(ys,h-24)-abs(i-(n-1)/2)*unit*.021;
           const id=actors[i],acting=shot&&!spell&&(id===attacker||shot.partner&&id===ally);
           const scale=min(w/251,h/189),jump=acting&&!reduced?sin(p*PI)*unit*.046:0;
-          const victim=quick&&shot.threat.victims.includes(id);
+          const victim=spell&&shot.threat.victims?.includes(id);
           const pose=stage==='lost'||shot?.hits?.[id]&&scene.down?.includes(id)?'down':fall?'win':
-            shot?.guard||shot?.shield?'guard':spell&&(!quick||victim)&&p>at-.03&&p<.93?'hit':acting?shot.key==='strike'?'attack':'cast':'idle';
+            shot?.guard||shot?.shield?'guard':spell&&(!shot.threat.victims||victim)&&p>at-.03&&p<.93?'hit':acting?shot.key==='strike'?'attack':'cast':'idle';
 
           oval(c,x,y,12*scale,3*scale,'#100921b3');
           if(id===attacker&&!fall){
             oval(c,x,y,14*scale,3.2*scale,gold,1);star(c,x,y-35*scale,3.6,white);
           }
           c.save();if(cast?.id===id&&stage!=='reply')c.globalAlpha=.37;
-          drawActor(c,id,x,y-jump,t,scale,pose,'up',id==='yhwh'&&acting&&pose==='cast'&&p>.39&&p<.76,id==='gpt'?p:undefined);c.restore();
+          drawActor(c,id,x,y-jump,t,scale,pose,'up',id==='yhwh'&&acting&&pose==='cast'&&p>.39&&p<.76,id==='gpt'?p:undefined);
+          const ailment=scene.ailments?.[id];
+          if(ailment==='blew')window.FarmSixRevenant?.dress(c,x,y-jump,scale,pose,'up');
+          else if(ailment==='association'){
+            line(c,x-9*scale,y-jump-4*scale,x+9*scale,y-jump-21*scale,'#ff526c',2);
+          }else if(ailment==='dentistry'){
+            for(let j=0;j<3;j++){
+              const a=t*3+j*TAU/3;star(c,x+cos(a)*scale*10,y-jump-(31+sin(a)*3)*scale,2.4*scale,gold);
+            }
+          }
+          c.restore();
           const recovery=!spell&&shot?.recovery?.[id];
           if(shot?.guard||shot?.shield||recovery){
             oval(c,x,y-15*scale,17*scale,20*scale,shot.guard?'#8deaff55':'#90ffbb55');
@@ -965,8 +1032,8 @@ window.FarmSixAscension=(()=>{
           }
           if(recovery&&shot.resolved)
             label(c,'+'+recovery,x,y-35*scale-impact*10,19,'#a8ffd0',unit*.124);
-          if(victim){
-            volley(c,shot,x,y-15*scale,bx,by,unit,t);
+          if(quick&&victim){
+            volley(c,shot,x,y-15*scale,caster==='gurion'?gx:bx,caster==='gurion'?gy:by,unit,t);
             if(shot.resolved)label(c,'−'+shot.hits[id],x,y-35*scale-impact*10,19,white);
           }
           if(acting&&hit){
@@ -985,7 +1052,7 @@ window.FarmSixAscension=(()=>{
           }
         }
         c.restore();
-        if(spell&&!quick&&!reduced&&effect)effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null,casting?castFrame:undefined);
+        if(spell&&!quick&&!reduced&&effect)effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null,casting?castFrame:undefined,subject);
         if(spell){
           banner(c,w,24,shot.threat.name);
         }else if(hp&&!scene.enemyBars){

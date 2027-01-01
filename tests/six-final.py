@@ -83,9 +83,9 @@ def exercise(browser):
             d.setTransform(1,0,0,1,side,(height-216)/2);tick();
             if(!d.getImageData(0,0,1,1).data[3]||!d.getImageData(width-1,height-1,1,1).data[3])throw Error('Empty border');
         };
-        window.begin=(wear={})=>{
+        window.begin=(wear={},resume)=>{
             window.fight?.stop();
-            window.fight=FarmSixFinal.start({d,controls,party,wear,drawHero:room.draw,portrait:room.portrait,
+            window.fight=FarmSixFinal.start({d,controls,party,wear,resume,drawHero:room.draw,portrait:room.portrait,
                 button(host,label,fn){const b=document.createElement('button');
                     b.textContent=label;b.onclick=fn;host.append(b);return b;},
                 heading:(...args)=>events.push(args),score:{cue:q=>events.push(q)},
@@ -115,7 +115,7 @@ def exercise(browser):
         sixFinalPilot();begin();size(352,216,0);
     }""")
     assert ev("events.at(-2)==='lost'")
-    ev("window.met=[]")
+    ev("window.met=[];window.attacks=new Set()")
     # Let the browser present and collect each group of frames, particularly
     # on devices whose graphics memory is shared with the test runner.
     for _ in range(16):
@@ -123,6 +123,7 @@ def exercise(browser):
         if ev("""()=>{
         for(let i=0;i<10;i++){
           const s=inspect();checkPanel();
+          if(s.stage==='choice')attacks.add(s.threat.key);
           if(s.stage==='lost')throw Error('Party down '+JSON.stringify(s));
           if(s.stage==='copy'){
             met.push(s.missing);
@@ -140,6 +141,7 @@ def exercise(browser):
     }"""):break
     p.request_gc()
     assert ev('met')==['jarrod','mei','jason'],(ev('met'),ev('inspect()'))
+    assert {'academic','elsevier','paywall','association','blew','dentistry','necromancy','objection'} <= set(ev('[...attacks]'))
     result=ev('inspect()')
     assert ev("events.filter(e=>typeof e==='string').slice(-5)")==['silence','tape-stop','jam-chair','six-o-clock','won'],result
     assert len(result['served'])==21 and result['turn']>=30
@@ -162,6 +164,18 @@ def exercise(browser):
       if(answer().dataset.beat!=='answered')throw Error('No response');
       for(let i=0;i<40&&inspect().stage==='action';i++)tick();
       if(inspect().turn!==3||inspect().enemy!==hp-42-24)throw Error('Wrong counter damage');
+    }""")
+    ev("""()=>{
+      begin();
+      const save={...fight.snapshot(),adds:{gurion:48,bailiff:62,typesetter:76}};
+      begin({},save);size(352,216,0);
+      const rack=modal.querySelector('.sf-foes');rack.style.maxWidth='320px';
+      if(rack.children.length!==4||[...rack.querySelectorAll('span')].some(b=>b.scrollWidth>b.clientWidth))
+        throw Error('Four-foe HUD clipped');
+      fight.tap(176,112);
+      if(inspect().target!=='gurion'||inspect().turn!==0)throw Error('Tap Ben-Gurion');
+      fight.tap(176,62);
+      if(inspect().target!=='boss')throw Error('Boss obscured by Ben-Gurion');
     }""")
     p.request_gc()
     ev("""()=>{

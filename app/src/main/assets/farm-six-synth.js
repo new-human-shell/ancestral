@@ -263,7 +263,8 @@ window.FarmSixSynth=(()=>{
   }
   function invocation(key,step,at){
     stopInvocation();
-    if(!key||ctx.state!=='running'||(![0,1,2].includes(step)&&!(key==='samson'&&[3,4,5,6,7].includes(step))))return;
+    if(!key||ctx.state!=='running'||(![0,1,2].includes(step)&&
+       !(['samson','chains','dentistry','association'].includes(key)&&[3,4,5,6,7].includes(step))))return;
     const bus=invocationBus=ctx.createGain();
     bus.connect(out);
     const note=(voice,from,to,len,level,delay=0)=>tone(bus,voice,from,at+delay,len,level,to);
@@ -325,8 +326,52 @@ window.FarmSixSynth=(()=>{
         }else{strike(root+14,book?720:410);noiseAt(1970,.14,.32,.053);}
         break;
       }
+      case 'association':
+        if(!step)links(76,.082);
+        else if(step===3){ // shutter, film advance
+          noiseAt(4200,.039,.42);noiseAt(1260,.088,.32,.091);
+          note('pulse',48,63,.34,.077,.14);noiseAt(580,.34,.18,.15);
+        }else if(step===4){
+          for(const [i,n] of [66,73,78,77,73].entries())note('brass',n,n,.156,.16,i*.123);
+        }else if(step===5)for(let i=0;i<4;i++)note('pluck',81-5*i,68-5*i,.079,.17,i*.092);
+        else if(step===6){paper(1800,.02);strike(53,700);}
+        else if(step===7){
+          for(const [i,d] of [0,.23,.37,.45].entries())note('bell',91,91,.22,.2/(i+1),d);
+          noiseAt(301,.14,.36,.5);
+        }else strike(49,830);
+        break;
+      case 'blew':
+        if(!step){
+          noiseAt(1850,.76,.21);
+          for(let i=0;i<8;i++)note('pluck',55+3*i,57+3*i,.102,.129,i*.073);
+        }else if(step===1){
+          for(const [i,n] of [95,89,86,81].entries())note('bell',n,n,.27,.131,i*.136);
+        }else{noiseAt(3310,.076,.45);note('horn',61,45,.541,.176);}
+        break;
+      case 'dentistry':
+        if(!step){noiseAt(361,.763,.38);noiseAt(741,.43,.18,.51);}
+        else if(step===3){note('bass',39,30,.72,.28);noiseAt(407,.53,.28);}
+        else if(step===1){links(79,.047);strike(59,882);}
+        else if(step===4){noiseAt(3310,.871,.37);note('sine',77,88,.671,.076);}
+        else for(let i=0;i<5;i++)note('bell',84-i*3,75-i*3,.163,.138,i*.143);
+        break;
+      case 'necromancy':
+        if(!step){
+          for(const n of [33,40,45])note('horn',n,n+12,1.54,.139);
+          noiseAt(680,1.23,.24);
+        }else if(step===1){links(68,.051);note('pluck',48,61,.21,.19,.24);}
+        else{strike(41,680);note('horn',52,47,.39,.129,.12);}
+        break;
       case 'chains':
         if(!step)links(66,.041);
+        else if(step===3){
+          for(let j=0;j<4;j++){
+            noiseAt(2170,.076,.28,.883+j*.109);note('pluck',54,44,.064,.16,.89+j*.109);
+          }
+        }else if(step===4){
+          noiseAt(680,.32,.24);
+          for(const n of [69,70.5])note('sine',n,n,.557,.099,.65);
+        }
         else if(step===1){
           for(const t of [0,.138,.58,.718]){
             note('sine',91,91,.073,.092,t);

@@ -66,17 +66,39 @@ TEST = """() => {
     check(bosses===(p<.08?1:0),'boss in Elsevier insert');
     check(suits.join()==='typesetter'&&labels.includes(threat.name),'wrong Elsevier caster');
   }
+  for(const [caster,keys] of [['typesetter',['paywall','academic']],['bailiff',['blew','association','dentistry']]]){
+    for(const key of keys){
+      suits=[];bosses=0;
+      stage.arena(c,{time:1,actors:[],stage:'action',fall:0,hp:500,total:855,
+        adds:{[caster]:54},shot:{enemy:true,p:.15,threat:{key,caster,name:key}}});
+      check(!bosses&&suits.join()===caster,'wrong caster '+key);
+    }
+  }
   FarmSixInvocations.giant=giant;stage.stop();delete window.FarmSixVisitor;
-  check(duration('chains')===10200,'full pager sequence');
+  check(duration('chains')===14100,'full pager sequence');
   render('chains',.25);
   check(labels.includes('PAGERS')&&labels.some(s=>s.startsWith('A  ·')),'original shipment');
-  render('chains',.47);
+  render('chains',.37);
   check(labels.some(s=>s.startsWith('B  ·'))&&!labels.some(s=>s.startsWith('A  ·')),'swap');
-  render('chains',.555);
-  check(labels.includes('15:30')&&!labels.includes('1 NEW PAGE'),'idle LCD');
-  const page=render('chains',.64);
+  const panels=['WATERFRONT','MARKET','STATION','ROOFTOP'];
+  const clips=render('chains',.45);
+  check(panels.every(city=>labels.includes(city))&&labels.includes('15:30'),'missing recipients or idle LCD');
+  check(render('chains',.54)!==clips,'no belt clip movement');
+  casts=[];render('chains',.63);
+  check(casts.join()==='chains'&&!labels.includes('1 NEW PAGE'),'call before page');
+  render('chains',.715);
   check(labels.includes('1 NEW PAGE'),'missed page');
-  check(render('chains',.798)!==page&&page===render('chains',.64),'impact or rewind');
+  const page=render('chains',.75);
+  check(panels.every(city=>labels.includes(city)),'split lost before impact');
+  check(render('chains',.798)!==page&&page===render('chains',.75),'impact or rewind');
+  for(const [key,p,line] of [['academic',.86,'REJECTED'],['association',.56,'1 PHOTO. 6 EXPERTS.'],
+      ['association',.85,'0 FRIENDS'],['blew',.84,'NO PHOTOS'],['dentistry',.76,'HA'],
+      ['necromancy',.63,'Who the hell are you?']]){
+    const hash=render(key,p);
+    check(labels.includes(line),'missing '+key+' beat '+line+' '+labels);
+    render(key,.29,352,216);
+    check(hash===render(key,p),'unstable rewind '+key);
+  }
   const metal=FarmSixTableaux.strand;
   let harness=0;
   FarmSixTableaux.strand=(...args)=>{harness++;metal(...args);};
@@ -91,7 +113,13 @@ TEST = """() => {
   check(heard.join()==='3,3,3,3,4,5,6,7','duplicate sound cues');
   cues({threat:s.threat,p:.61,skip:true},fx);
   check(heard.length===8,'audio after skip');
-  for(const key of ['proxy','goyslop','idf','mossad','theft','academic','elsevier','paywall','bailiff','typesetter','chains']){
+  for(const [key,t] of [['association',.384],['blew',.35],['dentistry',.66],['chains',.566],['necromancy',.5]]){
+    const sample={threat:{key},p:t},n=heard.length;
+    check(cues(sample,fx),'missing score '+key);
+    cues(sample,fx);cues({...sample,p:1,skip:true},fx);
+    check(heard.length===n+1,'missed or repeated cue '+key);
+  }
+  for(const key of ['association','blew','dentistry','necromancy','proxy','goyslop','idf','mossad','theft','academic','elsevier','paywall','bailiff','typesetter','chains']){
     check(duration(key)>=6500&&duration(key)<duration('samson'),'duration '+key);
     const caster=render(key,.15);
     check(casts.at(-1)===key,'missing 3D cast '+key);
@@ -104,7 +132,7 @@ TEST = """() => {
 
 def run(browser):
     p = browser.new_page()
-    for name in ('farm-land.js', 'farm-six-tableaux.js', 'farm-six-invocations.js', 'farm-six-ascension.js'):
+    for name in ('farm-land.js', 'farm-six-tableaux.js', 'farm-six-forge.js', 'farm-six-revenant.js', 'farm-six-invocations.js', 'farm-six-ascension.js'):
         p.add_script_tag(content=(ASSETS / name).read_text())
     p.evaluate(TEST)
     p.close()

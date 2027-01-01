@@ -10,17 +10,20 @@ ASSETS = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 def run(browser):
     page = browser.new_page()
     page.add_script_tag(content=(ASSETS / 'farm-six-regent.js').read_text())
-    src = 'data:image/webp;base64,' + b64encode((ASSETS / 'art/side-b-regent.webp').read_bytes()).decode()
+    src = ['data:image/webp;base64,' + b64encode((ASSETS / 'art' / name).read_bytes()).decode()
+           for name in ('side-b-regent.webp', 'regent-face.webp')]
     counts = page.evaluate("""async src=>{
-        const img = new Image();
-        img.src = src;
-        await img.decode();
+        const [img,face]=await Promise.all(src.map(async uri=>{
+          const image=new Image();image.src=uri;
+          await image.decode();
+          return image;
+        }));
         const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
         const w=c.canvas.width=352,h=c.canvas.height=502;
         const check=(ok,label)=>{if(!ok)throw Error(label)};
-        const draw=opts=>{
+        const draw=(opts,atlas=face)=>{
           c.clearRect(0,0,w,h);
-          const mesh=FarmSixRegent.draw(c,w,h,{t:1,...opts},img);
+          const mesh=FarmSixRegent.draw(c,w,h,{t:1,...opts},img,atlas);
           check(mesh&&mesh.joints>=36&&mesh.triangles>10000,'No articulated 3D mesh');
           const rgba=c.getImageData(0,0,w,h).data;
           let covered=0,hash=0;
@@ -54,6 +57,29 @@ def run(browser):
         const [x,y,k]=close.project('head',[0,80,91]);
         check(k>4*a.project('head',[0,80,91])[2]&&Math.abs(x-w/2)<w*.1&&
               y>h*.29&&y<h*.61,'Entrance missed its close-up');
+        const portrait={close:1.2,focusY:103};
+        const neutral=draw(portrait),fallback=draw(portrait,null);
+        check(fallback.hash!==neutral.hash&&draw(portrait).hash===neutral.hash,
+              'Face atlas failed to replace the fallback painting');
+        const looks=['glare','smirk','sideEye','command'];
+        const posed=looks.map(expression=>{
+          check(draw({...portrait,expression,expressionAmount:0}).hash===neutral.hash,
+                'Expression appeared before cue '+expression);
+          return draw({...portrait,expression,expressionAmount:1}).hash;
+        });
+        check(new Set([...posed,neutral.hash]).size===5,'Repeated close-up expressions');
+        const gap=(m,key,p,other,q)=>{
+          const a=m.project(key,p),b=m.project(other,q);
+          return Math.hypot(a[0]-b[0],a[1]-b[1]);
+        };
+        for(const phone of [.05,.45,.8,1]){
+          const m=draw({...portrait,phone,expression:'sideEye',expressionAmount:phone});
+          check(gap(m,'arm-1',[-355,425,75],'fore-1',[-355,425,75])<.1,'Elbow disconnected');
+          check(gap(m,'fore-1',[-461,285,241],'receiver',[-36,122,1])<.1,'Wrist disconnected');
+          const ear=gap(m,'head',[-79,110,4],'receiver',[7,0,0]);
+          check(phone===1?ear<20:ear>30,'Handset did not rise to the ear');
+        }
+        check(draw(portrait).hash===neutral.hash,'Phone or expression persisted after the cut');
         const punch=draw({shot:{enemy:true,p:.64,threat:{kind:'physical'}}});
         check(delta(a,punch,'finger-1.3','hand-1',[-490,140,292])>2,'Fist did not close');
         check(delta(a,punch,'finger-1.3.2','finger-1.3',[-481,97,295])>2,'Finger tip locked');
@@ -85,7 +111,7 @@ def run(browser):
     page.add_script_tag(content=(ASSETS / 'farm-six-regent.js').read_text())
     assert page.evaluate("FarmSixRegent.draw(null,352,216,{},null)===null")
     page.close()
-    print('PASS 3D views, vertical hover, close-up, still, grasp, spell, phase II, resume and no WebGL:', *counts)
+    print('PASS 3D views, vertical hover, four portrait cues, handset, still, grasp, spell, phase II, resume and no WebGL:', *counts)
 
 
 if __name__ == '__main__':

@@ -646,8 +646,8 @@ window.FarmSixQuest=(()=>{
         calls:'December 2026',school:'Middle school',high:'High school',home:'Back home',
         college:'Routes',board:'The switchboard',nameless:'The other Friday',
         netanyahu:'Final battle',officer:'Earlier battles',
-        'attack-proxy':'Netanyahu','attack-bailiff':'The Bailiff',
-        'attack-typesetter':'The Typesetter','attack-samson':'Last resort',octet:'The party'
+        'attack-proxy':'Netanyahu','attack-bailiff':'The Bailiff','attack-chains':'Netanyahu',
+        'attack-typesetter':'The Typesetter','attack-necromancy':'Netanyahu','attack-samson':'Last resort',octet:'The party'
       };
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
       const panels=chapters.map(([section,entries],index)=>{

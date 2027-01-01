@@ -56,7 +56,8 @@ window.FarmSixRegent=(()=>{
         const dx=sub(grid[k+(i<nx?1:0)][0],grid[k-(i?1:0)][0]);
         const dy=sub(grid[k+(j<ny?stride:0)][0],grid[k-(j?stride:0)][0]);
         const n=unit(cross(dx,dy));
-        vertices.push(...p,...n,...m,(543+uv[0])/1086,uv[1]/1448);
+        if(bone.id==='head')vertices.push(...p,...n,...m,uv[0],uv[1]);
+        else vertices.push(...p,...n,...m,(543+uv[0])/1086,uv[1]/1448);
         if(i<nx&&j<ny){
           const v=base+k;
           indices.push(v,v+1,v+stride,v+stride,v+1,v+stride+1);bone.count+=6;
@@ -104,75 +105,74 @@ window.FarmSixRegent=(()=>{
         cord(pts,r*.061,gold,5);
       }
     }
-    // Vary the depth of successive horizontal sections through the jaw,
-    // cheekbones, brow, forehead and skull. The texture fades at the temples.
+    // The portrait atlas is registered to the straight-on reference. One
+    // head unit spans two texels. The other six views supply the folds,
+    // parting, mouth and eye detail and the asymmetric expression targets.
     part('neck');
-    lathe([[128,64,61,-8],[176,60,59,-8],[192,61,60,-7],[214,65,63,-4],[229,71,68,0],[256,81,71,-3]],skin,32,
+    lathe([[124,53,55,-8],[176,54,55,-8],[192,56,57,-7],[214,61,62,-4],[229,71,68,0],[256,81,71,-3]],skin,32,
       (p,a)=>{
         const shade=.67+.33*smooth((p[1]-174)/38);
         const flesh=material(0x894943,.025);
         return [p,painted(flesh,smooth(cos(a)*2)*shade),[p[0]*.93,min(214,188+max(0,p[1]-170)*.56)]];
       });
     part('head');
-    const rows=[[1,0,0,-9],[2,10,15,-9],[7,29,41,-7],[14,46,61,-6],[20,59,70,-4],[28,68,77,-5],[38,77,82,-5],
-      [50,83,85,-7],[61,84,89,-6],[67,84,90,-6],[74,83,87,-6],[81,82,85,-6],
-      [88,81,86,-5],[94,80,86,-3],[101,79,87,-2],[108,78,88,-2],[114,77,87,-1],
-      [122,78,88,0],[129,78,87,1],[136,77,87,1],[144,77,86,1],[151,76,84,4],
-      [160,75,85,7],[170,71,82,10],[180,63,73,13],[190,48,56,17],[198,30,34,16],[203,6,9,13]];
-    const gauss=(x,y,w,h)=>exp(-x*x/(w*w)-y*y/(h*h));
-    // Subdivide through the eyes and lips so the lids can close and the jaw
-    // can move without dragging the cheeks or stretching the painted brows.
+    // Crown to chin. The centre of each cross section moves forward as the
+    // underside of the jaw narrows. Keep that slope when pitching down.
+    const skull=[[0,1,1,-9],[2,15,22,-9],[6,30,42,-8],[12,43,58,-7],[21,56,71,-6],
+      [30,64,78,-6],[43,69,85,-7],[58,71,88,-7],[72,71,89,-6],[85,70,89,-5],
+      [93,68,88,-5],[103,66,86,-5],[112,65,87,-4],[125,63,87,-2],[140,62,86,-1],
+      [153,61,84,0],[165,56,81,2],[176,50,75,7],[186,44,62,19],[195,36,48,32],
+      [201,27,36,41],[206,15,20,49],[208,2,2,55]];
     const sections=[];
-    for(let j=1;j<rows.length;j++){
-      const n=rows[j][0]>=56&&rows[j][0]<153?5:2;
-      for(let i=0;i<n;i++)sections.push(mix(rows[j-1],rows[j],i/n));
+    for(let j=1;j<skull.length;j++){
+      const from=skull[j-1],to=skull[j],y=to[0];
+      const n=Math.ceil((y-from[0])/(y<=85?2.75:y<=186?1.2:2));
+      // Hermite interpolation avoids horizontal bands in grazing light.
+      const prev=skull[max(j-2,0)],next=skull[min(skull.length-1,j+1)];
+      const dy=to[0]-from[0];
+      for(let i=0;i<n;i++){
+        const t=i/n;
+        sections.push(from.map((a,k)=>a+(to[k]-a)*smooth(t)+dy*t*(1-t)*
+          ((1-t)*(to[k]-prev[k])/(to[0]-prev[0])-t*(next[k]-a)/(next[0]-from[0]))));
+      }
     }
-    sections.push(rows[rows.length-1]);
-    const flesh=material(0xae6659,.024),shadow=material(0x746786,.035),silverTip=material(0xc4b4cb,.09);
-    lathe(sections,skin,128,([x,y,z],a)=>{
-      const ca=cos(a),side=abs(x),front=smooth(ca*3),k=smooth((ca-.04)*2.6);
-      // The painting looks up from below the chin. Restore the height of
-      // the forehead and bridge, and turn the underside of the nose under
-      // the tip, before letting the camera choose the actual viewing angle.
-      const brow=smooth(y/41),jaw=smooth((y-116)/60);
-      const bridge=gauss(x,y-89,17,17);
-      const height=y+9*brow-6*jaw+front*bridge*8;
-      const width=1-.04*brow-.025*jaw;
-      // Brow, orbital rim, globe, zygoma. Keep the tip and alae distinct
-      // from the lips even in profile, with a shallow philtrum between.
-      z+=front*(gauss(side-32,y-65,26,10)*5-gauss(side-31,y-81,19,11)*6+
-        gauss(side-31,y-81,12,6)*3+gauss(side-42,y-102,24,19)*9+
-        gauss(x,y-83,11,26)*14+gauss(x,y-94,12,13)*13+
-        gauss(side-12,y-103,8,7)*8-gauss(x,y-115,6,5)*1.5+
-        gauss(x,y-130,31,16)*6-gauss(x,y-145,22,7)*2+gauss(x,y-159,32,18)*4);
-      // Comb the silver part continuously around the temples. A gradual
-      // transition in the base colour avoids a hard line in rear views.
-      const hairline=36+smooth((.68-ca)*1.62)*55+smooth((side-56)/26)*8+
-        39*smooth((.1-ca)*2.6);
-      const temple=smooth((y-22)/27)*smooth((120-y)/32)*smooth((side-47)/33);
-      const silver=1-smooth((y-21)/33),tx=x*(1+.075*temple-.12*silver);
-      const lock=6.5-.42*y+.0045*tx*tx+.073*tx;
-      const ty=min(y,194)+silver*lock;
-      const ash=smooth((hairline-y+14)/22);
-      // Comb around the same skull surface as the face, so a profile
-      // never reveals the edges of separate hair strips or a second shell.
-      const comb=side*.18+y*.45+ca*12+sin(y*.06+ca*1.5)*1.6;
-      const thread=sin(comb)+.42*sin(comb*1.51)+.39*cos(comb*.63);
-      const locks=mix(shadow,silverTip,.56+.17*thread);
-      const root=ash*(1-k)*thread*.003*smooth((y-43)/25);
-      const shade=1-.23*front*smooth((y-166)/28);
-      return [[x*width*(1+.059*temple+root),height,z*(1+root)],painted(mix(flesh,locks,ash),k*shade),[tx,ty]];
+    sections.push(skull[skull.length-1]);
+    const gauss=(x,y,w,h)=>exp(-x*x/(w*w)-y*y/(h*h));
+    const flesh=material(0xbb7963,.024),shadow=material(0x75677d,.035),silverTip=material(0xd9cfdd,.09);
+    patch(196,sections.length-1,(u,v,i,j)=>{
+      // Concentrate vertices around the eyes, lips and bridge. Keep one
+      // continuous surface through the hairline and around the occiput.
+      const t=2*u-1,a=PI*(.49*t+.51*t*t*t),ca=cos(a);
+      const [y,rx,rz,center]=sections[j],x=rx*sin(a),side=abs(x),front=smooth(ca*2.6);
+      const g=(px,py,w,h)=>gauss(side-px,y-py,w,h);
+      const eyelid=103+.015*(side-26)**2;
+      const lip=170.3-.025*side-.0028*side*side+.018*x;
+      const depth=3.5*g(31,88,22,11)-4.9*g(26,103,17,11)+2.9*g(26,eyelid,10,5)+
+        1.6*g(27,115,14,6)+6.8*g(42,125,22,18)-2*g(45,147,14,17)+
+        9*g(0,111,11,26)+10*g(0,128,13,20)+11*g(0,139,11,10)+
+        8*g(11,143,7,6)-.9*g(0,156,3,7)+7*g(0,162,24,16)-
+        1.2*g(17+(y-145)*.39,157,4,15)+2.1*g(0,lip-2.4,18,2.6)-
+        1.2*g(0,lip,22,1.5)+2.5*g(0,lip+3.6,19,3.2)-2*g(0,181,19,5)+4.5*g(0,194,21,11);
+      const hairline=21-.068*x+smooth((.82-ca)*2.5)*15+smooth((.61-ca)*2.55)*63+
+        35*smooth((.06-ca)*2.5);
+      const ash=smooth((hairline-y+12)/20);
+      const comb=x*.14+y*.89+ca*9+sin(y*.11+ca*1.2)*1.15;
+      const thread=sin(comb)+.54*sin(comb*1.57)+.33*cos(comb*.64);
+      const locks=mix(shadow,silverTip,.56+.089*thread);
+      const k=smooth((ca-.06)*2.26)*smooth((y-1)/8)*smooth((207-y)/12);
+      const root=ash*(1-k)*thread*.0016;
+      const z=center+rz*ca+front*depth;
+      const tx=x*(1-.10*ash*(1-k)-.055*smooth((side-49)/14));
+      return [[x*(1+root),y,z*(1+root)],painted(mix(flesh,locks,ash),k),[tx,y]];
     });
     for(const s of [-1,1]){
-      // A raised helix around a shallow bowl. The opening turns partly
-      // outwards, so the ear remains visible on both sides of the head.
-      patch(28,13,(u,v)=>{
+      patch(30,14,(u,v)=>{
         const a=TAU*u,r=sin(PI*v),outer=r*cos(a),down=r*sin(a);
-        const rim=3.2*exp(-((r-.81)**2)/.0256);
+        const rim=3.1*exp(-((r-.81)**2)/.0256);
         const depth=(v<.5?7+rim-4*gauss(outer+.13,down,.44,.56):6)*cos(PI*v);
-        const lateral=outer*(18-2*down)-down*2;
-        return [[s*(78+lateral*.72+depth*.69),111+28*down,2-lateral*.69+depth*.72],
-          painted(flesh,smooth((.61-v)/.22)),[s*(88+outer*17),144+down*31]];
+        const lateral=outer*(17-2.7*down)-down*4.4;
+        return [[s*(65+lateral*.89+depth*.65),110+29*down,3-lateral*.65+depth*.76],
+          painted(flesh,smooth((.61-v)/.22)),[s*(70+outer*8-down*3),109-s*3+down*23]];
       });
     }
     part('body');
@@ -290,6 +290,57 @@ window.FarmSixRegent=(()=>{
       }
     }
 
+    // This grip wraps around the handset, unlike the open casting hand.
+    // Local origin is the speaker, +y follows the long edge toward the mic.
+    part('receiver');
+    const graphite=material(0x16152b,.32),steel=material(0x7283a3,.78);
+    const bezel=[[-7,.92],[-6,.98],[-4,1],[4,1],[6,.98],[7,.92]];
+    patch(48,bezel.length-1,(u,v,i,j)=>{
+      const [x,r]=bezel[j],a=u*TAU;
+      const round=t=>Math.sign(t)*pow(abs(t),.19);
+      return [[x,41+71*r*round(cos(a)),34*r*round(sin(a))],j===2||j===3?steel:graphite];
+    });
+    for(const s of [-1,1]){
+      patch(48,1,(u,v)=>{
+        const a=u*TAU,r=v*.92,round=t=>Math.sign(t)*pow(abs(t),.19);
+        return [[7*s,41+71*r*round(cos(a)),34*r*round(sin(a))],s===1?azure:graphite];
+      });
+    }
+    for(const [y,z] of [[-16,16],[2,16],[-7,-1]]){
+      ball([-7,y,z],[3,8,8],steel,10,6);
+      ball([-9,y,z],[2,6,6],jet,10,6);
+      ball([-10,y-1,z+1],[1.5,2.5,2.5],azure,6,4);
+    }
+    pipe([1,19,34],[1,37,34],2,2,gold);
+    pipe([1,42,34],[1,52,34],2,2,gold);
+    ball([-8,-19,-16],[2,3.5,3.5],opal,8,5);
+    ball([-36,113,1],[25,33,27],skin);
+    ball([-29,68,-1],[22,53,32],skin,16,10);
+    // Pads turn the corner at the near edge. The thumb opposes them on
+    // the far side. Each fingertip stays outside the phone's solid body.
+    for(let i=0;i<5;i++){
+      const y=[23,43,62,80][i],r=[10.1,10.5,9.7,8.8,11][i];
+      const lift=[-5,-2,2,6][i],tip=[7,11,8,3][i];
+      const points=i===4?[[-28,90,-14],[-21,74,-35],[-7,59,-43],[8,48,-38]]:
+        [[-34,y+21,6],[-29,y+1,32],[-9,y-3+lift,42],[tip,y+lift,39]];
+      // Sweep a taper along the finger. Shared normals across the joints
+      // keep the knuckles round in a tight shot of the phone.
+      const curve=t=>{
+        const j=min(2,Math.floor(t)),v=t-j;
+        const a=points[max(0,j-1)],b=points[j],c=points[j+1],d=points[min(3,j+2)];
+        return add(mix(b,c,smooth(v)),mul(sub(mul(sub(c,a),1-v),mul(sub(d,b),v)),v*(1-v)*.5));
+      };
+      patch(12,19,(u,v)=>{
+        const t=v*3,p=curve(t);
+        const axis=unit(sub(curve(min(3,t+.02)),curve(max(0,t-.02))));
+        const along=unit(cross(axis,[0,1,0])),out=cross(along,axis);
+        const tube=add(mul(out,cos(TAU*u)),mul(along,sin(TAU*u)));
+        return [add(p,mul(tube,r*(1-.26*v+.052*cos(TAU*t)))),skin];
+      });
+      ball(points[3],[r*.78,r*.75,r*.76],skin,10,6);
+      if(i!==4)ball([tip-3,y+lift,45],[6,4.7,1.7],material(0xedaa97,.1),9,5);
+    }
+
     part('waist');
     for(let j=0;j<3;j++){
       const rim=(u,v)=>{
@@ -402,52 +453,82 @@ window.FarmSixRegent=(()=>{
     uniform mat4 bone;
     uniform vec4 screen;
     uniform float distanceToEye;
-    uniform vec4 expression;
-    varying vec3 rgb, N, eye;
-    varying vec4 uv;
+    uniform mediump vec4 expression,affect;
+    uniform mediump float portrait;
+    varying vec3 rgb,N,eye;
+    varying vec4 uv,inset;
     void main(){
       vec3 point=position;
-      // Only the facial surface receives expression weights. Distances are
-      // measured on the bind mesh, so the expression survives a camera orbit.
-      if(expression!=vec4(0.) && point.z>30.){
-        // Painted landmarks stay in texture space as the nose and
-        // forehead change depth. Close upper lids over the irises,
-        // leaving the lower lids and the outside corners nearly still.
-        float x=abs(surface.z*1086.-543.), y=surface.w*1448.;
-        float blink=expression.x, scowl=expression.y, jaw=expression.z;
-        float corner=x-31.;
-        float lid=y-81.-.007*corner*corner+.87*sign(point.x);
-        float shut=blink*(1.-smoothstep(11.,19.,abs(corner)))*
-                   (1.-smoothstep(5.,11.,abs(lid)));
-        float brow=(1.-smoothstep(8.,25.,abs(x-27.)))*(1.-smoothstep(4.,15.,abs(y-64.)));
-        float tension=brow*(scowl*(1.15-x*.022)+sign(point.x)*expression.w);
-        float hinge=smoothstep(121.,156.,y)*(1.-smoothstep(51.,80.,x));
-        float seam=y-129.-.008*x*x;
-        float lip=(1.-smoothstep(1.,11.,abs(seam)))*(1.-smoothstep(16.,37.,x));
-        point.y+=shut*(3.35-.012*corner*corner-lid*.9)+tension*3.+jaw*hinge*4.4+
-                 lip*(scowl*(x*.061-.65)+jaw*seam*.15);
-        point.x-=sign(point.x)*(tension*1.6+lip*scowl*.9);
-        point.z+=1.15*shut+1.4*tension+lip*(jaw+scowl)-2.1*hinge*jaw;
+      inset=vec4(0.);
+      uv=surface;
+      if(portrait!=0.){
+        vec2 local=surface.zw;
+        float x=abs(local.x), y=local.y, side=sign(local.x);
+        uv.zw=(local*2.+vec2(200.5,16.5))/512.;
+        if(portrait<0.){
+          // Use the original painting while the separate atlas decodes.
+          uv.zw=vec2((543.+local.x*1.17)/1086.,y*.765/1448.);
+        }
+        if(point.z>27.&&x<57.){
+          float glare=affect.x, grin=affect.y, glance=affect.z, speak=affect.w;
+          float blink=expression.x, scowl=expression.y, jaw=expression.z;
+          float corner=x-26.4;
+          float socket=1.-smoothstep(6.,15.,abs(corner));
+          float top=99.7+.022*corner*corner+.069*corner;
+          float bottom=106.4-.013*corner*corner;
+          float opening=max(.5,bottom-top);
+          float lid=clamp((bottom-y)/opening,0.,1.);
+          float brow=(1.-smoothstep(9.,24.,abs(x-26.)))*(1.-smoothstep(2.,12.,abs(y-88.+.17*corner)));
+          float tension=brow*(scowl*(.57-corner*.055)+side*expression.w-.84*glance);
+          float pinch=blink+.26*glare+.19*grin+.14*speak;
+          float crease=1.-smoothstep(4.,12.,abs(y-103.));
+          float shut=socket*crease*pinch;
+          float gaze=-6.6*glance-2.7*grin+1.6*glare;
+          float seam=y-(170.3-.025*x-.0028*x*x+.018*local.x);
+          float lip=1.-smoothstep(9.,26.,x);
+          float cornerPull=(1.-smoothstep(4.,21.,abs(x-22.)))*(1.-smoothstep(4.,19.,abs(seam)));
+          float mandible=smoothstep(169.,182.,y)*(1.-smoothstep(27.,61.,x));
+          float smile=grin*(.68-side*.39);
+          float gape=jaw*smoothstep(-.92,.92,seam)*lip;
+          point.y+=shut*opening*(lid-.17)+tension*3.31+gape*8.1+mandible*jaw*3.5+
+                   cornerPull*(scowl*1.65-smile*5.8-speak*2.6);
+          point.x-=side*(tension*1.6+cornerPull*(scowl*.8-smile*2.2));
+          point.z+=shut+1.4*tension-gape*2.-mandible*jaw*2.3+cornerPull*smile*2.;
+          if(portrait>0.&&abs(corner)<16.&&y>94.&&y<112.){
+            // Project the cornea under independently moving lids. Only the
+            // exposed part of the globe follows the gaze.
+            inset.xy=vec2(454.5,56.5)+4.*vec2(side*corner-gaze,point.y-102.45+glare*.8);
+            inset.z=smoothstep(-.5,1.1,min(y-top,bottom-y))*(1.-smoothstep(9.,13.,abs(corner)));
+            inset.z*=min(1.,.22+abs(gaze)*.58+blink+.22*speak);
+            inset.w=(.68+.18*(1.-lid))*(1.-.85*blink);
+          }
+          if(portrait>0.&&abs(seam)<3.&&x<26.){
+            inset.xy=vec2(454.5+local.x*2.1,182.5+32.*clamp(seam,-1.,1.));
+            inset.z=(1.-smoothstep(.43,1.45,abs(seam)))*smoothstep(.02,.46,jaw)*smoothstep(0.,.45,lip);
+            inset.w=.86+.14*speak;
+          }
+        }
       }
       vec3 p=(bone*vec4(point,1.)).xyz;
       eye=vec3(0.,0.,distanceToEye)-p;
       float w=eye.z;
       gl_Position=vec4(p.xy*screen.xy*distanceToEye+screen.zw*w,1.16*w-1296.,w);
       rgb=albedo;
-      uv=surface;
       N=mat3(bone)*normal;
     }`;
   const frag=`
     precision mediump float;
     uniform sampler2D costume;
     uniform vec3 light;
-    uniform float heat, painted, pulse;
+    uniform float heat, painted, pulse, portrait;
+    uniform vec4 affect;
     varying vec3 rgb,N,eye;
-    varying vec4 uv;
+    varying vec4 uv,inset;
     void main(){
       vec3 v=normalize(eye*.001),n=normalize(N);
       if(dot(n,v)<0.)n=-n;
       vec4 tex=texture2D(costume,uv.zw);
+      if(inset.z>0.)tex.rgb=mix(tex.rgb,texture2D(costume,inset.xy/512.).rgb*inset.w,inset.z);
       float ink=painted*uv.y*tex.a;
       vec3 col=mix(rgb,tex.rgb,ink);
       float lambert=max(dot(n,light),0.);
@@ -458,6 +539,13 @@ window.FarmSixRegent=(()=>{
       vec3 moon=mix(vec3(.33,.42,.86),vec3(.92,.26,.46),heat);
       vec3 fill=vec3(.44,.36,.5)+sun*lambert*.68+moon*dusk*.48;
       vec3 color=col*mix(fill,vec3(.97)+lambert*.13,ink*.85);
+      if(portrait>0.){
+        float shade=.72*affect.x+.78*affect.y+.27*affect.w;
+        vec3 keyDir=normalize(mix(light,vec3(-.69,.54,.37),affect.y));
+        vec3 key=mix(vec3(1.,.92,.87),vec3(1.,.65,.36),affect.y);
+        vec3 soft=mix(vec3(.71,.68,.74),vec3(.29,.2,.27),shade);
+        color=col*(soft+key*(.48+.42*shade)*max(dot(n,keyDir),0.)+moon*dusk*.19);
+      }
       vec3 ref=reflect(-v,n);
       float strip=pow(max(0.,1.-abs(ref.y+.24)*2.),9.);
       color+=sun*uv.x*(gleam*.83+strip*.39)+rim*(moon*.49+sun*.26)*(1.-ink*.58);
@@ -488,7 +576,7 @@ window.FarmSixRegent=(()=>{
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const loc=name=>gl.getUniformLocation(program,name);
-    const u=Object.fromEntries(['bone','screen','distanceToEye','heat','painted','light','pulse','expression'].map(k=>[k,loc(k)]));
+    const u=Object.fromEntries(['bone','screen','distanceToEye','heat','painted','light','pulse','expression','affect','portrait'].map(k=>[k,loc(k)]));
     const {vertices,indices,joints}=geometry();
     function buffer(type,data){
       gl.bindBuffer(type,gl.createBuffer());gl.bufferData(type,data,gl.STATIC_DRAW);
@@ -499,20 +587,29 @@ window.FarmSixRegent=(()=>{
       gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,52,offset*4);
     }
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-    for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
-    let cloth=null,hasPaint=0;
-    function render(c,w,h,state,texture){
+    function layer(){
+      const texture=gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      return texture;
+    }
+    const costume=layer(),atlas=layer();
+    let cloth=null,face=null;
+    function upload(target,source){
+      if(!source?.naturalWidth)return null;
+      gl.bindTexture(gl.TEXTURE_2D,target);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+      return source;
+    }
+    function render(c,w,h,state,texture,portrait){
       if(gl.isContextLost())return null;
-      if(texture&&texture!==cloth&&texture.naturalWidth){
-        cloth=texture;
-        try{
-          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,texture);
-          hasPaint=1;
-        }catch(e){if(e.name!=='SecurityError')throw e;return null;}
-      }
+      try{
+        if(texture!==cloth)cloth=upload(costume,texture);
+        if(portrait!==face)face=upload(atlas,portrait);
+      }catch(e){if(e.name!=='SecurityError')throw e;return null;}
+      gl.bindTexture(gl.TEXTURE_2D,costume);
+      const hasPaint=cloth?1:0;
       if(!hasPaint)return null;
       const ratio=min(c.canvas.width/w,c.canvas.height/h,1120/max(w,h),Math.sqrt(850000/(w*h)));
       const W=Math.round(w*ratio),H=Math.round(h*ratio);
@@ -527,10 +624,19 @@ window.FarmSixRegent=(()=>{
       gl.uniform3fv(u.light,unit([-.48+.25*sin(t*1.1),-.77,.69]));
       for(const joint of joints){
         if(!pose[joint.id])continue;
-        if(joint.id==='head')gl.uniform4fv(u.expression,state.expression);
+        if(pose.receiver&&(joint.id==='hand-1'||joint.id.startsWith('finger-1.')))continue;
+        if(joint.id==='head'){
+          if(face)gl.bindTexture(gl.TEXTURE_2D,atlas);
+          gl.uniform1f(u.portrait,face?1:-1);
+          gl.uniform4fv(u.expression,state.expression);
+          gl.uniform4fv(u.affect,state.affect);
+        }
         gl.uniformMatrix4fv(u.bone,false,pose[joint.id]);
         gl.drawElements(gl.TRIANGLES,joint.count,gl.UNSIGNED_SHORT,joint.start*2);
-        if(joint.id==='head')gl.uniform4f(u.expression,0,0,0,0);
+        if(joint.id==='head'){
+          gl.bindTexture(gl.TEXTURE_2D,costume);
+          gl.uniform1f(u.portrait,0);
+        }
       }
       c.drawImage(canvas,0,0,w,h);
       return {triangles:indices.length/3,joints:joints.length};
@@ -538,10 +644,41 @@ window.FarmSixRegent=(()=>{
     // Drop the large color and depth attachments when the cartridge closes.
     return {render,park(){canvas.width=canvas.height=1;}};
   }
+  // Frame at a bone's pivot, aligned along its length. A second reference
+  // vector fixes the roll of the cuff while the elbow swings forward.
+  function aim(a,b,A,B){
+    const basis=(a,b)=>{
+      const u=unit(sub(b,a)),v=unit(cross(u,[0,0,1]));
+      return [u,v,cross(u,v)];
+    };
+    const from=basis(a,b),to=basis(A,B),m=identity();
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+      m[i+j*4]=to.reduce((sum,v,k)=>sum+v[i]*from[k][j],0);
+    }
+    m.splice(12,3,...sub(A,transform(m,a,0)));
+    return m;
+  }
+  function liftPhone(pose,p){
+    // Drive the receiver from the ear so a nod cannot separate the two.
+    // Solve the two arm segments in world space, bending toward the camera.
+    const out=1-clamp(p);
+    const phone=pose.receiver=rotate(pose.head,[0,0,0],.36-.64*out,.39+.74*out,-.035-.18*out,
+      [-95-118*out-34*sin(PI*p),106+248*out,4+174*out+103*sin(PI*p)]);
+    const a=[-206,311,4],b=[-355,425,75],c=[-461,285,241];
+    const A=transform(pose.body,a),C=transform(phone,[-36,122,1]);
+    const fore=hypot(...sub(c,b)),upper=hypot(...sub(a,b)),d=hypot(...sub(C,A));
+    const axis=unit(sub(C,A)),hint=transform(pose.body,[-1.15,1.24,.85],0);
+    const bend=unit(cross(axis,cross(hint,axis)));
+    const reach=(upper*upper-fore*fore+d*d)/(2*d);
+    const B=add(add(A,mul(axis,reach)),mul(bend,Math.sqrt(max(0,upper*upper-reach*reach))));
+    pose['arm-1']=aim(a,b,A,B);
+    pose['fore-1']=aim(b,c,B,C);
+  }
   // All motion is evaluated from the battle clock. A paused or replayed
   // attack always has the same camera, points of contact and lighting.
   function animate(w,h,{t=0,late=false,hp=1,total=1,shot,fall=0,orbit=0,tilt=0,
-                         close=0,focusY=527-427*close,cast=0,still=false,entrance=false,ascend=1}){
+                         close=0,focusY=527-427*close,cast=0,still=false,entrance=false,ascend=1,
+                         expression:look,expressionAmount=0,phone=0}){
     if(still)t=0;
     const q=shot?.p||0,foe=shot?.enemy,kind=foe?shot.threat?.kind:'';
     const cue=(a,b)=>smooth((q-a)/(b-a)),pulseAt=(a,b,d)=>cue(a,b)*(1-cue(b,d));
@@ -582,10 +719,16 @@ window.FarmSixRegent=(()=>{
       return smooth(dt/.072)*(1-smooth((dt-.085)/.135));
     };
     const blink=max(blinkAt(2.75),blinkAt(7.95),blinkAt(11.14));
-    const expression=[max(recoil,blink*(1-glare)),.09+.14*breath+.24*heat+.55*max(spell,glare)+.29*blow+.38*beat,
-      clamp(.14+.12*cos(phase)+.62*spell+.49*recoil-.14*glare),.09+.08*sin(t*1.29)+grip*.33];
-    pose.head=rotate(torso,[0,195,0],-.081+.057*sin(phase+.41)+.085*spell-.135*glare-.14*blow-.12*beat+.19*recoil,
-      .046*sin(t*.91)-.18*draw+.28*blow,.026*cos(t*1.37)-.046*spell-.085*grip);
+    const amount=clamp(expressionAmount);
+    const affect=['glare','smirk','sideEye','command'].map(name=>look===name?amount:0);
+    const [frown,smirk,sideEye,command]=affect;
+    const expression=[max(recoil,blink*(1-max(glare,amount))),
+      .09+.09*breath+.14*heat+.25*max(spell,glare)+.29*blow+.38*beat+.94*frown+.61*command+.31*smirk,
+      clamp(.12*spell+.21*recoil+.95*command),.04+.05*sin(t*1.29)+grip*.22+.32*smirk-.47*sideEye-.22*command];
+    pose.head=rotate(torso,[0,195,0],-.028+.047*sin(phase+.41)+.078*spell-.08*glare-.14*blow-.12*beat+.19*recoil-
+      .26*frown-.15*smirk-.14*sideEye-.12*command,
+      .046*sin(t*.91)-.18*draw+.28*blow-.21*frown+.26*smirk+.12*sideEye+.13*command,
+      .026*cos(t*1.37)-.046*spell-.085*grip-.07*frown+.05*smirk-.08*command);
     for(const s of [-1,1]){
       const lead=s<0?1:0;
       const lag=phase-.36*s;
@@ -624,6 +767,7 @@ window.FarmSixRegent=(()=>{
           s*(.144*sin(at+.62)+.097-spell*(.29+.091*j)-.09*heat+.17*blow+.14*fold-.18*beat-.23*unfurl));
       }
     }
+    if(phone>0)liftPhone(pose,phone);
     const stroke=phase+1.32;
     pose.spine=pose.pinion=rotate(torso,[-125,319,-119],.11*sin(stroke),-.14+.26*cos(stroke)-.24*spell+.44*beat,
       .24*sin(stroke)+.21*spell+.15*heat-.26*blow+.56*fold-.71*beat+.25*unfurl);
@@ -639,7 +783,7 @@ window.FarmSixRegent=(()=>{
       const offset=[sin(a)*radius,75+275*release-cos(a)*radius*.96,-271+sin(a*2+t*.8)*94+rage*119];
       pose['hour'+j]=rotate(root,[0,0,0],.15*cos(a)-blow,.7*sin(t*1.7+j),a+spell*.85+rage*.39+PI*(1-release),offset);
     }
-    return {pose,expression,t,scale,x:w*.5,y:h*(.405+.028*close),eye:3660-625*close,heat,pulse:spell*.8+recoil+.32*blow};
+    return {pose,expression,affect,t,scale,x:w*.5,y:h*(.405+.028*close),eye:3660-625*close,heat,pulse:spell*.8+recoil+.32*blow};
   }
   let engine,unavailable=false;
   function prepare(){
@@ -651,10 +795,10 @@ window.FarmSixRegent=(()=>{
     canvas.addEventListener('webglcontextrestored',()=>{engine=undefined;});
     try{engine=create(canvas,gl);}catch(e){unavailable=true;console.warn('Regent renderer',e);}
   }
-  function draw(c,w,h,opts,texture){
+  function draw(c,w,h,opts,texture,portrait){
     prepare();if(!engine)return null;
     const state=animate(w,h,opts);
-    const mesh=engine.render(c,w,h,state,texture);
+    const mesh=engine.render(c,w,h,state,texture,portrait);
     if(!mesh)return null;
     const project=(key,p)=>{
       const [x,y,z]=transform(state.pose[key],p),k=state.scale*state.eye/(state.eye-z);

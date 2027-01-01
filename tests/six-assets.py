@@ -34,7 +34,8 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
     # A bundled file can still be invisible to the phone's native URL handler.
     swift = (root / 'ios/Ancestral/HomesteadViewController.swift').read_text()
     allowed = re.compile(re.search(r'path.range\(of:#"(.*?)"#',swift)[1].replace(r'\z',r'\Z'))
-    for path in ['art/side-b-regent.webp','art/side-b-heavens.webp','art/side-b-caller.webp','fonts/side-b-ntn.woff']:
+    for path in ['art/side-b-regent.webp','art/side-b-heavens.webp','art/side-b-caller.webp',
+                 'art/side-b-gurion.webp','art/regent-face.webp','fonts/side-b-ntn.woff']:
         mime = 'font/woff' if path.endswith('.woff') else 'image/webp'
         source = (assets / path).read_bytes()
         assert allowed.fullmatch(path) and (native / path).read_bytes() == source, path

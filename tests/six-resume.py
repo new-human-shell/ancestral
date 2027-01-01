@@ -33,7 +33,7 @@ def check_summon_save(p):
     for _ in range(8):
         ev("roundOfCombat(game.inspect().threat.key==='chains'?'strike':'brace')")
     before=ev("game.inspect()")
-    assert all(before['adds'].values()),before['adds']
+    assert before['adds']['bailiff'] and before['adds']['typesetter'] and not before['adds']['gurion']
     bars=ev("gauges()")
     assert len(bars)==7 and bars[0][1]=='100'
     assert all(width==value+'%' for _,value,width in bars)

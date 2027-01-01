@@ -14,7 +14,7 @@ def run(browser):
       window.FarmPeople={profile:()=>({first:'Kite'})};
       window.FarmSixGuests={names:{},moves:{}};
       window.FarmSixDeans={install(){}};
-      window.FarmSixAscension={stage:()=>({arena(){},stop(){}})};
+      window.FarmSixAscension={stage:()=>({arena(d,scene){window.scene=scene},stop(){}})};
       window.FarmSixInvocations={duration:()=>2000};
     }""")
     for script in ("farm-six-battle.js", "farm-six-final.js"):
@@ -202,13 +202,91 @@ def run(browser):
     assert ev("state().threat.caster==='typesetter' && !state().adds.typesetter")
     assert "Maxwell · Elsevier" in p.locator(".sb-threat").inner_text()
 
+    # Previewing a spell in isolation must not grant a defeated caster
+    # any turns in a real battle. Try a knockout during every windup.
+    for key, caster, rounds in (
+        ("academic", "typesetter", 1), ("paywall", "typesetter", 3),
+        ("association", "bailiff", 6), ("blew", "bailiff", 7), ("dentistry", "bailiff", 8),
+    ):
+        ev("key=>start(null,key)", key)
+        preview = ev("state().threat")
+        assert preview["key"] == key and preview["caster"] == caster
+        assert not ev("state().adds")[caster]
+        no_caster = dict(second, rounds=rounds)
+        ev("file=>start(file)", no_caster)
+        assert ev("state().threat.key==='claw'")
+        live = dict(no_caster, target=caster, adds={**no_caster["adds"], caster: 1})
+        ev("file=>start(file)", live)
+        assert ev("state().threat.key") == key and ev("state().threat.caster") == caster
+        ev("play('strike')")
+        assert ev("state().hp") == live["hp"]
+        assert not ev("lines.length || state().fee || Object.keys(state().ailments).length")
+        assert ev("state().bond") == live["bond"] + 1
+        assert key not in ev("save().seen")
+
+    # A solo hit follows its chosen adult across the turn boundary.
+    # Both the costume and the loss of commands last until that hero acts.
+    for key, rounds in (("association", 6), ("blew", 7), ("dentistry", 8)):
+        file = dict(second, rounds=rounds, adds={"bailiff": 62, "typesetter": 0})
+        ev("file=>start(file)", file)
+        threat = ev("state().threat")
+        assert threat["victims"] == ["mei"] and threat["victimName"] == "Mei"
+        assert ev("losses()") == {"mei": threat["damage"]}
+        ev("play('brace')")
+        assert ev("state().ailments") == {} and ev("state().heroes[1].mp") == 6
+        ev("file=>{start(file);play('strike')}", file)
+        result = ev("state()")
+        assert result["hp"] == file["hp"] - threat["damage"]
+        assert result["ailments"] == ev("scene.ailments") == {"mei": key}
+        assert p.locator("[data-ailment]").get_attribute("data-ailment") == key
+        reload(result)
+        if key == "dentistry":
+            assert result["heroes"][1]["delayed"] and result["heroes"][1]["mp"] == 3
+        else:
+            assert result["lead"] == "mei"
+            action = "double" if key == "association" else "solo"
+            assert p.locator('[data-final="'+action+'"]').is_disabled()
+            ev("play('brace')")
+            assert not ev("'mei' in state().ailments")
+
+    # Ineligible sprites still cannot draw these spells if all the
+    # adults fell. Reject tampered costumes on a child during validation.
+    ev("""file=>{
+        for(const h of file.heroes)if(!['luna','brian','judy','gpt'].includes(h.id)){
+          file.hp-=h.hp;h.hp=0;
+        }
+        start(file);
+        if(state().threat.key!=='claw')throw Error('Eligible adult missing');
+        file.heroes.find(h=>h.id==='luna').ailment='blew';
+        if(FarmSixFinal.valid(file))throw Error('Unsafe saved target');
+    }""", file)
+
+    # Ben-Gurion has his own HP and takes a real turn. A hit against
+    # him cannot damage either suit or advance another revival.
+    summons = dict(second, rounds=9, adds={"typesetter": 76, "bailiff": 62})
+    ev("file=>start(file)", summons)
+    assert ev("state().threat.caster==='boss' && state().threat.key==='necromancy'")
+    ev("play('brace');tap('target');tap('target');tap('target')")
+    revived = ev("state()")
+    assert revived["target"] == "gurion" and revived["adds"]["gurion"] > 0
+    assert revived["threat"]["caster"] == "gurion" and revived["threat"]["key"] == "objection"
+    assert ev("scene.gurionLine") and ev("lines[0][0]") == "David Ben-Gurion"
+    reload(revived)
+    ev("play('strike')")
+    hit = ev("state()")
+    assert 0 < hit["adds"]["gurion"] < revived["adds"]["gurion"] and hit["hp"] < revived["hp"]
+    assert all(hit["adds"][key] == n for key, n in summons["adds"].items())
+    assert ev("lines[0][1]") == "I object!"
+    ev("play('brace')")
+    assert not any(ev("state().adds").values())
+
     ev("""start({v:1,phase:2,stage:'choice',hp:228,enemy:851,bond:4,turn:21,rounds:5,
       coins:80,fee:20,previous:'strike',saved:1,played:false,adds:{bailiff:1,typesetter:1},
       seen:['typesetter','bailiff'],served:['jason','mei'],music:null})""")
     legacy = ev("state()")
     assert legacy["phase"] == 2 and legacy["stage"] == "choice" and legacy["enemy"] == 851
     assert legacy["adds"] == {"bailiff": epstein["adds"]["bailiff"],
-                              "typesetter": maxwell["adds"]["typesetter"]}
+                              "typesetter": maxwell["adds"]["typesetter"], "gurion": 0}
     reload(legacy)
 
     # On a migrated phase-two save, the last resort must neither finish a
