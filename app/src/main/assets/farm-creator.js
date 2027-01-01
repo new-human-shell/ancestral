@@ -3,6 +3,8 @@
 'use strict';
 window.FarmCreator=(()=>{
   const works=[
+    {id:'elastic-heart',title:'Elastic Heart',artist:'Sia',length:'5:07',source:'KWZGAExj-es',
+      cuts:['https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4']},
     {id:'100-years',title:'100 Years',artist:'YHWH & Abraham',length:'1:42',source:'YHWH_SHORT2',
       cuts:['https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4']},
     {id:'milk-honey',title:'Milk & Honey',artist:'YHWH & Abraham',length:'1:33',source:'YHWH_SHORT1',

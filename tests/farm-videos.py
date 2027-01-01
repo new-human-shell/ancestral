@@ -157,11 +157,12 @@ def run(browser, clip):
     # Creator premieres can be downloaded and played offline without a Tubes playlist entry.
     ev("""saved.push({key:'bound',source:'pixel-bound-2',name:'Bound-2-Yahweh.mp4'},
                      {key:'years',source:'pixel-100-years',name:'100-Years-Yahweh.mp4'},
-                     {key:'milk',source:'pixel-milk-honey',name:'Milk-and-Honey-Yahweh.mp4'});
+                     {key:'milk',source:'pixel-milk-honey',name:'Milk-and-Honey-Yahweh.mp4'},
+                     {key:'heart',source:'pixel-elastic-heart',name:'Elastic-Heart-Yahweh.mp4'});
           closeModal();FarmVideos.open()""")
-    expect(rows).to_have_count(6)
+    expect(rows).to_have_count(7)
     for title,artist,key in [('Bound 2','Kanye West','bound'), ('100 Years','YHWH & Abraham','years'),
-                             ('Milk & Honey','YHWH & Abraham','milk')]:
+                             ('Milk & Honey','YHWH & Abraham','milk'), ('Elastic Heart','Sia','heart')]:
         film=rows.filter(has_text=title)
         expect(film).to_contain_text(title+' · Version 1')
         expect(film).to_contain_text(artist)

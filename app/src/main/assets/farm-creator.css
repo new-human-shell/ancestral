@@ -37,7 +37,7 @@
 .creator-error{position:absolute;inset:0 0 51px;display:grid;place-content:center;gap:10px;background:#100f1cf5}
 #modal .creator-error{color:var(--c-paper);font:21px/1 var(--farm-pixel)}
 .creator-shelf{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a58694 transparent;
-  flex:auto;display:grid;align-content:start;gap:clamp(6px,1.8dvh,22px);padding:clamp(8px,2dvh,22px) 2px 6px}
+  flex:auto;display:grid;align-content:start;gap:clamp(6px,1.4dvh,18px);padding:clamp(8px,1.4dvh,18px) 2px 6px}
 .creator-premieres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .creator-archive{display:contents}
 .creator-work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
@@ -51,12 +51,6 @@
 #modal .creator-title small{font-size:clamp(14px,4.6cqw,18px)}
 #modal .creator-cut:is(:active,[aria-current=true]) small{color:inherit}
 .creator-work.creator-solo{--caption:clamp(42px,5.8dvh,54px)}
-/* Keep the odd last single full width, with the title beside the still. */
-.creator-solo:last-child:nth-child(odd){grid-column:1/-1}
-#modal .creator-solo:last-child:nth-child(odd) .creator-cut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-#modal .creator-solo:last-child:nth-child(odd) :is(.creator-caption,.creator-save){height:100%}
-#modal .creator-solo:last-child:nth-child(odd) .creator-save{height:calc(100% - 2px);border-radius:0 2px 2px 0}
-#modal .creator-solo:last-child:nth-child(odd) .creator-still img{height:100%;max-height:min(10dvh,100px)}
 #modal .creator-work h3::after{content:'';height:1px;background:#3e354e;flex:auto;align-self:center}
 .creator-tile{min-width:0;position:relative}
 #modal .creator-tile .creator-save{
@@ -94,12 +88,13 @@
 .creator-screen button:focus-visible{outline:2px solid #fff3cb}
 @media(hover:hover){#modal .creator-work .creator-cut:hover{border-color:var(--c-gold)}}
 @media(orientation:portrait){
- .creator-banner canvas{max-height:min(14dvh,23dvh - 67px);object-fit:cover}
- .creator-still img{max-height:max(48px,17dvh - 42px)}
+ .creator-banner canvas{max-height:max(48px,min(12dvh,22dvh - 73px));object-fit:cover}
+ .creator-still img{max-height:max(43px,15dvh - 42px)}
 }
 @media(max-height:730px){
  #modal[data-kind=life-creator] .dialog-inner{padding:4px 7px 6px;gap:4px}
- .creator-shelf{gap:10px;padding-top:8px}
+ .creator-shelf{gap:6px;padding-top:5px}
+ .creator-premieres{gap:6px}
  .creator-work{row-gap:4px}
  .creator-work{--caption:34px}
 }
@@ -114,7 +109,7 @@
  #modal .creator-banner b{font-size:7.7cqw}
  #modal .creator-bar span{font-size:21px}
  #modal .creator-work h3{font-size:22px}
- /* Keep single editions beneath the banner when the phone is sideways.
+ /* Keep premieres beneath the banner when the phone is sideways.
     During playback all editions share the scrollable shelf beside the film. */
  .creator-featured{
    display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);
@@ -126,9 +121,8 @@
  .creator-featured .creator-shelf .creator-archive{
    grid-area:1/2/3/3;display:grid;gap:10px;max-height:100%;overflow:auto;padding:2px 2px 5px
  }
- .creator-featured .creator-premieres{max-height:min(67dvh,365px);overflow:auto;padding:0 2px 4px}
- .creator-featured .creator-premieres .creator-still img{max-height:min(21dvh,152px)}
- #modal .creator-featured .creator-solo:last-child:nth-child(odd) .creator-still img{max-height:min(18dvh,110px)}
+ .creator-featured .creator-premieres{max-height:min(71dvh,435px);overflow:auto;padding:0 2px 4px}
+ .creator-featured .creator-premieres .creator-still img{max-height:max(44px,min(27dvh - 40px,156px))}
  #modal .creator-title{font-size:19px}
  #modal .creator-title small{font-size:15px}
  #modal .creator-work small,#modal .creator-still :is(time,.creator-version){font-size:16px}
