@@ -31,6 +31,14 @@ def play(browser):
         expect(room).to_have_attribute('data-mode', 'quiz')
         expect(room.locator('.an-question')).to_be_visible()
         expect(room.locator('[data-ink],[data-math],.an-menu')).to_have_count(0)
+        expect(room.get_by_role('button', name='Both')).to_have_attribute('aria-pressed', 'true')
+        expect(room.get_by_role('button', name='Add', exact=True)).to_be_visible()
+        expect(room.get_by_role('button', name='Multiply', exact=True)).to_be_visible()
+
+    def practice(mode):
+        tap(f'[data-operation={mode}]')
+        expect(room).to_have_attribute('data-mode', mode)
+        expect(room.locator(f'[data-operation={mode}]')).to_have_attribute('aria-pressed', 'true')
 
     def tap(selector):
         room.locator(selector).tap()
@@ -149,11 +157,18 @@ def play(browser):
     expect(p.locator('#abc-yard')).to_be_visible()
 
     quiz()
-    for i, op in enumerate('++++×'):
+    for i, op in enumerate('+×+×+'):
         if i:
             tap('[data-more]')
         challenge(op, 2)
     assert tickets() == 15
+    practice('times')
+    challenge('×', 2)
+    tap('[data-more]')
+    challenge('×', 2)
+    practice('plus')
+    challenge('+', 2)
+    assert tickets() == 24
     assert p.evaluate('ABCHouse.back()')
     expect(room).to_be_hidden()
     expect(p.locator('#abc-yard')).to_be_visible()
@@ -162,16 +177,31 @@ def play(browser):
     quiz()
     assert tickets() == 0
     challenge('+', 3)
+    tap('[data-more]')
+    challenge('×', 3)
+    practice('plus')
+    challenge('+', 3)
+    practice('times')
+    challenge('×', 3)
+    assert tickets() == 12
     tap('[aria-label=Back]')
     expect(p.locator('#abc-yard')).to_be_visible()
     p.tap('#abc-ages [data-age="3"]')
     enter()
     quiz()
-    assert tickets() == 15
-    assert room.locator('[data-operand] > b').all_text_contents() == ['3', '1']
+    assert tickets() == 24
+    expect(room.locator('.an-question')).to_contain_text('2 rows of 3')
+    practice('plus')
+    assert room.locator('[data-operand] > b').all_text_contents() == ['1', '2']
+    practice('times')
+    expect(room.locator('.an-question')).to_contain_text('2 rows of 3')
+    practice('quiz')
+    expect(room.locator('.an-question')).to_contain_text('2 rows of 3')
     assert p.evaluate('FarmLife.get("abcHouse",{}).mathVoice') == 'mandarin'
     assert p.evaluate('FarmLife.get("abcHouse",{}).rounds.numbers') == 5
-    assert p.evaluate('FarmLife.get("abcHouseFour",{}).rounds.numbers') == 1
+    assert p.evaluate('FarmLife.get("abcHouse",{}).rounds.times') == 2
+    assert p.evaluate('FarmLife.get("abcHouseFour",{}).rounds.numbers') == 2
+    assert p.evaluate('FarmLife.get("abcHouseFour",{}).rounds.times') == 1
     assert not errors, errors
     p.close()
 

@@ -140,13 +140,25 @@
 .abc-dressing.dress-missions .dress-room{grid-template-rows:auto minmax(0,1fr)}
 .dress-missions .dress-box{grid-column:2;grid-row:1/-1}
 .dress-missions .dress-stage{grid-row:2;height:min(100%,47cqw,642px)}
-#abc-house .abc-dressing .dress-clue{
-  grid-column:1;grid-row:1;min-height:44px;justify-self:center;align-self:center;
+.abc-dressing .dress-guide{
+  grid-column:1;grid-row:1;display:flex;gap:7px;align-items:center;
+  justify-self:center;max-width:100%;min-width:0
+}
+#abc-house .abc-dressing .dress-guide button{
+  min-height:44px;min-width:0;display:flex;align-items:center;justify-content:center;
   font:800 clamp(14px,3.6cqmin,24px)/1 var(--round);gap:.6em;
   padding:3px 9px;border:2px solid #276959;border-radius:24px;
   color:#22534f;background:#e6fcdd;box-shadow:0 3px #2f8874
 }
-.dress-clue span{display:block;position:relative;height:clamp(36px,10cqmin,67px);aspect-ratio:1}
+#abc-house .abc-dressing .dress-guide .dress-stop{
+  flex:0 0 44px;font-size:28px;color:#7a3436;background:#ffe2cf;border-color:#ad5748;box-shadow:0 3px #ad5748
+}
+#abc-house .abc-dressing .dress-guide [hidden]{display:none}
+.dress-clue span{display:block;flex:none;position:relative;height:clamp(36px,10cqmin,67px);aspect-ratio:1}
+#abc-house .abc-dressing .dress-box .dress-target {
+  border-color:#a65100;background:#ffec87;
+  box-shadow:inset 0 0 0 4px #ffbc27,0 3px #a65100;
+}
 .dress-clue .dress-check:after{
   content:'✓';position:absolute;right:-5px;bottom:0;border-radius:50%;padding:2px;
   background:#127964;color:white;border:1px solid white
@@ -160,8 +172,12 @@
   .abc-dressing.dress-missions .dress-room{grid-template-rows:auto minmax(0,1fr)}
   .dress-missions .dress-box{grid-column:2;grid-row:1/-1}
   .dress-missions .dress-stage{height:min(100%,calc(110cqw - 308px))}
-  #abc-house .abc-dressing .dress-clue{padding:0 4px;gap:3px;font-size:12px}
+  #abc-house .abc-dressing .dress-guide .dress-clue{padding:0 4px;gap:3px;font-size:12px}
   .dress-clue span{height:22px}
+}
+@container dress (width < 650px) and (min-aspect-ratio: 11/10) {
+  #abc-house .abc-dressing:not(.dress-tour) .dress-clue{padding:2px 5px;gap:4px;font-size:13px}
+  .abc-dressing:not(.dress-tour) .dress-clue span{height:28px}
 }
 
 /* A static photo cutout between the costume and accessory layers. */

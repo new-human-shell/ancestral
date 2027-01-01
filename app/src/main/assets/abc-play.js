@@ -404,15 +404,15 @@ window.ABCPlay=(()=>{
     };
   }
 
-  // Start with small sets, then combine them and introduce equal rows.
-  // Free play stays separate so a tap during a question never changes it.
+  // Alternate from the first pair of questions so even a short round
+  // includes both operations. Each practice mode has its own progress.
   const addition=[[1,1],[1,2],[2,1],[2,2],[3,1],[3,2],[4,1],[2,3],[1,4],[3,3],[5,1],[4,3],[4,4],[5,4],[5,5]];
   const products=[[2,2],[3,2],[2,3],[4,2],[3,3],[5,2],[4,3],[6,4],[4,4],[5,3],[3,5],[5,5]];
   function question(mode,index){
     const mixed=mode==='quiz';
-    const times=mixed?index>=4&&index%2===0:mode==='times';
+    const times=mixed?index%2===1:mode==='times';
     const sequence=times?products:addition;
-    const step=!mixed||index<4?index:times?(index-4)/2:4+(index-5)/2;
+    const step=mixed?Math.floor(index/2):index;
     let pair=sequence[step];
     if(!pair){
       const random=limit=>1+Math.floor(Math.random()*limit);
@@ -472,7 +472,7 @@ window.ABCPlay=(()=>{
     };
     function switchMode(next,advance=false){
       if(next===mode&&!advance&&pick===null)return;
-      if(mode&&next!==mode){
+      if(initial!=='quiz'&&mode&&next!==mode){
         if(tabs.length===64)tabs.shift();
         if(writing())task=dispose.draft?.()||task;
         tabs.push({mode,friend,first,second,pick,result,task,misses});
@@ -490,8 +490,20 @@ window.ABCPlay=(()=>{
       head.className='an-head';room.append(head);
       const exit=button(head,'Back',mathBack);
       exit.innerHTML='<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M13 6 4 15l9 9M5 15h21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      // The ABC House Numbers tile goes straight into a single activity.
-      if(initial!=='quiz')toolbar(head,switchMode,mode);
+      // Numbers opens straight into the quiz. Switching the operation is
+      // a filter within that activity, so Back still goes to the yard.
+      if(initial==='quiz'){
+        const bar=document.createElement('div');
+        bar.className='an-tools an-operations';
+        bar.setAttribute('role','group');bar.setAttribute('aria-label','Practice');
+        for(const [id,symbol,label] of [['plus','+','Add'],['times','×','Multiply'],['quiz','','Both']]){
+          const b=button(bar,label,()=>{if(!busy)switchMode(id);});
+          b.dataset.operation=id;b.setAttribute('aria-pressed',String(id===mode));
+          if(symbol)b.innerHTML='<b aria-hidden="true">'+symbol+'</b>';
+          b.append(label);
+        }
+        head.append(bar);
+      }else toolbar(head,switchMode,mode);
       const stage=document.createElement('div');
       stage.className='an-stage';stage.setAttribute('aria-live','polite');
       room.append(stage);

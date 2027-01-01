@@ -266,17 +266,33 @@ window.ABCDressing=(()=>{
       }
       return item(k,i);
     }
-    // The invitation is optional. Every swatch still works at any time.
+    // Opening Luna's wardrobe always starts in free play. Only the next
+    // optional challenge is saved, never a requirement to finish one.
     const costumes=[[3,7],[4,4],[6,5],[7,3],[1,6],[5,2],[2,1],[0,4]];
-    let clue,target,solved=false;
+    const outfits=['strawberry dress','overalls','rainbow outfit','astronaut suit',
+      'bumblebee outfit','ballerina outfit','dinosaur suit','sailor outfit'];
+    let clue,leaveMatch,target,solved=false;
     function missing(){
       const look=choices();
       return ['clothes','extra'].find(k=>look[k]!==target[k]);
     }
     function describe(){
+      if(!bts){
+        if(missing()==='clothes')return 'Tap the '+outfits[target.clothes]+'.';
+        return 'Tap the '+options.extra[target.extra].toLowerCase()+'.';
+      }
       return 'Can you match both pictures? '+options.clothes[target.clothes]+' and '+options.extra[target.extra].toLowerCase()+'!';
     }
     function paintClue(){
+      if(!bts){
+        leaveMatch.hidden=!target;
+        const k=target&&!solved&&missing();
+        const label=!target?'Match an outfit':solved?'Next outfit':describe();
+        const picture=!target?svg(star,'-13 -13 26 26'):solved?done:item(k,target[k]);
+        clue.setAttribute('aria-label',label);
+        clue.innerHTML='<span>'+picture+'</span>'+label;
+        return;
+      }
       clue.setAttribute('aria-label',solved?'Next outfit':describe());
       const look=choices();
       clue.innerHTML=(solved?'Next →':'<i class="abc-speaker"></i>')+
@@ -291,7 +307,20 @@ window.ABCDressing=(()=>{
         index=(index+1)%costumes.length;
       }while(!missing());
       target.next=index;
-      paintClue();api.speak(describe());
+      paintClue();
+      if(!bts)show(missing());
+      api.speak(describe());
+    }
+    function freePlay(){
+      target=null;solved=false;
+      api.stop();paintClue();markSelection();
+    }
+    function hint(){
+      if(solved)return ABCFamily.point(clue);
+      const k=missing();
+      show(k);
+      ABCFamily.point(items.children[target[k]]);
+      api.speak(bts?'Try '+options[k][target[k]]+'!':describe());
     }
     function wave(){
       if(bts)return;
@@ -306,7 +335,11 @@ window.ABCDressing=(()=>{
     }
     function markSelection(){
       const chosen=bts&&current==='style'?member():choices()[current];
-      [...items.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chosen)));
+      const k=!bts&&target&&!solved&&missing();
+      [...items.children].forEach((b,i)=>{
+        b.setAttribute('aria-pressed',String(i===chosen));
+        b.classList.toggle('dress-target',k===current&&target[k]===i);
+      });
     }
     function show(k){
       current=k;
@@ -336,10 +369,14 @@ window.ABCDressing=(()=>{
       labelRestore();
       paintDoll();
       wave();markSelection();
-      if(four&&!solved){
+      if(target&&!solved){
         if(!missing()){
           solved=true;book.costume=target.next;api.reward();
-          line='Both pictures match! Tap Next for another outfit.';
+          line=bts?'Both pictures match! Tap Next for another outfit.':'You dressed Luna! You earned three tickets!';
+        }else if(!bts){
+          // Open Extras for the child as soon as the outfit is on.
+          show(missing());
+          line=describe();
         }
         paintClue();
       }
@@ -375,12 +412,7 @@ window.ABCDressing=(()=>{
       change({...choices(),style},BTSHouse.names[style]);
     };
     host.hint=()=>{
-      if(four){
-        if(solved)return ABCFamily.point(clue);
-        const k=missing();
-        show(k);ABCFamily.point(items.children[target[k]]);
-        return api.speak('Try '+options[k][target[k]]+'!');
-      }
+      if(target)return hint();
       const now=bts&&current==='style'?member():choices()[current];
       const next=(now+1)%options[current].length;
       ABCFamily.point(items.children[next]);
@@ -389,10 +421,25 @@ window.ABCDressing=(()=>{
     paintDoll();show(current);
     if(four){
       root.classList.add('dress-missions');
-      clue=document.createElement('button');clue.type='button';clue.className='dress-clue';
-      root.firstElementChild.prepend(clue);
-      clue.onclick=()=>solved?nextClue():api.speak(describe());
-      nextClue();
+      const panel=document.createElement('div');
+      panel.className='dress-guide';
+      root.firstElementChild.prepend(panel);
+      clue=pick(panel,'Match an outfit','',()=>{
+        if(!target||solved)return nextClue();
+        if(bts)return api.speak(describe());
+        hint();
+      });
+      clue.className='dress-clue';
+      if(bts)nextClue();
+      else{
+        leaveMatch=pick(panel,'Stop matching','×',freePlay);
+        leaveMatch.className='dress-stop';
+        host.back=()=>{
+          if(!target)return false;
+          freePlay();return true;
+        };
+        paintClue();
+      }
     }
     return ()=>root.remove();
   }

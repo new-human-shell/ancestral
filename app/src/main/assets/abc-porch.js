@@ -41,7 +41,7 @@ window.ABCPorch=(()=>{
     garden:['Grow',null,'susie','Tap the flowers to water them. If you see a cloud, tap it to water both.'],
     find:['Listen',2,'wave','Listen for the word. Can you find its picture?'],
     puppies:['Puppies',null,'wave','Listen to the question. Tap a picture to hear more about it.'],
-    dress:['Dress up',null,'pig','Tap the clothes to try them on!']
+    dress:['Dress Luna',null,'pig','Tap the clothes to try them on!']
   };
   // ABC recordings use the alternate captions in the third field.
   const movie=['Can you find me a movie about a pig?'];
