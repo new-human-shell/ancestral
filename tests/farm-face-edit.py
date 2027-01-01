@@ -69,6 +69,8 @@ def run(browser):
     choose('mei')
     start_edit()
     assert field('display').input_value() == 'Mei Mei Wilkes'
+    assert field('education.1.1').input_value() == 'Psychology'
+    field('education.1.1').fill('My own words')
     about = 'Reading <em>together</em> & drawing.'
     field('about').fill(about)
     field('home').fill('Garden City')
@@ -76,6 +78,9 @@ def run(browser):
     edit.wait_for()
     assert about in app.inner_text() and 'Garden City' in app.inner_text()
     assert not app.locator('em').count()
+    for _ in range(2):
+        assert 'My own words' in app.inner_text()
+        app.locator('#faces-grug').tap()
     assert 'Since January 4, 2021' in app.inner_text()
     assert ev("FarmPeople.profile('mei').home.place") == 'Pflugerville, TX'
     assert ev('writes[0].face') == 'mei' and ev('writes[0].version') == 0

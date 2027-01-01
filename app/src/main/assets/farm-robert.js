@@ -3,7 +3,6 @@
 'use strict';
 window.FarmRobert=(()=>{
   const key='robert-young',home='carlsbad-home',aventine='la-jolla-aventine',bluff='la-jolla-aicadium';
-  const names={[home]:'Home in Carlsbad',[aventine]:'WeWork Aventine',[bluff]:'High Bluff · Suite 140'};
   function location(t=FarmDay.time()){
     const day=t.dayOfWeek??new Date(Date.UTC(t.year,t.month,t.day)).getUTCDay();
     if(day===0||day===6||t.minutes<540||t.minutes>=1020||FarmDogs.day(t)<20220301)return home;
@@ -36,37 +35,5 @@ window.FarmRobert=(()=>{
       ...(!FarmLife.visiting?[['Exchange cards',()=>FarmCards.exchange(actor(FarmDay.time()),id,FarmDay.time())]]:[])
     ]);
   }
-  function visit(panel){
-    const here=location(),playing=FarmSixChurch.form()===key;
-    if(playing)return;
-    const go=document.createElement('button');
-    go.type='button';go.dataset.findRobert='';
-    go.textContent=(FarmSpaceTime.allowed()?'Visit Robert':'Walk to Robert')+' · '+names[here];
-    go.onclick=()=>{
-      const dest=location();
-      if(FarmSpaceTime.allowed())FarmGame.visitPlace(dest);
-      else FarmTowns.guide(FarmTowns.cityFor(dest),dest,names[dest]);
-    };
-    panel.append(go);
-  }
-  // The professional pages are bundled offline. Skip the duplicate compact
-  // work history, the connection list and the personal phone screenshot.
-  function album(intro,pages){
-    const gallery=document.createElement('details');
-    const heading=document.createElement('summary');
-    heading.textContent='LinkedIn profile';
-    gallery.append(heading);
-    const files=['about','experience','labs','education','volunteering'];
-    const titles=['About and services','Aicadium and Lab Insights','SimpleLims and LabAnswer',
-      'VantagePoint and education','Volunteering'];
-    for(const [i,src] of (pages.length?pages:files.map(f=>'art/young-'+f+'.webp')).entries()){
-      const image=new Image(),frame=document.createElement('div');
-      image.alt=pages.length?'LinkedIn profile · page '+(i+1):titles[i];
-      image.loading='lazy';image.src=src;
-      if(!pages.length)frame.className='faces-source-'+files[i];
-      frame.append(image);gallery.append(frame);
-    }
-    intro.append(gallery);
-  }
-  return {locals,talk,visit,location,actor,album};
+  return {locals,talk,location,actor};
 })();

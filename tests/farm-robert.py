@@ -44,7 +44,9 @@ def run(browser):
     assert 'past:robert-young' not in farm['actors'](p)
     ev("FarmFaces.open('robert-young')")
     assert p.locator('.faces-position').count() == 8
-    farm['click'](p, '[data-find-robert]')
+    p.tap('[data-visit-to=robert-young]')
+    p.clock.run_for(150)
+    assert ev('!modal.open && !FarmSixChurch.form()')
     assert farm['data'](p)['area'] == north
     assert 'past:robert-young' in farm['actors'](p)
     farm['preview'](p, 1020)
@@ -62,12 +64,8 @@ def run(browser):
         {name:'Robert Young Jr',value:'+12025550111'},{name:'Robert Young',value:n}],'ok')""", phone)
     assert phone in p.inner_text('#modal')
     assert not ev("FarmCards.privateContacts().length")
-    p.tap('.faces-intro summary')
-    assert ev("""async()=>{
-       const imgs=[...document.querySelectorAll('.faces-intro img')];
-       await Promise.all(imgs.map(img=>{img.loading='eager';return img.decode()}));
-       return imgs.length===5 && imgs.every(img=>img.naturalWidth>0);
-    }""")
+    assert 'LinkedIn profile' not in p.text_content('#modal')
+    assert not p.locator('.faces-intro :is(details,summary,img)').count()
     p.tap('.game-return')
     assert p.input_value('.faces-search input') == 'Robert Young'
     p.tap('[data-person=robert-young]')

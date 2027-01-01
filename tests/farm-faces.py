@@ -128,6 +128,15 @@ def run(browser):
         assert tile.evaluate('i=>i.naturalWidth===40 && i.naturalHeight===40')
     p.locator('.faces-app').evaluate('el=>el.scrollTop=el.scrollHeight')
     snap('portraits')
+    reveal('[data-person=robert-young]')
+    assert p.is_checked('#faces-grug')
+    assert 'I try to' in body() and 'Many Skills University' in body()
+    assert 'I endeavor to' not in body() and 'LinkedIn profile' not in body()
+    tap('#faces-grug')
+    assert not ev('FarmGrug.enabled()')
+    assert 'I endeavor to' in body() and 'Polytechnic University' in body()
+    assert 'I try to' not in body() and 'LinkedIn profile' not in body()
+    tap('[data-faces-back]')
     for query,who,details in [
         ('Dimitri Fisher','dimitry-fisher',['Dimitry Fisher','Aicadium','Dynam.AI','Goldman Lab','Weizmann Institute of Science']),
         ('Yuri Kisilev','yury-kiselev',['Yury Kiselev','UC San Diego','October 28']),
@@ -391,6 +400,16 @@ def run(browser):
               app.querySelector('[data-face-page="'+n+'"]').click();
               for(const id of FarmFaces.pages()[n]){
               app.querySelector('[data-person="'+id+'"]').click();
+              const toggle=app.querySelector('#faces-grug');
+              const before=app.querySelector('article').textContent;
+              if(!toggle || toggle.checked)errors.push([id,'Grug state']);
+              toggle.click();
+              const same=before===app.querySelector('article').textContent;
+              if(same===Object.hasOwn(FarmFaceGrug,id) ||
+                (!same&&['jason','jason-2017'].includes(id)))errors.push([id,'reading copy']);
+              if(app.scrollWidth>app.clientWidth+1)errors.push([id,'Grug width']);
+              toggle.click();
+              if(app.querySelector('article').textContent!==before)errors.push([id,'original']);
               if(!app.querySelector('article img') || app.innerText.includes('· story') || app.scrollWidth>app.clientWidth+1 ||
                 modal.scrollHeight>modal.clientHeight+1 || modal.scrollWidth>modal.clientWidth+1 ||
                 /undefined|\[object Object\]|NaN/.test(app.innerText)) errors.push([id,app.scrollWidth,app.clientWidth, modal.scrollWidth, modal.clientWidth,modal.scrollHeight,modal.clientHeight]);

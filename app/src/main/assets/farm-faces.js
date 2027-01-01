@@ -405,25 +405,30 @@ window.FarmFaces=(()=>{
     group('Family',[line('Married',f.married),...links,line('Relatives',f.relatives),line('Pets',f.pets)],p.spouses?0:groups.length);
     return groups.join('');
   }
-  function open(first,switching=false){
-    if(switching&&!FarmSixChurch.admin())return;
+  function open(first,mode='faces'){
+    const switching=mode==='switch',visiting=mode==='visit',picker=switching||visiting;
+    if(picker&&!FarmSixChurch.admin())return;
     const original=portraits(),stack=[],guests=new Map(),records=new Map();
-    const title=switching?'Switch':'Faces';
+    const title=switching?'Switch':visiting?'Visit':'Faces';
     const shell=FarmPage.show(title,'<div class="faces-app"></div>',[],'faces').querySelector('.faces-app');
     // The 2017 page is a second profile for the same person.
-    const groups=pages().map(group=>switching?group.filter(id=>id!==archive):group),all=groups.flat();
+    const groups=pages().map(group=>picker?group.filter(id=>id!==archive):group),all=groups.flat();
     const current=FarmSixChurch.form()||FarmLife.role;
     function play(id){
       if(!shell.isConnected||!FarmSixChurch.admin()||!ids.includes(id))return;
       if(id===current)return closeModal();
       FarmSixChurch.selectForm(id);
     }
+    function visit(id){
+      if(!shell.isConnected||!modal.open||!FarmSixChurch.admin())return;
+      FarmGame.visitFace(id);
+    }
     const index=new Map(all.map(id=>{
       const p=entry(id);
       const keys=[id==='yhwh'?'Yahweh':null,id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,
         p.searchNames,p.region,p.services,p.volunteering,p.skills,p.honors,p.about,p.professionalEducation,
-        p.publications,p.courses,p.languageProficiency,p.recommendations,p.post?.caption,cards[p.featured]];
+        p.publications,p.courses,p.languageProficiency,p.recommendations,p.post?.caption,cards[p.featured],...Object.values(FarmFaceGrug[id]||{})];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0,own='',names={},looks={};
@@ -440,7 +445,7 @@ window.FarmFaces=(()=>{
     const tablet=pairedTablet();
     const session=()=>tablet?FarmTogether.familyCacheId():FarmJoin.current()?.key||localStorage.getItem('ancestral.family-device.v1');
     const player=FarmFamilyKeys.seat(),key=session();
-    const canConnect=()=>!switching&&!FarmLife.visiting&&!window.FarmNameless?.active&&
+    const canConnect=()=>!picker&&!FarmLife.visiting&&!window.FarmNameless?.active&&
       FarmFamilyKeys.authorized()&&tablet===pairedTablet()&&(tablet||player&&player===FarmFamilyKeys.seat())&&key&&key===session();
     async function request(fields){
       const current=()=>shell.isConnected&&modal.open&&canConnect();
@@ -565,8 +570,9 @@ window.FarmFaces=(()=>{
         list.classList.toggle('faces-primary',page===0&&!norm(query));
         list.innerHTML=matched.map(id=>{
           const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
-            (id===current?' aria-current="true"':''):'';
-          const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
+            (id===current?' aria-current="true"':''):visiting?
+            ' aria-label="'+escAttr('Visit '+label(id))+'"':'';
+          const era=picker?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
           return '<button type="button" data-person="'+escAttr(id)+'"'+action+'>'+image(id)+
             '<span>'+esc(titleFor(id))+'</span>'+era+'</button>';
         }).join('')||'<div role="status">No matches. Try a different name.</div>';
@@ -578,17 +584,39 @@ window.FarmFaces=(()=>{
         page=i;query='';field.value='';filter();shell.scrollTop=0;
       });filter();
     };
+    // One checkbox per open album, including the archive. Never translate
+    // either Jason page, saved profile edits, or the editor's starting values.
+    let grug;
+    function wording(row){
+      if(!grug){
+        grug=document.createElement('label');
+        grug.className='faces-grug';
+        grug.innerHTML='<input type="checkbox" id="faces-grug">Grug';
+        row.append(grug);
+        FarmGrug.bind(grug.firstChild,()=>{
+          if(!selected||!FarmFaceGrug[selected]||!grug.isConnected)return;
+          const top=shell.scrollTop;
+          detail(selected);
+          shell.scrollTop=top;
+          grug.firstChild.focus({preventScroll:true});
+        });
+      }else row.append(grug);
+      grug.firstChild.checked=FarmGrug.enabled();
+    }
     function detail(id){
       selected=id;
       const p=guests.get(id)||entry(id),record=records.get(id);
-      const f={...defaultsFor(id,p,originalName(id)),...record?.fields};
+      const copy=FarmGrug.enabled()?FarmFaceGrug[id]:null;
+      const f={...defaultsFor(id,p,originalName(id)),...copy,...record?.fields};
       const portrait=looks[id]?avatar(looks[id]):basePortrait(id);
       shell.innerHTML='<nav><button type="button" data-faces-back>‹ Back</button>'+
         '<button type="button" data-faces-all>All faces</button></nav>'+
         '<article data-profile="'+escAttr(id)+'"><div class="faces-banner"><canvas width="174" height="54" aria-hidden="true"></canvas>'+
-        portrait+'<h3>'+esc(titleFor(id))+'</h3>'+(f.native?'<div>'+esc(f.native)+'</div>':'')+
+        '<span class="faces-portrait">'+portrait+'</span><h3>'+esc(titleFor(id))+'</h3>'+(f.native?'<div>'+esc(f.native)+'</div>':'')+
         '</div>'+facts(id,p,f,titleFor,known)+'</article>';
       const profilePage=shell.querySelector('article');
+      const row=profilePage.querySelector('.faces-portrait');
+      wording(row);
       if(id===archive)FarmSunrise.mount(shell,profilePage);
       else{
         cover(shell.querySelector('canvas'),id);
@@ -603,21 +631,24 @@ window.FarmFaces=(()=>{
         if(record)offerEdit(id,record);
         else if(canConnect())read(id,profilePage);
         if(FarmSixChurch.admin()&&ids.includes(id)){
-          const button=document.createElement('button');
+          function shortcut(app,key,target,caption,action,disabled){
+            const button=document.createElement('button');
+            button.type='button';button.dataset[key]=target;
+            button.title=caption;button.setAttribute('aria-label',caption);
+            button.disabled=disabled;
+            button.append(FarmDevices.iconCanvas(app));
+            button.onclick=()=>action(target);
+            row.append(button);
+          }
           const target=id===current?FarmLife.role:id;
-          button.type='button';button.dataset.switchTo=target;
-          button.textContent=target===current?'Playing as '+label(id):
-            target===FarmLife.role?'Return to myself':'Switch to '+label(id);
-          button.disabled=target===current;
-          button.onclick=()=>play(target);
-          profilePage.querySelector(p.headline?'.faces-intro':'.faces-banner').append(button);
+          shortcut('switch','switchTo',target,target===current?'Playing as '+titleFor(id):
+            target===FarmLife.role?'Return to myself':'Switch to '+titleFor(id),play,target===current);
+          shortcut('visit','visitTo',id,'Visit '+titleFor(id),visit,id===current||id===FarmLife.role);
         }
       }
       if(id==='robert-young'){
         const intro=profilePage.querySelector('.faces-intro');
-        FarmRobert.visit(intro);
-        // Anyone can read the professional profile. A previous local card
-        // can still provide the owner's personal copy of the portrait.
+        // A previously saved card can still supply its owner's local portrait.
         const pages=privateView()?FarmCards.privatePages(id):[];
         if(pages.length&&!looks[id]){
           const source=document.createElement('span');
@@ -625,7 +656,6 @@ window.FarmFaces=(()=>{
           source.style.backgroundImage='url("'+pages[0]+'")';
           profilePage.querySelector('.faces-banner img').replaceWith(source);
         }
-        FarmRobert.album(intro,pages);
         if(privateView()&&FarmSixChurch.admin()&&!knownNumber(id)){
           FarmInvites.localPhone(profilePage,label(id),number=>{
             if(!privateView()||!FarmSixChurch.admin()||knownNumber(id))return;
@@ -666,6 +696,7 @@ window.FarmFaces=(()=>{
       const id=e.target.closest('[data-person]')?.dataset.person;
       if(!known(id)||id===selected)return;
       if(switching)return play(id);
+      if(visiting)return visit(id);
       remember();
       detail(id);shell.scrollTop=0;
       shell.querySelector('[data-faces-back]').focus({preventScroll:true});
@@ -679,6 +710,6 @@ window.FarmFaces=(()=>{
     if(!b)return false;
     b.click();return true;
   }
-  FarmLife.register({faces:open,switch:()=>open(null,true)});
+  FarmLife.register({faces:open,switch:()=>open(null,'switch'),visit:()=>open(null,'visit')});
   return {open,back,portraits,pages,castForInvites,ids};
 })();

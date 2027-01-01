@@ -80,6 +80,33 @@ window.FarmSpaceAtlas=(()=>{
     abbey:'rockyriver-home',brian:'newyork-street',
     jarrod:'neighbor-jarrod-up',judy:'saltlake-home',jing:'fujian-home'
   };
+  // A profile's city and the nearest campus are not a person's location.
+  // Check the actual cast at tap time, even when the picker was left open.
+  function faceStop(id,t){
+    const key=id.replace(/^mei-/,'');
+    const match=p=>!p.pet&&(p.cardKey===id||p.neighborKey===id||p.historyId===key||
+      p.id==='past:'+id||(!FarmDay.parents(id)&&FarmCast.forScene(p.id)===id)||
+      (id==='mandi'&&p.id==='past:wilmington-mandi'));
+    if(id==='jing'&&FarmJing.lunch(t))return {place:'town',actor:'past:jing'};
+    const tried=new Set();
+    function at(place){
+      if(!place||tried.has(place)||!FarmElsewhere.isArea(place))return;
+      tried.add(place);
+      const actor=FarmElsewhere.locals(place,t).find(match);
+      if(actor)return {place,actor:actor.id};
+    }
+    const usual=id==='robert-young'?FarmRobert.location(t):id==='jing'?FarmJing.where(t):
+      FarmFamilyHistory.find(key,t)?.door||visits[id];
+    const stop=at(usual);
+    if(stop)return stop;
+    // People away from their usual door can be in class, on a side trip,
+    // or working a shift. Use stable scene IDs even for people with namesakes.
+    for(const p of FarmOverworld.world().byId.values()){
+      if(p.personal||p.note||p.district.id==='river')continue;
+      const found=at(p.id);
+      if(found)return found;
+    }
+  }
   // A midweek class date, never a claim about the precise first day.
   function classDay(y){
     const d=new Date(Date.UTC(y,8,15));
@@ -149,5 +176,5 @@ window.FarmSpaceAtlas=(()=>{
   function decades(){
     return years(190,30).map(n=>({id:'decade-'+n*10,name:n*10+'–'+(n*10+9),icon:'clock',year:n*10}));
   }
-  return {places,door,school,campus,people,visits,memories,world,decade,decades};
+  return {places,door,school,campus,people,visits,faceStop,memories,world,decade,decades};
 })();

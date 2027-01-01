@@ -49,12 +49,13 @@ def run(browser):
     def change(enabled):
         p.tap('[data-shortcut=system]')
         p.clock.run_for(100)
-        switch = p.get_by_role('switch', name='by color')
-        assert switch.is_checked() != enabled
+        option = p.locator('[data-system=sort]' if enabled else '[data-system=name]')
+        assert option.get_attribute('aria-pressed') == 'false'
         assert ev('modal.scrollWidth<=modal.clientWidth+1')
-        switch.tap()
+        option.tap()
         p.clock.run_for(100)
-        assert switch.is_checked() == enabled
+        assert option.get_attribute('aria-pressed') == 'true'
+        assert ev('FarmDevices.sortByColor') == enabled
         if os.getenv('SNAPS'):
             p.screenshot(path=Path(os.environ['SNAPS']) / ('phone-sort-' + str(enabled) + '.png'))
         p.tap('#modal .close')
