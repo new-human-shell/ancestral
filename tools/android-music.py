@@ -2,8 +2,8 @@
 
 Only encode the Android packaging copy. Leave the original tracks, web and
 Apple assets intact. Cache the output by the source bytes and this recipe.
-70 kb/s leaves room for the house album and history.dog. Use the highest Opus encoder
-complexity and preserve any source already smaller than the encoded copy.
+Keep the finale at 70 kb/s. The rest of the score uses 68 kb/s to make
+room for the new orchestral coda. Preserve smaller source files.
 """
 import concurrent.futures
 import os
@@ -22,10 +22,11 @@ out.mkdir(parents=True, exist_ok=True)
 
 def encode(track):
     target = out / track.name
+    rate = "70k" if track.name == "one-winged-angel.opus" else "68k"
     with tempfile.TemporaryDirectory(dir=out) as folder:
         small = Path(folder) / track.name
         subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', str(track),
-                        '-map', '0:a:0', '-c:a', 'libopus', '-b:a', '70k', '-vbr', 'constrained',
+                        '-map', '0:a:0', '-c:a', 'libopus', '-b:a', rate, '-vbr', 'constrained',
                         '-compression_level', '10', str(small)], check=True)
         if small.stat().st_size < 1024:
             raise ValueError('Empty audio: ' + track.name)
