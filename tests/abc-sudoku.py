@@ -70,19 +70,48 @@ def play(browser):
     action('tags')
     action('dismiss')
     expect(game.locator('[data-color] small')).to_have_count(9)
+    saved = read()
+    assert saved['symbols'] == 'cats'
+    keys = game.locator('[data-color] .sud-digit')
+    notes = game.locator(f'[data-cell="{i}"] .sud-digit')
+    for style in ('color', 'plain', 'cats'):
+        action('symbols')
+        assert read() == {**saved, 'symbols': style}
+        expect(game.locator(f'[data-cell="{i}"]')).to_have_attribute('aria-pressed', 'true')
+        expect(game.locator('[data-sud=notes]')).to_have_attribute('aria-pressed', 'true')
+        if style == 'cats':
+            expect(game.locator('.sud-board .sud-digit, .sud-keys .sud-digit')).to_have_count(0)
+            expect(game.locator('[data-color] small')).to_have_count(9)
+            continue
+        expect(keys).to_have_text(list('123456789'))
+        expect(notes).to_have_text(['1', '9'])
+        expect(game.locator(f'[data-cell="{j}"] .sud-digit')).to_have_text(str(given[j]))
+        colors = keys.evaluate_all('items => items.map(el => getComputedStyle(el).color)')
+        if style == 'color':
+            assert len(set(colors)) == 9
+            assert colors[0] == 'rgb(240, 71, 80)' and colors[-1] == 'rgb(255, 255, 255)'
+        else:
+            assert len(set(colors)) == 1
+    action('symbols')
     action('new')
     p.evaluate('ABCHouse.back()')
     expect(game).to_be_visible()
     action('back')
     expect(p.locator('[data-visit=cats]')).to_be_visible()
     enter()
+    assert read()['symbols'] == 'color'
+    expect(notes).to_have_text(['1', '9'])
     assert read()['notes'][i] == 257 and read()['theme'] == 2 and read()['tags']
     assert read()['given'] == given
     square(i)
     cat(v)
     assert read()['notes'][i] == 0 and read()['board'][i] == v
+    action('symbols')
+    expect(game.locator(f'[data-cell="{i}"].placed .sud-digit')).to_have_text(str(v))
     action('undo')
     assert read()['notes'][i] == 257
+    action('symbols')
+    expect(game.locator('.sud-marks .sud-real')).to_have_count(2)
     for w, h in ((320, 480), (568, 320), (820, 1180), (390, 844)):
         p.set_viewport_size({'width': w, 'height': h})
         bad = game.locator('button').evaluate_all("""items=>items.filter(b=>{
@@ -112,4 +141,4 @@ def play(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         play(browser)
-        print('PASS Cat Sudoku clues, conflicts, notes, themes, hints, undo, save, layout and victory')
+        print('PASS Cat Sudoku clues, conflicts, notes, symbols, themes, hints, undo, save, layout and victory')

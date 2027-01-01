@@ -91,8 +91,11 @@ window.ABCCatSudoku=(()=>{
   function open(dialog,book,save){
     if(active)return;
     const old=book.sudoku||{},band=ABCHouse.bts()?ABCCatArt.lineup(names):null;
-    const label=i=>names[i]+' cat'+(band?', '+band[i].label:'');
-    const caption=v=>names[v-1]+(band?' · '+band[v-1].tag:' cat');
+    const next={cats:'color',color:'plain',plain:'cats'};
+    let symbols=!band&&['color','plain'].includes(old.symbols)?old.symbols:'cats';
+    const label=i=>symbols==='plain'?String(i+1):symbols==='color'?names[i]+' '+(i+1):
+      names[i]+' cat'+(band?', '+band[i].label:'');
+    const caption=v=>band?names[v-1]+' · '+band[v-1].tag:label(v-1);
     function catFace(v,style,small=false){
       const art=portrait(v,style);
       if(!band)return art;
@@ -106,7 +109,7 @@ window.ABCCatSudoku=(()=>{
     let game=restore(old),theme=valid(old.theme,3)?old.theme:0,tags=old.tags===true;
     let selected=-1,brush=0,pencil=false,overlay='',returnFocus;
     const won=()=>game.board.every((v,i)=>v===game.solution[i]);
-    const persist=()=>{book.sudoku={...game,theme,tags};save();};
+    const persist=()=>{book.sudoku={...game,theme,tags,symbols};save();};
     const root=document.createElement('div');
     root.id='abc-sudoku';root.dataset.game='sudoku';
     root.setAttribute('role','dialog');root.setAttribute('aria-label','Cat Sudoku');root.setAttribute('aria-modal','true');
@@ -127,7 +130,7 @@ window.ABCCatSudoku=(()=>{
         <div class="sud-line"><div role="status"></div>${button('help','How to play','?')}</div>
         <div class="sud-keys" role="group" aria-label="Choose a cat"></div>
         <div class="sud-tools">${['undo','erase','notes','hint'].map(k=>button(k,title(k),icon(k)+title(k))).join('')}</div>
-        <div class="sud-themes" role="group" aria-label="Cat style"></div>
+        <div class="sud-themes" role="group" aria-label="Symbol style"></div>
       </div>
       <div class="sud-overlay" hidden><div class="sud-paper" role="dialog" aria-modal="true" aria-labelledby="sud-heading"></div></div>`;
     const $=sel=>root.querySelector(sel),action=id=>$('[data-sud='+id+']');
@@ -141,22 +144,42 @@ window.ABCCatSudoku=(()=>{
       b.setAttribute('aria-label',label);$(parent).append(b);return b;
     }
     const cells=game.board.map((_,i)=>tile('.sud-board','cell',i,''));
-    const keys=names.map((name,i)=>tile('.sud-keys','color',i+1,label(i)));
+    const keys=names.map((name,i)=>tile('.sud-keys','color',i+1,''));
     const styles=themes.map((name,i)=>{
       const b=tile('.sud-themes','theme',i,name);
       b.append(catFace(2,i),name);return b;
     });
+    const cycle=band?null:tile('.sud-themes','sud','symbols','');
     const mascot=$('.sud-kitten');
+    function digit(v,mode){
+      const span=document.createElement('span');
+      span.className=mode==='color'?'sud-digit sud-color':'sud-digit';
+      span.setAttribute('aria-hidden','true');
+      span.textContent=v;
+      if(mode==='color')span.style.color=coats[v-1][1];
+      return span;
+    }
+    function symbol(v,small=false){
+      return symbols==='cats'?catFace(v,theme,small):digit(v,symbols);
+    }
     function face(b,v){
-      b.replaceChildren(catFace(v,theme));
-      if(tags){
+      b.replaceChildren(symbol(v));
+      if(tags&&symbols==='cats'){
         const label=document.createElement('small');label.textContent=letters[v-1];b.append(label);
       }
     }
     function setTheme(){
       root.dataset.theme=theme;
-      styles.forEach((b,i)=>b.setAttribute('aria-pressed',String(theme===i)));
-      keys.forEach((b,i)=>face(b,i+1));
+      root.dataset.symbols=symbols;
+      styles.forEach((b,i)=>b.setAttribute('aria-pressed',String(symbols==='cats'&&theme===i)));
+      if(cycle){
+        const mode=next[symbols];
+        cycle.title={color:'Show colored numbers',plain:'Show plain numbers',cats:'Show cats'}[mode];
+        cycle.setAttribute('aria-label',cycle.title);
+        cycle.replaceChildren(...(mode==='cats'?[catFace(2,theme)]:[1,2,3].map(v=>digit(v,mode))));
+      }
+      $('.sud-keys').setAttribute('aria-label',symbols==='cats'?'Choose a cat':'Choose a number');
+      keys.forEach((b,i)=>{b.setAttribute('aria-label',label(i));face(b,i+1);});
       mascot.querySelector('.sud-face')?.remove();mascot.prepend(catFace(2,theme));
     }
     function draw(status=''){
@@ -176,7 +199,7 @@ window.ABCCatSudoku=(()=>{
         b.classList.toggle('match',!!same);
         b.classList.toggle('clash',bad.has(i));
         b.setAttribute('aria-pressed',String(i===selected));
-        const stamp=[theme,tags,v,notes[i]].join('/');
+        const stamp=[symbols,theme,tags,v,notes[i]].join('/');
         if(b.dataset.stamp===stamp)return;
         b.dataset.stamp=stamp;
         let desc=v?label(v-1)+(given[i]?', clue':''):'empty';
@@ -185,10 +208,10 @@ window.ABCCatSudoku=(()=>{
           b.replaceChildren();
           if(notes[i]){
             const marks=document.createElement('span');marks.className='sud-marks';desc='notes';
-            names.forEach((name,j)=>{
+            names.forEach((_,j)=>{
               if(notes[i]&(1<<j)){
-                const cat=catFace(j+1,theme,true);
-                cat.style.gridArea=(Math.floor(j/3)+1)+' / '+(j%3+1);marks.append(cat);desc+=', '+(band?label(j):name);
+                const mark=symbol(j+1,true);
+                mark.style.gridArea=(Math.floor(j/3)+1)+' / '+(j%3+1);marks.append(mark);desc+=', '+label(j);
               }
             });
             b.append(marks);
@@ -205,10 +228,12 @@ window.ABCCatSudoku=(()=>{
       action('notes').setAttribute('aria-pressed',String(pencil));
       action('notes').disabled=action('hint').disabled=done;
       message.classList.toggle('warn',bad.size>0);
-      message.textContent=done?'All 81 cats are home!':bad.size?'Matching cats in the red squares':status||
-        (brush?caption(brush)+' · Tap a square':pencil?'Tap cats to jot down possibilities':
-          selected<0?'Tap a square, then a cat':given[selected]?caption(chosen)+' · Fixed clue':
-          chosen?caption(chosen):'Choose a cat');
+      const item=symbols==='cats'?'cat':'number';
+      message.textContent=done?(symbols==='cats'?'All 81 cats are home!':'Puzzle solved!'):
+        bad.size?'Matching '+item+'s in the red squares':status||
+        (brush?caption(brush)+' · Tap a square':pencil?'Tap '+item+'s to jot down possibilities':
+          selected<0?'Tap a square, then a '+item:given[selected]?caption(chosen)+' · Fixed clue':
+          chosen?caption(chosen):'Choose a '+item);
     }
     function animate(b){
       if(band||reduced.matches)return;
@@ -268,23 +293,27 @@ window.ABCCatSudoku=(()=>{
       overlay=kind;main.inert=true;paper.parentElement.hidden=false;
       const heading=text=>'<div id="sud-heading">'+text+'</div>';
       if(kind==='help'){
+        const item=symbols==='cats'?'cat':'number';
         paper.innerHTML=heading('How to play')+
-          '<p>Use each of the nine cats once in every row, column and 3 × 3 box.</p>'+
+          '<p>Use each of the nine '+item+'s once in every row, column and 3 × 3 box.</p>'+
           (band?'<p>Seven solo cats and two duos make nine. Black is SOPE (SUGA and j-hope). White is Friends (Jimin and V). Each duo counts as one cat.</p>':'')+
-          '<p>Pick a square and a cat in either order. Cats on cream squares are clues. You can change the ones with a teal corner.</p>'+
-          '<p>Use Notes to try several cats in a square. Hint places one cat or fixes a mistake.</p>'+
-          button('tags','Color initials')+button('dismiss','Got it');
-        action('tags').setAttribute('aria-pressed',String(tags));
-        action('tags').textContent='Color initials · '+(tags?'On':'Off');
+          '<p>Pick a square and a '+item+' in either order. Cream squares are clues. You can change the ones with a teal corner.</p>'+
+          '<p>Use Notes to try several '+item+'s in a square. Hint places one '+item+' or fixes a mistake.</p>'+
+          (cycle?'<p>Tap the bottom right button to switch between cats, colored numbers and plain numbers. Each cat keeps the same number.</p>':'')+
+          (symbols==='cats'?button('tags','Color initials'):'')+button('dismiss','Got it');
+        if(action('tags')){
+          action('tags').setAttribute('aria-pressed',String(tags));
+          action('tags').textContent='Color initials · '+(tags?'On':'Off');
+        }
       }else if(kind==='new'){
         const unfinished=!won()&&(game.notes.some(Boolean)||game.board.some((v,i)=>v!==game.given[i]));
         paper.innerHTML=heading('New puzzle')+(unfinished?'<p>Choosing a level replaces this puzzle.</p>':'')+
           levels.map(level=>button(level,title(level))).join('')+button('dismiss','Cancel');
       }else{
-        paper.innerHTML=heading('All cats home!')+'<div class="sud-parade"></div>'+
+        paper.innerHTML=heading(symbols==='cats'?'All cats home!':'Puzzle solved!')+'<div class="sud-parade"></div>'+
           '<p>'+title(game.level)+' solved · +3 tickets</p>'+button('again','Play again')+button('dismiss','See my board');
         const parade=$('.sud-parade');
-        for(const v of game.board.slice(0,9))parade.append(catFace(v,theme));
+        for(const v of game.board.slice(0,9))parade.append(symbol(v));
       }
       paper.scrollTop=0;paper.querySelector('button').focus({preventScroll:true});
     }
@@ -298,6 +327,7 @@ window.ABCCatSudoku=(()=>{
         case 'again':sheet('new');break;
         case 'new':case 'help':sheet(id);break;
         case 'dismiss':dismiss();break;
+        case 'symbols':symbols=next[symbols];setTheme();persist();draw();break;
         case 'tags':tags=!tags;persist();setTheme();draw();sheet('help');break;
         case 'undo':undo();break;
         case 'erase':edit(selected,0,0,'Square cleared');break;
@@ -307,7 +337,7 @@ window.ABCCatSudoku=(()=>{
           if(i<0)break;
           pencil=false;
           const v=game.solution[i];
-          edit(i,v,0,(game.board[i]?'Corrected to ':'Hint · ')+names[v-1].toLowerCase()+' cat');
+          edit(i,v,0,(game.board[i]?'Corrected to ':'Hint · ')+label(v-1));
           break;
         }
       }
@@ -319,7 +349,7 @@ window.ABCCatSudoku=(()=>{
       if(sud)act(sud);
       else if(cell!==undefined)select(+cell);
       else if(color)choose(+color);
-      else if(style!==undefined){theme=+style;setTheme();persist();draw();}
+      else if(style!==undefined){theme=+style;symbols='cats';setTheme();persist();draw();}
     };
     root.onkeydown=e=>{
       if(overlay||e.altKey||e.ctrlKey||e.metaKey)return;
