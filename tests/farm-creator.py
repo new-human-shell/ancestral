@@ -11,11 +11,12 @@ from playwright.sync_api import expect, sync_playwright
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
 films = ['https://ld0.org/ancestral/tubes/' + path for path in (
+    'v10/I-Drink-Your-Milkshake-YHWH.mp4',
     'v9/From-Gods-Perspective-YHWH.mp4', 'v8/Elastic-Heart-Yahweh.mp4',
     'v7/100-Years-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v6/Bound-2-Yahweh.mp4',
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4')]
-sources = ['pixel-gods-perspective', 'pixel-elastic-heart', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
+sources = ['pixel-milkshake', 'pixel-gods-perspective', 'pixel-elastic-heart', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
 
 
 def run(browser, clip):
@@ -79,7 +80,7 @@ def run(browser, clip):
         assert p.url == origin + '/index.html'
         expect(p.locator('.creator-banner')).to_be_visible()
     p.wait_for_function('() => [...document.querySelectorAll(".creator-cut img")].every(i=>i.naturalWidth)')
-    for w, h in ((320, 568), (375, 667), (568, 320), (780, 360), (355, 768)):
+    for w, h in ((320, 568), (375, 667), (568, 320), (780, 360), (355, 768), (390, 844), (960, 510), (1024, 768)):
         p.set_viewport_size(dict(width=w, height=h))
         p.wait_for_function('''() => {
           const screen=document.querySelector('.creator-screen').getBoundingClientRect();
@@ -99,23 +100,28 @@ def run(browser, clip):
           return !v.paused && v.currentTime>0 && v.videoWidth>0;
         }''')
 
-    for i, title in enumerate(('From God’s Perspective', 'Elastic Heart', '100 Years', 'Milk & Honey', 'Bound 2')):
+    expect(cuts.first.locator('.creator-title small')).to_have_text('There Will Be Blood')
+    expect(cuts.first.locator('img')).to_have_attribute('src', 'art/creator-milkshake-1.webp')
+    for i, (title, duration) in enumerate((
+            ('I Drink Your Milkshake', '2:09'), ('From God’s Perspective', '4:02'),
+            ('Elastic Heart', '5:07'), ('100 Years', '1:42'), ('Milk & Honey', '1:33'), ('Bound 2', '4:13'))):
         expect(cuts.nth(i)).to_have_attribute('aria-label', title+' · Version 1')
         expect(links.nth(i)).to_have_attribute('aria-label', 'Download '+title+' · Version 1')
-        expect(cuts.nth(i).locator('time')).to_have_text(['4:02', '5:07', '1:42', '1:33', '4:13'][i])
+        expect(cuts.nth(i).locator('time')).to_have_text(duration)
         cuts.nth(i).tap()
         playing(films[i])
         expect(p.locator('.creator-bar span')).to_have_text(title)
         expect(p.locator('.creator-bar button')).to_have_count(0)
         expect(cuts.nth(i)).to_have_attribute('aria-current', 'true')
-    cuts.nth(5).tap()
-    playing(films[5])
+    chandelier = sources.index('pixel-chandelier')
+    cuts.nth(chandelier).tap()
+    playing(films[chandelier])
     p.tap('[data-movie=toggle]')
     p.tap('[data-movie=forward]')
     time = video.evaluate('v=>v.currentTime')
     assert 5 <= time < 10
     p.tap('.creator-bar button:last-child')
-    expect(video).to_have_attribute('src', films[6])
+    expect(video).to_have_attribute('src', films[sources.index('pixel-chandelier-v2')])
     p.wait_for_function('''time => {
         const v=document.querySelector('.creator-slot video');
         return v.paused && Math.abs(v.currentTime-time)<.1;
@@ -127,14 +133,15 @@ def run(browser, clip):
     }''')
     p.tap('[data-movie=back]')
     expect(p.locator('.reel-theater')).to_have_count(0)
-    cuts.nth(7).tap()
-    playing(films[7])
+    church, church_v2 = sources.index('pixel-church'), sources.index('pixel-church-v2')
+    cuts.nth(church).tap()
+    playing(films[church])
     fail = True
-    cuts.nth(8).tap()
+    cuts.nth(church_v2).tap()
     expect(p.locator('.creator-error')).to_be_visible()
     fail = False
     p.tap('.creator-error button')
-    playing(films[8])
+    playing(films[church_v2])
     p.tap('.game-return')
     expect(p.locator('.creator-banner')).to_be_visible()
     p.tap('.game-return')
@@ -173,7 +180,7 @@ def run(browser, clip):
           }else if(op==='play'){
             const index=playable.get(args.key);
             if(!playable.delete(args.key))return send({error:'Invalid key'});
-            const handle=broken?'badbad'+'0'.repeat(30):index.repeat(36);
+            const handle=broken?'badbad'+'0'.repeat(30):index.padStart(36,'0');
             return send({url:'/tube-movies/'+handle+'.mp4'});
           }else if(op==='release'){
             released.push(args);
@@ -212,7 +219,7 @@ def run(browser, clip):
     for i in range(len(films)):
         # The saved checkmark and poster both open the exact archived copy.
         (saves if i < 2 else cuts).nth(i).tap()
-        playing('/tube-movies/'+str(i+1)*36+'.mp4')
+        playing('/tube-movies/'+str(i+1).zfill(36)+'.mp4')
     assert not any(url in films for url in loaded)
     # On damage fall back to exactly that cut online, without replacing it.
     p.evaluate('window.broken=true')

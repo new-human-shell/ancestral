@@ -68,6 +68,12 @@
 }
 #modal .creator-tile .creator-saved{color:#9de8bd;background:#253c40}
 #modal .creator-tile .creator-save:active{background:#67537c}
+/* Let the save button span the full caption when a film title wraps. */
+@supports (grid-template-rows:subgrid){
+ .creator-solo:not(:first-child:nth-last-child(odd)) .creator-tile{display:grid;grid-template-rows:auto 1fr}
+ #modal .creator-solo:not(:first-child:nth-last-child(odd)) .creator-cut{display:grid;grid-area:1/1/3/2;grid-template-rows:subgrid}
+ #modal .creator-solo:not(:first-child:nth-last-child(odd)) .creator-save{grid-area:2/1;top:0;height:auto}
+}
 .creator-save svg{width:20px;height:20px}
 .creator-work{--caption:clamp(38px,5dvh,46px)}
 #modal button.creator-cut{
@@ -96,7 +102,7 @@
 @media(hover:hover){#modal .creator-work .creator-cut:hover{border-color:var(--c-gold)}}
 @media(orientation:portrait){
  .creator-banner canvas{max-height:max(48px,min(12dvh,22dvh - 73px));object-fit:cover}
- .creator-still img{max-height:max(40px,13dvh - 43px)}
+ .creator-still img{max-height:max(35px,12dvh - 44px)}
 }
 @media(max-height:730px){
  #modal[data-kind=life-creator] .dialog-inner{padding:4px 7px 6px;gap:4px}
@@ -118,7 +124,7 @@
  .creator-banner,.creator-show{width:55%}
  .creator-slot{height:min(31cqw,100dvh - 130px)}
  .creator-shelf{align-self:stretch;align-content:safe center}
- #modal .creator-banner b{font-size:7.7cqw}
+ #modal .creator-banner b{font-size:min(7.7cqw,11dvh)}
  #modal .creator-bar span{font-size:21px}
  #modal .creator-work h3{font-size:22px}
  /* Keep premieres beneath the banner when the phone is sideways.
@@ -134,12 +140,18 @@
    grid-area:1/2/3/3;display:grid;gap:10px;max-height:100%;overflow:auto;padding:2px 2px 5px
  }
  .creator-featured .creator-premieres{max-height:min(74dvh,435px);overflow:auto;padding:0 2px 4px}
- .creator-featured .creator-premieres .creator-still img{max-height:max(36px,min(28dvh - 52px,97px))}
+ .creator-featured .creator-premieres .creator-still img{max-height:max(36px,min(24dvh - 54px,87px))}
  #modal .creator-title{font-size:19px}
  #modal .creator-title small{font-size:15px}
  #modal .creator-work small,#modal .creator-still :is(time,.creator-version){font-size:16px}
  #modal .creator-caption{font-size:18px}
  .creator-work{--caption:34px}
+}
+@media(orientation:landscape) and (min-width:530px) and (max-height:460px){
+ .creator-featured .creator-premieres .creator-still img{max-height:max(27px,27dvh - 60px)}
+ .creator-work.creator-solo{--caption:34px}
+ #modal .creator-title{font-size:16px}
+ #modal .creator-title small{font-size:13px}
 }
 @container (max-width:350px){
  .creator-solo .creator-caption::before{display:none}

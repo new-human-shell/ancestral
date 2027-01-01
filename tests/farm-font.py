@@ -94,7 +94,8 @@ STUBS={
                     "https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4",
                     "https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4",
-                    "https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4"}){
+                    "https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4",
+                    "https://ld0.org/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4"}){
                     route(client,true,"GET sub",film,"Range","bytes=0-1");
                     route(client,true,"HEAD sub",film);
                     route(client,true,"OPTIONS sub",film,"Access-Control-Request-Method","GET");
