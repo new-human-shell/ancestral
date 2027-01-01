@@ -236,8 +236,16 @@ body.farm-active #modal[data-kind=farm-kit] .dialog-head{
 }
 
 #family-ideas:empty{display:none}
-#family-ideas .pair-idea strong{font-size:14px;color:var(--muted)}
-#family-ideas .pair-idea h3{margin:3px 0 0}
-#family-ideas .pair-guide{background:#f5e6fe;border-color:#532e70;box-shadow:0 3px #895b99,inset 0 0 0 2px #d4afe9;color:#381844}
-#family-ideas .pair-guide strong{color:#754783}
-#family-ideas .pair-guide .btn{background:#633690;border-color:#381844;color:white;margin:12px 0 2px;width:100%;box-shadow:0 3px #381844,inset 0 2px #ab79d8}
+#family-ideas .pair-idea h3{color:var(--muted);margin:0 0 7px}
+body:not(.farm-active) #main #family-ideas .pair-idea{padding:10px 12px}
+#family-ideas .family-idea+.family-idea{margin-top:13px;padding-top:12px;border-top:2px dotted #deb46d}
+#family-ideas .card-top{align-items:center;cursor:pointer;gap:8px;list-style:none}
+#family-ideas .card-top::-webkit-details-marker{display:none}
+#family-ideas .card-top:after{content:"";width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 4px}
+#family-ideas details[open] .card-top:after{transform:rotate(225deg);margin:4px 3px 0}
+#family-ideas .card-top .badge{align-self:center}
+#family-ideas .idea-name{flex:1;min-width:0;margin:0;font:400 25px/1.05 var(--label);overflow-wrap:anywhere}
+#family-ideas .card-icon{width:44px;height:44px}
+#family-ideas .details{font-size:14px;line-height:1.4;margin-top:7px}
+#family-ideas .actions{margin:9px 0 2px;flex-wrap:wrap}
+body:not(.farm-active) #main img.idea-logo{image-rendering:auto;border-radius:24%}

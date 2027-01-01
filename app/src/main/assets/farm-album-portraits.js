@@ -3,62 +3,6 @@
 'use strict';
 window.FarmAlbumPortraits=(()=>{
   const prints={
-    'yury-kiselev':{colors:{
-      '.':'#b9bfaf','-':'#adb9ae','=':'#a1b2ac',k:'#372c30',h:'#674638',d:'#947045',
-      t:'#b48b54',u:'#d0ab6c',v:'#e9c881',z:'#ffeca6',P:'#a65e50',S:'#d48c69',
-      m:'#ebb08a',s:'#f7c49f',a:'#ffdab5',g:'#ffefce',c:'#ed9980',w:'#fffef2',
-      i:'#334957',n:'#609987',o:'#75343c',j:'#ae5751',b:'#e17c74',A:'#141825',
-      B:'#222734',C:'#374050',D:'#515d68'
-    },rows:[
-      '................................................',
-      '................................................',
-      '................................................',
-      '.....................kkkkkkk....................',
-      '..................kkkduuvvvuukkk................',
-      '................kkdtuuvvvuvvvuudkk..............',
-      '..............kkdttuvzzzzvvvvvuutukk............',
-      '............kkhttuvuvzzzzzvvvvvuuudk............',
-      '...........kddtuuvttuvvvuvvzzzzvvuudk...........',
-      '..........kdtvvtddddtuuvuuuuvvzzvvutk...........',
-      '..........ktvutddhPPPdttuuuvvuuuvvvutk..........',
-      '.........kduutdhPSmmSSPdhhdtuuuvuuuutdk.........',
-      '.........ktutdhPSmsssssmmSSPPdttuuuvutk.........',
-      '.........kttdhPSmsaaaaaaaaassmmSPdtuutk.........',
-      '-........kthdhSmsaaaaaaaaaaaaaasmmShdtk.........',
-      '-----....kdhhPmsaaaaaaaaaaaaaaaaasmPhtk.........',
-      '---------kdddSmsaaassaaaaaaaaassassShdk.........',
-      '---------khhdSmmmmmmmaaaaaaaammmmmsshdk.........',
-      '---------khhPmdttttddmassssmdttttudshk..........',
-      '---------kdhSmtPSmmmSmssaaamSmmmSPdahk..........',
-      '---------khhSmmhkkkkhmsaagamdhkkkkhshk..........',
-      '--------kPPPmSswikwwismssaaswikwwismSPPk........',
-      '--------kSmPSmmwiiknwsmsaaaswiiknwsmSPmk........',
-      '--------kSPPmsamsnnnssmsaaassnnnssassPPk........',
-      '--------kmPSmssasmmssmsaagaaassmmsssmSmk-.......',
-      '--------kPSmSscssssmSsaagaasamssscssmSk======...',
-      '---------kPPSmccsasmmSmaasmsPmssaccSmk==========',
-      '----------khSsmssmssmSPPmmSmmsssamsShk==========',
-      '-----------kPSmmssmssssssssssssmmsmPk===========',
-      '-----------kPSmsmSdjojjjbbjjjojdSsmPk===========',
-      '-----------kPSmmsmhowwwwwwwwwwohssmPk===========',
-      '------------kPSssmsjjoowwwwoojjsmsPk============',
-      '---------===kPmsmmssSmbbbbbbmSasmmPk============',
-      '-----=======kPSmmmsmsmmmmmmmssmmmSPk============',
-      '=============kPSmmmsassssasssmmmSPk=============',
-      '=============kPSmmmmsmsmssmmmmmSPk==============',
-      '==============kSPSmmSmmmmsmmSmSPmk==============',
-      '=============kkSmmPSSmmmmmmSSPmssk==============',
-      '============kABkSmmPPSSSSPPmmssaakBk============',
-      '==========kCBBABkSmmmPPPPmmssaaaaakABk==========',
-      '========kCCBBBBAkSmmmmmmsaaaaaaakABBBCCk========',
-      '======kkCCBBBBBAkSsssssaaassaskABBBCBBCCkk======',
-      '====kkBCCBBBBBBBAkSmsasssasmkABBBBBBBBBCCBkk====',
-      '==kkDCCBBBBBBABBBAkkkkkkkkkkABBBBABBBCBBBCCDkk==',
-      'kDCCBBBBBBBBBBBBBBAAAAAAAAAABBBBBBBBBBBBBBBBCCDk',
-      'DDCCBBBBBBBBBBBBBBBAAAAAAAABBBBBBBBBBBBBBBBBCCDD',
-      'DCCCBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBCCCD',
-      'CCCBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBCCC'
-    ]},
     // Jason and the swaddled newborn, asleep side by side.
     'jason-now':{colors:{
       '.':'#101729','-':'#192238','=':'#222f46','+':'#31415b',k:'#211a27',h:'#382631',
@@ -117,65 +61,6 @@ window.FarmAlbumPortraits=(()=>{
       'rbjjjoopppvvpppoojjjbrkBCBBAAQrwwwwrrqrwwwrrqqrr',
       'rrrbjjjjoooooojjjbbrrrkBCBBAQrrwwrrqrrwwwrqqrwww',
       'rrrrrrbbbbbbbbbbrrrrrrkBBAAAQrwwrqqrwwwwrqrwwwwl'
-    ]},
-    // Hudson and the bronze statue in his profile photograph.
-    'hudson-cooper':{colors:{
-      0:'#272330',1:'#3b353c',2:'#564d50',3:'#726565',4:'#998577',5:'#b59f86',
-      6:'#dec9a0',7:'#f6e5c7',8:'#6a8480',9:'#95b0a1','.':'#243537','-':'#334b3a',
-      '=':'#4c6e43','+':'#779a51','*':'#b2bd64',k:'#34222b',h:'#58342d',d:'#784a37',
-      t:'#9c6a4f',u:'#b58b62',v:'#d5a777',z:'#f5c98b',P:'#995448',S:'#c0795a',
-      m:'#e7a089',s:'#f4b89c',a:'#ffceb1',g:'#ffe8c8',c:'#f49383',n:'#6c89a1',
-      i:'#344d65',w:'#fffaf1',o:'#802e3f',j:'#c46364',A:'#171622',B:'#222233',
-      C:'#363548',D:'#505061',E:'#797580'
-    },rows:[
-      '--=++==.---=------=++=---=+=-.-=====--=+=======-',
-      '-=++++=...-==..-=====-.--=---.---===++==-===+=--',
-      '--=+=-..000000....----=-.--===-...-==--.-----..-',
-      '=-==..0034554300..--..==-...--..-==---.-=======-',
-      '+=-..0356676544300...-==--...--==+==---=+++=----',
-      '=-..036755655443320.-=-.---..-==---kkkkkk----.==',
-      '-..04654534565442310-=..---..---kkdtuuttuhkk-.--',
-      '..046534555344324210.-=--..-.kkhtuvuvvuttuttuukk',
-      '..0545654433455333210.=---..kdtuuvutuutdhtuvuutk',
-      '.04655433445544432210.-...kdtvzuutduvutddttvvtuk',
-      '.05443333455433332310....-kdtuuttdtuvvtdSutdtutk',
-      '.04333333445433332210.---ktvutdhdtuvtdutSdtutdtk',
-      '.03212343211123332210..-kduutdhuuvttdasdSmhdttuk',
-      '.02100453100012233110..khuthhutuvtdsaagtSashtuut',
-      '.03422563234432221110..kttdhdtvudssaaadtSaamdtut',
-      '-02211552006100212000.kdtthdtuudmsaaastdhhhdSutu',
-      '.022235530122322104410ktuuttutmsaaasahhdsaasmhut',
-      '.032145542233321035220httuvtdhhddsmsamaaaaaashtt',
-      '.021356443454321142110htuuthmssssamaamkkkkkaamdt',
-      '.011476322343322022310hdtttmmaaaaasaawkwkwasashu',
-      '-011201122333322023510kdtthmskkkkassasniissssmht',
-      '-01233234332222101320.khttSswkwkwssagasaaaacsshk',
-      '=.12221111233221000..-kdtumssniissmsggsaaaccasmk',
-      '=-0124433323222110..-=hdttSmssaaasSmmSaaaaaaamdk',
-      '--0011122222211110.-==khdtSmmccaaaasaaaaaaoaasdk',
-      '.-0123443222111210.-==khdtdSscaaaasaasssoosaamdk',
-      '..01243322111123310.+*khhtuSssaaaoaooooojaaasPdk',
-      '--012322111122233310.=dhtttuSsaasoojjjjssaasPhdk',
-      '=--001111122222345510.tthhutmSssaaaaaaaasssPhhdk',
-      '++..100012222234533310utddhduSmsssaagaaasmPhhmhk',
-      '==.0453221233443234554thttuhtPhmmssaaaasmPhtsmhk',
-      '-.04554321234532134223dhdtthhkPPPmssssSPPtmssshk',
-      '.034345533453321244345khdtdthkmSSPPPPPhhmsssaahk',
-      '0332254455521231433244.khudhhkmmSSPhSmmssaaaaaak',
-      '3245123450011314323343=ktttdkdhmmmmmssaaaaaaaask',
-      '2244301211012143334543-huthdkhhkmmmsaaaaaaaaaakA',
-      '33343210010014324553320hhhkdCBAAkmssaaaaaggaskBA',
-      '345343210001345455344320CCDCBAAAAksmaaaaaaaskABA',
-      '4532343100134533333345430CCCBBCAAAkkkkmmsskkABBC',
-      '34323342013443323345445320BCAAABBAAAAAkkkkABBCDC',
-      '543433431343223345435432420ABCCBBBAAAAAAAAAABCDC',
-      '233332231432344332345534220BCCEDCBBAAAAAAAABCDCB',
-      '323344343333432234554333420BBCCEDCCBAAAAAABCDECB',
-      '3323344323343233534332328430ABBCCEDCCBAAABCDECBB',
-      '3244443233233344332333334840BBABBCEDCBAABCDECBBB',
-      '43333223332344332443323433210BCBBBCEDCABCDECBBCC',
-      '33433333233332345484332342220BCCCBBBEDCDECBBCCDB',
-      '44543323333233243389832323210ABBBBBBCEDECBBCDCCB'
     ]},
     'abbey':{colors:{
       k:'#2e1f2b',o:'#6d3841',j:'#aa4a52',b:'#e17c74',w:'#fffbef','.':'#31232a',
@@ -480,7 +365,13 @@ window.FarmAlbumPortraits=(()=>{
     const look=looks[id];
     return {...AvatarMaker.preset(5,look.sex),hat:0,facial:0,detail:0,background:'#a9bbb7',...look};
   }
+  const referencePortraits={
+    'hudson-cooper':'art/faces-hudson-cooper.png',
+    'yury-kiselev':'art/faces-yury-kiselev.png',
+    'dimitry-fisher':'art/faces-dimitry-fisher.png'
+  };
   function image(id){
+    if(Object.hasOwn(referencePortraits,id))return referencePortraits[id];
     if(Object.hasOwn(looks,id)){
       if(!cache.has(id)){
         cache.set(id,AvatarMaker.image(appearance(id),'portrait'));

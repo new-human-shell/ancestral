@@ -36,7 +36,7 @@ def run(browser):
         for app in apps:
             ev("name=>modal.querySelector('[data-app='+name+']').click()", app)
             page.clock.run_for(120)
-            if app in ('familyBook','ideas','projects'):
+            if app in ('familyBook','ideas'):
                 button = '#admin-back'
             elif app in ('abcHouse','btsHouse'):
                 button = '#abc-exit'

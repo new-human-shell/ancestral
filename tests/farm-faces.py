@@ -82,6 +82,7 @@ def run(browser):
     tap('[data-face-page="0"]')
     assert {'jason','ramya','mei','luna','gpt','yhwh','jarrod'} <= set(ids)
     assert ev("Array.from(modal.querySelectorAll('.faces-list img')).every(i=>i.naturalWidth>=40)")
+    assert p.locator('[data-person=gpt] img').get_attribute('src') == 'art/project-wobot.png'
     for width,height in [(320,568),(844,390),(390,844)]:
         p.set_viewport_size({'width':width,'height':height})
         step()
@@ -187,6 +188,11 @@ def run(browser):
     for key,school in [('gpt','Self-educated'),('luna','The End of Education')]:
         tap(f'[data-person="{key}"]')
         assert school in body() and '· story' not in body()
+        if key=='gpt':
+            portrait=p.locator('.faces-banner img')
+            assert portrait.get_attribute('src') == 'art/project-wobot.png'
+            assert portrait.evaluate("async img=>{await img.decode();return getComputedStyle(img).imageRendering}") == 'auto'
+            snap('gpt')
         tap('[data-faces-all]')
     field=p.get_by_role('searchbox')
     for query in ['Joseph LeDoux','Amy Steinkraus Silvers']:

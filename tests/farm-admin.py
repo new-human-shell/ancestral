@@ -68,8 +68,9 @@ def run(browser):
     assert p.locator('#family-reorder').is_enabled()
     tap('#back-to-farm')
     tap('#farm-telephone')
-    tap('[data-shortcut=projects]')
-    assert p.inner_text('main h1') == 'Projects'
+    assert not p.locator('[data-app=projects],[data-shortcut=projects]').count()
+    tap('[data-shortcut=ideas]')
+    assert p.inner_text('main h1') == 'Ideas'
     tap('[data-act=add-project]')
     p.fill('#editor [name=title]', 'Harbour log')
     tap('#editor summary:has-text("People")')
@@ -87,8 +88,9 @@ def run(browser):
     assert p.input_value('#editor [name=target]')=='250'
     assert p.locator('#editor [name=members][value=mei]').is_checked()
     tap('#modal .close')
-    tap('[data-act=all-projects]')
-    assert 'In progress' in p.inner_text('main')
+    tap('[data-act=all-ideas]')
+    assert 'On the shelf' in p.inner_text('main')
+    assert p.locator('#idea-list .click-card').count()==1
     tap('#back-to-farm')
     tap('#farm-telephone')
     assert not p.locator('[data-shortcut=inbox]').count()

@@ -58,6 +58,7 @@ function normalize(raw){
   }
   out.projects.push({id:p.id,title:str(p.title,180)||'Untitled idea',description:str(p.description),stage:stages.includes(p.stage)?p.stage:'Idea',members:[...new Set((Array.isArray(p.members)?p.members:[]).filter(i=>ids.has(i)))],target:str(p.target,50),pledged:str(p.pledged,50),notes:str(p.notes),tasks,resources:normalizeResources(p.resources)});
  }
+ FarmFamilyIdeas.rename(out);
  const farm = Homestead.normalized(raw.farm, out.members);
  if(farm) out.farm=farm;
  out.settings.revenueGoal=goal(raw.settings?.revenueGoal);
@@ -152,7 +153,7 @@ function render(){
  $('#profile').innerHTML=avatar(state.profile,'');$('#profile').setAttribute('aria-label','View profile: '+state.profile.name);
  for(const b of document.querySelectorAll('[data-tab]')){b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  if(tab==='home')main.innerHTML=home();
- else if(tab==='ideas')main.innerHTML=detail?projectView(detail):view.projects?FarmAdmin.projects():ideas();
+ else if(tab==='ideas')main.innerHTML=detail?projectView(detail):ideas();
  else if(tab==='family'){
   main.innerHTML=detail?personView(detail):family();
   if($('#family-order'))bindFamilyOrder($('#family-order'));
@@ -161,15 +162,15 @@ function render(){
  else if(tab==='settings')main.innerHTML=FarmAdmin.settings();
  else main.innerHTML=about();
  FarmAdmin.decorate();
- if($('#family-ideas')){FarmFamilyIdeas.refresh();FarmFamilyIdeas.queue()}
+ if($('#family-ideas')){FarmFamilyIdeas.updateEmpty();FarmFamilyIdeas.queue()}
  if(tab==='messages')Inbox.refresh();
  Workshop.refresh();
 }
 const taskSummary=p=>[p.tasks.filter(t=>t.done).length,p.tasks.length];
 function memberLine(p){const members=p.members.map(getPerson).filter(Boolean);return members.length?`<div class="member-list">${members.slice(0,5).map(m=>avatar(m,'member-pic')).join('')}<span class="muted">${esc(members.map(m=>m.name).join(', '))}</span></div>`:'<p class="muted details">No collaborators yet</p>'}
 function progress(done,total,label){return `<progress value="${done}" max="${total||1}"></progress><div class="progress-label"><span>${label}</span><strong>${done} / ${total}</strong></div>`}
-function ideaCard(p){const [done,total]=taskSummary(p);return `<button class="panel click-card" data-act="open-project" data-id="${escAttr(p.id)}"><div class="card-top"><img class="card-icon" src="art/seed.png" alt=""><div><h3>${esc(p.title)}</h3>${p.description?'<p class="muted clamp">'+esc(p.description)+'</p>':''}</div><span class="badge ${p.stage}">${p.stage}</span></div>${memberLine(p)}${total?progress(done,total,'Tasks completed'):'<p class="muted details">No tasks yet</p>'}${p.target?'<p class="muted details">Funding: '+esc(p.pledged||'0')+' / '+esc(p.target)+'</p>':''}</button>`}
-function taskRow(t,p){const summary=tab==='home'||view.projects&&!detail;return `<div class="taskline ${t.done?'undo':''}"><input type="checkbox" data-task="${escAttr(t.id)}" data-project="${escAttr(p.id)}" aria-label="${escAttr(t.title)}" ${t.done?'checked':''}><div><strong>${esc(t.title)}</strong><small>${esc([getPerson(t.assignee)?.name,t.due?'Due '+t.due:'',summary?p.title:''].filter(Boolean).join(' · '))}</small></div>${summary?textBtn('Open','open-project',p.id):`<button data-act="edit-task" data-id="${escAttr(t.id)}" data-project="${escAttr(p.id)}">Edit</button>`}</div>`}
+function ideaCard(p){const [done,total]=taskSummary(p);return `<button class="panel click-card" data-act="open-project" data-id="${escAttr(p.id)}"><div class="card-top">${FarmFamilyIdeas.localIcon(p)}<div><h3>${esc(p.title)}</h3>${p.description?'<p class="muted clamp">'+esc(p.description)+'</p>':''}</div><span class="badge ${p.stage}">${p.stage}</span></div>${memberLine(p)}${total?progress(done,total,'Tasks completed'):'<p class="muted details">No tasks yet</p>'}${p.target?'<p class="muted details">Funding: '+esc(p.pledged||'0')+' / '+esc(p.target)+'</p>':''}</button>`}
+function taskRow(t,p){const summary=tab==='home'||tab==='ideas'&&!detail;return `<div class="taskline ${t.done?'undo':''}"><input type="checkbox" data-task="${escAttr(t.id)}" data-project="${escAttr(p.id)}" aria-label="${escAttr(t.title)}" ${t.done?'checked':''}><div><strong>${esc(t.title)}</strong><small>${esc([getPerson(t.assignee)?.name,t.due?'Due '+t.due:'',summary?p.title:''].filter(Boolean).join(' · '))}</small></div>${summary?textBtn('Open','open-project',p.id):`<button data-act="edit-task" data-id="${escAttr(t.id)}" data-project="${escAttr(p.id)}">Edit</button>`}</div>`}
 function home(){
  const open=tasks().filter(t=>!t.done),count=state.projects.filter(p=>p.stage!=='Paused').length;
  return `<section class="hero" data-region="welcome"><img class="hero-art" src="art/homestead.png" alt="Pixel-art family homestead with a cottage, orchard, and vegetable garden"><div class="hero-copy"><h1>Welcome home, ${esc(state.profile.name==='You'?'friend':state.profile.name)}.</h1><p>Build something with the people you love.</p></div></section>
@@ -180,21 +181,32 @@ function home(){
  <section class="region" data-region="ventures">${heading('seed','Growing ideas',textBtn('All ideas','all-ideas'))}${state.projects.length?state.projects.slice(0,4).map(ideaCard).join(''):empty('seed','What could you make together?','Start with a name. You can add the details later.',btn('+ New idea','add-project','','green'))}</section>
  <section class="region" id="open-tasks" data-region="tasks">${FamilyAgent.taskList(open,view.tasks)}</section>`;
 }
+function ideaList(){
+ const {shared,local}=FarmFamilyIdeas.collection();
+ const term=query.trim().toLowerCase();
+ const matches=p=>(stageFilter==='All'||p.stage===stageFilter)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(term);
+ const list=local.filter(matches),open=tasks().filter(t=>!t.done&&matches(t.project));
+ const group=(label,records)=>records.length?'<section class="region">'+heading('seed',label)+records.map(ideaCard).join('')+'</section>':'';
+ return FarmFamilyIdeas.panel(shared)+
+  (open.length?'<section class="region" id="open-tasks">'+FamilyAgent.taskList(open)+'</section>':'')+
+  (list.length?group('In progress',list.filter(p=>p.stage==='Building'||p.stage==='Launched'))+
+    group('On the shelf',list.filter(p=>p.stage==='Idea'||p.stage==='Paused')):
+    empty('seed','No matching ideas','Try a different name or stage.'));
+}
 function ideas(){
- const list=state.projects.filter(p=>(stageFilter==='All'||stageFilter===p.stage)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(query.toLowerCase()));
  if(!state.projects.length&&!FarmFamilyIdeas.allowed())return pageHead('Ideas','')+'<div data-workshop="ideas"></div>'+
   empty('seed','What could you make together?','Start with a name. You can add the details later.',btn('+ New idea','add-project','','green'));
- return pageHead('Ideas','',btn('+ New idea','add-project','','green'))+`<div data-workshop="ideas"></div><div class="search-row"><input id="idea-search" aria-label="Search ideas" placeholder="Find an idea…" value="${escAttr(query)}"><select id="stage-filter" aria-label="Filter idea stage" class="compact-select">${['All',...stages].map(s=>`<option ${s===stageFilter?'selected':''}>${s}</option>`).join('')}</select></div>${FarmFamilyIdeas.panel()}${state.projects.length&&FarmFamilyIdeas.allowed()?heading('seed','On this device'):''}<div id="idea-list">${list.length?list.map(ideaCard).join(''):empty('seed','No matching ideas','Try a different name or stage.')}</div>`;
+ return pageHead('Ideas','',btn('+ New idea','add-project','','green'))+`<div data-workshop="ideas"></div><div class="search-row"><input id="idea-search" aria-label="Search ideas" placeholder="Find an idea…" value="${escAttr(query)}"><select id="stage-filter" aria-label="Filter idea stage" class="compact-select">${['All',...stages].map(s=>`<option ${s===stageFilter?'selected':''}>${s}</option>`).join('')}</select></div><div id="idea-list">${ideaList()}</div>`;
 }
 function projectView(id){
  const p=project(id);if(!p){detail=null;return ideas()}const [done,total]=taskSummary(p);
- return `${btn(view.projects?'Projects':'All ideas',view.projects?'all-projects':'all-ideas','','small plain back')}<div class="panel"><div class="card-top"><img class="card-icon" src="art/seed.png" alt=""><div><h1>${esc(p.title)}</h1></div><span class="badge ${p.stage}">${p.stage}</span></div>${p.description?'<p class="details">'+esc(p.description)+'</p>':''}<div class="actions">${btn(view.projects?'Edit project':'Edit idea','edit-project',id)}${btn('Add task','add-task',id,'green')}</div></div>
+ return `${btn('All ideas','all-ideas','','small plain back')}<div class="panel"><div class="card-top">${FarmFamilyIdeas.localIcon(p)}<div><h1>${esc(p.title)}</h1></div><span class="badge ${p.stage}">${p.stage}</span></div>${p.description?'<p class="details">'+esc(p.description)+'</p>':''}<div class="actions">${btn('Edit idea','edit-project',id)}${btn('Add task','add-task',id,'green')}</div></div>
  <div data-workshop="idea"></div>
  <div class="panel"><h2>Working together</h2>${p.members.length?p.members.map(i=>getPerson(i)).filter(Boolean).map(m=>`<button class="person-link" data-act="open-person" data-id="${escAttr(m.id)}">${avatar(m,'member-pic')}${esc(m.name)}</button>`).join(''): '<p class="muted details">You haven’t picked anyone yet.</p>'}</div>
  <div class="panel"><h2>Tasks</h2>${total?progress(done,total,'Completed'):''}${p.tasks.length?p.tasks.map(t=>taskRow(t,p)).join(''):'<p class="muted details">Add a task when you know the next step.</p>'}</div>
  ${p.target||p.pledged?`<div class="panel"><h2>${icon('coin','inline-icon')} Funding</h2><p class="muted details">For planning only. No money changes hands.</p><p class="details"><strong>Goal</strong> ${esc(p.target||'Not set')}<br><strong>Promised</strong> ${esc(p.pledged||'Not set')}</p>${textBtn('Edit funding','edit-funding',id)}</div>`:''}
  ${resourcePanel(p)}
- ${p.notes?'<div class="panel"><h2>Notes</h2><p class="details">'+esc(p.notes)+'</p></div>':''}${btn(view.projects?'Delete project':'Delete idea','delete-project',id,'small danger')}`;
+ ${p.notes?'<div class="panel"><h2>Notes</h2><p class="details">'+esc(p.notes)+'</p></div>':''}${btn('Delete idea','delete-project',id,'small danger')}`;
 }
 function resourcePanel(p){return `<div class="panel resource-panel"><div class="region-head"><h2>Project links</h2>${textBtn('Connections','integration-roadmap',p.id)}</div>
  <div class="resource-list">${(p.resources||[]).map(r=>`<div class="resource"><button class="resource-open" data-act="open-resource" data-id="${escAttr(r.id)}" data-project="${escAttr(p.id)}">${icon('github')}<div><strong>${esc(r.label||r.url.replace('https://github.com/',''))}</strong><small>GitHub · Local reference</small></div></button><button class="textbtn" data-act="delete-resource" data-id="${escAttr(r.id)}" data-project="${escAttr(p.id)}">Remove</button></div>`).join('')}</div>
@@ -606,21 +618,20 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
 
 window.receiveContact=json=>{try{const c=JSON.parse(json);c.phone=FarmPhoneNumbers.normalize(c.phone);if(window.FarmCards?.receiveContact(c))return;if(dialogKind==='person'){if(!$('#editor [name=name]').value.trim())$('#editor [name=name]').value=c.name||'';$('#editor [name=phone]').value=c.phone||''}}catch(e){toast('Unable to load contact')}};
 function projectEditor(id='',withId='',funding=false){
- const p=project(id)||{title:'',description:'',stage:view.projects?'Building':'Idea',members:withId?[...new Set(['self',withId])]:['self'],target:'',pledged:'',notes:'',tasks:[],resources:[]};
+ const p=project(id)||{title:'',description:'',stage:'Idea',members:withId?[...new Set(['self',withId])]:['self'],target:'',pledged:'',notes:'',tasks:[],resources:[]};
  const checks=`<div class="members-check" role="group" aria-label="People working together">${people().map(m=>`<label class="checkline"><input type="checkbox" name="members" value="${escAttr(m.id)}" ${p.members.includes(m.id)?'checked':''}>${avatar(m,'member-pic')}<span>${esc(m.name)} ${m.id==='self'?'(you)':''}</span></label>`).join('')}</div>`;
- const projectMode=view.projects,kind=projectMode?'project':'idea';
  const fold=(label,inside,open=false)=>'<details class="project-fold"'+(open?' open':'')+'><summary>'+label+'</summary>'+inside+'</details>';
- showModal((id?'Edit ':'New ')+kind,'project',
-   input('title',projectMode?'Project name':'Idea',p.title,'Build a family photo album','text',true,180)+
+ showModal(id?'Edit idea':'New idea','project',
+   input('title','Idea',p.title,'Build a family photo album','text',true,180)+
    area('description','A few details (optional)',p.description,'What would you like to make?')+
    fold('People <span id="project-who"></span>',checks)+
    fold('Stage and notes',select('stage','Stage',stages.map(s=>[s,s]),p.stage)+area('notes','Notes',p.notes,'Things to remember…'))+
    fold('Funding',input('target','Goal',p.target,'e.g. $2,000','text',false,50)+input('pledged','Promised so far',p.pledged,'e.g. $500','text',false,50),funding)+
-   foot('Save '+kind),f=>{
+   foot('Save idea'),f=>{
  const title=f.get('title').trim();if(!title)return toast('Enter a name first');
  const memberIds=f.getAll('members').filter(i=>getPerson(i)), next={id:id||uid(),title,description:f.get('description'),stage:f.get('stage'),members:memberIds,target:f.get('target'),pledged:f.get('pledged'),notes:f.get('notes'),tasks:p.tasks,resources:p.resources||[]};
  if(id)state.projects[state.projects.findIndex(x=>x.id===id)]=next;else state.projects.unshift(next);
- save();FarmFamilyIdeas.queue();closeModal();navigate('ideas',next.id,{projects:view.projects});toast(projectMode?'Project saved':'Idea saved')});
+ save();FarmFamilyIdeas.queue();closeModal();navigate('ideas',next.id);toast('Idea saved')});
  const members=modal.querySelector('.members-check');
  function who(){
   const names=[...members.querySelectorAll(':checked')].map(b=>b.value==='self'?'You':getPerson(b.value)?.name).filter(Boolean);
@@ -699,7 +710,7 @@ function taskEditor(pId,tId=''){
 }
 function confirmBox(title,message,action,label='Confirm'){showModal(title,'confirm',`<p>${esc(message)}</p>`+foot(label),()=>{closeModal();action()})}
 function deletePerson(id){const p=getPerson(id);if(!p||id==='self')return;confirmBox(p.pet?'Remove pet?':'Remove family member?',p.pet?p.name+' will be removed from your farm and family.':p.name+' will be removed from Ancestral profiles and project assignments. Your phone’s contacts and SMS are not changed.',()=>{state.members=state.members.filter(m=>m.id!==id);if(state.farm)state.farm=Homestead.normalized(state.farm,state.members);delete state.drafts[id];delete state.heartStart.people[id];for(const p of state.projects){p.members=p.members.filter(i=>i!==id);for(const t of p.tasks)if(t.assignee===id)t.assignee=''}save();navigate('family');toast('Family member removed')},'Remove')}
-function deleteProject(id){const p=project(id),projects=view.projects;if(p)confirmBox(projects?'Delete project?':'Delete idea?',p.title+' and its tasks will be removed.',()=>{state.projects=state.projects.filter(p=>p.id!==id);save();navigate('ideas',null,{projects});toast(projects?'Project removed':'Idea removed')},'Delete')}
+function deleteProject(id){const p=project(id);if(p)confirmBox('Delete idea?',p.title+' and its tasks will be removed.',()=>{state.projects=state.projects.filter(p=>p.id!==id);save();FarmFamilyIdeas.queue();navigate('ideas');toast('Idea removed')},'Delete')}
 function deleteTask(pId,tId){const p=project(pId);if(p)confirmBox('Delete task?','This next step will be removed.',()=>{p.tasks=p.tasks.filter(t=>t.id!==tId);save();render();toast('Task removed')},'Delete')}
 function exportBackup(){const data=JSON.stringify(state,null,2);if(native?.exportBackup)native.exportBackup(data);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='ancestral-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded')}}
 window.receiveBackup=json=>{let restored;try{const parsed=JSON.parse(json);if(parsed?.ancestralContacts||modal.open&&modal.dataset.kind==='life-cards')return FarmCards.receive(parsed);if(modal.open&&modal.dataset.kind==='life-transfer')return FarmSave.receive(parsed);if(parsed?.ancestralGame)return toast('Open Save / load game from the farm clock.');if(parsed?.ancestralKeepsakes===1)return FarmLetterbox.receive(parsed);if(modal.open&&modal.dataset.kind==='life-letterbox')return toast('Choose a keepsake file. Open a family backup from Settings.');restored=normalize(parsed);}catch(e){toast('This file is not a valid Ancestral backup.');return}
@@ -724,7 +735,7 @@ function restoreFamily(restored){
 function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'website':if(native?.openWebsite)native.openWebsite();else window.open('https://ld0.org/ancestral/download','_blank','noopener');break;case 'home':navigate('home');break;case 'profile':navigate('family','self');break;
  case 'toggle-family':toggleFamily(id,b);break;
- case 'all-projects':FarmAdmin.open('projects');break;case 'all-ideas':navigate('ideas');break;case 'all-family':navigate('family');break;case 'all-messages':navigate('messages');break;
+ case 'all-projects':case 'all-ideas':navigate('ideas');break;case 'all-family':navigate('family');break;case 'all-messages':navigate('messages');break;
  case 'add-pet':FamilyPets.editor();break;case 'edit-pet':FamilyPets.editor(id);break;case 'farm-pet-again':{const pet=getPerson(id);if(pet?.pet)FamilyPets.greet(pet);break;}case 'add-person':personEditor();break;case 'edit-person':personEditor(id);break;case 'open-person':navigate('family',id);break;case 'delete-person':deletePerson(id);break;
  case 'invite-picker':{
    const search=main.querySelector('#family-find')?.value.trim()||'';
@@ -739,9 +750,10 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'invite-person':invitePerson(id);break;case 'heart-roadmap':heartRoadmap(id);break;case 'revenue-settings':revenueSettings();break;
  case 'add-private-note':privateNoteEditor(id);break;case 'edit-private-note':privateNoteEditor(detail,id);break;case 'delete-private-note':removePrivateNote(b.dataset.person,id);break;
  case 'add-github':githubEditor(id);break;case 'open-resource':openResource(b.dataset.project,id);break;case 'delete-resource':removeResource(b.dataset.project,id);break;case 'integration-roadmap':FarmConnections.open(id);break;
+ case 'family-house':FarmFamilyIdeas.house(id);break;
  case 'family-guide':FarmFamilyIdeas.open(b);break;
  case 'family-ideas-refresh':FarmFamilyIdeas.sync();break;
- case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'edit-funding':projectEditor(id,'',true);break;case 'open-project':navigate('ideas',id,{projects:view.projects});break;case 'delete-project':deleteProject(id);break;
+ case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'edit-funding':projectEditor(id,'',true);break;case 'open-project':navigate('ideas',id);break;case 'delete-project':deleteProject(id);break;
  case 'add-task':taskEditor(id);break;case 'edit-task':taskEditor(b.dataset.project,id);break;case 'delete-task':deleteTask(b.dataset.project,id);break;
  case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;
  case 'close-modal':
@@ -759,7 +771,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.matches('[data-task]')){const p=project(t.dataset.project),task=p?.tasks.find(x=>x.id===t.dataset.task);if(task){task.done=t.checked;save();const y=main.scrollTop;render();main.scrollTop=y;toast(task.done?'One step closer!':'Task reopened')}}
  if(t.id==='stage-filter'){stageFilter=t.value;render()}
 });
-document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.target.value;const lis=state.projects.filter(p=>(stageFilter==='All'||p.stage===stageFilter)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(query.toLowerCase()));$('#idea-list').innerHTML=lis.length?lis.map(ideaCard).join(''):empty('seed','No matching ideas','Try a different search.');FarmFamilyIdeas.refresh()}
+document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.target.value;$('#idea-list').innerHTML=ideaList();FarmFamilyIdeas.updateEmpty()}
  if(e.target.id==='sms-body')Inbox.updateDraft(e.target.value);
 });
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});

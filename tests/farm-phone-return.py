@@ -61,7 +61,7 @@ def run(browser):
     for w,h in [(320,568),(568,320),(390,844)]:
         p.set_viewport_size({'width':w,'height':h})
         step()
-        for app in ('familyBook','ideas','projects'):
+        for app in ('familyBook','ideas'):
             tap('[data-app='+app+']')
             assert not ev('FarmGame.isOpen()')
             assert ev("""['admin-back','back-to-farm','admin-phone','agent-connect','profile','admin-settings'].every(id=>{

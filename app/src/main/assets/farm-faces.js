@@ -130,7 +130,7 @@ window.FarmFaces=(()=>{
           background:'#b0c1c6',...p0.portraitLook};
         return AvatarMaker.image(look,'portrait');
       }
-      if(id==='gpt'||id==='yhwh'){
+      if(id==='yhwh'){
         const c=document.createElement('canvas');c.width=c.height=48;
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
         return c.toDataURL();
@@ -140,6 +140,8 @@ window.FarmFaces=(()=>{
     }
     return id=>{
       if(id===archive)return FarmSunrise.image();
+      // GPT's phone profile uses the app logo. The RPG keeps its own sprite sheet.
+      if(id==='gpt')return '<img class="faces-wobot" alt="" src="art/project-wobot.png">';
       if(!photos.has(id))photos.set(id,picture(id));
       return '<img alt="" src="'+photos.get(id)+'">';
     };

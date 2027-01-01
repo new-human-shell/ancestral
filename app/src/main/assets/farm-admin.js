@@ -57,7 +57,7 @@ window.FarmAdmin=(()=>{
       FarmGame.close();
     }else{
       navigation??={pages:[]};
-      if(tab!==to||detail!==id||!!view.projects!==!!options.projects||
+      if(tab!==to||detail!==id||
           view.channel!==options.channel||view.smsRecipient?.phone!==options.smsRecipient?.phone){
         navigation.pages.push(snapshot());
         if(navigation.pages.length>64)navigation.pages.shift();
@@ -111,24 +111,12 @@ window.FarmAdmin=(()=>{
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     switch(section){
       case 'profile':case 'interests':case 'skills':navigate('family','self');break;
-      case 'projects':navigate('ideas',null,{projects:true});break;
+      case 'projects': // Legacy phone shortcuts
       case 'ideas':navigate('ideas');break;
       case 'messages':case 'family':case 'about':case 'settings':navigate(section);break;
       case 'gpt':Workshop.open();break;
       default:navigate('home');
     }
-  }
-  // Same ideas and task records, grouped here by work in progress.
-  function projects(){
-    const openTasks=tasks().filter(t=>!t.done);
-    const group=(label,records)=>records.length?'<section class="region">'+
-      heading('seed',label)+records.map(ideaCard).join('')+'</section>':'';
-    return pageHead('Projects','Shared work and open tasks',btn('+ New project','add-project','','green'))+
-      FarmFamilyIdeas.panel()+
-      '<section class="region" id="open-tasks">'+FamilyAgent.taskList(openTasks)+'</section>'+
-      group('In progress',state.projects.filter(p=>p.stage==='Building'||p.stage==='Launched'))+
-      group('On the shelf',state.projects.filter(p=>p.stage==='Idea'||p.stage==='Paused'))+
-      textBtn('Browse all ideas','all-ideas');
   }
   function settings(){
     const row=(art,label,sub,action)=>'<button type="button" class="admin-row" data-admin="'+action+'">'+
@@ -208,5 +196,5 @@ window.FarmAdmin=(()=>{
     const heading=main.querySelector('h1');
     main.setAttribute('aria-label',heading?.textContent||'Family apps');
   }
-  return {open,settings,projects,decorate,fromPhone,phoneBack,enter,back,modalHeader,child,dialogBack,backToSettings};
+  return {open,settings,decorate,fromPhone,phoneBack,enter,back,modalHeader,child,dialogBack,backToSettings};
 })();

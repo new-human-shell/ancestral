@@ -50,6 +50,8 @@ def run(browser):
         step()
         pins(expected)
         assert p.locator('[data-app=abcHouse]').inner_text() == 'ABC House'
+        assert p.locator('[data-shortcut=ideas]').inner_text() == 'Ideas'
+        assert not p.locator('[data-app=projects],[data-shortcut=projects]').count()
 
     def drag(source, target):
         # Use the actual pin hitboxes, including the narrow fifth cell.
@@ -125,6 +127,19 @@ def run(browser):
     open_phone(['calls', None, 'spacetime', 'invite', 'globe'],
                ['calls', 'come', 'spacetime', 'invite', 'globe'])
     assert not p.locator('[data-app=come]').count()
+    # Old pins and stars follow Ideas. Keep the user's own Ideas slot if both were pinned.
+    assert ev("FarmLife.set('appStars.phone',['projects','camera'])")
+    open_phone(['ideas', 'camera', 'spacetime', 'invite', 'globe'],
+               ['projects', 'camera', 'invite', 'globe'])
+    assert p.locator('.pocket-pins [data-app=ideas][data-starred]').count() == 1
+    open_phone([None, 'camera', 'spacetime', 'ideas', 'globe'],
+               ['projects', 'camera', 'spacetime', 'ideas', 'globe'])
+    p.locator('[data-app=ideas]').press('f')
+    step()
+    assert ev("FarmLife.get('appStars.phone')") == ['camera']
+    p.locator('[data-app=ideas]').press('Alt+1')
+    step()
+    assert ev("FarmLife.get('phonePins')") == ['ideas', 'camera', 'spacetime', None, 'globe']
     old = ['camera', 'videos', 'system', 'contacts']
     open_phone(old[:2]+['spacetime']+old[2:], old)
     placed = ['spacetime', 'camera', 'messages', 'globe']

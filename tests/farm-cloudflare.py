@@ -27,27 +27,44 @@ def exercise(browser):
     assert 'Complexity bad.' in page.inner_text('#cf-guide')
     assert page.evaluate("!JSON.stringify(FarmCloudflareBook()).toLowerCase().includes('grog')")
     assert page.locator('#cf-guide section').count()==10
-    assert page.locator('#cf-guide tbody tr').count()==64
+    assert page.locator('#cf-guide .cf-case').count()==79
     assert page.locator('#cf-guide pre').count()==3
+    assert page.evaluate('''() => {
+      const {guide,terms}=FarmCloudflareBook(),ids=guide.flatMap(section=>section.ids);
+      return ids.length===79&&new Set(ids).size===79&&terms.length===79&&terms.every((r,i)=>
+        ids.includes(i)&&[2,4].every(k=>r[k].length===4&&r[k].every(s=>s.trim())&&r[k+1].trim())&&r[6].endsWith('/'));
+    }''')
     fit()
+    tap('[data-race=split]')
+    assert 'Luna +1' in page.inner_text('[data-cf-race] p') and 'Mei +1' in page.inner_text('[data-cf-race] p')
+    tap('[data-race=shared]')
+    assert 'Mei +0' in page.inner_text('[data-cf-race] p')
+    if os.getenv('CF_SHOT'):page.screenshot(path=os.getenv('CF_SHOT'))
+    tap('#cf-guide [data-term="19"] summary')
+    tap('#cf-grug')
+    assert page.locator('#cf-guide [data-term="19"][open] .cf-step').count()==3
+    assert 'Mei +0' in page.inner_text('[data-cf-race] p')
+    tap('#cf-grug')
     page.select_option('#cf-chapter','3')
     page.clock.run_for(50)
     tap('#cf-grug')
     assert page.input_value('#cf-chapter')=='3'
-    assert 'How the hell Ancestral multiplayer works' in page.inner_text('#cf-guide')
-    assert 'The single most important term for you to learn is Durable Objects.' in page.inner_text('#cf-guide')
-    assert page.locator('#cf-guide tbody tr').count()==64
+    assert 'How can Mei see you walk?' in page.inner_text('#cf-guide')
+    assert 'epoll_wait()' in page.inner_text('#cf-guide')
+    assert page.locator('#cf-guide .cf-case').count()==79
     assert not page.is_checked('#cf-grug')
     tap('.cf-tools [data-cf-index]')
     assert page.locator('#cf-list details').count()==79
     page.fill('#cf-query','epoll')
     tap('#cf-list details:first-child summary')
+    assert page.locator('#cf-list details:first-child .cf-step').count()==4
     normal = page.inner_text('#cf-list details:first-child p')
     tap('#cf-grug')
     assert page.input_value('#cf-query')=='epoll'
     assert normal!=page.inner_text('#cf-list details:first-child p')
     tap('#cf-list details:first-child [data-cf-copy]')
     assert page.evaluate('copies[0]')==[page.inner_text('#cf-list details:first-child blockquote'),False]
+    if os.getenv('CF_DICT'):page.screenshot(path=os.getenv('CF_DICT'))
     page.fill('#cf-query','<b>no matches</b>')
     assert not page.locator('#cf-list details,#cf-list b').count()
     page.fill('#cf-query','inotify')
@@ -59,8 +76,8 @@ def exercise(browser):
         fit()
     tap('#cf-grug')
     page.select_option('#cf-chapter','9')
-    tap('#cf-guide [data-cf-copy]')
-    assert page.evaluate('copies.at(-1)[0].startsWith("Build this entirely on Cloudflare")')
+    tap('#cf-guide section:last-child [data-cf-copy]')
+    assert page.evaluate('copies.at(-1)[0].startsWith("Start with the simplest solution")')
     tap('.game-return')
     assert page.evaluate("document.activeElement.dataset.app==='cloudflare'")
     tap('[data-app=cloudflare]')

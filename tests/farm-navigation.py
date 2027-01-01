@@ -49,7 +49,7 @@ def run(browser):
         if app in ('abcHouse', 'btsHouse'):
             assert p.locator('#abc-house').is_visible()
             tap('#abc-exit')
-        elif app in ('familyBook','ideas','projects'):
+        elif app in ('familyBook','ideas'):
             tap('#admin-back')
         else:
             assert p.locator('#modal .game-return').count() == 1, app

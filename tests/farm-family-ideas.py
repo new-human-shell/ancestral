@@ -26,6 +26,21 @@ def run(browser):
     assert all(name in shelf.inner_text() for name in ['Jason + Ramya','Jason + Mei','Jason + Mark','Jason + Luna','Optimal','Tabulate','ABC House'])
     assert ev('state.projects.length===0')
     if os.getenv('SHELF_SCREENSHOT'):p.screenshot(path=os.getenv('SHELF_SCREENSHOT'))
+    assert shelf.locator('.pair-idea').count()==5
+    assert shelf.locator('.pair-idea').first.locator('.idea-name').all_text_contents()==['BTS House','BTS Ideas']
+    assert shelf.locator('.idea-name').all_text_contents()==['BTS House','BTS Ideas','Optimal','Tabulate','ABC House','Wobot']
+    assert shelf.locator('h3').last.inner_text()=='Jason + GPT'
+    assert ev("""async()=>{const imgs=[...document.querySelectorAll('#family-ideas .idea-logo')];
+        await Promise.all(imgs.map(i=>i.decode()));
+        return imgs.length===6&&imgs.every(i=>i.naturalWidth>=160&&getComputedStyle(i).imageRendering==='auto')}""")
+    for app,edition in [('abc-house','abcHouse'),('bts-house','btsHouse')]:
+        p.tap(f'[data-idea="{app}"] summary')
+        p.tap(f'[data-act="family-house"][data-id="{app}"]')
+        p.locator('#abc-house[open]').wait_for()
+        assert ev("document.querySelector('#abc-house').dataset.edition")==edition
+        ev('window.handleBack()')
+        assert not p.locator('#abc-house[open]').count() and shelf.is_visible()
+        p.tap(f'[data-idea="{app}"] summary')
     p.fill('#idea-search','ramya')
     assert shelf.locator('article').count()==1
     assert not p.locator('#idea-list .empty').is_visible()
@@ -44,6 +59,35 @@ def run(browser):
     p.select_option('#stage-filter','Paused')
     assert shelf.locator('article').count()==1
     p.select_option('#stage-filter','All')
+    # Real projects survive renaming, grouping and reload. Nothing is moved
+    # into another record, even when a second idea has the same partner.
+    ev("""() => {
+       const make=(id,title,other)=>({id,title,members:['self',other],stage:'Building',notes:'My own note',
+         description:'Keep my wording',target:'500',tasks:[],resources:[]});
+       const projects=[make('a','Super Advanced Kindergarten','luna'),make('b','Sound 2 Sheet Music','mark'),
+         make('c','Baby Wraps','mei'),make('d','Sheet music stand','mark'),make('e','BTS Ideas','ramya'),
+         make('f','BTS House','ramya'),make('g','Education','susie')];
+       projects[0].tasks.push({id:'t',title:'Count turtles',done:false});
+       projects[3].stage='Idea';
+       state=normalize({...state,projects});
+       save();render();
+    }""")
+    assert ev('state.projects.map(p=>p.title)')==['ABC House','Tabulate','Optimal','Sheet music stand','BTS Ideas','BTS House','Education']
+    assert shelf.locator('.idea-logo').count()==6
+    assert p.locator('#idea-list [data-act=open-project][data-id=a]').count()==2 # task and linked idea
+    assert p.locator('#idea-list .click-card').count()==2
+    assert 'On the shelf' in p.inner_text('#idea-list') and 'In progress' in p.inner_text('#idea-list')
+    assert 'Count turtles' in p.inner_text('#open-tasks')
+    p.fill('#idea-search','Super Advanced Kindergarten')
+    assert shelf.locator('.family-idea').count()==1
+    assert shelf.locator('.idea-name').inner_text()=='ABC House'
+    p.tap('[data-idea=abc-house] [data-act=open-project]')
+    assert 'My own note' in p.inner_text('main') and '500' in p.inner_text('main')
+    assert p.locator('main .idea-logo').get_attribute('src')=='art/project-abc-house.png'
+    p.tap('[data-act=all-ideas]')
+    p.tap('#open-tasks [data-task=t]')
+    assert ev("JSON.parse(localStorage.family).projects[0].tasks[0].done")
+    assert not p.locator('#open-tasks').count()
     ev("""() => {
        const row={id:'x',title:'Orchard',stage:'Idea',description:'Call 212-555-0101 or test@example.com',
          members:['mei','self'],notes:'do not share',tasks:[],target:'123456',resources:['secret']};
@@ -59,9 +103,10 @@ def run(browser):
     }""")
     assert ev('shares.length>1&&shares.every((s,i)=>s.total===shares.length&&s.part===i&&s.batch===shares[0].batch&&new TextEncoder().encode(JSON.stringify(s.items)).length<=5000)')
     ev("state.projects=[]; FarmFamilyKeys.seat=()=> 'ramya'; FarmAdmin.open('projects')")
-    assert shelf.is_visible()
+    assert shelf.is_visible() and p.inner_text('main h1')=='Ideas'
     ev('FarmFamilyIdeas.sync()')
     assert ev('!shares.at(-1).items')
+    p.tap('[data-idea=older] summary')
     assert 'From the other phone' in shelf.inner_text()
     ev("FarmTogether.playOnly=()=>true;render()")
     assert not shelf.count()
