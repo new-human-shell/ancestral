@@ -21,14 +21,14 @@ body:not(.farm-active) :is(#header,#farm-return){
 }
 body:not(.farm-active) #header{grid-column:2;justify-content:flex-end}
 body:not(.farm-active) #farm-return{grid-column:1;padding-inline:10px 7px}
-body:not(.farm-active) #farm-return button,
+body:not(.farm-active) #farm-return>button,
 body:not(.farm-active) #header :is(#admin-settings,#profile,#agent-connect){
   display:flex;align-items:center;justify-content:center;padding:0;gap:3px;min-width:40px;height:40px;
   width:40px;border:2px solid #10182d;border-radius:6px;flex:none;
   color:#fff2bd;background:#3a4b68;box-shadow:inset 2px 2px #657a96,inset -2px -2px #243148,0 2px #11192b;
   font:400 19px/1 var(--label);letter-spacing:normal;image-rendering:pixelated;
 }
-body:not(.farm-active) #farm-return button{
+body:not(.farm-active) #farm-return>button{
   width:auto;gap:4px;padding:0 10px 1px 6px;color:#392729;
   background:#ffcc72;box-shadow:inset 2px 2px #ffedab,inset -2px -2px #b9693d,0 2px #11192b;
 }
@@ -165,7 +165,7 @@ body:not(.farm-active) :is(#connections,#ws-dialog) h2{font:400 24px/1 var(--lab
 @media(max-width:365px){
   body:not(.farm-active) #farm-return{padding-inline:6px 4px}
   body:not(.farm-active) #header{gap:4px;padding-right:6px}
-  body:not(.farm-active) #farm-return button{padding:0 6px;font-size:17px}
+  body:not(.farm-active) #farm-return>button{padding:0 6px;font-size:17px}
   body:not(.farm-active) #brand{font-size:16px}
   body:not(.farm-active) #nav{padding-inline:3px;gap:1px}
   body:not(.farm-active) #nav button{font-size:15px}

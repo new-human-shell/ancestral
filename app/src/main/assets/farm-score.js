@@ -1110,6 +1110,7 @@ window.FarmScore=(()=>{
     muting=setTimeout(adjust,Math.ceil(duckEnd-performance.now())+5);
   }
   function route(){
+    if(window.FarmMediaDock?.playing)return '';
     if(document.querySelector('#abc-angry,#abc-house[open][data-edition=btsHouse]'))return '';
     const dialog=document.querySelector('#modal[open]');
     if(dialog){
@@ -1464,6 +1465,7 @@ window.FarmScore=(()=>{
       if(library)tracks();
     }
     function select(id,autoplay=true){
+      window.FarmMediaDock?.stop();
       preview=id;
       current=pieces[id]||pieces[route()]||pieces.road;
       points=timeline(current);hold=0;

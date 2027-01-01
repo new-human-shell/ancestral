@@ -780,6 +780,7 @@ window.handleBack=()=>{
  // An alarm or browser reply sheet can be on top of another dialog.
  const top=document.querySelector('dialog.yh-alert[open],#ancestral-handoff[open]');
  if(top){top.dispatchEvent(new Event('cancel',{cancelable:true}));return true}
+ if(window.FarmMediaDock?.back())return true;
  if(window.FarmTelepathy?.back())return true;
  if(window.FarmBtsIdeas?.back())return true;
  if(window.Workshop?.back()||window.FarmConnections?.back()||window.ABCHouse?.back())return true;

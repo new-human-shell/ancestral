@@ -57,6 +57,7 @@ def run(browser, wide, tall):
     seek = p.locator('.movie-player [type=range]')
     title = p.locator('.movie-title bdi')
     rows = p.locator('.movie-queue button')
+    dock = p.locator('#mediaDock')
 
     def playing(file, dimensions):
         expect(title).to_have_text(file['name'])
@@ -154,10 +155,15 @@ def run(browser, wide, tall):
         })""")
     ev('handleBack()')
     assert not p.locator('.reel-theater').count() and video.is_visible()
+    # Looking at Shorts leaves the same decoder running. Return to the
+    # existing queue and position without creating another blob URL.
+    video.evaluate('v=>{window.clip=v;window.position=v.currentTime;window.firstURL=v.src}')
     p.tap('[data-reels=shorts]')
-    assert video.evaluate('v=>v.paused')
+    expect(dock).to_be_visible()
+    p.wait_for_function('()=>!clip.paused && clip.currentTime>position')
     p.tap('[data-reels=device]')
-    assert rows.count() == 2
+    expect(dock).to_be_hidden()
+    assert rows.count() == 2 and video.evaluate('v=>v===clip && v.src===firstURL && !v.paused')
     choose([wide, dict(name='broken.webm',mimeType='video/webm',buffer=b'broken video')])
     playing(wide, '320 × 180')
     tap('size')
@@ -169,7 +175,9 @@ def run(browser, wide, tall):
     playing(wide, '320 × 180')
     assert not status.inner_text() and not p.locator('[data-movie=next]').is_visible()
     # Revisit the tabs in reverse order, including the paused device movie.
+    tap('toggle')
     ev('handleBack()')
+    expect(dock).to_be_hidden()
     assert p.locator('.reel-shorts').is_visible() and video.evaluate('v=>v.paused')
     p.tap('.pocket-return')
     assert video.is_visible() and video.evaluate('v=>v.paused')
@@ -187,11 +195,21 @@ def run(browser, wide, tall):
     p.tap('[data-reels=device]')
     assert p.locator('.movie-empty').is_visible() and not rows.count()
     p.emulate_media(reduced_motion='reduce')
-    choose([wide])
+    choose([wide, tall])
     playing(wide, '320 × 180')
     assert pixels.is_hidden()
+    video.evaluate('v=>{window.clip=v;window.firstURL=v.src}')
+    ev('handleBack()')
+    expect(dock).to_be_visible()
+    assert p.locator('.reel-device .movie-empty').is_visible() and ev('!clip.paused && movies.has(firstURL)')
+    # End the first clip while minimized. The second should take over the
+    # sole URL without reopening the full player.
+    ev('clip.currentTime=clip.duration-.2')
+    p.wait_for_function('()=>!movies.has(firstURL) && movies.size===1 && clip.videoWidth===180 && !clip.paused')
+    assert dock.is_visible()
     p.tap('[data-reels=shorts]')
     p.tap('[data-film=mail]')
+    expect(dock).to_be_hidden()
     assert ev('!movies.size')
     assert 'Air mail by sea' in p.locator('.reel-head').inner_text()
     p.tap('[data-v=toggle]')

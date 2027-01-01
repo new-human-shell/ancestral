@@ -188,6 +188,7 @@ window.FarmVideos=(()=>{
     o.start();o.stop(now+.19);window.FarmScore?.duck?.(260);
   }
   function play(film,source,expanded=false){
+    FarmMediaDock.stop();
     const control=(id,label,glyph)=>'<button type="button" aria-label="'+label+'" title="'+label+'" data-v="'+id+'">'+glyph+'</button>';
     const root=FarmPage.show('Videos','<div class="reel reel-playing">'+
       control('back','Back','‹ Back')+'<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','Videos')+'</div>'+

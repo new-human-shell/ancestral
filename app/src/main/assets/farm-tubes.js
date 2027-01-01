@@ -127,9 +127,11 @@ window.FarmTubes=(()=>{
       release?.();release=null;
       stage.replaceChildren();
     }
-    function stop(){
+    function stop(minimize=false){
       if(stopped)return;
       stopped=true;
+      // Hand off both the decoder and the native release callback together.
+      if(minimize&&FarmMediaDock.take(player,release)){player=null;release=null;}
       clear();
     }
     function remote(){

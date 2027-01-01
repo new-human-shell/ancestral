@@ -580,6 +580,7 @@ window.FarmGame=(()=>{
     if(typeof cfg?.[name]==='function')cfg[name](arg);
   }
   function back(){
+    if(window.FarmMediaDock?.back())return true;
     if(stairFlight)return true;
     if(!playing||paused||document.querySelector('dialog[open]'))return false;
     if(FarmFollow.stop())return true;

@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from urllib.parse import urlparse
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 assets = Path(__file__).resolve().parents[1]/'app/src/main/assets'
@@ -212,6 +212,107 @@ def run(browser, folder):
     playing('video')
     arrows(False)
     assert ev("!started.length&&played.at(-1)==='direct'")
+
+    dock=p.locator('#mediaDock')
+    def control(name):
+        p.tap('[data-dock='+name+']')
+
+    # Even a direct video can be minimized once a local copy exists.
+    ev('handleBack()')
+    expect(dock).to_be_visible()
+    # Back still ends streams. Only a playing local copy can become the soundtrack.
+    stops=ev('stops')
+    select()
+    p.wait_for_function('()=>started.length===1')
+    ev('handleBack()')
+    assert ev('stops')==stops+1 and dock.is_hidden()
+    p.tap('[data-choice=score-toggle]')
+    p.wait_for_function('()=>FarmScore.inspect().track')
+    ev("copies=[{name:'kansas-dust-in-the-wind.mp3',key:'sound'}]")
+    select()
+    playing('audio')
+    ev("""()=>{
+      window.song=document.querySelector('.tube-local audio');
+      window.handlePath=new URL(song.src).pathname;
+      window.atBack=song.currentTime;
+    }""")
+    ev('handleBack()')
+    expect(dock).to_be_visible()
+    p.tap('.game-return')
+    assert ev("modal.dataset.kind==='life-phone'")
+    p.tap('#modal .close')
+    p.wait_for_function('()=>!modal.open && !song.paused && song.currentTime>atBack+.2')
+    assert ev('!released.includes(handlePath) && song.isConnected && !FarmScore.inspect().track')
+    control('toggle')
+    assert ev('song.paused')
+    snap('dock')
+    control('expand')
+    for w,h in [(320,568),(740,390),(390,844)]:
+        p.set_viewport_size(dict(width=w,height=h))
+        assert dock.locator('button:visible').evaluate_all("""buttons=>buttons.every(button=>{
+          const b=button.getBoundingClientRect();
+          return b.left>=0 && b.right<=innerWidth+1 && b.top>=0 && b.bottom<=innerHeight+1 &&
+            button.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
+        })"""),(w,h)
+        snap('controls-'+str(w))
+    dock.locator('input[type=range]').fill('4')
+    control('forward')
+    assert ev('song.paused && Math.abs(song.currentTime-9)<.2')
+    control('restore')
+    assert ev("document.querySelector('#mediaView[open] audio')===song && song.paused")
+    ev('handleBack()')
+    expect(dock).to_be_visible()
+    control('toggle')
+    p.wait_for_function('()=>!song.paused && song.currentTime>9.2')
+    control('expand')
+    control('stop')
+    expect(dock).to_be_hidden()
+    assert ev('song.paused && released.filter(url=>url===handlePath).length===1')
+    p.wait_for_function('()=>FarmScore.inspect().track')
+
+    # Closing the whole phone directly must keep a downloaded video alive.
+    # Its final frame releases the native file even with a different app open.
+    p.tap('#farm-telephone')
+    p.tap('[data-app=score]')
+    ev("copies=[{name:'kansas-dust-in-the-wind.mp4',key:'video'}]")
+    select()
+    playing('video')
+    video.evaluate('v=>{window.movie=v;window.moviePath=new URL(v.src).pathname}')
+    p.tap('#modal .close')
+    expect(dock).to_be_visible()
+    p.tap('#farm-telephone')
+    p.tap('[data-app=familyBook]')
+    expect(p.locator('#farm-return #mediaDock')).to_be_visible()
+    assert ev('!movie.paused && !released.includes(moviePath)')
+    p.tap('#admin-back')
+    p.tap('[data-app=videos]')
+    assert ev("modal.dataset.kind==='life-videos' && !movie.paused && !released.includes(moviePath)")
+    control('expand')
+    control('restore')
+    assert ev("document.querySelector('#mediaView[open] video')===movie && !movie.paused")
+    p.tap('#mediaView [data-movie=back]')
+    expect(p.locator('#modal .dialog-head #mediaDock')).to_be_visible()
+    ev('movie.currentTime=movie.duration-.2')
+    expect(dock).to_be_hidden()
+    assert ev("modal.dataset.kind==='life-videos' && released.filter(url=>url===moviePath).length===1")
+    # A new selection replaces the minimized session, even when the
+    # earlier copy is paused. Leaving an already paused full player stops it.
+    p.tap('.game-return')
+    p.tap('[data-app=score]')
+    select()
+    playing('video')
+    video.evaluate('v=>{window.firstMovie=v;window.firstPath=new URL(v.src).pathname}')
+    p.tap('.game-return')
+    control('toggle')
+    assert ev('firstMovie.paused && !released.includes(firstPath)')
+    ev("copies=[{name:'kansas-dust-in-the-wind.mp3',key:'sound'}]")
+    select()
+    playing('audio')
+    assert dock.is_hidden() and ev('!firstMovie.isConnected && released.filter(url=>url===firstPath).length===1')
+    ev('window.nextPath=new URL(document.querySelector(".tube-local audio").src).pathname')
+    p.tap('[data-movie=toggle]')
+    p.tap('.game-return')
+    assert dock.is_hidden() and ev('released.filter(url=>url===nextPath).length===1')
     assert seen and not errors, errors
     p.close()
 
@@ -226,4 +327,4 @@ if __name__=='__main__':
             subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i',source,*opts,str(folder/name)],check=True)
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium')) as browser:
             run(browser,folder)
-    print('PASS Tubes offline MP4/MP3 playback, restart, cue, five-second seeks, swipes, layout, fallback and late replies')
+    print('PASS Tubes offline MP4/MP3 playback, restart, cue, seeks, swipes, layout, fallback, late replies and mini player')

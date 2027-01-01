@@ -142,6 +142,7 @@ window.FarmRecords=(()=>{
   // Never load third-party scripts into the game. Native apps show an isolated
   // WebView. Browser playback uses the official, visible cross-origin player.
   function play(root,track,back,onLocal){
+    FarmMediaDock.stop();
     const pane=root.querySelector('.mix-record'),movieTrack=track.source==='astounding';
     pane.hidden=false;pane.dataset.score='mute';
     pane.querySelector('h3').textContent=track.title;
@@ -150,7 +151,7 @@ window.FarmRecords=(()=>{
     const bridge=window.AncestralGPT;
     const native=!!(bridge?.playRecord&&bridge.recordFrame&&bridge.stopRecord);
     let frame,previous='',closed=false,stopLocal,streaming=false;
-    const stopped=()=>done(false,true);
+    const stopped=()=>done(false,'native');
     // UIKit/Android keep remote content isolated from the game's bridge.
     // Only send geometry when the visible video slot actually moves.
     function position(){
@@ -167,20 +168,20 @@ window.FarmRecords=(()=>{
       if(!stage.isConnected||!modal.open)done();
     });
     observer.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-    function done(replacing=false,fromNative=false){
+    function done(replacing=false,reason='leave'){
       if(closed)return;
       closed=true;
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('record-closed',stopped);
-      stopLocal?.();
-      if(native&&streaming&&!fromNative)bridge.stopRecord();
+      stopLocal?.(!replacing&&reason==='leave');
+      if(native&&streaming&&reason!=='native')bridge.stopRecord();
       const clip=stage.querySelector('video');
       if(clip){clip.pause();clip.removeAttribute('src');clip.load();}
       stage.replaceChildren();pane.hidden=true;delete pane.dataset.score;
       if(root.isConnected&&modal.open)back(replacing);
     }
-    pane.querySelector('.mix-stop').onclick=()=>done();
+    pane.querySelector('.mix-stop').onclick=()=>done(false,'stop');
     original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
     original.title='Open original recording';
     original.setAttribute('aria-label',original.title);
@@ -188,7 +189,7 @@ window.FarmRecords=(()=>{
     original.onclick=native?e=>{
       e.preventDefault();
       bridge.openRecord(track.source,track.start);
-      if(!streaming)done();
+      if(!streaming)done(false,'stop');
     }:null;
     function stream(){
       if(closed||streaming)return;

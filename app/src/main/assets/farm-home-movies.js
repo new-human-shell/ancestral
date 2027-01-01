@@ -1,4 +1,4 @@
-/* The visible movie owns one blob URL or a temporary Tubes stream.
+/* One local movie owns a blob URL or a temporary Tubes handle.
    Files stay outside the story, the family room and the offline cache. */
 'use strict';
 window.FarmHomeMovies=(()=>{
@@ -38,9 +38,30 @@ window.FarmHomeMovies=(()=>{
       const device=tab.dataset.reels==='device';
       tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
       panel.hidden=!device;shorts.hidden=device;
-      if(!device)movie?.pause();
-      else if(!movie)movie=setup(panel,()=>trail.push('picker'));
+      if(!device)FarmMediaDock.take(movie);
+      else if(!movie||movie.disposed)picker();
+      else FarmMediaDock.returnTo(movie,panel);
     }
+    function picker(){
+      const contents=document.createElement('div');
+      panel.replaceChildren(contents);
+      movie=setup(contents,()=>trail.push('picker'));
+    }
+    const watch=new MutationObserver(()=>{
+      if(panel.isConnected&&modal.open)return;
+      watch.disconnect();
+      if(movie&&!FarmMediaDock.take(movie))movie.dispose();
+    });
+    function observe(){
+      watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    }
+    observe();
+    box.closest('#editor').addEventListener('farm-resume',()=>{
+      observe();
+      if(panel.hidden||!movie)return;
+      if(movie.disposed)picker();
+      else FarmMediaDock.returnTo(movie,panel);
+    });
     for(const tab of tabs)tab.onclick=()=>{
       if(tab.getAttribute('aria-pressed')==='true')return;
       trail.push(panel.hidden?'shorts':'device');
@@ -53,7 +74,10 @@ window.FarmHomeMovies=(()=>{
       }
       if(!trail.length)return false;
       const previous=trail.pop();
-      if(previous==='picker')movie.clear();
+      if(previous==='picker'){
+        if(FarmMediaDock.take(movie)||movie.disposed)picker();
+        else movie.clear();
+      }
       else{
         const tab=box.querySelector('[data-reels='+previous+']');
         select(tab);tab.focus({preventScroll:true});
@@ -82,7 +106,8 @@ window.FarmHomeMovies=(()=>{
   // The same decoder, transport and touch gestures serve the file picker and
   // an inline Tubes recording. Only the picker owns object URLs or a queue.
   function bindPlayer(panel,step,inline){
-    const audio=!!inline?.audio;
+    const audio=!!inline?.audio,owner=FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
+    let disposed=false;
     const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
     const player=find('.movie-player'),stage=find('.movie-stage'),video=find('video,audio');
     // Only Home movies has a pixel layer. Tubes shows the decoded frame from the start.
@@ -108,7 +133,7 @@ window.FarmHomeMovies=(()=>{
       cancelAnimationFrame(frame);
       if(intro&&video.currentTime>=.9)intro=false;
       canvas.hidden=!(pixels||intro)||video.readyState<2||!video.videoWidth;
-      if(canvas.hidden)return;
+      if(canvas.hidden||minimized)return;
       const scale=Math.min(1,128/Math.max(video.videoWidth,video.videoHeight));
       const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -132,15 +157,16 @@ window.FarmHomeMovies=(()=>{
       url='';
       if(canvas){cancelAnimationFrame(frame);canvas.hidden=true;}
     }
-    let hideTimer;
+    let hideTimer,minimized=false;
     function hideSoon(){
-      if(!inline)return;
+      if(!inline||minimized)return;
       clearTimeout(hideTimer);
       hideTimer=setTimeout(()=>{
         if(!video.paused&&!video.ended)player.classList.add('movie-clean');
       },2400);
     }
     function load(name,src){
+      if(!FarmMediaDock.owns(movie))FarmMediaDock.stop();
       release();
       find('.movie-title bdi').textContent=name;
       find('.movie-title small').textContent='';
@@ -195,7 +221,8 @@ window.FarmHomeMovies=(()=>{
     seek.oninput=()=>{video.currentTime=Number(seek.value);transport();};
     at('prev').onclick=()=>step(-1);at('next').onclick=()=>step(1);
     at('rewind').onclick=()=>jump(-1);at('forward').onclick=()=>jump(1);
-    at('toggle').onclick=()=>video.paused?play():video.pause();
+    const toggle=()=>video.paused?play():video.pause();
+    at('toggle').onclick=toggle;
     at('mute').onclick=()=>{video.muted=!video.muted;};
     at('speed').onclick=()=>{
       speed=(speed+1)%rates.length;video.playbackRate=rates[speed];at('speed').textContent=rates[speed]+'×';
@@ -206,10 +233,18 @@ window.FarmHomeMovies=(()=>{
         intro=false;pixels=!pixels;at('pixels').setAttribute('aria-pressed',String(pixels));draw();
       };
     }
-    at('size').onclick=()=>{
-      const wide=player.classList.toggle('reel-theater');
+    function theater(wide){
+      minimized=!wide&&FarmMediaDock.owns(movie);
+      clearTimeout(tap);tap=null;clearTimeout(hideTimer);
+      player.classList.toggle('reel-theater',wide);
       label(at('size'),wide?'Shrink':'Expand');
       player.classList.remove('movie-clean');
+      if(canvas)draw();
+      if(wide)hideSoon();
+    }
+    at('size').onclick=()=>{
+      if(FarmMediaDock.owns(movie))FarmMediaDock.back();
+      else theater(!player.classList.contains('reel-theater'));
     };
     // Some mobile players ignore element.volume. In that case route only the
     // local movie through a gain node, leaving system volume untouched.
@@ -274,6 +309,7 @@ window.FarmHomeMovies=(()=>{
     const hidden=()=>{if(document.hidden)video.pause();};
     document.addEventListener('visibilitychange',hidden);
     function dispose(){
+      disposed=true;
       document.removeEventListener('visibilitychange',hidden);
       clearTimeout(hideTimer);
       video.onloadedmetadata=video.onplaying=video.onerror=null;
@@ -286,7 +322,9 @@ window.FarmHomeMovies=(()=>{
       find('.movie-tools').addEventListener('pointerdown',()=>clearTimeout(hideTimer));
       find('.movie-tools').addEventListener('pointerup',hideSoon);
     }
-    return {load,release,dispose,pause:()=>video.pause()};
+    const movie={owner,panel,video,load,release,dispose,toggle,theater,pause:()=>video.pause(),
+      get disposed(){return disposed;}};
+    return movie;
   }
   function inline(stage,track,url,ready,failed){
     const panel=document.createElement('div'),options={audio:url.endsWith('.mp3'),track,ready,failed};
@@ -345,12 +383,10 @@ window.FarmHomeMovies=(()=>{
       });
       select(0);
     };
-    const watch=new MutationObserver(()=>{
-      if(panel.isConnected&&modal.open)return;
-      watch.disconnect();movie.dispose();files=[];
-    });
-    watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
-    return {pause:movie.pause,clear};
+    const dispose=movie.dispose;
+    movie.dispose=()=>{files=[];dispose();};
+    movie.clear=clear;
+    return movie;
   }
-  return {attach,inline};
+  return {attach,inline,stamp};
 })();
