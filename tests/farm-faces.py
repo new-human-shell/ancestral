@@ -28,6 +28,10 @@ def run(browser):
     def body():
         return p.locator('.faces-app').inner_text()
 
+    def reveal(selector):
+        p.locator(selector).evaluate("el=>el.scrollIntoView({block:'center'})")
+        tap(selector)
+
     # The unrelated entry has the same first name. No name/number guessing.
     ev("""()=>{
       const key=FarmLife.keyFor(FarmLife.profile)+'.private-cards';
@@ -47,7 +51,7 @@ def run(browser):
     pages = ev('FarmFaces.pages()')
     assert pages[0] == ['jason','mei','ramya','luna','susie','mark','scott','sheila','helen',
         'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod',
-        'hudson-cooper','yury-kiselev','homa-karimabadi','robert-young','jason-2017','gpt','yhwh']
+        'hudson-cooper','dimitry-fisher','yury-kiselev','homa-karimabadi','robert-young','jason-2017','gpt','yhwh']
     assert len(set(sum(pages, []))) == len(sum(pages, []))
     assert set(sum(pages, [])) == (set(ev('FarmPeople.facesIds')) - {'joseph-ledoux','amy-silvers'}) | {'jason-2017'}
     assert {'jim','jerry','abbey','chris','hayes','taylor','satish','roopa'} <= set(pages[1])
@@ -56,7 +60,7 @@ def run(browser):
         'jenni-meyer','lauren-kinsley','monique-sullivan','chris-topher',
         'michael-snyder','yury-kiselev','cleo-german','jeff-canady','breezy-meyer','jeffery-camalick'}
     assert recovered.intersection(pages[0]) == {'yury-kiselev'}
-    assert not {'hudson-cooper','homa-karimabadi'}.intersection(ids)
+    assert not {'hudson-cooper','homa-karimabadi','dimitry-fisher'}.intersection(ids)
     assert not recovered.intersection(ids)
     for person in recovered:
         p0 = ev(f"FarmPeople.profile('{person}')")
@@ -81,13 +85,14 @@ def run(browser):
           return [...rows.values()];
         }""")
         assert rows[0] == ['jason','mei','ramya'] and rows[1][0]=='luna'
-        assert rows[-3:]==[['hudson-cooper','yury-kiselev'],['homa-karimabadi','robert-young'],['jason-2017','gpt','yhwh']]
+        assert rows[-3:]==[['hudson-cooper','dimitry-fisher'],['yury-kiselev','homa-karimabadi','robert-young'],['jason-2017','gpt','yhwh']]
     snap('list')
     assert ev("""()=>{
       const y=AvatarMaker.normalize(FarmFaces.castForInvites()('yury-kiselev').appearance);
       return y.broadShoulders && y.faceShape===3 && y.expression===1 && y.hairColor==='#e6c77e';
     }""")
     for query,who,details in [
+        ('Dimitri Fisher','dimitry-fisher',['Dimitry Fisher','Aicadium','Dynam.AI','Goldman Lab','Weizmann Institute of Science']),
         ('Yuri Kisilev','yury-kiselev',['Yury Kiselev','UC San Diego','October 28']),
         ('HybridMind','homa-karimabadi',['Del Mar','Analytics Ventures','CureMetrix','Plasma Astrophysics','University of Maryland']),
         ('Hudson Cooper','hudson-cooper',['Microsoft Research','Guidance','AV Lab, Inc.',"King's College London",'Bus Driver','Cum Laude Honors'])
@@ -96,6 +101,23 @@ def run(browser):
         assert p.locator('.faces-list button').count()==1
         tap('[data-person="'+who+'"]')
         assert all(detail in body() for detail in details)
+        if who=='dimitry-fisher':
+            assert p.locator('.faces-more').count()==5
+            assert 'Key Achievements' not in body() and 'Soreq NRC' not in body()
+            assert 'creating novel ML' not in body() and 'Show all 10 positions' in body()
+            reveal('[aria-controls=faces-bio]')
+            assert 'creating novel ML' in body() and 'Key Achievements' not in body()
+            reveal('[aria-controls=faces-text-0]')
+            assert 'User Acceptance' in body() and 'BrainOS' not in body()
+            reveal('[aria-controls=faces-text-0]')
+            assert 'Key Achievements' not in body() and 'creating novel ML' in body()
+            reveal('.faces-extra summary')
+            assert 'Soreq NRC' in body() and 'Faculty of Physics' in body()
+            reveal('.faces-extra summary')
+            assert 'Soreq NRC' not in body()
+            for i,text in [(1,'optimized results'),(2,'skunkwork'),(3,'FA8750-15-C-0178')]:
+                reveal(f'[aria-controls=faces-text-{i}]')
+                assert text in body()
         if who=='hudson-cooper':
             assert p.locator('.faces-banner img').get_attribute('src')==ev("FarmAlbumPortraits.image('hudson-cooper')")
         snap(who)
@@ -108,6 +130,7 @@ def run(browser):
         snap(who)
         tap('[data-faces-all]')
     tap('[data-person="jason-2017"]')
+    assert 'CEO of LD' not in body() and 'Vincent Grato' not in body()
     interests = p.locator('.faces-fact').filter(has_text='Interests').locator('span').inner_text()
     assert interests == 'Physics, Mathematics, Philosophy'
     tap('[data-faces-all]')
@@ -162,6 +185,23 @@ def run(browser):
     assert '555' not in body() and 'Hoggard' in body() and 'Appalachian State' in body()
     assert 'University of Alberta' in body() and 'UC Santa Barbara' in body()
     snap('jason')
+    assert p.locator('.faces-banner img').get_attribute('src')==ev("FarmAlbumPortraits.image('jason-now')")
+    assert p.locator('[data-face-link=github]').get_attribute('href')=='https://github.com/notarealdeveloper'
+    assert p.locator('[data-face-link=root]').get_attribute('href')=='https://ld0.org/'
+    assert body().count('Sign-in request')==4 and '80 impressions' in body()
+    assert 'Voted worst LinkedIn profile' not in body() and 'building community' not in body()
+    assert 'Vincent Grato' in body() and '3.98' not in body() and '6 of 9 shown' in body()
+    reveal('[aria-controls=faces-bio]')
+    assert '49 66 20 79 6F' in body() and '79 6F 75 2E' in body()
+    assert 'building community' not in body()
+    for i,text in enumerate(['A subsidiary of','outperform benchmarks','game-changing','geospatial datasets','building community']):
+        assert text not in body()
+        reveal(f'[aria-controls=faces-text-{i}]')
+        assert text in body()
+    reveal('.faces-extra summary')
+    assert '3.98' in body() and '4.00' in body()
+    reveal('.faces-extra summary')
+    assert '3.98' not in body()
     tap('[data-person=ramya]')
     assert 'University of Waterloo' in body() and 'Computer science' in body()
     assert "Married to Jason" not in body()
@@ -182,6 +222,7 @@ def run(browser):
     ev('handleBack()')
     step()
     assert p.locator('[data-profile=jason]').count()
+    assert 'building community' in body() and '3.98' not in body()
     tap('[data-faces-back]')
     assert field.input_value() == 'Jason'
     tap('[data-person=mullis]')

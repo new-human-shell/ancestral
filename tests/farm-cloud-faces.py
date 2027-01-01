@@ -77,7 +77,7 @@ with sync_playwright() as w:
       ok(kite.first==='Yuzheng'&&kite.family==='Sun'&&kite.native==='孙语筝'&&kite.aliases.includes('Kite'),'Yuzheng Sun');
       ok(AvatarMaker.namedPresets.find(p=>p.id==='kite').label===kite.first,'Yuzheng portrait label');
       const tiers=FarmFaces.pages();
-      ok(tiers[0].join(',')==='jason,mei,ramya,luna,susie,mark,scott,sheila,helen,cynthia-clegg,beth,gage,campbell,nash,brian,janelle-keller,jeff-keller,jarrod,hudson-cooper,yury-kiselev,homa-karimabadi,robert-young,jason-2017,gpt,yhwh','main page order');
+      ok(tiers[0].join(',')==='jason,mei,ramya,luna,susie,mark,scott,sheila,helen,cynthia-clegg,beth,gage,campbell,nash,brian,janelle-keller,jeff-keller,jarrod,hudson-cooper,dimitry-fisher,yury-kiselev,homa-karimabadi,robert-young,jason-2017,gpt,yhwh','main page order');
       ok(tiers.flat().length===new Set(tiers.flat()).size,'duplicate profiles');
       ok(tiers.flat().length===FarmPeople.facesIds.filter(id=>!['joseph-ledoux','amy-silvers'].includes(id)).length+1,'missing Face');
       for(const id of ['jim','jerry','abbey','chris','hayes','taylor','satish','roopa','judy','mandi'])ok(tiers[1].includes(id),'page 2 '+id);

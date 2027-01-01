@@ -7,6 +7,44 @@ window.FarmPeople=(()=>{
   const texas={city:'austin',place:'Pflugerville, TX'};
   const profiles={
     jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
+      headline:'CEO of LD',affiliation:['LD','University of California, Santa Barbara'],
+      region:'Austin, Texas Metropolitan Area',connections:'500+',
+      aboutPreview:'Tech generalist. Entrepreneur. Author of Burn Math Class.',
+      about:'Tech generalist. Entrepreneur. Author of Burn Math Class.\n\n'+
+        "Voted best person to verb around with after work when you want to talk about LLMs, Linux, Team building, Education, Financial markets, Quantum gravity, Python, the Federal Reserve, Corporate culture, Startup culture, Academia, AI before Transformers, AI since transformers, Calculated social risks as a filtering algorithm to find the people you'd work well with, Professionalism, Mathematics, the deeply lonely nature of modern life, or how you can not brush your teeth for ten years and still have teeth that look amazing provided you're willing to drink enough and keep up with no-dental grooming using either some other drug or sobriety, whatever works for you y'know, I don't judge. Voted worst LinkedIn profile.\n\n"+
+        '49 66 20 79 6F 75 27 72 65 20 72 65 61 64 69 6E 67 20 74 68 69 73 2C 20 49 20 6C 69 6B 65 20 79 6F 75 2E',
+      featured:'github',followers:732,
+      post:{age:'3w',caption:"What's the problem baby",notifications:4,time:'6:25 PM',stats:'2 reactions · 80 impressions'},
+      jobCount:9,jobs:[
+        ['CEO','LD','Jul 2024 – Present · 2 yrs 6 mos · Austin, Texas Metropolitan Area · Hybrid',
+          'Toward a pro human AI apocalypse.\n\nA subsidiary of The Root Enterprise.',
+          'Linux, Research and Development (R&D) and +32 skills','Toward a pro human AI apocalypse.','root'],
+        ['Associate Director of Generative A.I.','Aicadium · Full-time','Aug 2023 – Jul 2024 · 1 yr · San Diego, California, United States · Hybrid'],
+        ['Director of Machine Learning','AlphaTrAI · Full-time','Jan 2020 – Jul 2023 · 3 yrs 7 mos · San Diego, California, United States',
+          'AlphaTrAI is a San Diego-based portfolio company of the VC firm Analytics Ventures. The cutting-edge automated trading platform harnesses machine learning and artificial intelligence to make predictive investments with the potential to outperform benchmarks.',
+          'PyTorch, Artificial Intelligence (AI) and +5 skills','AlphaTrAI is a San Diego-based portfolio company of the VC firm Analytics'],
+        ['Senior A.I. Engineer','Analytics Ventures','Jul 2019 – Jan 2020 · 7 mos · San Diego County, California, United States',
+          "AV Lab is the artificial intelligence R&D arm of Analytics Ventures. AV Lab brings together the brightest minds across neuroscience, physics, machine learning, dynamical systems theory and control theory to disrupt conventional approaches to time series data sets and artificial intelligence. As leaders in AI, we believe in taking a front seat to driving innovation and making new discoveries. We use our deep domain expertise, along with proprietary, cutting-edge techniques to help Analytics Ventures' start-ups deliver game-changing, AI driven innovation in their industries.",
+          'PyTorch, Artificial Intelligence (AI) and +5 skills','AV Lab is the artificial intelligence R&D arm of Analytics Ventures. AV Lab brings'],
+        ['Senior Software Developer','Analytics Ventures','Apr 2018 – Jul 2019 · 1 yr 4 mos · San Diego County, California, United States',
+          '','Artificial Intelligence (AI), Data Science and +2 skills'],
+        ['Data Science Consultant','GYANA','Feb 2018 – Apr 2018 · 3 mos · London Area, United Kingdom',
+          "Recently named among the top 10 Artificial Intelligence start-ups by the Mayor of London's AI TechInvest, Gyana is a self service data science platform that provides insights about locations and people. Past work has primarily involved a combination of software development, cloud administration, automation, and machine learning, with a focus on the efficient prediction of human movement and behavior from large geospatial datasets.",
+          '','Recently named among the top 10 Artificial Intelligence start-ups by the Mayor of']
+      ],
+      // Keep degrees separate from the dated school memories used by the game and the 2017 page.
+      educationLimit:2,professionalEducation:[
+        ['UC Santa Barbara','Master of Arts - MA, Experimental Psychology, Mathematical Psychology, Evolutionary Psychology','2011 – 2017',
+          'Member of the Center for Evolutionary Psychology working with Leda…','Communication'],
+        ['University of Alberta','Master of Science - MS, Mathematical Physics, String Theory, Quantum Gravity','2009 – 2011','','Communication'],
+        ['Appalachian State University','Bachelor of Science - BS, Mathematics','2005 – 2009','GPA 3.98 · Math/Physics GPA 4.00']
+      ],
+      recommendations:[
+        ['Vincent Grato','Senior Software Engineer','March 6, 2020 · Vincent worked with Jason on the same team',
+          "Jason is a rare one. Prolific in curiosity, he's squirreled his way into some of the most absurdly arcane knowledge and somehow communicates it in a consistently absurd, powerful and direct (and delightfully indirect) way. His knowledge of Math, Physics, Psych, Languages, and really all things always leaves me floored. He -will- out maneuver your big data team with a bash script. He dives deep into obfuscated code to find the deepest memory bugs. The most god-awful things a programmer could be asked to do, he does with elegance and finesse in only a few hours. He has no fear of any problem, no matter how difficult. This lack of fear is well earned.\n"+
+          "He has a deep understanding of the state of the art of Statistics, and any AI or ML topic I encountered, and not just the didactic components. He's an artisan, enmired in all tech. Jason experiments with everything at all times. He's also just a profoundly good person who brings out the best in folks. He's masterful at lifting people up and building community.",
+          '',"Jason is a rare one. Prolific in curiosity, he's squirreled his way into some of the most absurdly arcane knowledge"]
+      ],
       education:[['Winter Park Elementary'],['Roland Grise Middle School'],['John T. Hoggard High School',2005],['Appalachian State University'],['University of Alberta · Winter term',2010],['UC Santa Barbara · Graduate school',2015]],
       study:{city:'boone',school:'Appalachian State University',major:'Physics, mathematics and philosophy',start:2005,end:2009}},
     luna:{first:'Luna',family:'Wilkes',born:20230623,home:texas,parents:['jason','mei','ramya'],education:[['Preschool · Pflugerville']],interests:['ABC House','Building with blocks'],school:'The End of Education'},
@@ -219,6 +257,66 @@ window.FarmPeople=(()=>{
         ['M.Sc. Complex Systems Modelling Prize',"King's College London",'Oct 2020','Best overall performance in cohort'],
         ['Phi Beta Kappa Honors Society Member','Phi Beta Kappa Sigma Chapter','Jun 2018 · UC San Diego'],
         ['Cum Laude Honors','UC San Diego Revelle College Honors','Jun 2018']
+      ]
+    },
+    'dimitry-fisher':{
+      first:'Dimitry',family:'Fisher',searchNames:['Dimitri Fisher'],
+      home:{place:'San Diego County, California, United States'},
+      portraitSex:'Male',portraitLook:{skin:'#dea589',hair:25,hairColor:'#382825',eyes:'#514030',
+        glasses:2,glassesColor:'#3b3636',eyeShape:7,faceShape:2,noseShape:2,brows:1,expression:3,
+        shirt:1,shirtColor:'#657fb9',background:'#d6b59a'},
+      headline:'SVP of Data Science and AI at Aicadium',
+      affiliation:['Aicadium','Weizmann Institute of Science'],connections:'500+',mutual:'Yashar, Ramya and 94 others',
+      highlights:['Dimitry and Jason worked together at Analytics Ventures and Aicadium. Their time at Analytics Ventures overlapped from April 2018 to January 2020.'],
+      aboutPreview:'AI/ML leader and expert with 25+ years driving innovation and building production systems at the intersection of AI, physics, and neuroscience.',
+      about:'AI/ML leader and expert with 25+ years driving innovation and building production systems at the intersection of AI, physics, and neuroscience. Proven track record building and scaling high-performance data science teams, delivering production AI systems for enterprise clients, and creating novel ML…',
+      followers:642,activity:[
+        'Dimitry Fisher reposted this · Aicadium · 1 mo',
+        'When a number in a board presentation or report turns out to be wrong, nobody asks which AI wrote it. They ask who put it in front of the board…',
+        'Video · 01:19\nYou become accountable for a claim the moment you use it.\nAI made content easy to produce. Checking it did not speed up.',
+        '10 reactions · 1 comment · 1 repost'
+      ],
+      jobLimit:7,jobs:[
+        ['Senior Vice President of Data Science and AI','Aicadium · Full-time','Mar 2023 – Present · 3 yrs 10 mos · San Diego, California, United States · Hybrid',
+          'Senior Leadership Team member driving company-wide AI/ML strategy, innovation, and execution. Lead all Data Science operations, new product development, and technical excellence initiatives.\n\nKey Achievements:\n'+
+          '• Leads AI Transformation initiatives for enterprise clients, including technology evaluation and technical due diligence\n'+
+          '• Architected production AI systems generating measurable ROI for B2B clients: zero-shot small object inspection (2D) and large object inspection (3D) solutions, multi-agent multi-camera productivity monitoring system (4D vision), novel synthetic data generation framework (human + AI) to address client data and rare event challenges, agentic AI solution for Medical Devices 510(k) PMN preparation and submission\n'+
+          '• Co-created Aicadium Human Intelligence Platform (with VP Engineering) – automated human-in-the-loop system for rapid data collection, annotation, and model distillation\n'+
+          '• Built, mentored, and scaled high-performing DS team, establishing culture of innovation, knowledge sharing, and continuous learning\n'+
+          '• Defined success metrics and risk mitigation strategies ensuring 100% successful delivery and User Acceptance',
+          '', 'Senior Leadership Team member driving company-wide AI/ML strategy,'],
+        ['Chief AI Officer','Dynam.AI','Mar 2020 – Feb 2023 · 3 yrs · San Diego County, California, United States',
+          'Analytics Ventures Dynam.AI provides leadership and tailored solutions in artificial intelligence to organizations worldwide. Executed by a team of highly experienced professionals, our clients benefit from best-in-class approaches and algorithms to solve their most difficult problems for Prediction, Forecasting, Detection, and Recommendations. Dynam.AI speeds time to delivery, saves upfront costs, reduces risk and delivers optimized results.',
+          'Research, Life Sciences and +2 skills','Analytics Ventures Dynam.AI provides leadership and tailored solutions in'],
+        ['Chief Scientific Officer','Dynam.AI · Full-time','Mar 2020 – Feb 2023 · 3 yrs · San Diego County, California, United States',
+          'Leading, mentoring, directing and overseeing the Dynam.AI science team…',
+          'Research and Development (R&D), Leadership and +10 skills'],
+        ['Chief AI Officer','Analytics Ventures','Oct 2017 – Mar 2020 · 2 yrs 6 mos · San Diego County, California, United States',
+          'Analytics Ventures AVLabs brings together the brightest minds to disrupt conventional approaches to time series data sets and artificial intelligence. We are an independent group of global experts in artificial intelligence that uses deep domain expertise, along with proprietary, cutting-edge techniques, to help companies of all stages deploy AI strategies and solutions.\n\n'+
+          'As a Chief AI Officer I lead the team in developing the strategies, approaches and architectures for AI and ML solutions, research and identify new areas of development, lead skunkwork R&D projects, and provide guidance and expertise to team members, partners and clients. My key goal is for AV Lab to keep leading the way in researching, developing and deploying the Dynamic AI approaches through great teamwork and expertise.',
+          'Research, Life Sciences and +2 skills','Analytics Ventures AVLabs brings together the brightest minds to disrupt conventional'],
+        ['Senior Scientist Project Lead','Analytics Ventures','Jul 2017 – Oct 2017 · 4 mos · San Diego County, California, United States',
+          'AVLabs brings together the brightest minds to disrupt conventional approaches to…','Research, Life Sciences and +2 skills'],
+        ['Senior Scientist','Brain Corporation','Dec 2011 – Jul 2017 · 5 yrs 8 mos · 3611 Valley Centre Dr #400, San Diego, CA 92130',
+          'Developed, implemented, and deployed novel computer-vision & sensory-motor ML solutions inspired by cortical computation principles for commercial autonomous systems deployed worldwide. Combined deep research with hands-on engineering to deliver production-grade autonomy solutions. Designed and prototyped multiple embodies-AI solutions & products that informed the company strategic direction.\n'+
+          '• Developed hierarchical vision ML models with contextual feedback mechanisms — pioneering work in attention architectures and context integration that advanced the state-of-the-art in AI\n'+
+          '• Designed and delivered production ML modules for autonomous navigation robots (BrainOS platform), including real-time perception, obstacle detection/avoidance, and path planning, now operating in airports, retail stores, and warehouses globally\n'+
+          '• Led structured exploratory AI incubation efforts in small, high-velocity teams, advancing multiple robotics and computer vision concepts through rapid feasibility validation to inform executive prioritization and product strategy\n'+
+          '• Authored multiple US patent filings in machine learning, computer vision, and robotic perception during tenure (part of total 18 granted patents portfolio)\n'+
+          '• Successful end-to-end hardware + software integration projects spanning computer vision, autonomy pipelines, and robotic control systems from research prototype through production deployment on physical robots\n'+
+          '• Successful DARPA-funded research (grant FA8750-15-C-0178, Cortical Processor program) developing cortical computation models for bio-inspired robotic perception',
+          'Research, Life Sciences and +2 skills','Developed, implemented, and deployed novel computer-vision & sensory-motor ML'],
+        ['Postdoctoral Research Scholar','UC Davis','Apr 2008 – Nov 2011 · 3 yrs 8 mos · Center for Neuroscience: Goldman Lab',
+          '','Research, Life Sciences and +1 skill'],
+        ['Postdoctoral Fellow','Weizmann Institute of Science','Feb 2007 – Apr 2008 · 1 yr 3 mos · Neurobiology Department: Tsodyks Lab',
+          '','Research, Life Sciences and +1 skill'],
+        ['Research Scientist','Soreq NRC','Sep 2000 – Jan 2007 · 6 yrs 5 mos',
+          'Femtosecond Laser - Matter Interaction, Nonequilibrium Condensed Matter, Nanoparticle Physics','Research and Data Science'],
+        ['Consultant','Weizmann Institute of Science','Dec 2004 – Nov 2005 · 1 yr · Faculty of Physics',
+          '','Research and Data Science']
+      ],
+      education:[
+        ['Weizmann Institute of Science','Doctor of Philosophy (Ph.D.), Plasma and High-Temperature Physics, Atomic Physics, Hot Dense Matter','1997 – 2002']
       ]
     }
   };

@@ -250,6 +250,16 @@ final class GPTBridge {
             catch(RuntimeException unavailable){notice("Could not open Wikipedia.");}
         });
     }
+    @JavascriptInterface public void openFaceLink(String kind){
+        final String destination;
+        if("github".equals(kind))destination="https://github.com/notarealdeveloper";
+        else if("root".equals(kind))destination="https://ld0.org/";
+        else return;
+        fromTap(()->{
+            try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(destination)));}
+            catch(RuntimeException unavailable){notice("Could not open the profile link.");}
+        });
+    }
     @JavascriptInterface public void openRecord(String source,int offset){
         if(!validRecord(source,offset))return;
         fromTap(()->{

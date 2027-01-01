@@ -25,10 +25,10 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const colleagues=['hudson-cooper','yury-kiselev','homa-karimabadi','robert-young'];
+  const paired=['hudson-cooper','dimitry-fisher'];
   const featured=Object.freeze(['jason','mei','ramya','luna','susie','mark','scott','sheila','helen',
     'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod',
-    ...colleagues,archive,'gpt','yhwh']);
+    ...paired,'yury-kiselev','homa-karimabadi','robert-young',archive,'gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(valid);
@@ -143,8 +143,8 @@ window.FarmFaces=(()=>{
     };
   }
   function cover(canvas,id){
-    if(id==='ramya'){
-      // Her LD cover is a miniature man page.
+    if(id==='ramya'||id==='jason'){
+      // The LD cover is a miniature man page.
       canvas.width=522;canvas.height=162;
       const d=canvas.getContext('2d');
       d.fillStyle='#2c3235';d.fillRect(0,0,522,162);
@@ -161,7 +161,7 @@ window.FarmFaces=(()=>{
       return;
     }
     const a=FarmPlacesArt.kit(canvas),{r,e,w,h}=a;
-    if(id==='homa-karimabadi'||id==='hudson-cooper'){
+    if(profile(id).headline&&id!=='robert-young'){
       r(0,0,w,h,'#bed4d3');r(0,0,120,h,'#d9e6e6');e(34,27,75,76,'#9eb4b7');
       return;
     }
@@ -189,6 +189,74 @@ window.FarmFaces=(()=>{
     }
     if(sky)for(let i=0;i<13;i++)e(3+13*i,3+FarmArt.noise(9,i)%27,1,1,'#fffbc6');
   }
+  // The two LD profile cards are drawn locally, just like the album covers.
+  function cardArt(canvas,kind){
+    canvas.width=144;canvas.height=80;
+    const {r,e,f,line}=FarmPlacesArt.kit(canvas),{noise}=FarmArt;
+    if(kind==='github'){
+      const paper='#f7f5ef',ink='#030305',gold='#eea128';
+      r(0,0,144,80,ink);
+      for(const side of [-1,1]){
+        const x=72+side*39;
+        e(x,58,6,4,'#70ac31');e(x+side*4,56,3,3,'#a4cb43');e(x-side*2,55,3,3,'#93cc38');
+        e(72+side*16,-3,8,18,paper);
+        const a=pts=>pts.map(([u,v])=>[72+side*u,v]);
+        f(a([[34,56],[24,56],[-18,73],[-12,81],[34,68],[36,63]]),ink);
+        f(a([[31,58],[25,58],[-16,74],[-12,80],[32,68],[34,63]]),'#e8791c');
+        line(x-side*8,59,x-side*14,60,'#ffbb46',2);
+      }
+      e(72,27,24,21,ink);e(72,27,23,20,gold);
+      e(72,38,26,19,paper);r(50,19,44,6,gold);
+      for(const x of [69,75])e(x,55,2,5,paper);
+      e(59,39,7,9,ink);e(72,49,3,2,ink);
+      line(66,25,96,46,ink,3);e(85,38,10,8,ink);r(77,31,17,5,ink);
+      r(48,24,48,4,ink);r(51,25,44,2,gold);
+      f([[46,26],[37,31],[33,37],[35,39],[40,38],[46,31],[44,41],[47,43],[50,41],[49,32]],gold);
+      e(47,27,5,5,ink);e(47,27,4,4,gold);
+    }else{
+      // Copper traces below a clay tablet, with impressed wedge strokes.
+      r(0,0,144,80,'#101d19');
+      for(let i=0;i<14;i++){
+        const y=6*i,x=8+noise(i,2)%120;
+        line(0,y,x,y,'#55432a');line(x,y,x+12,y-12,'#55432a');
+        line(x+12,y-12,144,y-12,'#55432a');e(x,y,2,2,'#956437');r(x,y,1,1,'#19211e');
+      }
+      for(let i=0;i<6;i++)r(4+i*4,22,2,32,'#bd8f58');
+      r(1,26,26,24,'#090e0d');r(2,27,24,20,'#202829');e(6,31,1,1,'#c69b68');
+      const clay=(dx,dy,color)=>f([[23,66],[57,12],[68,6],[113,0],[123,8],[119,21],[91,66],[81,72],[36,77],[26,74]].map(([x,y])=>[x+dx,y+dy]),color);
+      clay(6,6,'#080c09');clay(2,4,'#66351f');clay(-2,-1,'#f4ba7d');clay(0,0,'#b87541');
+      for(let j=0;j<6;j++){
+        const left=62-j*5,top=15+j*9;
+        line(left-3,top+6,left+49,top,'#94512c');
+        for(let i=0;i<10;i++){
+          const x=left+i*5+noise(i,j,4)%2,y=top-Math.floor(i/2);
+          const wedge=[[[0,0],[4,0],[-1,5]],[[0,0],[0,4],[5,1]],[[0,1],[4,2],[0,4]],[[-1,0],[2,0],[1,5]]][noise(i,j)%4];
+          for(const d of [1,0])f(wedge.map(([u,v])=>[x+u+d,y+v+d]),d?'#eca861':'#5d321e');
+        }
+      }
+    }
+    // Worn pigment and clay grain.
+    for(let y=0;y<80;y++)for(let x=0;x<144;x++)if(noise(x,y)%7===0)r(x,y,1,1,'#00000055');
+  }
+  const cards={
+    github:['https://github.com/notarealdeveloper','GitHub profile: notarealdeveloper',"See what I've been up to on GitHub."],
+    root:['https://ld0.org/','The Root Enterprise.','Toward a pro-human AI apocalypse.']
+  };
+  function card(key){
+    if(!Object.hasOwn(cards,key))return '';
+    const [href,title,caption]=cards[key];
+    return '<a data-face-link="'+key+'" href="'+href+'" target="_blank" rel="noopener noreferrer">'+
+      '<canvas width="144" height="80" aria-hidden="true"></canvas><span><strong>'+esc(title)+
+      ' ↗</strong>'+esc(caption)+'</span></a>';
+  }
+  function post(p){
+    if(!p.post)return '';
+    const {age,caption,notifications,time,stats}=p.post;
+    const note='<div><span aria-hidden="true">in</span><div>LinkedIn · '+esc(time)+'<br>Sign-in request</div></div>';
+    return '<div class="faces-post"><strong>'+esc(name(p))+'</strong><small>'+esc(p.headline)+' · '+esc(age)+
+      '</small><p>'+esc(caption)+'</p><div class="faces-notes" role="img" aria-label="Four LinkedIn sign-in requests at '+
+      escAttr(time)+'">'+note.repeat(notifications)+'</div><small>'+esc(stats)+'</small></div>';
+  }
   function facts(id){
     const p=entry(id),groups=[];
     function group(title,lines){
@@ -197,24 +265,46 @@ window.FarmFaces=(()=>{
     }
     const line=(title,value)=>value?'<div class="faces-fact"><b>'+esc(title)+'</b><span>'+esc(String(value))+'</span></div>':'';
     if(p.headline){
-      const paragraphs=lines=>(lines||[]).map(s=>'<div>'+esc(s)+'</div>');
-      const item=([role,org,when,description,skill])=>'<div class="faces-position"><strong>'+esc(role)+
+      const paragraphs=lines=>(lines||[]).map(s=>'<div class="faces-copy">'+esc(s)+'</div>');
+      // Only offer More when the rest of the passage is available.
+      let index=0;
+      const excerpt=(text,preview,label,key)=>{
+        if(!preview||!text.startsWith(preview)||text.length===preview.length)return esc(text);
+        const target='faces-'+(key||'text-'+index++);
+        return esc(preview)+'<span class="faces-ellipsis">'+(/[.!?]$/.test(preview)?'':'…')+'</span>'+
+          '<span id="'+target+'" hidden>'+esc(text.slice(preview.length))+'</span>'+
+          '<button type="button" class="faces-more" aria-controls="'+target+'" aria-expanded="false" '+
+          'data-subject="'+escAttr(label)+'" aria-label="More about '+escAttr(label)+'">More</button>';
+      };
+      const item=([role,org,when,description,skill,preview,link])=>'<div class="faces-position"><strong>'+esc(role)+
         '</strong><div>'+esc(org)+'</div>'+(when?'<small>'+esc(when)+'</small>':'')+
-        (description?'<p>'+esc(description)+'</p>':'')+(skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
-      const selected=(title,rows=[],count)=>group(title,[
-        count>rows.length&&'<small>'+rows.length+' of '+count+' shown</small>',...rows.map(item)]);
+        (description?'<p>'+excerpt(description,preview,role+' · '+org)+'</p>':'')+
+        (link?card(link):'')+
+        (skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
+      const selected=(title,rows=[],count,limit,noun)=>{
+        const entries=rows.map(item);
+        if(limit&&rows.length>limit){
+          const extra=entries.splice(limit);
+          entries.push('<details class="faces-extra"><summary><span>Show all '+rows.length+' '+noun+'</span>'+
+            '<span>Show fewer '+noun+'</span></summary>'+extra.join('')+'</details>');
+        }
+        group(title,[count>rows.length&&'<small>'+rows.length+' of '+count+' shown</small>',...entries]);
+      };
       groups.push('<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
         '</small><small>'+esc(p.region||p.home.place)+'</small>'+
         (p.connections?'<small>'+esc(String(p.connections))+' connections</small>':'')+
         (p.mutual?'<small>Mutual connections with Jason · '+esc(p.mutual)+'</small>':'')+'</div>');
       group('Highlights',paragraphs(p.highlights));
-      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),...paragraphs([p.about])]);
-      group('Activity',[p.followers&&'<small>'+p.followers+' followers</small>',...paragraphs(p.activity)]);
+      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
+        '<div class="faces-copy">'+excerpt(p.about,p.aboutPreview,name(p),'bio')+'</div>']);
+      group('Featured',[card(p.featured)]);
+      group('Activity',[p.followers&&'<small>'+p.followers+' followers</small>',...paragraphs(p.activity),post(p)]);
       if(p.services)group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
-      group('Experience',p.jobs.map(item));
-      group('Education',p.education.map(item));
+      selected('Experience',p.jobs,p.jobCount,p.jobLimit,'positions');
+      selected('Education',p.professionalEducation||p.education,null,p.educationLimit,'schools');
       selected('Skills',p.skills,p.skillCount);
       selected('Honors & awards',p.honors,p.honorCount);
+      selected('Recommendations',p.recommendations);
       group('Volunteering',(p.volunteering||[]).map(item));
     }
     group(p.headline?'Personal':'About',[
@@ -227,6 +317,13 @@ window.FarmFaces=(()=>{
       line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
     ]);
+    if(p.professionalEducation){
+      const schools=p.education.filter(([school])=>!p.professionalEducation.some(([college])=>school.startsWith(college)));
+      group('School years',[
+        ...schools.map(([title,year])=>'<div>'+esc(title)+(year?' · '+date(year):'')+'</div>'),
+        line(p.study.school,p.study.major),line('Work',p.work.join(' · '))
+      ]);
+    }
     if(!p.headline){
       const timeline=([title,from,to],estimated=false)=>{
         const dates=[date(from),date(to)].filter(Boolean).join(' – ');
@@ -279,17 +376,27 @@ window.FarmFaces=(()=>{
       const p=entry(id);
       const keys=[id==='yhwh'?'Yahweh':null,id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets,p.headline,
-        p.searchNames,p.region,p.services,p.volunteering,p.skills,p.honors,p.about];
+        p.searchNames,p.region,p.services,p.volunteering,p.skills,p.honors,p.about,p.professionalEducation,
+        p.recommendations,p.post?.caption,cards[p.featured]];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='',page=0;
-    const remember=()=>stack.push({id:selected,top:shell.scrollTop,page,query});
+    // Restore expanded passages before the scroll position when returning from a family link.
+    const remember=()=>stack.push({id:selected,top:shell.scrollTop,page,query,
+      expanded:[...shell.querySelectorAll('.faces-more[aria-expanded=true]')].map(b=>b.getAttribute('aria-controls')),
+      lists:[...shell.querySelectorAll('.faces-extra')].map(d=>d.open)});
     function previous(){
       const prior=stack.pop();
       if(!prior)return false;
       const from=selected;
       page=prior.page;query=prior.query;
-      if(prior.id)detail(prior.id);else grid();
+      if(prior.id){
+        detail(prior.id);
+        for(const b of shell.querySelectorAll('.faces-more')){
+          if(prior.expanded.includes(b.getAttribute('aria-controls')))b.click();
+        }
+        shell.querySelectorAll('.faces-extra').forEach((d,i)=>d.open=!!prior.lists[i]);
+      }else grid();
       shell.scrollTop=prior.top;
       shell.querySelector(from?'[data-person="'+from+'"]':'[data-face-page="'+page+'"]')?.focus({preventScroll:true});
       return true;
@@ -319,7 +426,7 @@ window.FarmFaces=(()=>{
           const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
             (id===current?' aria-current="true"':''):'';
           const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
-          const size=colleagues.includes(id)?' class="faces-colleague"':'';
+          const size=paired.includes(id)?' class="faces-paired"':'';
           return '<button type="button" data-person="'+escAttr(id)+'"'+size+action+'>'+image(id)+
             '<span>'+esc(label(id))+'</span>'+era+'</button>';
         }).join('')||'<div role="status">No matches. Try a different name.</div>';
@@ -334,15 +441,23 @@ window.FarmFaces=(()=>{
     function detail(id){
       selected=id;
       const p=entry(id);
+      const portrait=id==='jason'?'<img alt="Jason asleep beside a newborn" src="'+FarmAlbumPortraits.image('jason-now')+'">':image(id);
       shell.innerHTML='<nav><button type="button" data-faces-back>‹ Back</button>'+
         '<button type="button" data-faces-all>All faces</button></nav>'+
         '<article data-profile="'+escAttr(id)+'"><div class="faces-banner"><canvas width="174" height="54" aria-hidden="true"></canvas>'+
-        image(id)+'<h3>'+esc(label(id))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
+        portrait+'<h3>'+esc(label(id))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
         '</div>'+facts(id)+'</article>';
       const profilePage=shell.querySelector('article');
       if(id===archive)FarmSunrise.mount(shell,profilePage);
       else{
         cover(shell.querySelector('canvas'),id);
+        for(const a of profilePage.querySelectorAll('[data-face-link]')){
+          const key=a.dataset.faceLink;
+          cardArt(a.querySelector('canvas'),key);
+          if(window.AncestralGPT?.openFaceLink)a.onclick=e=>{
+            e.preventDefault();AncestralGPT.openFaceLink(key);
+          };
+        }
         if(id==='jason')FarmSunrise.current(profilePage);
         if(FarmSixChurch.admin()){
           const button=document.createElement('button');
@@ -402,6 +517,17 @@ window.FarmFaces=(()=>{
       shell.querySelector('[data-faces-all]').onclick=()=>{remember();query='';page=0;grid();shell.scrollTop=0;};
     }
     shell.onclick=e=>{
+      const more=e.target.closest('.faces-more');
+      if(more){
+        const rest=more.previousElementSibling,expand=rest.hidden;
+        rest.hidden=!expand;
+        rest.previousElementSibling.hidden=expand;
+        more.setAttribute('aria-expanded',String(expand));
+        more.setAttribute('aria-label',(expand?'Less':'More')+' about '+more.dataset.subject);
+        more.textContent=expand?'Less':'More';
+        if(!expand)more.scrollIntoView({block:'nearest'});
+        return;
+      }
       const id=e.target.closest('[data-person]')?.dataset.person;
       if(!valid(id)||id===selected)return;
       if(switching)return play(id);

@@ -30,13 +30,13 @@ android_ports = {
     'FamilyMailJob': 'configure enabled whatConfigure whatEnabled whatRefresh',
     'FolderStream': 'acknowledgeBatch cancel open pick pickForTool',
     'FoosballJob': 'configure enabled notify',
-    'GPTBridge': 'chooseCover compose copy openEclipse openRecord playRecord recordFrame start stop stopRecord',
+    'GPTBridge': 'chooseCover compose copy openEclipse openFaceLink openRecord playRecord recordFrame start stop stopRecord',
     'MainActivity': 'appPermissions bedtime canUndoAgent catHaptic clipPart dictate exportBackup gameIcon githubRead githubSetup importBackup importPeople inviteContacts load mailRequest markSmsRead openBook openCamera openGithub openMaury openSms openWebsite openWobot physical pickContact requestAppPermission requestSms requestSmsRole save saveAgent sendSms setGameIcon smsAccess smsSenders smsSettings speakQuest speakZoo stopQuestVoice takeSmsIntent thread undoAgent wobotPanel wobotRead wobotState wobotStop wobotVoices',
     'NativeCapabilities': 'describe openSuiteUpdates request setSurfaceRules surfaceCatalog',
     'PorchNative': 'checkout copy draft email request reviewSignIn share signInTexts signInTextsAsked signInTextsEnabled',
     'SnippetFiles': 'exportFile importFile',
 }
-ios_ports = 'agent appPermissions bedtime camera catHaptic clipPart contact contacts emailCompose export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openRecord people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchReview porchShare recordFrame release savePhotos sms speech stopRecord website wobot wobotRead wobotStop'
+ios_ports = 'agent appPermissions bedtime camera catHaptic clipPart contact contacts emailCompose export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openFaceLink openRecord people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchReview porchShare recordFrame release savePhotos sms speech stopRecord website wobot wobotRead wobotStop'
 
 
 def check_ports(java_files, swift):

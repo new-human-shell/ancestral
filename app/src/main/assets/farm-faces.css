@@ -28,10 +28,10 @@
 #modal .faces-app input{display:block;min-width:0;width:100%;border-radius:24px;padding:9px 15px;min-height:44px;color:var(--face-ink);background:#fff;border:1px solid #83adcf;font:16px/1.25 system-ui,sans-serif}
 #modal .faces-list{display:grid;gap:7px;padding:4px 9px 14px;grid-template-columns:repeat(auto-fit,minmax(min(90px,30%),1fr))}
 #modal .faces-list button{flex-direction:column;padding:12px 3px 8px;font-size:14px;color:var(--face-ink)}
-/* Primary keeps three across, with two pairs above the final three portraits. */
+/* Keep three columns on Primary, including on wide screens. */
 #modal .faces-list.faces-primary{grid-template-columns:repeat(6,minmax(0,1fr))}
 #modal .faces-primary button{grid-column:span 2}
-#modal .faces-primary button.faces-colleague{grid-column:span 3}
+#modal .faces-primary button.faces-paired{grid-column:span 3}
 #modal .faces-list [role=status]{grid-column:1/-1;padding:28px 4px;text-align:center}
 #modal .faces-app nav button{background:#d2eaff;border:1px solid #abcde5;padding-inline:15px}
 #modal .faces-app article{padding-bottom:4px}
@@ -51,7 +51,7 @@
 @media(max-height:495px){#modal .faces-app{height:calc(94dvh - 66px)}}
 /* Keep the game face on headings. Names and dates must stay legible at
    three across, including a partial date or a name in two scripts. */
-body.farm-active #modal[data-kind=life-faces] .little-life .faces-app :is(button,small){
+body.farm-active #modal[data-kind=life-faces] .little-life .faces-app :is(button,small,.faces-position p,.faces-post p,.faces-extra summary){
   font-family:system-ui,sans-serif;
 }
 body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
@@ -82,7 +82,32 @@ body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
 #modal .faces-app .faces-services{display:flex;flex-wrap:wrap;gap:5px}
 #modal .faces-app .faces-services span{background:#ebf3f9;padding:5px 9px;font-size:14px;border-radius:6px}
 #modal .faces-app .faces-position strong{display:block;margin-bottom:3px;line-height:1.32}
-#modal .faces-app .faces-position p{margin:7px 0 1px;color:#34526c;font:14px/1.45 system-ui,sans-serif}
+#modal .faces-app .faces-position p{margin:7px 0 1px;color:#34526c;font:15px/1.45 system-ui,sans-serif}
+#modal .faces-app :is(.faces-position p,.faces-copy){white-space:pre-line;overflow-wrap:anywhere}
+#modal .faces-app article button.faces-more{
+  display:inline-block;width:auto;min-height:36px;padding:3px 7px;margin-left:4px;
+  color:#175f98;font-weight:600;border:0;box-shadow:none;background:#ebf5ff;white-space:nowrap;
+}
+#modal .faces-app .faces-extra summary{cursor:pointer;color:#175f98;font-weight:600;line-height:44px;text-align:center}
+#modal .faces-extra[open] summary span:first-child,#modal .faces-extra:not([open]) summary span:last-child{display:none}
+#modal .faces-extra .faces-position{border-top:1px solid #e1edf7;padding:10px 0}
+#modal .faces-app article [data-face-link]{
+  display:flex;gap:10px;align-items:center;color:var(--face-ink);font-size:14px;
+  text-decoration:none;overflow-wrap:anywhere;line-height:1.4;
+}
+#modal .faces-app article [data-face-link] strong{display:block;color:#16598f;font-size:15px}
+#modal .faces-app article [data-face-link]:is(:hover,:focus-visible) strong{text-decoration:underline}
+#modal .faces-app article [data-face-link] canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:5px}
+#modal .faces-app article [data-face-link=github]{flex-direction:column;align-items:stretch}
+#modal .faces-app article [data-face-link=root]{margin:9px 0;padding:7px;background:#f1f6fa;border-radius:6px}
+#modal .faces-app article [data-face-link=root] canvas{width:30%;max-width:108px}
+#modal .faces-post p{margin:8px 0;font:15px/1.35 system-ui,sans-serif;color:var(--face-ink)}
+#modal .faces-app .faces-notes{
+  background:linear-gradient(150deg,#a38a90,#bdb7b1);border-radius:7px;padding:10px;
+  display:grid;gap:4px;color:white;font:13px/1.3 system-ui,sans-serif;margin-bottom:7px;
+}
+#modal .faces-notes>div{display:flex;align-items:center;gap:10px;background:#3d3434c9;border-radius:28px;padding:7px 12px}
+#modal .faces-notes span{font:700 20px/30px system-ui,sans-serif;background:#075a9b;width:30px;text-align:center;border-radius:8px}
 
 #modal .faces-app .faces-intro button[data-switch-to]{width:100%;margin:12px 0 0}
 #modal .faces-app .faces-banner .faces-source-portrait{

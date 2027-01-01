@@ -82,7 +82,7 @@ window.FarmSunrise=(()=>{
     a.innerHTML=image()+'<span>Previous profile · 2017</span><i aria-hidden="true">›</i>';
     const h=node(s,'div','folio-start','Joined at ');
     calendar(h);
-    root.querySelector('.faces-banner').after(s);
+    (root.querySelector('.faces-intro')||root.querySelector('.faces-banner')).after(s);
   }
   function encyclopedia(shell,article){
     let box,origin,from,trail=[];
