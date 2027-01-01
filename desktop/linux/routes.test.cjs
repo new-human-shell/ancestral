@@ -12,11 +12,13 @@ for (const name of ['../key', '%2e%2e/key', '%2fetc/passwd', 'sw.js', 'api/toget
 assert.equal(route(game.href + 'api/together','POST'), 'network');
 assert.equal(route(game.origin + '/api/ancestral/v1/inbox','POST'), 'network');
 assert.equal(route(game.href + 'app.js','POST'), null);
-const premiere = game.origin + '/ancestral/tubes/v6/Bound-2-Yahweh.mp4';
-for (const method of ['GET', 'HEAD']) assert.equal(route(premiere, method), 'network');
-assert.equal(route(premiere, 'POST'), null);
-assert.equal(route(premiere + '?preview', 'GET'), null);
-assert.equal(route(premiere.replace('v6/', 'v5/'), 'GET'), null);
+for (const film of ['v6/Bound-2-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v7/100-Years-Yahweh.mp4']) {
+  const premiere = game.origin + '/ancestral/tubes/' + film;
+  for (const method of ['GET', 'HEAD']) assert.equal(route(premiere, method), 'network');
+  assert.equal(route(premiere, 'POST'), null);
+  assert.equal(route(premiere + '?preview', 'GET'), null);
+  assert.equal(route(premiere.replace(/v[67]\//, 'v5/'), 'GET'), null);
+}
 assert.ok(external('https://ld0.org/ancestral/download'));
 assert.ok(!external('file:///tmp/no'));
 assert.ok(!external('javascript:alert(1)'));

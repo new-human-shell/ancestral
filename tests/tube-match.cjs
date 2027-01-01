@@ -45,8 +45,10 @@ for(const format of ['mp4','mp3']){
     make(name(track)+'.f137'),make('.'+name(track)),make('../'+name(track)),make('not this song')),null);
   assert.equal(matchMovie({...track,title:'Sun'},[make('Sun'),make('Television - Sun'),make('Tele - Sunset')],format),null);
 }
-assert.equal(tracks.some(t=>t.source==='BBAtAM7vtgc'),false);
-assert.equal(window.FarmCreator.catalog.get('BBAtAM7vtgc')[0].source,'pixel-bound-2');
+for(const [id,work] of [['BBAtAM7vtgc','bound-2'],['YHWH_SHORT1','milk-honey'],['YHWH_SHORT2','100-years']]){
+  assert.equal(tracks.some(t=>t.source===id),false);
+  assert.equal(window.FarmCreator.catalog.get(id)[0].source,'pixel-'+work);
+}
 for(const [source,cuts] of window.FarmCreator.catalog){
   const track=tracks.find(t=>t.source===source)||window.FarmCreator.tracks.find(t=>t.source===source);
   const original=file('YHWH playlist - '+track.title+'.mp4',source);

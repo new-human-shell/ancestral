@@ -8,6 +8,8 @@ const creator = new Set([
   'https://ld0.org/ancestral/tubes/v4/Take-Me-to-Church-Yahweh.mp4',
   'https://ld0.org/ancestral/tubes/v5/Take-Me-to-Church-Yahweh-V2.mp4',
   'https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4',
+  'https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4',
+  'https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4',
 ]);
 
 function page(url) {

@@ -11,10 +11,10 @@ from playwright.sync_api import expect, sync_playwright
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
 films = ['https://ld0.org/ancestral/tubes/' + path for path in (
-    'v6/Bound-2-Yahweh.mp4',
+    'v7/100-Years-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v6/Bound-2-Yahweh.mp4',
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4')]
-sources = ['pixel-bound-2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
+sources = ['pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
 
 
 def run(browser, clip):
@@ -78,7 +78,7 @@ def run(browser, clip):
         assert p.url == origin + '/index.html'
         expect(p.locator('.creator-banner')).to_be_visible()
     p.wait_for_function('() => [...document.querySelectorAll(".creator-cut img")].every(i=>i.naturalWidth)')
-    for w, h in ((320, 568), (568, 320), (780, 360), (355, 768)):
+    for w, h in ((320, 568), (375, 667), (568, 320), (780, 360), (355, 768)):
         p.set_viewport_size(dict(width=w, height=h))
         p.wait_for_function('''() => {
           const screen=document.querySelector('.creator-screen').getBoundingClientRect();
@@ -98,19 +98,23 @@ def run(browser, clip):
           return !v.paused && v.currentTime>0 && v.videoWidth>0;
         }''')
 
-    cuts.nth(0).tap()
-    playing(films[0])
-    expect(p.locator('.creator-bar span')).to_have_text('Bound 2')
-    expect(p.locator('.creator-bar button')).to_have_count(0)
-    expect(cuts.nth(0)).to_have_attribute('aria-current', 'true')
-    cuts.nth(1).tap()
-    playing(films[1])
+    for i, title in enumerate(('100 Years', 'Milk & Honey', 'Bound 2')):
+        expect(cuts.nth(i)).to_have_attribute('aria-label', title+' · Version 1')
+        expect(links.nth(i)).to_have_attribute('aria-label', 'Download '+title+' · Version 1')
+        expect(cuts.nth(i).locator('time')).to_have_text(['1:42', '1:33', '4:13'][i])
+        cuts.nth(i).tap()
+        playing(films[i])
+        expect(p.locator('.creator-bar span')).to_have_text(title)
+        expect(p.locator('.creator-bar button')).to_have_count(0)
+        expect(cuts.nth(i)).to_have_attribute('aria-current', 'true')
+    cuts.nth(3).tap()
+    playing(films[3])
     p.tap('[data-movie=toggle]')
     p.tap('[data-movie=forward]')
     time = video.evaluate('v=>v.currentTime')
     assert 5 <= time < 10
     p.tap('.creator-bar button:last-child')
-    expect(video).to_have_attribute('src', films[2])
+    expect(video).to_have_attribute('src', films[4])
     p.wait_for_function('''time => {
         const v=document.querySelector('.creator-slot video');
         return v.paused && Math.abs(v.currentTime-time)<.1;
@@ -122,14 +126,14 @@ def run(browser, clip):
     }''')
     p.tap('[data-movie=back]')
     expect(p.locator('.reel-theater')).to_have_count(0)
-    cuts.nth(3).tap()
-    playing(films[3])
+    cuts.nth(5).tap()
+    playing(films[5])
     fail = True
-    cuts.nth(4).tap()
+    cuts.nth(6).tap()
     expect(p.locator('.creator-error')).to_be_visible()
     fail = False
     p.tap('.creator-error button')
-    playing(films[4])
+    playing(films[6])
     p.tap('.game-return')
     expect(p.locator('.creator-banner')).to_be_visible()
     p.tap('.game-return')
@@ -197,11 +201,11 @@ def run(browser, clip):
         expected.append(dict(folder='movies', format='mp4', name=film.rsplit('/', 1)[-1], source=sources[i]))
         check_saved(i+1)
         assert p.evaluate('transfers') == expected
-        if i == 1:
+        if sources[i] == 'pixel-chandelier':
             # A pre-existing V1 must never mark V2 as saved on a fresh inventory.
             p.tap('.game-return')
             p.tap('[data-app=creator]')
-            check_saved(2)
+            check_saved(i+1)
     expect(video).to_have_count(0)
     assert loaded == []
     for i in range(len(films)):

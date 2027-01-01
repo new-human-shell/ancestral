@@ -20,7 +20,11 @@ enum TubeFilm {
     CHURCH_V2("pixel-church-v2", "PVjiKRfKpPI", "v5", "Take-Me-to-Church-Yahweh-V2.mp4", 115424940,
             "59531ad0f2f5b358a4a25f7f872b3b448330422e3ca7d9bc697e737a1e0d2065"),
     BOUND_2("pixel-bound-2", "BBAtAM7vtgc", "v6", "Bound-2-Yahweh.mp4", 187858481,
-            "cc9f8e966b7551d58cd7d6748f3f97f61d9781cb0df6cec2c21f908bf2552cf0");
+            "cc9f8e966b7551d58cd7d6748f3f97f61d9781cb0df6cec2c21f908bf2552cf0"),
+    MILK_HONEY("pixel-milk-honey", "YHWH_SHORT1", "v7", "Milk-and-Honey-Yahweh.mp4", 58205859,
+            "c3f0c0c7e7041a4c27954f01028d1f8d227a00230dc5706964ca3e82ea47cb88"),
+    HUNDRED_YEARS("pixel-100-years", "YHWH_SHORT2", "v7", "100-Years-Yahweh.mp4", 59380169,
+            "271e9c185f939a71f6ad4255e06dc9fcc1f6003c79a36ccd46bba650eca70eda");
 
     private static final Pattern DUPLICATE = Pattern.compile("\\s*\\([0-9]+\\)(?=\\.[^.]+$)");
     final String source, recording, filename, ext;

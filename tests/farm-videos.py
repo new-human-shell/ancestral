@@ -155,15 +155,21 @@ def run(browser, clip):
     assert ev("saved.map(m=>m.key).join()==='b,d,v2,e'&&released.length===3&&opened.length===3")
     assert ev("trees[0].files.map(f=>f.key).join()==='k1,k2'")
     # Creator premieres can be downloaded and played offline without a Tubes playlist entry.
-    ev("saved.push({key:'bound',source:'pixel-bound-2',name:'Bound-2-Yahweh.mp4'});closeModal();FarmVideos.open()")
-    expect(rows).to_have_count(4)
-    bound=rows.filter(has_text='Bound 2')
-    expect(bound).to_contain_text('Kanye West')
-    bound.tap()
-    expect(video).to_have_js_property('readyState',4)
-    assert ev("opened.at(-1)==='play-bound'")
-    page.tap('[data-movie=toggle]')
-    ev('handleBack()')
+    ev("""saved.push({key:'bound',source:'pixel-bound-2',name:'Bound-2-Yahweh.mp4'},
+                     {key:'years',source:'pixel-100-years',name:'100-Years-Yahweh.mp4'},
+                     {key:'milk',source:'pixel-milk-honey',name:'Milk-and-Honey-Yahweh.mp4'});
+          closeModal();FarmVideos.open()""")
+    expect(rows).to_have_count(6)
+    for title,artist,key in [('Bound 2','Kanye West','bound'), ('100 Years','YHWH & Abraham','years'),
+                             ('Milk & Honey','YHWH & Abraham','milk')]:
+        film=rows.filter(has_text=title)
+        expect(film).to_contain_text(title+' · Version 1')
+        expect(film).to_contain_text(artist)
+        film.tap()
+        expect(video).to_have_js_property('readyState',4)
+        assert ev("opened.at(-1)")=='play-'+key
+        page.tap('[data-movie=toggle]')
+        ev('handleBack()')
     page.tap('[data-reels=device]')
     expect(rows).to_have_count(2)
     ev('trees[0].files.shift();document.dispatchEvent(new Event("visibilitychange"))')

@@ -27,6 +27,7 @@ window.FarmTubes=(()=>{
   // One ordered catalog for the gallery, the player and both download lists.
   const editionsOf=source=>window.FarmCreator.catalog.get(source)||[];
   const latest=source=>editionsOf(source).at(-1);
+  const editionLabel=(version,creator)=>(creator?'Version ':'16-bit V')+version;
   const allFilms=()=>[...window.FarmCreator.catalog.values()].flat();
   const downloadTracks=records=>{
     const songs=Object.values(records),keys=new Set(songs.map(t=>t.source));
@@ -312,13 +313,13 @@ window.FarmTubes=(()=>{
           return file.source===track.source&&(!format||file.name.toLowerCase().endsWith('.'+format));
         });
         if(!rows.length){
-          status.textContent='No download saved by Tubes. Files you added yourself stay on your device.';
+          status.textContent='No saved download found. Files you added yourself stay on your device.';
           keep.textContent='Close';return;
         }
-        status.textContent='The song stays in your playlist and Favorites.';
+        status.textContent=format==='film'?'The film stays in Creator.':'The song stays in your playlist and Favorites.';
         for(const file of rows){
           const cut=cuts.find(c=>c.source===file.source);
-          const label=cut?(animatedCopy(cut,[file])?'16-bit V'+cut.version:'Previous 16-bit'):
+          const label=cut?(animatedCopy(cut,[file])?editionLabel(cut.version,format==='film'):'Previous 16-bit'):
             (/\.mp3$/i.test(file.name)?'Audio':'Original video');
           const remove=document.createElement('button');
           remove.type='button';remove.className='tube-remove';
@@ -355,7 +356,7 @@ window.FarmTubes=(()=>{
         previous?.remove();
         const cut=latest(track.source);
         if(!cut)return null;
-        const link=downloadLink(cut,track.title);
+        const link=downloadLink(cut,'16-bit '+track.title);
         link.className='tube-animated';
         link.innerHTML=arrow+'<span>16-bit</span>';
         return link;
@@ -660,7 +661,7 @@ window.FarmTubes=(()=>{
     // host for an attachment there, leaving the immutable player URL alone.
     link.href=cut.url+(new URL(cut.url).origin===location.origin?'':'?download=1');
     link.download=cut.name;
-    link.title='Download 16-bit '+title+' · Version '+cut.version;
+    link.title='Download '+title+' · Version '+cut.version;
     link.setAttribute('aria-label',link.title);
     link.innerHTML=arrow;
     return link;
@@ -686,7 +687,7 @@ window.FarmTubes=(()=>{
     for(const track of records){
       function add(format,version){
         if(!recording(track,format,movies,version))return;
-        const name=track.title+(version?' · 16-bit V'+version:format==='mp3'?' · Audio':'');
+        const name=track.title+(version?' · '+editionLabel(version,track.filmOnly):format==='mp3'?' · Audio':'');
         rows.push({key:track.source+'-'+format+(version||''),name,track,format,version});
       }
       if(!track.filmOnly)add('mp4');
