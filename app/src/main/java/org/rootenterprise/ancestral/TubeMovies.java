@@ -122,7 +122,9 @@ final class TubeMovies {
     }
 
     private void addSaved(Map<Uri, Movie> found, SharedPreferences prefs, String source) {
-        for (String ext : new String[]{".mp4", ".mp3"}) {
+        TubeFilm film = TubeFilm.find(source);
+        String[] extensions = film == null ? new String[]{".mp4", ".mp3"} : new String[]{film.ext};
+        for (String ext : extensions) {
             String raw = prefs.getString(source + ext, null);
             if (raw == null) continue;
             Uri uri = Uri.parse(raw);
@@ -162,8 +164,9 @@ final class TubeMovies {
         // Avoid matching another known download just because the names are similar.
         for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
             String id = e.getKey();
-            if (!(e.getValue() instanceof String) || id.length() <= 4) continue;
-            String source = id.substring(0, id.length() - 4);
+            int dot = id.lastIndexOf('.');
+            if (!(e.getValue() instanceof String) || dot <= 0) continue;
+            String source = id.substring(0, dot);
             if (!knownSource(source)) continue;
             Uri uri = identity(Uri.parse((String)e.getValue()));
             Movie movie = found.get(uri);
@@ -171,18 +174,6 @@ final class TubeMovies {
                 movie.source = source;
         }
         return found.values();
-    }
-
-    // Prefer an ID remembered by Tubes, even when the user renamed the file.
-    // Older installations may only have the exact standard artist/title name.
-    Uri original(TubeFilm film) {
-        Uri legacy = null;
-        for (Movie movie : catalog(Collections.singleton(film.recording))) {
-            if (!".mp4".equals(movie.ext)) continue;
-            if (film.recording.equals(movie.source)) return movie.uri;
-            if (movie.source == null && legacy == null && film.original(movie.name)) legacy = movie.uri;
-        }
-        return legacy;
     }
 
     JSONArray list(JSONArray sources, boolean inventory) throws Exception {
@@ -202,9 +193,10 @@ final class TubeMovies {
         Map<String, Movie> next = new HashMap<>();
         JSONArray rows = new JSONArray();
         for (Movie movie : catalog(ids)) {
-            TubeFilm film = TubeFilm.named(movie.name);
-            if (film != null && movie.source == null) {
-                if (movie.size == film.bytes) continue; // Raw silent picture track.
+            TubeFilm film = movie.source == null ? TubeFilm.named(movie.name) : TubeFilm.find(movie.source);
+            if (film != null) {
+                // Older paired copies and silent tracks must leave the download button available.
+                if (movie.size != film.bytes || !movie.ext.equals(film.ext)) continue;
                 movie.source = film.source;
             }
             String key = inventory ? Integer.toString(rows.length()) : UUID.randomUUID().toString();

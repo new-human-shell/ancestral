@@ -1,4 +1,4 @@
-"""Exercise the two animated Tubes editions with an offline native bridge and a tiny MP4."""
+"""Exercise the two animated Tubes editions offline with WebM/Opus and MP4/AAC."""
 from pathlib import Path
 import os
 import re
@@ -12,13 +12,13 @@ from playwright.sync_api import expect, sync_playwright
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
-chandelier = dict(source='pixel-chandelier', format='mp4',
-                  name='chandelier-reanimated.mp4', folder='movies')
+chandelier = dict(source='pixel-chandelier', format='webm',
+                  name='Chandelier-Reanimated.webm', folder='movies')
 church = dict(source='pixel-church', format='mp4',
-              name='take-me-to-church-reanimated.mp4', folder='movies')
+              name='Take-Me-to-Church-Reanimated.mp4', folder='movies')
 
 
-def run(browser, clip):
+def run(browser, clips):
     p, errors = farm['household'](browser, 14, 0)
     p.set_default_timeout(5500)
     p.clock.resume()
@@ -33,7 +33,19 @@ def run(browser, clip):
         if path.startswith('tube-movies/'):
             if 'badbad' in path:
                 return r.fulfill(status=404, body='')
-            return r.fulfill(body=clip, content_type='video/mp4')
+            fmt = path.rsplit('.', 1)[1]
+            data = clips[fmt]
+            headers = {'Accept-Ranges': 'bytes'}
+            span = r.request.headers.get('range')
+            if span:
+                first, last = span.removeprefix('bytes=').split('-')
+                start, end = int(first), int(last) if last else len(data)-1
+                # Playwright buffers the whole reply. Keep seeks cheap for full-size films.
+                end = min(end, start + 512 * 1024 - 1, len(data)-1)
+                headers['Content-Range'] = f'bytes {start}-{end}/{len(data)}'
+                data = data[start:end+1]
+            return r.fulfill(body=data, content_type='video/'+fmt,
+                             status=206 if span else 200, headers=headers)
         file = (assets / path).resolve()
         if assets in file.parents and file.is_file():
             return r.fulfill(path=file)
@@ -45,7 +57,7 @@ def run(browser, clip):
     ev = p.evaluate
     ev("""()=>{
       window.streams=[];window.transfers=[];window.copies=[];
-      window.played=[];window.released=[];window.lookups=[];
+      window.played=[];window.released=[];window.lookups=[];window.handoffs=[];
       window.AncestralGPT={
         playRecord:(...args)=>streams.push(args),openRecord:(...args)=>streams.push(args),
         stopRecord:()=>{},recordFrame:()=>{}
@@ -53,6 +65,8 @@ def run(browser, clip):
       let state={busy:false},playable=new Set();
       window.TubeFiles={request(raw){
         const {op,id,...args}=JSON.parse(raw);
+        if(op==='soundtrack'){handoffs.push(args);return;}
+        if(op==='soundtrackStop')return;
         function reply(data){queueMicrotask(()=>window.dispatchEvent(
           new CustomEvent('tubes-reply',{detail:{id,...data}})))}
         if(op==='inventory')return reply({movies:copies.map((file,i)=>({...file,key:String(i)}))});
@@ -71,7 +85,8 @@ def run(browser, clip):
           played.push(args.key);
           if(!playable.delete(args.key))return reply({error:'Missing file'});
           const handle=window.broken?'badbad00-0000-4000-8000-000000000000':crypto.randomUUID();
-          return reply({url:'/tube-movies/'+handle+'.mp4'});
+          const ext=copies.find(file=>file.key===args.key).name.split('.').pop().toLowerCase();
+          return reply({url:'/tube-movies/'+handle+'.'+ext});
         }else if(op==='release'){
           released.push(args.url);
           return reply({released:true});
@@ -122,7 +137,8 @@ def run(browser, clip):
     def playing(key):
         p.wait_for_function("""key=>{
           const v=document.querySelector('.tube-local video');
-          return played.at(-1)===key && v && !v.paused && v.readyState>=2 && v.currentTime>0;
+          return played.at(-1)===key && v && !v.paused && v.readyState>=2 && v.currentTime>0 &&
+            v.webkitAudioDecodedByteCount>0 && handoffs.at(-1)?.url===new URL(v.src).pathname;
         }""", arg=key)
         assert not p.locator('.mix-stage iframe,.tube-versions:visible').count()
         assert not ev('streams') and not errors, (ev('streams'), errors)
@@ -146,6 +162,9 @@ def run(browser, clip):
     expect(sia.locator('.tube-animated')).to_have_accessible_name(re.compile('play', re.I))
     sia.locator('.tube-animated').tap()
     playing('pixel-chandelier-local')
+    assert ev("handoffs.at(-1).url.endsWith('.webm')")
+    p.tap('[data-movie=forward]')
+    p.wait_for_function("()=>document.querySelector('.tube-local video').currentTime>=5")
     expect(player.locator('.tube-save')).to_be_visible()
     layout(player)
     snap('narrow-player')
@@ -175,6 +194,7 @@ def run(browser, clip):
     expect(player.locator('.tube-save')).to_be_visible()
     player.locator('.tube-animated').tap()
     playing('pixel-church-local')
+    assert ev("handoffs.at(-1).url.endsWith('.mp4')")
     p.tap('.mix-stop')
 
     # Distinguish a renamed standard copy from the separate animated file.
@@ -218,7 +238,8 @@ def run(browser, clip):
     p.tap('.mix-stop')
 
     # A later scan can detect a downloaded file by name even without a source ID.
-    ev("""copies=[{name:'Chandelier-Reanimated (1).MP4',key:'imported'}];
+    ev("""copies=[{name:'chandelier-reanimated.mp4',source:'pixel-chandelier',key:'legacy'},
+                  {name:'Chandelier-Reanimated (1).WEBM',key:'imported'}];
           document.dispatchEvent(new Event('visibilitychange'))""")
     expect(sia.locator('.tube-animated')).to_have_accessible_name(re.compile('play', re.I))
     expect(sia.locator('.tube-save')).to_be_visible()
@@ -232,10 +253,14 @@ def run(browser, clip):
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
-        clip = Path(tmp) / 'fixture.mp4'
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i',
-                        'color=c=blue:size=160x90:rate=4:duration=15', '-c:v', 'libx264',
-                        '-threads', '1', '-movflags', 'faststart', str(clip)], check=True)
+        clips = {}
+        for fmt, video, audio in [('mp4', 'libx264', 'aac'), ('webm', 'libvpx-vp9', 'libopus')]:
+            clip = Path(tmp) / ('fixture.'+fmt)
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i',
+                            'color=c=blue:size=160x90:rate=4:duration=15', '-f', 'lavfi', '-i',
+                            'sine=frequency=440:duration=15', '-c:v', video, '-c:a', audio,
+                            '-threads', '1', '-g', '4', str(clip)], check=True)
+            clips[fmt] = clip.read_bytes()
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium')) as browser:
-            run(browser, clip.read_bytes())
-    print('PASS Tubes animation downloads, version choices, local replay, favorites and narrow layout')
+            run(browser, clips)
+    print('PASS Tubes WebM and MP4 downloads, audio, seeking, version choices, favorites and narrow layout')

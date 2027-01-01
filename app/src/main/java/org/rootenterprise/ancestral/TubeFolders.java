@@ -176,10 +176,11 @@ final class TubeFolders {
     static String save(Context context, File media, String filename, String folder, TubeEngine engine, String source)
             throws IOException {
         engine.check();
-        if (filename == null || !filename.matches("(?i)[^/\\\\\\p{Cntrl}]+\\.mp[34]") || filename.startsWith("."))
-            throw new IOException("Choose an MP3 or MP4 file name.");
+        if (filename == null || !filename.matches("(?i)[^/\\\\\\p{Cntrl}]+\\.(mp[34]|webm)") || filename.startsWith("."))
+            throw new IOException("Choose a supported file name.");
         if (!media.isFile() || media.length() == 0) throw new IOException("No media to save.");
-        String mime = filename.endsWith("3") ? "audio/mpeg" : "video/mp4";
+        String ext = filename.substring(filename.lastIndexOf('.')).toLowerCase(Locale.ROOT);
+        String mime = ext.equals(".mp3") ? "audio/mpeg" : ext.equals(".webm") ? "video/webm" : "video/mp4";
         ContentResolver resolver = context.getContentResolver();
         boolean store = DOWNLOADS.equals(folder) || "movies".equals(folder) || "music".equals(folder);
         Uri target;
@@ -190,7 +191,7 @@ final class TubeFolders {
             if (DOWNLOADS.equals(folder)) {
                 collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
                 path = Environment.DIRECTORY_DOWNLOADS + "/";
-            } else if ("movies".equals(folder) && filename.endsWith(".mp4")) {
+            } else if ("movies".equals(folder) && mime.startsWith("video/")) {
                 collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
                 path = MOVIES_PATH;
             } else if ("music".equals(folder) && filename.endsWith(".mp3")) {
@@ -229,7 +230,7 @@ final class TubeFolders {
                 } catch (Exception ignored) { /* Keep the original failure or cancellation. */ }
             }
         }
-        TubeMovies.remember(context, source, filename.substring(filename.length() - 4), target, media.length());
+        TubeMovies.remember(context, source, ext, target, media.length());
         // MediaStore and document providers can both choose a different display name.
         try (Cursor c = resolver.query(target, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);

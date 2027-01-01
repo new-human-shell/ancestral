@@ -27,8 +27,8 @@ window.FarmTubes=(()=>{
   // These are two separate films. Only a known catalog recording can
   // offer a second edition. No filter or canvas is involved in playback.
   const films=new Map([
-    ['2vjPBrBU-TM',{source:'pixel-chandelier',name:'chandelier-reanimated.mp4'}],
-    ['PVjiKRfKpPI',{source:'pixel-church',name:'take-me-to-church-reanimated.mp4'}]
+    ['2vjPBrBU-TM',{source:'pixel-chandelier',name:'Chandelier-Reanimated.webm',format:'webm'}],
+    ['PVjiKRfKpPI',{source:'pixel-church',name:'Take-Me-to-Church-Reanimated.mp4',format:'mp4'}]
   ]);
   function animatedCopy(film,movies){
     if(!film||!Array.isArray(movies))return null;
@@ -36,8 +36,7 @@ window.FarmTubes=(()=>{
       if(!file?.key||typeof file.name!=='string'||/^[.]|[/\\]/.test(file.name))return false;
       const name=file.name.toLowerCase().replace(/\s*\(\d+\)(?=\.[a-z0-9]+$)/,'');
       if(file.source&&file.source!==film.source)return false;
-      if(name==='chandelier-reanimated.webm')return film.source==='pixel-chandelier';
-      return name===film.name||(file.source===film.source&&name.endsWith('.mp4'));
+      return name===film.name.toLowerCase()||(file.source===film.source&&name.endsWith('.'+film.format));
     })||null;
   }
   // Resolve from local metadata only, including older downloads made before
@@ -179,12 +178,13 @@ window.FarmTubes=(()=>{
       timer=setTimeout(remote,1500);
       try{
         const {url}=await request('play',{key:file.key});
-        const valid=animated?(film.source==='pixel-chandelier'?/^(mp4|webm)$/:/^mp4$/):/^mp[34]$/;
         const handle=typeof url==='string'&&url.match(/^\/tube-movies\/[a-f0-9-]{36}\.([a-z0-9]+)$/i);
-        if(!handle||!valid.test(handle[1].toLowerCase()))throw Error('Invalid media handle');
+        if(!handle)throw Error('Invalid media handle');
         const revoke=()=>request('release',{url}).catch(()=>{});
         if(!active()||attempt!==token){revoke();return;}
         release=revoke;
+        const format=handle[1].toLowerCase();
+        if(animated?format!==film.format:!/^mp[34]$/.test(format))throw Error('Unexpected media format');
         clearTimeout(timer);
         timer=setTimeout(next,3500);
         player=FarmHomeMovies.inline(stage,track,url,()=>{
@@ -262,7 +262,7 @@ window.FarmTubes=(()=>{
         root.classList.add('tube-open');panel.hidden=false;
         draw('animated','<h3>16-bit video</h3><button type="button" class="tube-again" hidden>Try again</button>');
         const retry=find('.tube-again');
-        const start=()=>transfer({source:film.source,name:film.name,format:'mp4',folder:'movies'},retry);
+        const start=()=>transfer({...film,folder:'movies'},retry);
         retry.onclick=start;start();
       };
       return b;

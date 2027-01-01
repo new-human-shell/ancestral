@@ -159,9 +159,6 @@ final class TubeEngine {
             "-o", "media.%(ext)s"));
         if ("mp3".equals(format)) {
             Collections.addAll(args, "-f", "ba/b", "--extract-audio", "--audio-format", "mp3", "--audio-quality", "0");
-        } else if ("m4a".equals(format)) {
-            // Only the native picture-track job requests this temporary file.
-            Collections.addAll(args, "-f", "ba[ext=m4a][acodec^=mp4a]");
         } else if ("mp4".equals(format)) {
             Collections.addAll(args, "-f", "bv[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4][vcodec^=avc1]/bv[ext=mp4]+ba[ext=m4a]/b[ext=mp4]",
                     "--merge-output-format", "mp4");

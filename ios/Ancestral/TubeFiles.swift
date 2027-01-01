@@ -22,15 +22,15 @@ struct TubeMovie: Sendable {
     // Only the download and inventory operations recognize the alternate cuts.
     // The standard player still accepts exactly its original recording IDs.
     struct Animation: Sendable {
-        let name, recording: String
+        let name: String
         let size: Int
         let sha256: String
     }
     static let animations = [
-        "pixel-chandelier": Animation(name:"chandelier-reanimated.mp4",recording:"2vjPBrBU-TM",
-                                      size:11878770,sha256:"6b143e6cbc93402caffb17f222136d61f61f85a4867f2d8fcda9e9b00c3f9ee9"),
-        "pixel-church": Animation(name:"take-me-to-church-reanimated.mp4",recording:"PVjiKRfKpPI",
-                                  size:12437004,sha256:"98f21162fba658cdc4713afd7f38a6697d806edb329d394455c31d0b23774abb")
+        "pixel-chandelier": Animation(name:"Chandelier-Reanimated.webm",
+                                      size:27514848,sha256:"3c7bde6ae94da1efa24acae20b1549584bbd66edcae7da82cfd4bd7be6033456"),
+        "pixel-church": Animation(name:"Take-Me-to-Church-Reanimated.mp4",
+                                  size:17110847,sha256:"48f0c5fed9228d6d0c9cb643728d3cf550903dc63a13ebee1143db1f52771446")
     ]
     static func validDownload(_ source: String) -> Bool {
         animations[source] != nil || validSource(source)
@@ -80,6 +80,7 @@ struct TubeMovie: Sendable {
         switch format {
         case "mp3": return "audio/mpeg"
         case "mov": return "video/quicktime"
+        case "webm": return "video/webm"
         default: return "video/mp4"
         }
     }
@@ -87,7 +88,7 @@ struct TubeMovie: Sendable {
     private static let keys: Set<URLResourceKey> = [.isRegularFileKey,.isSymbolicLinkKey,.isReadableKey,
         .fileSizeKey,.contentModificationDateKey,.ubiquitousItemDownloadingStatusKey]
     private static func attributes(_ file: URL) -> URLResourceValues? {
-        guard file.isFileURL, ["mp4","mp3","mov","m4v"].contains(file.pathExtension.lowercased()),
+        guard file.isFileURL, ["mp4","mp3","mov","m4v","webm"].contains(file.pathExtension.lowercased()),
               !file.lastPathComponent.hasPrefix("."),
               let info = try? file.resourceValues(forKeys:keys), info.isRegularFile == true,
               info.isSymbolicLink != true, info.isReadable != false, (info.fileSize ?? 0) > 0,
@@ -153,10 +154,19 @@ struct TubeMovie: Sendable {
         for item in saved { index[item.folder + "/" + item.name] = item }
         var found = [TubeMovie](), seen = Set<String>()
         func add(_ file: URL, key: String, scope: URL? = nil) {
-            guard ["mp4","mp3"].contains(file.pathExtension.lowercased()), !seen.contains(file.path),
+            guard ["mp4","mp3","webm"].contains(file.pathExtension.lowercased()), !seen.contains(file.path),
                   let info = attributes(file), let size = info.fileSize else { return }
             let receipt = index[key + "/" + file.lastPathComponent]
             let owner = receipt?.size == size && receipt?.modified == info.contentModificationDate ? receipt?.source : nil
+            // Leave older paired MP4s on disk, but don't let them hide the
+            // full download. Files can add a numeric suffix on a name clash.
+            if let owner, let film = animations[owner], film.size != size { return }
+            let name = file.lastPathComponent.lowercased()
+            if owner == nil, name.contains("-reanimated") {
+                let base = name.replacingOccurrences(of:#"\s*\(\d+\)(?=\.[a-z0-9]+$)"#,with:"",options:.regularExpression)
+                if base == "chandelier-reanimated.mp4" { return }
+                if let film = animations.values.first(where:{ $0.name.lowercased() == base }), film.size != size { return }
+            }
             if scope != nil {
                 guard let owner, sources.contains(owner) else { return }
             }
@@ -347,17 +357,19 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
             guard task == nil else { send(["error":"Finish the current download first."]); return }
             guard UIApplication.shared.applicationState == .active,
                   let source = body["source"] as? String, TubeMovie.validDownload(source),
-                  let format = body["format"] as? String, ["mp3", "mp4"].contains(format),
+                  let format = body["format"] as? String,
                   let name = body["name"] as? String, name.utf8.count <= 184, !name.hasPrefix("."),
                   name.hasSuffix("." + format), name == (name as NSString).lastPathComponent,
                   name.rangeOfCharacter(from:CharacterSet(charactersIn:"/:\\").union(.controlCharacters)) == nil,
                   let folder = body["folder"] as? String
             else { send(["error":"Check the file name and format."]); return }
             if let film = TubeMovie.animations[source] {
-                guard format == "mp4", name == film.name, folder == "movies" else {
+                guard format == (film.name as NSString).pathExtension, name == film.name, folder == "movies" else {
                     send(["error":"Choose the animation again in Tubes."]); return
                 }
-            } else if TubeMovie.animations.values.contains(where:{ $0.name == name.lowercased() }) {
+            } else if !["mp3","mp4"].contains(format) {
+                send(["error":"Choose MP3 or MP4."]); return
+            } else if TubeMovie.animations.values.contains(where:{ $0.name.lowercased() == name.lowercased() }) {
                 send(["error":"That name is reserved for an animation. Choose another name."]); return
             }
             let bookmark = folders[folder]?["bookmark"] as? Data
@@ -526,10 +538,9 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
 // Adapted from native/ytdl-ios/Downloader.swift in thedynamiclinker.com.
 // Run extraction, conversion and coordinated writes off the main actor.
 private enum TubeTransfer {
-    // Only the silent film is hosted. Bind its bytes to this release before
-    // fetching the standard recording's audio into the same temporary folder.
+    // Each gold download is a complete movie. Publish the verified bytes as-is.
     private static func download(_ film: TubeMovie.Animation, to directory: URL) async throws -> URL {
-        let root = "https://ld0.org/ancestral/tubes/v1/"
+        let root = "https://ld0.org/ancestral/tubes/v2/"
         guard let url = URL(string:root + film.name) else { throw URLError(.badURL) }
         var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:30)
         request.httpShouldHandleCookies = false
@@ -541,9 +552,7 @@ private enum TubeTransfer {
               let data = try? Data(contentsOf:temp,options:.mappedIfSafe),
               SHA256.hash(data:data).map({String(format:"%02x",$0)}).joined() == film.sha256
         else { throw TubeFailure("Couldn’t verify this animation. Try downloading it again.") }
-        let output = directory.appendingPathComponent(film.name)
-        try FileManager.default.moveItem(at:temp,to:output)
-        return output
+        return try publish(temp, name:film.name, to:directory)
     }
 
     static func save(_ source: String, format: String, name: String, key: String, bookmark: Data?,
@@ -563,33 +572,26 @@ private enum TubeTransfer {
             try files.createDirectory(at:folder, withIntermediateDirectories:true)
         }
         defer { if bookmark != nil { folder.stopAccessingSecurityScopedResource() } }
+        if let film = TubeMovie.animations[source] {
+            update(-1, "Downloading 16-bit video…")
+            let published = try await download(film,to:folder)
+            TubeMovie.remember(published,source:source,folder:key)
+            return published
+        }
         let directory = files.temporaryDirectory.appendingPathComponent("Tubes", isDirectory:true)
         if files.fileExists(atPath:directory.path) { try files.removeItem(at:directory) }
         try files.createDirectory(at:directory, withIntermediateDirectories:true)
         defer { try? files.removeItem(at:directory) }
         try Task.checkCancellation()
-        let film = TubeMovie.animations[source]
-        let silent: URL?
-        if let film {
-            update(-1,"Downloading animation…")
-            silent = try await download(film,to:directory)
-            try Task.checkCancellation()
-        } else {
-            silent = nil
-        }
-        let recording = film?.recording ?? source
-        let link = recording == "astounding" ? TubeMovie.movie : "https://www.youtube.com/watch?v=" + recording
-        // The engine's "mp3" mode selects compatible audio. Only the separate
-        // MP3.encode step below converts it, so the animation keeps native AAC.
+        let link = source == "astounding" ? TubeMovie.movie : "https://www.youtube.com/watch?v=" + source
         let result = YTDLFetch(link, directory.path,
-                               film != nil || format == "mp3" ? "mp3" : "best") { value, message in
+                               format == "mp3" ? "mp3" : "best") { value, message in
             guard !Task.isCancelled else { return false }
-            update(value, film == nil ? message : "Downloading soundtrack…")
+            update(value, message)
             return true
         }
         try Task.checkCancellation()
         if result["error"] != nil {
-            if film != nil { throw TubeFailure("Couldn’t download the soundtrack. Check your connection and try again.") }
             throw TubeFailure("Couldn’t download this recording. Check your connection or try another public video.")
         }
         func validated(_ path: String?) throws -> URL {
@@ -603,12 +605,7 @@ private enum TubeTransfer {
             return url
         }
         var file = try validated(result["file"])
-        if let silent {
-            update(-1, "Adding soundtrack…")
-            let output = directory.appendingPathComponent("combined.mp4")
-            try await combine(video:silent, audio:file, to:output, checkDuration:true)
-            file = try validated(output.path)
-        } else if format == "mp3" {
+        if format == "mp3" {
             let output = directory.appendingPathComponent("converted.mp3")
             update(0, "Converting to MP3…")
             try await MP3.encode(from:file, to:output) { fraction in
@@ -659,9 +656,8 @@ private enum TubeTransfer {
         throw TubeFailure("Choose a different file name and try again.")
     }
 
-    static func combine(video: URL, audio: URL, to output: URL, checkDuration: Bool = false) async throws {
+    static func combine(video: URL, audio: URL, to output: URL) async throws {
         let composition = AVMutableComposition()
-        var videoSeconds: Double?
         for (url, type) in [(video, AVMediaType.video), (audio, AVMediaType.audio)] {
             try Task.checkCancellation()
             let asset = AVURLAsset(url: url)
@@ -671,14 +667,6 @@ private enum TubeTransfer {
                 throw TubeFailure("This stream couldn’t be combined.")
             }
             let range = try await source.load(.timeRange)
-            if checkDuration {
-                let seconds = range.duration.seconds
-                guard seconds.isFinite, seconds > 0 else { throw TubeFailure("The recording is incomplete.") }
-                if let videoSeconds, abs(videoSeconds - seconds) > 1 {
-                    throw TubeFailure("The soundtrack doesn’t match this animation.")
-                }
-                if type == .video { videoSeconds = seconds }
-            }
             try destination.insertTimeRange(range, of: source, at: .zero)
             if type == .video { destination.preferredTransform = try await source.load(.preferredTransform) }
         }
