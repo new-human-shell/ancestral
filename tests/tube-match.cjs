@@ -72,6 +72,10 @@ assert.deepEqual(Array.from(window.FarmCreator.catalog.get('YHWH_EYES01'), cut=>
   [1,'pixel-my-eyes','https://ld0.org/ancestral/tubes/v14/My-Eyes.mp4','art/creator-my-eyes-1.webp'],
   [2,'pixel-my-eyes-v2','https://ld0.org/ancestral/tubes/v18/My-Eyes-V2.mp4','art/creator-my-eyes-2.webp']
 ]);
+assert.deepEqual(Array.from(window.FarmCreator.catalog.get('YHWH_SHAKE1'), cut=>[cut.version,cut.source,cut.url,cut.poster]),[
+  [1,'pixel-milkshake','https://ld0.org/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4','art/creator-milkshake-1.webp'],
+  [2,'pixel-milkshake-v2','https://ld0.org/ancestral/tubes/v16/I-Drink-Your-Milkshake-YHWH-V2.mp4','art/creator-milkshake-2.webp']
+]);
 for(const [source,cuts] of window.FarmCreator.catalog){
   const track=tracks.find(t=>t.source===source)||window.FarmCreator.tracks.find(t=>t.source===source);
   const original=file('YHWH playlist - '+track.title+'.mp4',source);

@@ -79,7 +79,10 @@ struct TubeMovie: Sendable {
                                       size:161135484,sha256:"f6c70b1169a4b548fd973d4620991a73edebff47d41bd2e4ff2a2c212aba161e"),
         "pixel-milkshake": Animation(recording:"YHWH_SHAKE1",name:"I-Drink-Your-Milkshake-YHWH.mp4",
                                      root:"https://ld0.org/ancestral/tubes/v10/",
-                                     size:55746533,sha256:"c4413a652071794411095e2fa628d60948dcf6286301476570048276a325fa68")
+                                     size:55746533,sha256:"c4413a652071794411095e2fa628d60948dcf6286301476570048276a325fa68"),
+        "pixel-milkshake-v2": Animation(recording:"YHWH_SHAKE1",name:"I-Drink-Your-Milkshake-YHWH-V2.mp4",
+                                        root:"https://ld0.org/ancestral/tubes/v16/",
+                                        size:107619378,sha256:"318a83ec841c45f30b2bc52fbebfab5c35eda8be408d9d2c3087e6ade912c0a4")
     ]
     private static func baseName(_ name: String) -> String {
         name.lowercased().replacingOccurrences(of:#"\s*\(\d+\)(?=\.[a-z0-9]+$)"#,with:"",options:.regularExpression)

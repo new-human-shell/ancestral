@@ -44,7 +44,9 @@ enum TubeFilm {
     MY_EYES_V2("pixel-my-eyes-v2", "YHWH_EYES01", "v18", "My-Eyes-V2.mp4", 161135484,
             "f6c70b1169a4b548fd973d4620991a73edebff47d41bd2e4ff2a2c212aba161e"),
     MILKSHAKE("pixel-milkshake", "YHWH_SHAKE1", "v10", "I-Drink-Your-Milkshake-YHWH.mp4", 55746533,
-            "c4413a652071794411095e2fa628d60948dcf6286301476570048276a325fa68");
+            "c4413a652071794411095e2fa628d60948dcf6286301476570048276a325fa68"),
+    MILKSHAKE_V2("pixel-milkshake-v2", "YHWH_SHAKE1", "v16", "I-Drink-Your-Milkshake-YHWH-V2.mp4", 107619378,
+            "318a83ec841c45f30b2bc52fbebfab5c35eda8be408d9d2c3087e6ade912c0a4");
 
     private static final Pattern DUPLICATE = Pattern.compile("\\s*\\([0-9]+\\)(?=\\.[^.]+$)");
     final String source, recording, filename, ext;

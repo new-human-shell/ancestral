@@ -9,8 +9,11 @@ window.FarmCreator=(()=>{
         'https://ld0.org/ancestral/tubes/v14/My-Eyes.mp4',
         'https://ld0.org/ancestral/tubes/v18/My-Eyes-V2.mp4'
       ]},
-    {id:'milkshake',title:'I Drink Your Milkshake',artist:'YHWH & IX',length:'2:09',source:'YHWH_SHAKE1',
-      cuts:['https://ld0.org/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4']},
+    {id:'milkshake',title:'I Drink Your Milkshake',artist:'YHWH & IX',length:'4:30',earlierLengths:['2:09'],source:'YHWH_SHAKE1',
+      cuts:[
+        'https://ld0.org/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4',
+        'https://ld0.org/ancestral/tubes/v16/I-Drink-Your-Milkshake-YHWH-V2.mp4'
+      ]},
     {id:'elastic-heart',title:'Elastic Heart',artist:duo,length:'5:07',source:'KWZGAExj-es',
       cuts:[
         'https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4',
@@ -95,10 +98,11 @@ window.FarmCreator=(()=>{
     return work.title+(version<work.cuts.length?' · Version '+version:'');
   }
   function tile(work,version){
+    const duration=work.earlierLengths?.[version-1]??work.length;
     const badge=version<work.cuts.length?'<span class="creator-version">V'+version+'</span>':'';
     return '<div class="creator-tile"><button type="button" class="creator-cut" data-work="'+work.id+'" data-version="'+version+
       '" aria-label="'+cutName(work,version)+'">'+
-      '<span class="creator-still"><img src="'+poster(work,version)+'" alt="">'+badge+'<time>'+work.length+'</time></span>'+
+      '<span class="creator-still"><img src="'+poster(work,version)+'" alt="">'+badge+'<time>'+duration+'</time></span>'+
       '<span class="creator-caption"><span class="creator-title">'+work.title+'</span><small>'+work.artist+'</small></span>'+
       '</button></div>';
   }
