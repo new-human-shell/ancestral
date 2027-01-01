@@ -49,6 +49,20 @@ window.FarmSixNameless=(()=>{
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cinema,clue=0,cueTime=0,entranceTime=0,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
     let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
+    // Small, uneven shoulder lifts under the cowl, timed to the two
+    // sampled breaths. The first line can be held as long as the player likes.
+    const laughPeaks={scoff:[.105],cackle:[.111,.323,.525,.687,.973]};
+    let chuckleAt=-10,chucklePeaks=[];
+    function chuckle(){
+      const dt=now-chuckleAt;
+      if(reduced||dt>1.35)return 0;
+      let lift=0;
+      for(const peak of chucklePeaks){
+        const offset=dt-peak;
+        lift+=Math.exp(-((offset/(offset<0?.057:peak>.95?.17:.094))**2));
+      }
+      return lift;
+    }
     s.step??=0;
     const day=()=>s.duet?.day||'Wednesday';
     const routes=Array.from({length:bridges.length+1},(_,i)=>bridges.slice(0,i).flat());
@@ -93,7 +107,9 @@ window.FarmSixNameless=(()=>{
         // share the same scene clock, which stops when a menu is open.
         const speak=()=>{
           beat=null;box.style.visibility='';speaker=who;
-          if(action==='scoff'||action==='cackle')fx(action);
+          if(action==='scoff'||action==='cackle'){
+            chuckleAt=now;chucklePeaks=laughPeaks[action];fx(action);
+          }
           if(action==='laugh'&&now-laughter>2.35){laughter=now;fx('note',67);}
         };
         if(pause){
@@ -442,7 +458,7 @@ window.FarmSixNameless=(()=>{
             if(entranceTime>=(reduced ? .65 : 9.11))title();
           }
         }
-        cinema.overture(d,t,mode,entranceTime,clue,now-cueTime);
+        cinema.overture(d,t,mode,entranceTime,clue,now-cueTime,chuckle());
         return;
       }
       if(mode==='home'||mode==='return')return tableau(d,t);

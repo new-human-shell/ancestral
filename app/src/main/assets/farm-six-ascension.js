@@ -225,6 +225,10 @@ window.FarmSixAscension=(()=>{
         c.save();c.globalCompositeOperation='lighter';
         corona(c,...project('crown',[0,-117,-206]),late,options.flare);
         const power=options.cast||0;
+        const [ex,ey,ek]=project('head',[0,103,84]);
+        // Keep the hand lights at the hand, even when the lens is close
+        // enough that their outer sparks would otherwise cross his pupils.
+        const clear=(x,y)=>ease((hypot(x-ex,(y-ey)*.88)/ek-61)/43);
         const key=options.shot?.enemy&&options.shot.threat.key;
         for(const s of [-1,1]){
           if(s===-1&&options.phone>0)continue;
@@ -232,16 +236,23 @@ window.FarmSixAscension=(()=>{
           const lit=key==='fork'?s<0:key==='curfew'?s>0:true;
           const r=scale*(44+95*power*lit+11*cos(3*t+s));
           const light=late?'#ff552e':'#63c2ff';
-          glow(c,ax,ay,r,light+'9a');star(c,ax,ay,r*.23,white);
+          const size=min(r,max(1,hypot(ax-ex,ay-ey)-ek*42));
+          glow(c,ax,ay,size,light+'9a');star(c,ax,ay,size*.23,white);
           if(lit&&power>.06)for(let i=0;i<9;i++){
             const a=i*2.4+t*3,b=r*(1.29-.075*i);
-            star(c,ax+cos(a)*b,ay+sin(a)*b*.72,r*.075,i%2?gold:ice);
+            const x=ax+cos(a)*b,y=ay+sin(a)*b*.72;
+            star(c,x,y,r*.075*clear(x,y),i%2?gold:ice);
           }
         }
         c.restore();
       }
       c.restore();return model;
     }
+    // Each projected object gets a matching reaction. The two shots of
+    // Chain of Custody have different targets, the shipment and the caller.
+    const looks={proxy:'appraise',idf:'command',mossad:'sideEye',theft:'sneer',
+      goyslop:'disdain',chains:'appraise',bailiff:'disdain',typesetter:'appraise',
+      necromancy:'smirk',samson:'glare'};
     function drawCast(c,w,h,key,p,scene){
       const samson=key==='samson';
       const q=samson?sat((p-.68)/.07):sat(p/.23);
@@ -270,19 +281,22 @@ window.FarmSixAscension=(()=>{
       // invocation banner even in short landscape.
       const headroom=sat((420-h)/200),frame=samson||reduced?1:ease(q/.38);
       opts.focusY=100+(427-(182+164*headroom)*frame)/(1+4*opts.close);
-      // Only the indicated shots break the neutral expression. The camera
-      // holds through the change in gaze before cutting to the target.
-      const phone=key==='chains'&&p>=.55,beat=phone?ease((p-.55)/.106):push;
-      const expression=phone?'sideEye':samson?'glare':
-        key==='necromancy'?'smirk':key==='idf'?'command':key==='mossad'?'sideEye':null;
+      const phone=key==='chains'&&p>=.55;
+      // Keep the acting clock linear, separate from camera easing. Each
+      // face has its own eye, head and lip tracks inside this interval.
+      const progress=phone?sat((p-.55)/.124):samson?sat((p-.71)/.04):q;
+      const beat=phone?ease((p-.55)/.106):push;
+      const expression=phone?'sideEye':looks[key];
       if(expression&&!reduced&&(!samson||p>=.71)){
         const dramatic=samson||phone||key==='necromancy';
         opts.expression=expression;
         if(!dramatic){
-          opts.close+=.255*beat;opts.focusY+=(156-opts.focusY)*beat;
+          const portrait=key==='theft'||key==='idf'||key==='mossad';
+          opts.close+=(portrait?.4:.225)*beat;
+          opts.focusY+=((portrait?143:161)-opts.focusY)*beat;
           opts.orbit*=1-.54*beat;opts.flare*=1-.99*beat;
         }
-        opts.expressionAmount=phone?ease((p-.573)/.071):ease((beat-.18)/.65);
+        opts.expressionAmount=progress;
         if(dramatic){
           opts.close=phone?.74+.52*beat:samson?.69+.68*beat:opts.close+.73*beat;
           opts.focusY=phone||samson?103:opts.focusY+(101-opts.focusY)*beat;
@@ -445,7 +459,7 @@ window.FarmSixAscension=(()=>{
       const push=ease((age-6.46)/1.09),pull=ease((age-7.88)/1.23);
       const lift=ease((age-5.35)/1.35)*(1-ease((age-7.95)/1.16));
       const camera={
-        entrance:true,cast:lift,
+        entranceAge:age,cast:lift,
         tilt:-.23*(1-rise)-.04*lift,
         close:(.09+.91*push)*(1-pull),
         // Compensate for the changing magnification on the pullback.
@@ -497,7 +511,7 @@ window.FarmSixAscension=(()=>{
       for(let i=-10;i<=10;i++)line(c,w/2+12*i,horizon,w/2+54*i,h,'#292448');
       for(let j=0;j<7;j++)rect(c,0,horizon+j*j*2,w,1,'#292448');
     }
-    function overture(d,time,mode,age,clue,elapsed){
+    function overture(d,time,mode,age,clue,elapsed,chuckle=0){
       frame(d,(c,w,h)=>{
         const t=reduced?0:time,cx=w/2,cy=h*.416,u=min(w,h),r=u*.29;
         if(mode==='mask'&&!reduced){
@@ -523,7 +537,7 @@ window.FarmSixAscension=(()=>{
             c.save();c.beginPath();c.arc(cx,cy,r-4,0,TAU);c.clip();
             rect(c,cx-r,cy-r,2*r,2*r,blend(c.createLinearGradient(0,cy-r,0,cy+r),'#09086b','#1313bd','#0d106b'));
             const size=r*(k===6?1.93+.32*opening:1.75);
-            FarmSixVisitor.cowl(c,cx+r*(k===6?.1:.25),cy+r*.1+sin(t*1.7)*r*.02,size,t,k===6&&opening>.36);
+            FarmSixVisitor.cowl(c,cx+r*(k===6?.1:.25),cy+r*(.1+.02*sin(t*1.7)-(reduced?0:.036*chuckle)),size,t,k===6&&opening>.36);
             c.restore();
             const spark=k===6?1-opening:1;
             const x=cx-r*(.38+.28*spark),y=cy+r*(.29+.04*sin(t*2.3))*spark,radius=r*(.15+.015*cos(t*4));
@@ -1054,7 +1068,10 @@ window.FarmSixAscension=(()=>{
         c.restore();
         if(spell&&!quick&&!reduced&&effect)effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null,casting?castFrame:undefined,subject);
         if(spell){
-          banner(c,w,24,shot.threat.name);
+          // In a short arena the top of the idle stroke passes directly
+          // under a centred title. Keep quick moves in the spare side lane.
+          if(quick&&h<310&&w>=310)banner(c,min(w*.44,236),20,shot.threat.name,17);
+          else banner(c,w,24,shot.threat.name);
         }else if(hp&&!scene.enemyBars){
           const len=min(w-18,365),left=cx-len/2;
           rect(c,left,6,len,23,'#0c0a25eb');label(c,scene.targetName||'Netanyahu',left+49,18,17,white,90);

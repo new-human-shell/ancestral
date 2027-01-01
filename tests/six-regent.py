@@ -53,7 +53,7 @@ def run(browser):
         check(span(1)>32&&span(0)<9,'Idle must rise and fall without swiveling');
         check(eyes.every(([,y])=>y>h*.14&&y<h*.30),'Eyes obscured by HUD');
         check(draw({still:true,t:1}).hash===draw({still:true,t:3.7}).hash,'Reduced motion drift');
-        const close=draw({t:7.6,close:1,entrance:true,cast:1});
+        const close=draw({t:7.6,close:1,entranceAge:7.6,cast:1});
         const [x,y,k]=close.project('head',[0,80,91]);
         check(k>4*a.project('head',[0,80,91])[2]&&Math.abs(x-w/2)<w*.1&&
               y>h*.29&&y<h*.61,'Entrance missed its close-up');
@@ -61,13 +61,29 @@ def run(browser):
         const neutral=draw(portrait),fallback=draw(portrait,null);
         check(fallback.hash!==neutral.hash&&draw(portrait).hash===neutral.hash,
               'Face atlas failed to replace the fallback painting');
-        const looks=['glare','smirk','sideEye','command'];
+        const looks=['glare','smirk','sideEye','command','sneer','appraise','disdain'];
         const posed=looks.map(expression=>{
           check(draw({...portrait,expression,expressionAmount:0}).hash===neutral.hash,
                 'Expression appeared before cue '+expression);
           return draw({...portrait,expression,expressionAmount:1}).hash;
         });
-        check(new Set([...posed,neutral.hash]).size===5,'Repeated close-up expressions');
+        check(new Set([...posed,neutral.hash]).size===looks.length+1,'Repeated close-up expressions');
+        // The first eye movement precedes the head. Hold lighting and
+        // perspective fixed so a new camera angle alone cannot pass.
+        const lookAt=(expression,expressionAmount)=>draw({...portrait,expression,expressionAmount});
+        const lead=lookAt('sideEye',.16),turn=lookAt('sideEye',.72);
+        check(lead.hash!==neutral.hash&&delta(lead,neutral,'head','body',[0,103,91])<.01,
+              'Gaze did not move before the head');
+        check(delta(lead,turn,'head','body',[0,103,91])>6,'Head failed to follow gaze');
+        const down=draw({...portrait,entranceAge:6.8}),up=draw({...portrait,entranceAge:7.86});
+        check(down.project('head',[0,103,91])[1]>up.project('head',[0,103,91])[1]+12,
+              'Entrance lost the chin lift');
+        check(down.hash===draw({...portrait,entranceAge:6.8}).hash,'Entrance changed on rewind');
+        check(draw({...portrait,still:true,entranceAge:7.6,expression:'smirk',expressionAmount:1}).hash===
+              draw({...portrait,still:true}).hash,'Reduced motion played a reaction');
+        const received=(target,hit=12)=>draw({...portrait,shot:{enemy:false,p:.59,target,hit}});
+        check(received('boss').hash!==received('bailiff').hash &&
+              received('bailiff').hash===received('boss',0).hash,'Recoil on the wrong target');
         const gap=(m,key,p,other,q)=>{
           const a=m.project(key,p),b=m.project(other,q);
           return Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -81,9 +97,16 @@ def run(browser):
         }
         check(draw(portrait).hash===neutral.hash,'Phone or expression persisted after the cut');
         const punch=draw({shot:{enemy:true,p:.64,threat:{kind:'physical'}}});
-        check(delta(a,punch,'finger-1.3','hand-1',[-490,140,292])>2,'Fist did not close');
-        check(delta(a,punch,'finger-1.3.2','finger-1.3',[-481,97,295])>2,'Finger tip locked');
+        check(delta(a,punch,'finger-1.3','hand-1',[-484,136,265])>2,'Fist did not close');
+        check(delta(a,punch,'finger-1.3.2','finger-1.3',[-484,116,267])>2,'Finger tip locked');
         const move=(kind,key,p=.64)=>draw({shot:{enemy:true,p,threat:{kind,key}}});
+        const point=move('magic','fork');
+        for(const m of [a,point,punch]){
+          check(gap(m,'finger-1.1',[-442,164,273],'finger-1.1.1',[-442,164,273])<.1,
+                'Index finger detached at first knuckle');
+          check(gap(m,'finger-1.1.1',[-442,141,274],'finger-1.1.2',[-442,141,274])<.1,
+                'Index finger detached at last knuckle');
+        }
         const wing=move('physical','sweep'),wind=move('physical','sweep',.39);
         check(delta(wind,wing,'flight2','body',[-510,96,-145])>60,'Wing never struck');
         check(delta(punch,wing,'hand-1','body',[-441,167,312])>20,'Identical melee poses');
@@ -111,7 +134,7 @@ def run(browser):
     page.add_script_tag(content=(ASSETS / 'farm-six-regent.js').read_text())
     assert page.evaluate("FarmSixRegent.draw(null,352,216,{},null)===null")
     page.close()
-    print('PASS 3D views, vertical hover, four portrait cues, handset, still, grasp, spell, phase II, resume and no WebGL:', *counts)
+    print('PASS 3D views, vertical hover, seven portrait cues, eye lead, chin lift, targeted recoil, handset, still, grasp, spell, phase II, resume and no WebGL:', *counts)
 
 
 if __name__ == '__main__':

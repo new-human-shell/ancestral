@@ -255,13 +255,14 @@ window.FarmSixInvocations=(()=>{
       if(p<.75){
         const power=ramp(.68,.735);
         cast();
-        at(0,6,1,p*7);
+        at(0,6+42*power,1,p*7);
         oval(0,0,239+power*51,239+power*51,null,amber,4);
         dial(238+power*51,60,ivory,11);
         end();
         debris(p*5,amber);
-        glow(0,217,126+power*150,amber,.36*power);
-        flare(0,221,power*287,ivory);
+        const flash=221+power*min(92,Y*.21);
+        glow(0,flash,126+power*126,amber,.32*power);
+        flare(0,flash,power*247,ivory);
         // Leave the eyes clear as the ring discharges.
         at(0,184);lightning(power**3*347,10,'#de88ff');end();
         return;
@@ -682,11 +683,17 @@ window.FarmSixInvocations=(()=>{
       stars(.5*t);
       cast();
       if(key==='necromancy'){
-        at(0,185,.66);forge.portal(c,X,Y,t);end();
+        at(0,min(262,Y*.64),.52);forge.portal(c,X,Y,t);end();
         return;
       }
-      const rise=ramp(.057,.21),zoom=.17+.67*rise+.62*ramp(.198,.23);
-      const x=sin(t*PI)*118*(warm?1:-1),y=(1-rise)*Y*.46+(key==='idf'?145:92);
+      // Keep the moving props below the eyes and lips. Only let the
+      // lens and book wipe over the face in the last frames of the cut.
+      const rise=ramp(.057,.21),wipe=ramp(.208,.23);
+      const coins=key==='theft',jets=key==='idf',tall=key==='mossad'||key==='typesetter';
+      const zoom=coins?.14+.32*rise+.22*wipe:jets?.16+.56*rise+.39*wipe:
+        tall?.17+.52*rise+.68*wipe:.17+.67*rise+.62*ramp(.198,.23);
+      const lift=coins?min(.62*Y,274):jets?min(.61*Y,248):tall?min(.49*Y,193):92;
+      const x=sin(t*PI)*118*(warm?1:-1),y=(1-rise)*Y*.46+lift-(tall?91*wipe:0);
       at(x,y,zoom);
       glow(0,0,302,tint,.74);
       if(key==='association')sets.optic(c,X/zoom,Y/zoom,t);
