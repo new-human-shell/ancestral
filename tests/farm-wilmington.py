@@ -12,6 +12,8 @@ spec.loader.exec_module(farm)
 
 def run(browser):
     p, errors = farm.household(browser, 23, 40, vacation=True)
+    # Play this evening on Wilmington's clock, independent of the UTC fixture.
+    farm.preview(p, 23*60+40)
     assert p.evaluate("FarmTowns.vacation(FarmDay.time())")
     assert not any(d['id'] == 'kin:susie' for d in farm.data(p)['doors'])
 
@@ -118,6 +120,7 @@ def christmas_lights(browser):
                   check(FarmHouses.make('parents-yard',t),'front')];
         }""", date)
         assert colors == [[lit, lit]]*3, (date, colors)
+    farm.preview(p, 20*60+15)
     # Removing the palm must expose the strand behind it and take the
     # green bulbs down with the trunk.
     assert p.evaluate("""()=>{

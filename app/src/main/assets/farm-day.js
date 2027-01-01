@@ -50,13 +50,14 @@ window.FarmDay=(()=>{
     advance();
     // Remember the family's address in each clock snapshot so the previous
     // and current frames still differ at the exact minute of departure.
+    const explicit=!!date;
     const liveHoliday=!date&&preview===null&&previewDate===null?window.FarmTowns?.liveHoliday():null;
     const now=date||window.FarmWorld?.now?.()||new Date();
     if(!date&&previewDate){
       const [y,m,d]=previewDate.split('-').map(Number);
       date=new Date(y,m-1,d,now.getHours(),now.getMinutes());
     }else date=now;
-    const minutes=preview??date.getHours()*60+date.getMinutes();
+    const minutes=(explicit?null:preview)??date.getHours()*60+date.getMinutes();
     const weekday=date.getDay()>0&&date.getDay()<6;
     const night=minutes>=19*60||minutes<6*60;
     const bedtime=minutes>=1230||minutes<405,late=minutes>=1305||minutes<405;
@@ -89,21 +90,25 @@ window.FarmDay=(()=>{
     const meiSleep=tuckedIn||minutes>=1350||minutes<390,ramyaSleep=tuckedIn||minutes>=doze||minutes<480;
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
-    return {minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,pineValley,preview:traveling,ticking:tickFrom!==null,liveHoliday,
+    const t={minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,pineValley,preview:traveling,ticking:tickFrom!==null,liveHoliday,
       key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=710,minutes>=715,minutes>=765,minutes>=1070,liveHoliday,pineValley].join('.')};
+    return explicit||!window.FarmWilmingtonVisit||!window.FarmTowns?t:FarmWilmingtonVisit.annotate(t);
   }
-  const guestBedtime=t=>t.minutes<405||t.minutes>=1320||!!window.FarmNameless?.active&&t.minutes>=1230;
   function location(key,base,t){
+    const visit=!t.recording&&(FarmTowns.vacation(t)||base==='parents'&&FarmWilmingtonVisit.visiting(t));
+    if(visit&&FarmWilmingtonVisit.party.includes(key)){
+      const w=t.wilmington||t;
+      if(w.bedtime)return key==='luna'?'parents-loft':'parents-up';
+    }
     if(t.pineValley&&!t.recording&&Object.hasOwn(names,key))return 'food-pine-valley';
     if(key==='ramya'&&(base==='rabbit'||base==='parents'&&FarmTowns.vacation(t))){
       const outing=window.FarmWalkies?.schedule(t);
       if(outing)return outing;
     }
-    if(FarmTowns.vacation(t)){
-      if(['jason','mei','ramya','luna'].includes(key)){
+    if(visit){
+      if(FarmWilmingtonVisit.party.includes(key)){
         if(key==='jason'&&t.minutes>=13*60&&t.minutes<17*60)return 'parents-up';
-        if(key==='luna'&&(t.bedtime||t.nap))return 'parents-loft';
-        if(key!=='luna'&&guestBedtime(t))return 'parents-up';
+        if(key==='luna'&&(t.wilmington||t).nap)return 'parents-loft';
         return 'parents';
       }
     }
@@ -141,9 +146,10 @@ window.FarmDay=(()=>{
     return base;
   }
   function inBed(key,area,t){
-    if(FarmTowns.vacation(t)){
-      if(area==='parents-loft'&&key==='luna')return t.bedtime||t.nap;
-      if(area==='parents-up'&&['mei','ramya','jason'].includes(key))return guestBedtime(t);
+    if(FarmWilmingtonVisit.inside(area)&&FarmWilmingtonVisit.visiting(t)){
+      const w=t.wilmington||t;
+      if(area==='parents-loft'&&key==='luna')return w.bedtime||w.nap;
+      if(area==='parents-up'&&FarmWilmingtonVisit.adults.includes(key))return w.bedtime;
     }
     if(area==='parents-up')return parents(key)&&t.late;
     if(key==='luna'&&area==='upstairs'&&!t.recording){
@@ -399,7 +405,7 @@ window.FarmDay=(()=>{
     Homestead.action('farm-clock');
   }
   function showClock(){
-    const t=time(),data=FarmGame.inspect(),home=FarmDevices.atHome(data.area,t);
+    const data=FarmGame.inspect(),now=time(),t=FarmWilmingtonVisit.atHouse(data.area)?FarmWilmingtonVisit.local(now):now,home=FarmDevices.atHome(data.area,t);
     const fromPhone=bedtimeRequested;
     bedtimeRequested=false;
     const notes=fromPhone?bedtime(time(new Date()),true):home&&bedtime(t,true);
@@ -427,7 +433,7 @@ window.FarmDay=(()=>{
     const settings=!inStory&&!data.visiting&&window.BedtimeAlerts?.supported()?textBtn('Phone bedtime alerts','bedtime-settings'):'';
     const closed=data.visiting&&!FarmKeys.canEnter(!!FarmKeys.held());
     const tvOn=FarmOutings.adultShow(t).on??(t.bedtime&&!t.sleep&&!t.breakfast&&!data.time.lightsOut);
-    const stop=FarmTowns.vacation(t)?'Christmas break. The family is in Wilmington. Scarlett is looking after Solomon.':t.winterBreak&&!FarmYears.future()?'Open play at preschool. Find ABC House by the toy train.':FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
+    const stop=t.wilmingtonStay?'The family is staying with Susie and Mark.':FarmTowns.vacation(t)?'Christmas break. The family is in Wilmington. Scarlett is looking after Solomon.':t.winterBreak&&!FarmYears.future()?'Open play at preschool. Find ABC House by the toy train.':FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
       data.time.lightsOut&&!tvOn?'The bedroom is dark.':t.nap&&t.school?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
       t.breakfast?'Mei is making Luna’s breakfast. Ramya is sleeping in.':
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
@@ -450,6 +456,7 @@ window.FarmDay=(()=>{
       (home&&(inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3)?'<p>'+status+'</p>':awayLine?'<p>'+awayLine+'</p>':'')+
       (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
       '<div class="clock-ways">'+
+      (FarmWilmingtonVisit.canStay(data.area,t)?'<button type="button" class="btn small" id="life-wilmington">'+(t.wilmingtonStay?'End family stay':'Stay here as a family')+'</button>':'')+
       (window.FarmWalkies?.button(data,t)||'')+
       (outing&&outing!==(data.area||data.scene)?'<button type="button" class="btn small" id="life-find-walkies">Find Ramya</button>':'')+
       (!data.visiting?'<button type="button" class="btn small" id="life-save">Save / load game</button>':'')+
@@ -472,6 +479,7 @@ window.FarmDay=(()=>{
       '<details class="farm-times"><summary>Wait until…</summary>'+
       '<p class="muted">An earlier hour means tomorrow. Reminders stay on local time.</p><div class="clock-preview">'+
       times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div></details>',closeModal);
+    modal.querySelector('#life-wilmington')?.addEventListener('click',FarmWilmingtonVisit.toggle);
     modal.querySelector('#life-walkies')?.addEventListener('click',FarmWalkies.start);
     modal.querySelector('#life-find-walkies')?.addEventListener('click',()=>FarmTowns.guide(FarmTowns.cityFor(outing),outing,'Ramya'));
     modal.querySelector('#life-save')?.addEventListener('click',FarmSave.menu);
@@ -555,7 +563,7 @@ window.FarmDay=(()=>{
       group('Other places',[id('life-walkies'),id('life-find-walkies'),id('life-outlet')])
     ],'People and places nearby');
     arrange(box,[
-      starter&&!inStory&&id('life-player'),walk,
+      starter&&!inStory&&id('life-player'),id('life-wilmington'),walk,
       group('Farm, phone & saves',[
         id('life-save'),
         group('In my pocket',[id('life-phone'),id('life-score'),box.querySelector('[data-act="bedtime-settings"]')]),

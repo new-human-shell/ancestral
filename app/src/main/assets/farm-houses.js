@@ -73,6 +73,7 @@ window.FarmHouses=(()=>{
     return art;
   }
   function make(id,time){
+    if(FarmWilmingtonVisit.atHouse(id)&&FarmWilmingtonVisit.visiting(time))time=FarmWilmingtonVisit.local(time);
     const [w,h]=sizes[id]||FarmWilmington.sizes[id],name=labels[id]||FarmWilmington.labels[id],bounds={x:8,y:36,w:w-16,h:h-48};
     // Breakfast overlaps the last 15 minutes of Luna's bedtime. Let Ramya
     // sleep in without switching the TV or the bedside lamps back on.

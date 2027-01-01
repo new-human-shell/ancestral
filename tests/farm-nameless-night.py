@@ -110,8 +110,12 @@ def run(browser):
         sleeping('rabbit',adults)
         sleeping('upstairs',['luna'],61,99)
     moment('2026-12-28T20:30')
-    sleeping('parents-up',adults,100,114)
-    sleeping('parents-loft',['luna'],70,123)
+    # The anonymous traveler has no key to the Wilmington house.
+    assert not ev('FarmGame.visitParents()')
+    for place in ['parents','parents-up','parents-loft']:
+        assert not ev("map=>FarmGame.standWhere({scene:'inside',map,house:'story:parents',x:100,y:114,face:'up'})",place)
+    moment('2026-12-29T06:45')
+    assert ev('FarmGame.visitParents()')
     # Historical family members still appear only at their earlier homes.
     moment('2010-05-07T20:30')
     assert not any(a['role'] in ['mei','ramya'] for a in room('rabbit'))

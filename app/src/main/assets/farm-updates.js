@@ -215,6 +215,10 @@ window.FarmUpdates=(()=>{
     }catch{}
     if(spot?.key!==key||!valid(spot.point)||FarmGame.inspect().asleep)return;
     const {town,point}=spot;
+    // An update can land between bedtime and the morning. Preserve the
+    // new bedroom routine for someone already inside, never recall a walk.
+    if(point.preview===null&&!point.previewDate&&FarmWilmingtonVisit.inside(point.map)&&
+        FarmGame.inspect().sitting==='bed'&&FarmWilmingtonVisit.bedtime(FarmDay.time()))return;
     const before=FarmDay.position();
     if(point.preview!==null||point.previewDate){FarmDay.restoreClock(point);FarmGame.recast();}
     if(point.house==='story:parents'&&point.map.startsWith('parents'))FarmGame.visitParents();

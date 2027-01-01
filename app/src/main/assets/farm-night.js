@@ -88,19 +88,19 @@ window.FarmNight=(()=>{
       if(c)p.rect(x-8+i,y-3+j,1,1,c);
     }
   }
-  function receiver({frame,block,look,box,r,e,motion}){
+  function receiver({frame,block,look,box,r,motion},x=228,y=63){
     // A cream receiver and antenna on the nightstand beside Mei.
-    frame(221,51,15,12,'#a15c3d');block('monitor-stand',221,53,15,10);
-    r(222,52,13,2,'#fbbd68');r(226,58,5,1,'#ffd171');
-    r(222,37,2,9,'#383148');r(224,50,10,3,'#635871');
-    frame(220,41,17,12,'#f4dcac');frame(222,43,11,8,'#235759','#45344b');
-    r(223,49,9,1,'#78b997');r(225,46,4,3,'#a5e3b8');r(226,45,2,1,'#c7ffe5');
+    frame(x-7,y-12,15,12,'#a15c3d');block('monitor-stand',x-7,y-10,15,10);
+    r(x-6,y-11,13,2,'#fbbd68');r(x-2,y-5,5,1,'#ffd171');
+    r(x-6,y-26,2,9,'#383148');r(x-4,y-13,10,3,'#635871');
+    frame(x-8,y-22,17,12,'#f4dcac');frame(x-6,y-20,11,8,'#235759','#45344b');
+    r(x-5,y-14,9,1,'#78b997');r(x-3,y-17,4,3,'#a5e3b8');r(x-2,y-18,2,1,'#c7ffe5');
     motion.push(({rect,ellipse},clock)=>{
-      ellipse(227,47,9,6,'#aaffdd19');
-      rect(234,44,1,2,Math.floor(clock)%2?'#5df589':'#3cb370');
-      rect(223,44+Math.floor(clock*3)%6,9,1,'#99ffc651');
+      ellipse(x-1,y-16,9,6,'#aaffdd19');
+      rect(x+6,y-19,1,2,Math.floor(clock)%2?'#5df589':'#3cb370');
+      rect(x-5,y-19+Math.floor(clock*3)%6,9,1,'#99ffc651');
     });
-    look('baby-monitor',232,73,'Baby monitor','',box(218,36,20,28));
+    look('baby-monitor',x+4,y+10,'Baby monitor','',box(x-10,y-27,20,28));
   }
   // In-bed positions are visual. The three wake-up spots and their paths
   // remain fixed, even if someone has stolen the whole blanket.
@@ -253,12 +253,14 @@ window.FarmNight=(()=>{
       for(let a=0;a<4;a++)r(73+a*4,39+y-62,3,a===i?8:3,'#fffada');
     }
   }
-  // Draw the actual upstairs floor at half resolution. Only the nursery crop
-  // enters the display. Nothing is read from a real camera or a network.
-  function monitor(luna,renderLuna,memory=false){
-    showModal('Luna’s room','farm-monitor',
+  // Draw only the nursery or tent crop. Keep the loft at native resolution
+  // so Luna's face is readable against the dark fabric.
+  function monitor(luna,renderLuna,memory=false,loft=false){
+    const room=loft?'parents-loft':'upstairs',title=loft?'Luna’s sleeping tent':'Luna’s room';
+    const w=loft?136:68,h=loft?124:62;
+    showModal(title,'farm-monitor',
       '<div class="night-unit"><div class="night-top"><b>CAM 01</b><span>Night vision</span><i></i></div>'+
-      '<canvas width="68" height="62" aria-label="Luna’s room in night vision"></canvas>'+
+      '<canvas width="'+w+'" height="'+h+'" aria-label="'+title+' in night vision"></canvas>'+
       '<div class="night-readout"><strong role="status"></strong><time></time></div></div>'+
       '<div class="night-words" hidden><p role="status"></p><div class="actions"><button type="button" class="btn" data-listen>Listen longer</button><button type="button" class="btn" hidden data-tune>Hear the tune</button></div></div>'+
       '<div class="actions">'+btn('Put down','close-modal','','green')+'</div>',closeModal);
@@ -271,16 +273,20 @@ window.FarmNight=(()=>{
     tune.onclick=()=>FarmLife.open('nursery-song');
     function refresh(){
       if(!view.isConnected||!modal.open)return;
-      const t=FarmDay.time();
+      const now=FarmDay.time(),t=loft?FarmWilmingtonVisit.local(now):now;
       if(memory){
         Object.assign(t,{recording:true,ihopBreakfast:false,minutes:1367,bedtime:true,school:false,outing:false,morningLuna:false,nap:false,cartoons:false,countdown:0,night:true,label:'10:47 PM'});
         modal.querySelector('.night-top b').textContent='LUNA · 3';
       }
-      if(lastKey!==t.key){upstairs=FarmHouses.make('upstairs',t);lastKey=t.key;}
-      const location=luna?FarmDay.location('luna','rabbit',t):null;
-      const here=location==='upstairs'&&!t.cartoons,asleep=here&&FarmDay.inBed('luna',location,t);
+      if(lastKey!==t.key){
+        upstairs=FarmHouses.make(room,t);lastKey=t.key;
+        // Frame the whole tent, including the lights above Luna's pillow.
+        if(loft)d.setTransform(1,0,0,1,52-upstairs.spots.luna.x,84-upstairs.spots.luna.y);
+      }
+      const location=luna?FarmDay.location('luna',loft?'parents':'rabbit',t):null;
+      const here=location===room&&(loft||!t.cartoons),asleep=here&&FarmDay.inBed('luna',location,t);
       const sprites=[];
-      const live=here&&(memory||FarmLife.household&&FarmYears.age()<=5),phase=tick%38;
+      const live=here&&(memory||(loft||FarmLife.household)&&FarmYears.age()<=5),phase=tick%38;
       const index=(Math.floor(tick/38)+(memory?7:t.day+t.month+Math.floor(t.minutes/30)))%nursery.length;
       const alert=live&&phase>=9&&phase<28;
       lines.hidden=!live;
@@ -295,16 +301,21 @@ window.FarmNight=(()=>{
       }
       upstairs.paint(d,brush,tick/4,t,sprites);
       if(here){
-        const spot=asleep?upstairs.spots.luna:upstairs.spots.morningLuna;
+        const spot=asleep||loft?upstairs.spots.luna:upstairs.spots.morningLuna;
         const pose=alert?{...spot,face:index===1?'left':index===3?'right':'down',y:spot.y-(asleep?6:0)}:spot;
         sprites.push({y:spot.y,draw:()=>{
           if(!alert||!asleep||index!==5)renderLuna(d,brush,luna,pose,asleep&&!alert,tick);
-          if(alert)stir(brush,index,phase-9,asleep);
+          if(alert){
+            d.save();
+            if(loft)d.translate(spot.x-61,spot.y-66);
+            stir(brush,index,phase-9,asleep);
+            d.restore();
+          }
         }});
       }
       sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
-      lcd.drawImage(source,8,8,136,124,0,0,68,62);
-      const img=lcd.getImageData(0,0,68,62),pixels=img.data;
+      lcd.drawImage(source,8,8,136,124,0,0,w,h);
+      const img=lcd.getImageData(0,0,w,h),pixels=img.data;
       for(let i=0;i<pixels.length;i+=4){
         const luma=(pixels[i]*3+pixels[i+1]*6+pixels[i+2])/10;
         const noise=FarmArt.noise(i,tick)%13-6;
@@ -312,7 +323,7 @@ window.FarmNight=(()=>{
         pixels[i]=c*.63;pixels[i+1]=c;pixels[i+2]=c*.77;
       }
       lcd.putImageData(img,0,0);
-      lcd.fillStyle='#b0ffcd29';lcd.fillRect(0,tick%62,68,1);
+      lcd.fillStyle='#b0ffcd29';lcd.fillRect(0,tick%h,w,1);
       modal.querySelector('.night-readout strong').textContent=alert?nursery[index][1]:!luna?'Room empty':asleep?'Asleep':here?'Awake':'Awake · out of room';
       modal.querySelector('.night-readout time').textContent=t.label;
       tick++;

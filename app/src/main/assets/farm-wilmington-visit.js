@@ -1,7 +1,88 @@
-/* A snapshot of this visit, held only by the open game. The regular
-   household cast, routes, saves and time-travel scenes stay independent. */
+/* Susie and Mark's clock and household visits. The Christmas afternoon
+   tableau below is independent of the repeatable overnight routine. */
 'use strict';
 window.FarmWilmingtonVisit=(()=>{
+  const adults=['mei','jason','ramya'],party=[...adults,'luna'];
+  const inside=place=>['parents','parents-up','parents-loft'].includes(place);
+  const atHouse=place=>inside(place)||place==='parents-yard';
+  const laterKey='wilmingtonFamilyStay';
+  // Time travel can host its own visit without moving the live family.
+  let rehearsal,formatter,minute,wallClock;
+  function eastern(){
+    const now=FarmWorld.instant(),key=Math.floor(now/60000);
+    if(key!==minute){
+      formatter??=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',
+        year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});
+      const a=Object.fromEntries(formatter.formatToParts(now).map(p=>[p.type,Number(p.value)]));
+      wallClock=FarmDay.time(new Date(a.year,a.month-1,a.day,a.hour,a.minute));
+      minute=key;
+    }
+    return wallClock;
+  }
+  function local(t){
+    return t.wilmington?{...t,...t.wilmington}:t;
+  }
+  function annotate(t){
+    const w=t.preview?t:eastern();
+    const now=t.preview?Date.UTC(t.year,t.month,t.day,0,t.minutes):FarmWorld.instant();
+    const saved=t.preview?rehearsal:FarmLife.get(laterKey);
+    const shared=!t.preview&&window.FarmTogether?.familyActive();
+    t.wilmingtonStay=shared?FarmTogether.staying():!!(saved&&saved.profile===FarmLife.profile?.id&&
+      now>=saved.start&&now<saved.until&&!FarmLife.visiting);
+    if(!t.preview){
+      const {minutes,label,day,month,year,dayOfWeek,bedtime,late,night,sleep,meiSleep,ramyaSleep,nap,breakfast}=w;
+      t.wilmington={minutes,label,day,month,year,dayOfWeek,bedtime,late,night,sleep,meiSleep,ramyaSleep,nap,breakfast};
+    }
+    if(visiting(t))t.key+='.visit.'+[w.bedtime,w.night,w.late,w.sleep,w.meiSleep,w.ramyaSleep,w.nap].join('.');
+    return t;
+  }
+  const visiting=t=>!t.recording&&(t.wilmingtonStay||FarmTowns.holiday(t));
+  const bedtime=t=>visiting(t)&&(t.wilmington||t).bedtime;
+  function resident(){
+    if(FarmLife.visiting)return FarmLife.household&&party.includes(FarmLife.role);
+    const role=FarmLife.role;
+    // A joined player uses the server's assigned character. A guest's
+    // chosen name or portrait never confers a key to this house.
+    if(FarmTogether.familyActive()&&typeof FarmTogether.resident()==='boolean')return FarmTogether.resident();
+    if(/^p[a-f0-9]{12}$/.test(role))return FarmDay.parents(FarmJoin.castId(role));
+    return party.includes(role)||FarmDay.parents(role);
+  }
+  function locked(place,t){
+    if(!inside(place)||resident())return false;
+    if(bedtime(t))return true;
+    // A private clock cannot open the shared house during live quiet hours.
+    return t.preview&&FarmTogether.familyActive()&&eastern().bedtime&&
+      (FarmTowns.liveHoliday()||FarmTogether.staying());
+  }
+  const message='Luna’s asleep. Family only until 6:45 AM.';
+  function canStay(area,t){
+    return inside(area)&&!FarmLife.visiting&&adults.includes(FarmLife.role)&&!FarmYears.future()&&
+      !FarmTowns.holiday(t)&&FarmDogs.day(t)>=20270102;
+  }
+  function toggle(){
+    const t=FarmDay.time(),area=FarmGame.inspect().area;
+    if(!canStay(area,t))return;
+    const start=t.preview?Date.UTC(t.year,t.month,t.day,0,t.minutes):FarmWorld.instant();
+    const stay=t.wilmingtonStay?null:{profile:FarmLife.profile.id,start,until:start+36*3600000};
+    if(t.preview)rehearsal=stay;
+    else if(FarmTogether.familyActive())FarmTogether.setStay(!!stay);
+    else if(!FarmLife.set(laterKey,stay))return;
+    closeModal();FarmGame.changeTime();
+    FarmGame.note(stay?'The four of you are staying at Susie and Mark’s.':'The family stay has ended.',4);
+  }
+  function travel(area,t){
+    if(!t.wilmingtonStay||!party.includes(FarmLife.role)||!area)return;
+    const city=FarmTowns.has(area)?FarmTowns.key:FarmTowns.cityFor(area);
+    const away=area==='rabbit'||area==='upstairs'||city&&city!=='wilmington';
+    if(!t.preview&&FarmTogether.familyActive())return;
+    const stay=t.preview?rehearsal:FarmLife.get(laterKey);
+    if(!stay)return;
+    const now=t.preview?Date.UTC(t.year,t.month,t.day,0,t.minutes):FarmWorld.instant();
+    if(!away&&(!atHouse(area)||stay.until-now>24*3600000))return;
+    const next=away?null:{...stay,until:now+36*3600000};
+    if(t.preview)rehearsal=next;else FarmLife.set(laterKey,next);
+    return !!away;
+  }
   const scene={
     mei:{x:487,y:209,face:'right',draw:sofa},
     mark:{x:487,y:258,face:'right',draw:dinner,clothes:{shirt:3,shirtColor:'#19191f',pantsColor:'#4f6882'}},
@@ -11,7 +92,7 @@ window.FarmWilmingtonVisit=(()=>{
   };
   const present=new Map();
   const active=t=>!t.preview&&!t.recording&&t.liveHoliday&&FarmTowns.vacation(t)&&FarmYears.age()===3&&
-    FarmWorld.instant()>=Date.UTC(2026,11,30,5)&&!t.bedtime;
+    FarmWorld.instant()>=Date.UTC(2026,11,30,5)&&!bedtime(t);
   const staying=a=>a.rest===Infinity&&!a.walking&&!a.carried&&!a.trip&&!a.bed&&!a.task&&
     a.x===a.anchor.x&&a.y===a.anchor.y;
   function prepare(actors,t,passable){
@@ -101,5 +182,5 @@ window.FarmWilmingtonVisit=(()=>{
       }
     }
   }
-  return {prepare,wall};
+  return {adults,party,inside,atHouse,annotate,local,visiting,bedtime,locked,message,canStay,toggle,travel,prepare,wall};
 })();

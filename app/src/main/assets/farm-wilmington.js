@@ -88,8 +88,11 @@ window.FarmWilmington=(()=>{
         if(x%6===3)r(x,y+2,1,3,navy);
       }
       frame(93,69,12,9,'#cc463c',red);r(95,70,8,6,'#343047');r(96,71,4,1,'#767394');
-      lamp(28,73,!time.late);
-      frame(19,70,12,7,teal[2]);r(22,70,6,1,ink);r(23,67,4,4,milk);r(22,66,3,2,linen);
+      if(shared)FarmNight.receiver(a,28,73);
+      else{
+        lamp(28,73,!time.late);
+        frame(19,70,12,7,teal[2]);r(22,70,6,1,ink);r(23,67,4,4,milk);r(22,66,3,2,linen);
+      }
     }
     function rabbitBed(){
       const white='#fffef2',sage='#859558',moss='#4e633c',wave='#aedbdf';
@@ -150,13 +153,13 @@ window.FarmWilmington=(()=>{
       frame(313,193,16,8,'#f3cf85');r(313,192,6,2,ink);r(314,193,4,1,gold);
       r(321,195,6,2,'#d4692c');r(321,198,6,1,teal[1]);r(315,196,4,1,wood);
       look('wilm-puppy-love',323,215,'Upstairs bookcase','Puppy Love and a manila folder',box(305,163,36,44));
-      area('Jason & Mei’s room',8,0,172,156);
+      const shared=FarmWilmingtonVisit.bedtime(time);
+      area(shared?'Family bedroom':'Jason & Mei’s room',8,0,172,156);
       paper(8,172,'#f6ce93','#dea672');windowAt(28,['#1d2537',baltic,'#435b83',blue]);
       picture(79,8);rug(32,64,95,66,violet);
       if(!time.night)for(const x of [18,29]){
         f([[x,11],[x+9,11],[x+38,104],[x+23,104]],'#fff1a954');
       }
-      const shared=window.FarmNameless?.active&&time.bedtime&&FarmTowns.vacation(time);
       littleDesk();guestBed(shared);lamp(126,74,!time.late);
       spot('mei',shared?57:63,74,108);spot('jason',shared?78:93,74,108);
       if(shared)spot('ramya',99,74,108);
@@ -167,13 +170,14 @@ window.FarmWilmington=(()=>{
         r(x+1,55,4,3,linen);r(x+2,56,2,1,gold);
       }
       look('wilm-suitcases',132,129,'Open suitcases','Both suitcases are still open. A corner of a shirt hangs over the zipper.',box(135,85,35,37));
-      look('wilm-cans',128,82,'Jason’s side','Two empty beer cans. The door is a few steps away.',box(117,49,24,27));
+      look('wilm-cans',128,82,shared?'Door side':'Jason’s side','Two empty beer cans. The door is a few steps away.',box(117,49,24,27));
       area('Ramya’s room',184,0,164,156);
       paper(186,160,'#b9c9e7','#8da9ce');windowAt(221,violet);windowAt(313,violet);picture(268,11,true);
       rug(204,65,115,69,teal);
       rabbitBed();prop('basket',322,98,16,9);
       if(!shared)spot('ramya',263,73,117);
-      berth('wilm-blue','Ramya’s rabbit quilt',['ramya'],263,117,74,39);
+      if(!shared)berth('wilm-blue','Ramya’s rabbit quilt',['ramya'],263,117,74,39);
+      else look('wilm-blue',263,117,'Rabbit quilt','Ramya took her pillow next door.',box(226,72,74,39));
       look('wilm-print',310,101,'A queen mattress on the floor','There are white rabbit faces all the way down to the pale blue waves at the hem.',box(315,79,17,21));
       area('Upstairs bathroom',350,0,114,156);bathroom(352,109,false);
       frame(359,72,13,12,linen);r(360,78,11,2,teal[2]);block('laundry',359,75,13,9);

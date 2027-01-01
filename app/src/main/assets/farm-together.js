@@ -170,6 +170,8 @@ window.FarmTogether=(()=>{
     if(state.family){
       if(msg.other!==state.other)return;
       visitors=msg.visitors||{};heard=performance.now();
+      if(typeof msg.wilmingtonStay==='boolean')state.wilmingtonStay=msg.wilmingtonStay;
+      if(typeof msg.wilmingtonResident==='boolean')state.wilmingtonResident=msg.wilmingtonResident;
       if(!hidden()&&state.accountId)window.FarmWhat?.sync();
       if(msg.people)state.people=msg.people;
       if(msg.roster)state.roster=msg.roster;
@@ -315,9 +317,14 @@ window.FarmTogether=(()=>{
     try{
       const offer=paired()&&FarmMotion.wants();
       const sent=paired()?FarmFollow.outgoing():null;
-      const msg=await api('sync',{...(offer?{wantMotion:true}:{}),
+      const wilmingtonStay=session.family?session.pendingStay:undefined;
+      const msg=await api('sync',{wilmingtonStay,...(offer?{wantMotion:true}:{}),
         ...(sent?{follow:sent.role}:{}),...(sent?.role&&!session.family?FarmAccess.credentials():{})});
       if(session!==state||busy||session.paused||hidden()||cycle!==epoch)return;
+      if(wilmingtonStay!==undefined&&wilmingtonStay===session.pendingStay&&typeof msg.wilmingtonStay==='boolean'){
+        delete session.pendingStay;
+        if(wilmingtonStay!==msg.wilmingtonStay)FarmGame.note('Family stay changed. Check the clock.',4);
+      }
       failure=0;update(msg);
       if(!session.family&&paired()&&await joinHousehold(session,msg))return;
       if(session!==state||cycle!==epoch||hidden()||busy)return;
@@ -364,6 +371,12 @@ window.FarmTogether=(()=>{
   }
   const row=['Back',menu,'porch-back'];
   let visitors={},heard=0,parked=null;
+  const staying=()=>state?.pendingStay??!!state?.wilmingtonStay;
+  const resident=()=>state?.wilmingtonResident;
+  function setStay(value){
+    if(!familyActive())return;
+    state.pendingStay=value;flush();
+  }
   const familyActive=()=>state?.family===true&&paired();
   const tabletActive=()=>!!state?.tablet&&familyActive();
   // A saved walk starts immediately, even offline. The phone proves it
@@ -400,6 +413,8 @@ window.FarmTogether=(()=>{
     const entering=epoch;
     const msg=await api(take?'take':'sync',{since:-1,position:null,resume:info.restoring},session);
     if(entering!==epoch||msg.as!==info.as||msg.state!=='together'||fromPair&&(!paired()||hidden()))throw Error('Check your character and try again.');
+    session.wilmingtonStay=msg.wilmingtonStay;
+    session.wilmingtonResident=msg.wilmingtonResident;
     session.cacheId=bindView(info);
     session.previous=localStorage.getItem(Homestead.storyKey);
     if(state){
@@ -833,5 +848,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();FarmMessages.open();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {what,menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,tiltNote,tiltHost,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
+  return {staying,resident,setStay,what,menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,tiltNote,tiltHost,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
 })();

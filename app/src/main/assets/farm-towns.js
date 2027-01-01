@@ -341,7 +341,7 @@ window.FarmTowns=(()=>{
     // A time-travel visit uses the time entered on the Wilmington clock.
     return n>=20261220&&(n<20270102||n===20270102&&t.minutes<departure&&FarmLife.get('familyFlightLeg',0)!==2);
   };
-  const vacation=t=>!FarmLife.visiting&&FarmLife.household&&holiday(t);
+  const vacation=t=>!FarmLife.visiting&&FarmLife.household&&(t.wilmingtonStay||holiday(t));
   function sitters(t){
     const mother={...AvatarMaker.preset(7,'Female'),visualAge:32,skin:'#efb48a',eyes:'#412630',
       shirt:11,shirtColor:'#be4b42',hair:9,hairColor:'#291e28',glasses:0,hat:0};
