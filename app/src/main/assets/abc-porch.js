@@ -236,19 +236,19 @@ window.ABCPorch=(()=>{
       'Luna, tell us about your favourite toy.'
     ]],
     mei:['Mommy',[
-      'Show Mommy your favourite toy.',
+      'Mommy, can you count to ten? Odd numbers in Chinese, even numbers in English!',
       'Can you make a funny face with Mommy?',
-      'Ask Mommy to write your name in Chinese.',
+      'Mommy, can you write my name in Chinese with your eyes closed?',
       'Ask Mommy for a butterfly kiss.',
       'Bring Mommy a book you love.',
-      'Ask Mommy what colour she likes best.',
-      'Can you sing Mommy a song?',
-      'Write “moon” in Chinese with Mommy.',
+      'Mommy, can you make two socks argue in Chinese?',
       'Can you copy Mommy’s smile?',
+      'Write “moon” in Chinese with Mommy.',
+      'Mommy, can you sing in Chinese and switch to English when I clap?',
       'Pretend to be a sleepy kitten with Mommy.'
     ]],
     ramya:['Ramya',[
-      'Ask Ramya to count to three in her language.',
+      'Ramya, can you count down from ten and quack instead of saying five?',
       'Give Ramya a big wave!',
       'Can you make Ramya giggle?',
       'Ask Ramya to wiggle her ears.',

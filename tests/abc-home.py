@@ -102,9 +102,11 @@ def run(browser):
         if not picked:
             # Inspect a full rotation, independent of the saved first turn.
             prompts = [line.lower() for _, line, _ in turns]
+            assert ('mei', 'Mommy, can you count to ten? Odd numbers in Chinese, even numbers in English!') in [
+                (who, line) for who, line, _ in turns]
             for line in prompts:
-                if 'chinese' in line or 'mandarin' in line:
-                    assert not re.search(r'\b(count|say)\b', line), line
+                assert 'count to three in' not in line, line
+                assert not re.search(r'how (do you|to) say .* in (chinese|mandarin)', line), line
             assert sum(bool(re.search(r'\b(draw|write|trace|paint)\b', line)) for line in prompts) >= 2
         for who, line, spoken in turns:
             assert spoken == line and names[who] in line
