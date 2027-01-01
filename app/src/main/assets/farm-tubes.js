@@ -688,7 +688,8 @@ window.FarmTubes=(()=>{
       function add(format,version){
         if(!recording(track,format,movies,version))return;
         const name=track.title+(version?' · '+editionLabel(version,track.filmOnly):format==='mp3'?' · Audio':'');
-        rows.push({key:track.source+'-'+format+(version||''),name,track,format,version});
+        const rowTrack=track.filmOnly?{...track,poster:editionsOf(track.source)[version-1].poster}:track;
+        rows.push({key:track.source+'-'+format+(version||''),name,track:rowTrack,format,version});
       }
       if(!track.filmOnly)add('mp4');
       for(const cut of editionsOf(track.source))add('film',cut.version);

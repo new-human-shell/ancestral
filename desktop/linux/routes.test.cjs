@@ -13,6 +13,7 @@ assert.equal(route(game.href + 'api/together','POST'), 'network');
 assert.equal(route(game.origin + '/api/ancestral/v1/inbox','POST'), 'network');
 assert.equal(route(game.href + 'app.js','POST'), null);
 for (const film of ['v6/Bound-2-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v7/100-Years-Yahweh.mp4',
+                    'v15/Milk-and-Honey-Yahweh-V2.mp4', 'v15/100-Years-Yahweh-V2.mp4',
                     'v8/Elastic-Heart-Yahweh.mp4', 'v11/Elastic-Heart-YHWH-Abraham-V2.mp4', 'v9/From-Gods-Perspective-YHWH.mp4',
                     'v10/I-Drink-Your-Milkshake-YHWH.mp4', 'v14/My-Eyes.mp4',
                     'v12/Chandelier-Yahweh-V3.mp4', 'v12/Take-Me-to-Church-Yahweh-V3.mp4']) {

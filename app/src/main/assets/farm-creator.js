@@ -16,9 +16,15 @@ window.FarmCreator=(()=>{
     {id:'gods-perspective',title:'From God’s Perspective',artist:'YHWH',length:'4:02',source:'YHWH_PIANO1',
       cuts:['https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4']},
     {id:'100-years',title:'100 Years',artist:duo,length:'1:42',source:'YHWH_SHORT2',
-      cuts:['https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4']},
+      cuts:[
+        'https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4',
+        'https://ld0.org/ancestral/tubes/v15/100-Years-Yahweh-V2.mp4'
+      ]},
     {id:'milk-honey',title:'Milk & Honey',artist:duo,length:'1:33',source:'YHWH_SHORT1',
-      cuts:['https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4']},
+      cuts:[
+        'https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4',
+        'https://ld0.org/ancestral/tubes/v15/Milk-and-Honey-Yahweh-V2.mp4'
+      ]},
     {id:'bound-2',title:'Bound 2',artist:duo,length:'4:13',source:'BBAtAM7vtgc',
       cuts:['https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4']},
     {id:'chandelier',title:'Chandelier',artist:duo,length:'3:51',source:'2vjPBrBU-TM',
@@ -36,9 +42,9 @@ window.FarmCreator=(()=>{
   ];
   // Append releases in order. The last cut is the one offered in Tubes.
   const catalog=new Map(works.map(work=>[work.source,work.cuts.map((url,i)=>({
-    source:'pixel-'+work.id+(i?'-v'+(i+1):''),name:url.split('/').pop(),format:'mp4',version:i+1,url
+    source:'pixel-'+work.id+(i?'-v'+(i+1):''),name:url.split('/').pop(),format:'mp4',version:i+1,url,poster:poster(work,i+1)
   }))]));
-  const poster=(work,version)=>'art/creator-'+work.id+'-'+version+'.webp';
+  function poster(work,version){return 'art/creator-'+work.id+'-'+version+'.webp';}
   // One dusk over the lake, drawn on the same grid as YHWH's smoke.
   function dusk(canvas){
     const d=canvas.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
@@ -297,6 +303,6 @@ window.FarmCreator=(()=>{
   }
   // A film can be saved and played in Videos without a corresponding song
   // in the Tubes playlist. Keep the two catalogs independent.
-  const tracks=works.map(work=>({title:work.title,where:work.artist,source:work.source,filmOnly:true,poster:poster(work,1)}));
+  const tracks=works.map(work=>({title:work.title,where:work.artist,source:work.source,filmOnly:true}));
   return {open,catalog,tracks};
 })();

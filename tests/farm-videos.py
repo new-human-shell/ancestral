@@ -170,21 +170,26 @@ def run(browser, clip):
     # Creator premieres can be downloaded and played offline without a Tubes playlist entry.
     ev("""saved.push({key:'bound',source:'pixel-bound-2',name:'Bound-2-Yahweh.mp4'},
                      {key:'years',source:'pixel-100-years',name:'100-Years-Yahweh.mp4'},
+                     {key:'years2',source:'pixel-100-years-v2',name:'100-Years-Yahweh-V2.mp4'},
                      {key:'milk',source:'pixel-milk-honey',name:'Milk-and-Honey-Yahweh.mp4'},
+                     {key:'milk2',source:'pixel-milk-honey-v2',name:'Milk-and-Honey-Yahweh-V2.mp4'},
                      {key:'heart',source:'pixel-elastic-heart',name:'Elastic-Heart-Yahweh.mp4'},
                      {key:'heart2',source:'pixel-elastic-heart-v2',name:'Elastic-Heart-YHWH-Abraham-V2.mp4'},
                      {key:'piano',source:'pixel-gods-perspective',name:'From-Gods-Perspective-YHWH.mp4'},
                      {key:'eyes',source:'pixel-my-eyes',name:'My-Eyes.mp4'},
                      {key:'shake',source:'pixel-milkshake',name:'I-Drink-Your-Milkshake-YHWH.mp4'});
           closeModal();FarmVideos.open()""")
-    expect(rows).to_have_count(13)
+    expect(rows).to_have_count(15)
+    assert ev("FarmTubes.videos.downloads().then(rows=>rows.filter(r=>r.track.filmOnly).every(r=>"
+              "r.track.poster===FarmCreator.catalog.get(r.track.source)[r.version-1].poster))")
     for title,artist,key in [('Bound 2','YHWH & Abraham','bound'), ('100 Years','YHWH & Abraham','years'),
-                             ('Milk & Honey','YHWH & Abraham','milk'), ('Elastic Heart','YHWH & Abraham','heart'),
+                             ('100 Years','YHWH & Abraham','years2'), ('Milk & Honey','YHWH & Abraham','milk'),
+                             ('Milk & Honey','YHWH & Abraham','milk2'), ('Elastic Heart','YHWH & Abraham','heart'),
                              ('Elastic Heart','YHWH & Abraham','heart2'),
                              ('From God’s Perspective','YHWH','piano'),
                              ('My Eyes','YHWH & IX','eyes'),
                              ('I Drink Your Milkshake','YHWH & IX','shake')]:
-        version=2 if key=='heart2' else 1
+        version=2 if key.endswith('2') else 1
         film=rows.filter(has_text=f'{title} · Version {version}')
         expect(film).to_have_count(1)
         expect(film).to_contain_text(artist)

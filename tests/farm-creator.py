@@ -14,11 +14,13 @@ films = ['https://ld0.org/ancestral/tubes/' + path for path in (
     'v14/My-Eyes.mp4',
     'v10/I-Drink-Your-Milkshake-YHWH.mp4',
     'v9/From-Gods-Perspective-YHWH.mp4',
-    'v7/100-Years-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v6/Bound-2-Yahweh.mp4',
+    'v7/100-Years-Yahweh.mp4', 'v15/100-Years-Yahweh-V2.mp4',
+    'v7/Milk-and-Honey-Yahweh.mp4', 'v15/Milk-and-Honey-Yahweh-V2.mp4', 'v6/Bound-2-Yahweh.mp4',
     'v8/Elastic-Heart-Yahweh.mp4', 'v11/Elastic-Heart-YHWH-Abraham-V2.mp4',
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4', 'v12/Chandelier-Yahweh-V3.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4', 'v12/Take-Me-to-Church-Yahweh-V3.mp4')]
-sources = ['pixel-my-eyes', 'pixel-milkshake', 'pixel-gods-perspective', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2',
+sources = ['pixel-my-eyes', 'pixel-milkshake', 'pixel-gods-perspective', 'pixel-100-years', 'pixel-100-years-v2',
+           'pixel-milk-honey', 'pixel-milk-honey-v2', 'pixel-bound-2',
            'pixel-elastic-heart', 'pixel-elastic-heart-v2',
            'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-chandelier-v3',
            'pixel-church', 'pixel-church-v2', 'pixel-church-v3']
@@ -29,9 +31,10 @@ titles = {
     '100-years': ('100 Years', '1:42'), 'milk-honey': ('Milk & Honey', '1:33'), 'bound-2': ('Bound 2', '4:13'),
     'elastic-heart': ('Elastic Heart', '5:07'), 'chandelier': ('Chandelier', '3:51'), 'church': ('Take Me to Church', '4:16')
 }
-latest = [('my-eyes', 1), ('milkshake', 1), ('elastic-heart', 2), ('gods-perspective', 1), ('100-years', 1),
-          ('milk-honey', 1), ('bound-2', 1), ('chandelier', 3), ('church', 3)]
-earlier = [('elastic-heart', 1), ('chandelier', 1), ('chandelier', 2), ('church', 1), ('church', 2)]
+latest = [('my-eyes', 1), ('milkshake', 1), ('elastic-heart', 2), ('gods-perspective', 1), ('100-years', 2),
+          ('milk-honey', 2), ('bound-2', 1), ('chandelier', 3), ('church', 3)]
+earlier = [('elastic-heart', 1), ('100-years', 1), ('milk-honey', 1),
+           ('chandelier', 1), ('chandelier', 2), ('church', 1), ('church', 2)]
 
 
 def index(key, version):
@@ -189,11 +192,13 @@ def run(browser, clip):
     shelf(True)
     playing(films[index('church', 3)])
     expect(p.locator('.creator-bar button:visible')).to_have_count(3)
-    heart = sources.index('pixel-elastic-heart')
-    poster('elastic-heart', 1).tap()
-    playing(films[heart])
-    p.tap('.creator-bar button:last-child')
-    playing(films[sources.index('pixel-elastic-heart-v2')])
+    for key in ('elastic-heart', '100-years', 'milk-honey'):
+        poster(key, 1).tap()
+        playing(films[index(key, 1)])
+        expect(p.locator('.creator-bar button:visible')).to_have_count(2)
+        p.tap('.creator-bar button:last-child')
+        playing(films[index(key, 2)])
+        expect(video).to_have_attribute('poster', f'art/creator-{key}-2.webp')
     chandelier = sources.index('pixel-chandelier')
     poster('chandelier', 1).tap()
     playing(films[chandelier])

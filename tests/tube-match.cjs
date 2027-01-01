@@ -61,6 +61,13 @@ for(const [id,work,fileName] of [['2vjPBrBU-TM','chandelier','Chandelier'],['PVj
     [3,'pixel-'+work+'-v3',base+'v12/'+fileName+'-Yahweh-V3.mp4']
   ]);
 }
+for(const [id,work,fileName] of [['YHWH_SHORT1','milk-honey','Milk-and-Honey'],['YHWH_SHORT2','100-years','100-Years']]){
+  const base='https://ld0.org/ancestral/tubes/';
+  assert.deepEqual(Array.from(window.FarmCreator.catalog.get(id), cut=>[cut.version,cut.source,cut.url,cut.poster]),[
+    [1,'pixel-'+work,base+'v7/'+fileName+'-Yahweh.mp4','art/creator-'+work+'-1.webp'],
+    [2,'pixel-'+work+'-v2',base+'v15/'+fileName+'-Yahweh-V2.mp4','art/creator-'+work+'-2.webp']
+  ]);
+}
 for(const [source,cuts] of window.FarmCreator.catalog){
   const track=tracks.find(t=>t.source===source)||window.FarmCreator.tracks.find(t=>t.source===source);
   const original=file('YHWH playlist - '+track.title+'.mp4',source);
