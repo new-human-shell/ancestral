@@ -50,6 +50,7 @@ CASES = {
     'farm-panera-elders': 'farm-missionaries.js farm-cafe-art.js farm-regulars.js farm-town.js farm-day.js',
     'farm-wasatch-elders': 'farm-missionaries.js farm-visits.js',
     'farm-hayes': 'avatar.js farm-family-history.js',
+    'farm-calendar': 'farm-family-history.js farm-day.js farm-years.js',
     'farm-alumni': 'farm-alumni.js',
     'farm-postmarks': 'farm-friends.js farm-cards.js',
     'farm-contact-tabs': 'farm-directory.js farm-contact-import.js',

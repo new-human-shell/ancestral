@@ -5,7 +5,9 @@ window.FarmFamilyHistory=(()=>{
   function toggle(){FarmLife.set('oldCalendar',!FarmLife.get('oldCalendar',false));}
   function yearLabels(t){
     const year=t.year+FarmYears.age()-3;
-    const n=year-2017-(t.month<7||t.month===7&&t.day<21?1:0);
+    // The eclipse starts year zero. Every subsequent P.A. year starts on January 1.
+    let n=year-2017;
+    if(n<=0&&(t.month<7||t.month===7&&t.day<21))n--;
     const hex=Math.abs(n).toString(16).toUpperCase().padStart(2,'0');
     return {old:String(year),'P.A.':'0x'+hex+' '+(n<0?'B.A.':'P.A.')};
   }

@@ -243,12 +243,13 @@ static void controls(void) {
         "Come back in a minute to harvest.");
 }
 
-/* Same August 21 epoch as farm-family-history.js, using local civil time. */
+/* Match farm-family-history.js: the eclipse starts year zero, then January 1 advances it. */
 static void farm_clock(char *out, size_t len, bool old, int zoom, time_t now) {
     struct tm tm;
     if (!localtime_r(&now, &tm)) { *out = 0; return; }
     int year = tm.tm_year + 1900;
-    int pa = year - 2017 - (tm.tm_mon < 7 || (tm.tm_mon == 7 && tm.tm_mday < 21));
+    int pa = year - 2017;
+    if (pa <= 0 && (tm.tm_mon < 7 || (tm.tm_mon == 7 && tm.tm_mday < 21))) pa--;
     char label[30];
     if (old) snprintf(label, sizeof label, "%d", year);
     else snprintf(label, sizeof label, "0x%02X %s", (unsigned)abs(pa), pa < 0 ? "B.A." : "P.A.");
