@@ -39,14 +39,28 @@ def run(browser, clip):
       window.saved=[
         {key:'a',source:'tH2w6Oxx0kQ',name:'My renamed song.mp4'},
         {key:'b',name:'sia-chandelier.mp3'},
-        {key:'c',source:'pixel-chandelier',name:'Chandelier-Reanimated.webm'},
+        {key:'c',source:'pixel-chandelier',name:'Chandelier-Starlight.mp4'},
         {key:'d',name:'not a download.mp4'}];
-      window.trees=[];window.released=[];window.opened=[];window.requests=[];
+      window.trees=[];window.released=[];window.opened=[];window.requests=[];window.removed=[];
+      const handles=new Map();
       window.TubeFiles={request(raw){
-        const {id,op,folder,url,key}=JSON.parse(raw);
+        const {id,op,folder,url,key,source}=JSON.parse(raw);
         requests.push(op);
         const reply=data=>queueMicrotask(()=>window.dispatchEvent(new CustomEvent('tubes-reply',{detail:{id,...data}})));
-        if(op==='inventory'||op==='movies')return reply({movies:saved.map(m=>({...m,key:op==='movies'?'play-'+m.key:m.key}))});
+        if(op==='inventory'||op==='movies')return reply({movies:saved.map(m=>{
+          const row={...m};
+          if(m.source)row.removable=true;
+          if(op==='movies'){row.key='play-'+m.key;handles.set(row.key,row);}
+          return row;
+        })});
+        if(op==='removeTubeDownload'){
+          const row=handles.get(key);
+          if(!row?.removable||row.source!==source)return reply({error:'Choose a download again.'});
+          handles.delete(key);
+          removed.push({key,source});
+          saved=saved.filter(m=>'play-'+m.key!==key);
+          return reply({removed:true});
+        }
         if(op==='videoFolders')return reply({folders:structuredClone(trees)});
         if(op==='addVideoFolder'){
           const row={key:'A',label:'Movies & <home>',files:[]};
@@ -56,6 +70,7 @@ def run(browser, clip):
           trees=trees.filter(t=>t.key!==folder);return reply({removed:true});
         }
         if(op==='openVideo'||op==='play'){
+          if(op==='play'&&!handles.delete(key))return reply({error:'Invalid playback handle.'});
           opened.push(key);
           return reply({url:'/tube-movies/'+crypto.randomUUID()+'.webm'});
         }
@@ -99,8 +114,44 @@ def run(browser, clip):
     page.tap('[data-movie=toggle]')
     ev('handleBack()')
     assert ev('released.length===2')
+    ev("saved.push({key:'e',source:'2vjPBrBU-TM',name:'Chandelier original.mp4'})")
     ev("closeModal(); FarmVideos.open()")
     expect(page.locator('[data-reels=downloads]')).to_have_attribute('aria-pressed','true')
+    # Cancel leaves playback alone. Confirming on the next long press
+    # removes only the animation with a fresh native key.
+    expect(rows).to_have_count(3)
+    film=rows.filter(has_text='16-bit')
+    film.tap()
+    expect(video).to_have_js_property('readyState',4)
+    touch=page.context.new_cdp_session(page)
+    dialog=page.locator('dialog.tube-manage')
+    def hold_film():
+        film.scroll_into_view_if_needed()
+        box=film.bounding_box()
+        point=dict(x=box['x']+box['width']/2,y=box['y']+box['height']/2)
+        touch.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[point]))
+        page.clock.run_for(640)
+        touch.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        # The confirmation can appear directly beneath the first finger.
+        assert ev("!requests.includes('removeTubeDownload')")
+        expect(dialog).to_be_visible()
+        expect(dialog.locator('button.tube-remove')).to_contain_text('Chandelier-Starlight.mp4')
+    hold_film()
+    dialog.locator('button.tube-keep').tap()
+    expect(dialog).not_to_be_visible()
+    assert ev("!requests.includes('removeTubeDownload')&&released.length===2&&opened.length===3")
+    expect(video).to_be_visible()
+    hold_film()
+    dialog.locator('button.tube-remove').tap()
+    expect(dialog).not_to_be_visible()
+    expect(video).to_have_count(0)
+    expect(film).to_have_count(0)
+    expect(rows).to_have_count(2)
+    expect(rows.first).to_contain_text('Chandelier')
+    expect(rows.last).to_contain_text('Audio')
+    assert ev('removed')==[{'key':'play-c','source':'pixel-chandelier'}]
+    assert ev("saved.map(m=>m.key).join()==='b,d,e'&&released.length===3&&opened.length===3")
+    assert ev("trees[0].files.map(f=>f.key).join()==='k1,k2'")
     page.tap('[data-reels=device]')
     expect(rows).to_have_count(2)
     ev('trees[0].files.shift();document.dispatchEvent(new Event("visibilitychange"))')
@@ -124,4 +175,4 @@ if __name__=='__main__':
         clip=movies['clip'](Path(td),'movie.webm','320x180')
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             run(browser,clip['buffer'])
-    print('PASS local-only downloads, deleted copies, persistent folder refresh, playback and removal')
+    print('PASS local playback, long-press download removal, deleted copies and folder refresh')

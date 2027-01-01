@@ -23,15 +23,27 @@ struct TubeMovie: Sendable {
     // The standard player still accepts exactly its original recording IDs.
     struct Animation: Sendable {
         let name: String
+        let root: String
         let size: Int
         let sha256: String
     }
     static let animations = [
-        "pixel-chandelier": Animation(name:"Chandelier-Reanimated.webm",
-                                      size:27514848,sha256:"3c7bde6ae94da1efa24acae20b1549584bbd66edcae7da82cfd4bd7be6033456"),
+        "pixel-chandelier": Animation(name:"Chandelier-Starlight.mp4",
+                                      root:"https://ld0.org/ancestral/tubes/v3/",
+                                      size:135676341,sha256:"768abedd73966098bfce64ce4474e7341a1e1baa741288c6e6891583c28f1617"),
         "pixel-church": Animation(name:"Take-Me-to-Church-Reanimated.mp4",
+                                  root:"https://ld0.org/ancestral/tubes/v2/",
                                   size:17110847,sha256:"48f0c5fed9228d6d0c9cb643728d3cf550903dc63a13ebee1143db1f52771446")
     ]
+    private static func baseName(_ name: String) -> String {
+        name.lowercased().replacingOccurrences(of:#"\s*\(\d+\)(?=\.[a-z0-9]+$)"#,with:"",options:.regularExpression)
+    }
+    private static let retired = ["chandelier-reanimated.mp4","chandelier-reanimated.webm","chandelier-ancestral.webm"]
+    static func reserved(_ name: String) -> Bool {
+        let base = baseName(name)
+        return retired.contains(base) || animations.values.contains { $0.name.lowercased() == base }
+    }
+
     static func validDownload(_ source: String) -> Bool {
         animations[source] != nil || validSource(source)
     }
@@ -44,7 +56,7 @@ struct TubeMovie: Sendable {
         return url
     }
 
-    private struct Receipt: Codable {
+    private struct Receipt: Codable, Equatable, Sendable {
         let source, folder, name: String
         let size: Int
         let modified: Date?
@@ -75,6 +87,9 @@ struct TubeMovie: Sendable {
     let modified: Date?
     let source: String?
     var temporary: LocalCopy?
+    private var receipt: Receipt?
+    var removable: Bool { receipt?.modified != nil }
+    var stale = false
     var format: String { url.pathExtension.lowercased() }
     var mime: String {
         switch format {
@@ -202,22 +217,24 @@ struct TubeMovie: Sendable {
         func add(_ file: URL, key: String, scope: URL? = nil) {
             guard ["mp4","mp3","webm"].contains(file.pathExtension.lowercased()), !seen.contains(file.path),
                   let info = attributes(file), let size = info.fileSize else { return }
-            let receipt = index[key + "/" + file.lastPathComponent]
-            let owner = receipt?.size == size && receipt?.modified == info.contentModificationDate ? receipt?.source : nil
-            // Leave older paired MP4s on disk, but don't let them hide the
-            // full download. Files can add a numeric suffix on a name clash.
-            if let owner, let film = animations[owner], film.size != size { return }
-            let name = file.lastPathComponent.lowercased()
-            if owner == nil, name.contains("-reanimated") {
-                let base = name.replacingOccurrences(of:#"\s*\(\d+\)(?=\.[a-z0-9]+$)"#,with:"",options:.regularExpression)
-                if base == "chandelier-reanimated.mp4" { return }
+            let saved = index[key + "/" + file.lastPathComponent]
+            let receipt = saved?.size == size && saved?.modified == info.contentModificationDate ? saved : nil
+            let owner = receipt?.source
+            let requested = owner.map { sources.contains($0) } ?? false
+            if scope != nil && !requested { return }
+            // An older receipt can identify a removable copy, never the new cut.
+            // Ignore unmanaged older files without deleting them from Files.
+            let base = baseName(file.lastPathComponent)
+            var outdated = false
+            if let owner, let film = animations[owner] {
+                outdated = film.name.lowercased() != base || film.size != size
+            } else if owner == nil {
+                if retired.contains(base) { return }
                 if let film = animations.values.first(where:{ $0.name.lowercased() == base }), film.size != size { return }
             }
-            if scope != nil {
-                guard let owner, sources.contains(owner) else { return }
-            }
             seen.insert(file.path)
-            found.append(TubeMovie(url:file,scope:scope,size:size,modified:info.contentModificationDate,source:owner))
+            found.append(TubeMovie(url:file,scope:scope,size:size,modified:info.contentModificationDate,
+                                   source:owner,receipt:requested ? receipt : nil,stale:outdated))
         }
         // Look up known names directly, even in folders too large to enumerate.
         var checked = [String:Int]()
@@ -249,6 +266,31 @@ struct TubeMovie: Sendable {
             }
         }
         return found
+    }
+
+    // Only the one-use native movies handle and our original receipt authorize
+    // removal. A folder listing, a picked video or a matching name never does.
+    func removeDownload() async -> Bool {
+        guard let receipt, let modified, receipt.modified == modified,
+              source == receipt.source, url.lastPathComponent == receipt.name else { return false }
+        if let scope, !scope.startAccessingSecurityScopedResource() { return false }
+        defer { scope?.stopAccessingSecurityScopedResource() }
+        guard let root = scope?.resolvingSymlinksInPath() ?? Self.location(receipt.folder),
+              url.deletingLastPathComponent().path == root.path else { return false }
+        var issue: NSError?
+        var removed = false
+        NSFileCoordinator().coordinate(writingItemAt:url,options:.forDeleting,error:&issue) { target in
+            // New URL avoids prefetched directory metadata. Never recursively
+            // remove a directory or follow a substituted symlink.
+            let file = URL(fileURLWithPath:target.path)
+            guard target.path == url.path, file.resolvingSymlinksInPath().path == url.path,
+                  Self.receipts.contains(receipt), let info = Self.attributes(file),
+                  info.fileSize == receipt.size, info.contentModificationDate == modified else { return }
+            removed = Darwin.unlink(file.path) == 0
+        }
+        guard removed else { return false }
+        Self.receipts = Self.receipts.filter { $0 != receipt }
+        return true
     }
 
     // Open a fresh descriptor per WebKit range. Never hold a Files permission
@@ -316,21 +358,31 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
     }
     private var folderScan: Task<Void,Never>?
     private var folderMovies = [String:[String:TubeMovie]]()
-    private var scan: Task<Void,Never>?
+    // A search or a long press can overlap an open version chooser. Keep a
+    // bounded set of independent lookups and consume each handle at most once.
+    private let lookupLimit = 4
+    private var scans = [Task<Void,Never>]()
     private var inventory: Task<Void,Never>?
-    private var candidates = [String:TubeMovie]()
+    private var choices = [[String:TubeMovie]]()
+    private func consume(_ key: String) -> TubeMovie? {
+        for index in choices.indices {
+            if let file = choices[index].removeValue(forKey:key) { return file }
+        }
+        return nil
+    }
     private(set) var playing = [String:TubeMovie]()
     private var videoHandles = Set<String>()
     let soundtrack = LocalSoundtrack()
     func clearPlayback() {
-        scan?.cancel()
+        for scan in scans { scan.cancel() }
+        scans.removeAll()
         inventory?.cancel()
         selection?.cancel()
         folderScan?.cancel()
         folderMovies.removeAll()
         picking = nil
         soundtrack.stop()
-        candidates.removeAll()
+        choices.removeAll()
         playing.removeAll()
         videoHandles.removeAll()
     }
@@ -345,6 +397,7 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
         return path
     }
     private var task: Task<Void,Never>?
+    private var removing = false
     private var transfer: UUID?
     private var state: [String:Any] = [
         "busy":false, "done":false, "error":false, "message":"", "percent":-1, "name":"", "source":""
@@ -367,21 +420,53 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
                   sources.allSatisfy(TubeMovie.validDownload)
             else { send(["movies":[]]); return }
             if shelf { inventory?.cancel() }
-            else { scan?.cancel(); candidates.removeAll() }
+            else if scans.count >= lookupLimit { scans.removeFirst().cancel() }
             let grants = folders.compactMapValues { $0["bookmark"] as? Data }
             let lookup = Task {
-                let files = await TubeMovie.scan(Set(sources),grants:grants)
+                var ids = Set(sources)
+                // A song row can offer both editions even when the original
+                // was saved in a folder outside the app.
+                for (recording,film) in [("2vjPBrBU-TM","pixel-chandelier"),("PVjiKRfKpPI","pixel-church")]
+                    where ids.contains(recording) || ids.contains(film) {
+                    ids.insert(recording)
+                    ids.insert(film)
+                }
+                let files = await TubeMovie.scan(ids,grants:grants)
                 guard !Task.isCancelled else { send(["movies":[]]); return }
-                let result = files.enumerated().map { index, file -> [String:String] in
+                var batch = [String:TubeMovie]()
+                let result = files.enumerated().map { index, file -> [String:Any] in
                     let key = shelf ? String(index) : UUID().uuidString
-                    if !shelf { self.candidates[key] = file }
-                    var row = ["key":key,"name":file.url.lastPathComponent]
-                    row["source"] = file.source
+                    if !shelf { batch[key] = file }
+                    var row: [String:Any] = ["key":key,"name":file.url.lastPathComponent]
+                    if let source = file.source { row["source"] = source }
+                    if file.removable { row["removable"] = true }
+                    if file.stale { row["stale"] = true }
                     return row
+                }
+                if !shelf {
+                    if choices.count >= lookupLimit { choices.removeFirst() }
+                    choices.append(batch)
                 }
                 send(["movies":result])
             }
-            if shelf { inventory = lookup } else { scan = lookup }
+            if shelf { inventory = lookup } else { scans.append(lookup) }
+        case "removeTubeDownload":
+            guard task == nil, !removing else { send(["error":"Finish the current download first."]); return }
+            guard UIApplication.shared.applicationState == .active,
+                  let source = body["source"] as? String, TubeMovie.validDownload(source),
+                  let key = body["key"] as? String, let file = consume(key),
+                  file.removable, file.source == source
+            else { send(["error":"Choose the download again in Tubes."]); return }
+            removing = true
+            Task {
+                defer { removing = false }
+                guard await file.removeDownload() else {
+                    send(["error":"Couldn’t remove this download. Check the file in Files."]); return
+                }
+                for (path, item) in playing where item.url == file.url { release(path) }
+                choices = choices.map { batch in batch.filter { $0.value.url != file.url } }
+                send(["removed":true])
+            }
         case "videoFolders":
             listVideoFolders(send)
         case "removeVideoFolder":
@@ -393,8 +478,8 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
         case "play", "openVideo":
             guard let key = body["key"] as? String else { send(["error":"File unavailable."]); return }
             let item = op == "openVideo" ? folderMovies.values.lazy.compactMap { $0[key] }.first
-                                         : candidates.removeValue(forKey:key)
-            guard let file = item else { send(["error":"File unavailable."]); return }
+                                         : consume(key)
+            guard let file = item, !file.stale else { send(["error":"File unavailable."]); return }
             if playing.count - videoHandles.count >= 4,
                let old = playing.keys.first(where:{ !videoHandles.contains($0) }) { release(old) }
             send(["url":register(file)])
@@ -420,7 +505,7 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
             if op == "pickVideos" { chooseVideos(from:host) }
             else { openFiles(from:host,videos:false,videoFolder:op == "addVideoFolder") }
         case "start":
-            guard task == nil else { send(["error":"Finish the current download first."]); return }
+            guard task == nil, !removing else { send(["error":"Finish the current download first."]); return }
             guard UIApplication.shared.applicationState == .active,
                   let source = body["source"] as? String, TubeMovie.validDownload(source),
                   let format = body["format"] as? String,
@@ -435,7 +520,7 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
                 }
             } else if !["mp3","mp4"].contains(format) {
                 send(["error":"Choose MP3 or MP4."]); return
-            } else if TubeMovie.animations.values.contains(where:{ $0.name.lowercased() == name.lowercased() }) {
+            } else if TubeMovie.reserved(name) {
                 send(["error":"That name is reserved for an animation. Choose another name."]); return
             }
             let bookmark = folders[folder]?["bookmark"] as? Data
@@ -645,8 +730,7 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
 private enum TubeTransfer {
     // Each gold download is a complete movie. Publish the verified bytes as-is.
     private static func download(_ film: TubeMovie.Animation, to directory: URL) async throws -> URL {
-        let root = "https://ld0.org/ancestral/tubes/v2/"
-        guard let url = URL(string:root + film.name) else { throw URLError(.badURL) }
+        guard let url = URL(string:film.root + film.name) else { throw URLError(.badURL) }
         var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:30)
         request.httpShouldHandleCookies = false
         let (temp, response) = try await URLSession.shared.download(for:request,delegate:HomesteadTransport.shared)

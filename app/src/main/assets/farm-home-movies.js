@@ -54,7 +54,7 @@ window.FarmHomeMovies=(()=>{
     const seek=find('.movie-strip input'),hint=find('.movie-stage output'),tools=find('.movie-tools');
     const levels=find('.movie-volume'),slider=levels.querySelector('input');
     const rates=[1,1.25,1.5,2,.5,.75];
-    let disposed=false,soundtrack,url='',speed=0,fade,tap,drag,level=1,hideTimer,minimized=false;
+    let disposed=false,soundtrack,url='',started=false,speed=0,fade,tap,drag,level=1,hideTimer,minimized=false;
     const label=(id,text,glyph)=>{
       const b=at(id);
       if(b.title!==text){b.title=text;b.setAttribute('aria-label',text);b.innerHTML=icon(glyph);}
@@ -82,12 +82,16 @@ window.FarmHomeMovies=(()=>{
       if(visible&&!minimized&&!video.paused&&!video.ended&&!drag)
         hideTimer=setTimeout(()=>{if(!tools.querySelector(':focus-visible'))controls(false);},2750);
     }
+    function loaded(){
+      if(!url||started)return;
+      started=true;ready?.();
+    }
     function play(){
       const source=url;
       video.play().catch(error=>{
         if(source!==url||video.error||error.name==='AbortError')return;
         if(error.name!=='NotAllowedError'){failed();return;}
-        ready?.();show('Tap Play to start.');
+        loaded();show('Tap Play to start.');
       });
     }
     function release(){
@@ -104,22 +108,31 @@ window.FarmHomeMovies=(()=>{
       find('.movie-title').textContent=name;
       video.setAttribute('aria-label',name);
       seek.max=0;seek.disabled=true;find('.movie-clock span').textContent='0:00';
-      video.src=url=src;
+      started=false;video.src=url=src;
       soundtrack=FarmSoundtrack.bind(movie,{url:handle,title:name,play,volume,end:()=>step?.(1,true)});
       video.playbackRate=rates[speed];transport();play();
     }
-    video.onloadedmetadata=()=>{
-      if(!audio&&!video.videoWidth){video.pause();failed();return;}
+    function dimensions(){
       player.classList.toggle('movie-tall',!audio&&video.videoHeight>video.videoWidth);
+    }
+    if(!audio)video.onresize=dimensions;
+    video.onloadedmetadata=()=>{
+      // A WebView can expose duration before the first decoded frame has
+      // dimensions. Let the video resize event correct the layout.
+      dimensions();
       if(track?.start>0&&track.start<video.duration)video.currentTime=track.start;
-      video.playbackRate=rates[speed];
+      video.playbackRate=rates[speed];loaded();
     };
     video.ondurationchange=()=>{
       const end=video.duration;
       seek.disabled=!Number.isFinite(end)||end<=0;
       seek.max=seek.disabled?0:end;find('.movie-clock span').textContent=stamp(end);
     };
-    video.onplaying=()=>{if(url){ready?.();controls(true);transport();}};
+    video.onplaying=()=>{
+      if(!url)return;
+      if(!audio&&!video.videoWidth){video.pause();failed();return;}
+      dimensions();loaded();controls(true);transport();
+    };
     video.onplay=()=>{player.dataset.score='mute';};
     video.ontimeupdate=video.onvolumechange=transport;
     video.onpause=()=>{delete player.dataset.score;controls(true);transport();};
@@ -240,7 +253,7 @@ window.FarmHomeMovies=(()=>{
     function dispose(){
       if(disposed)return;
       disposed=true;landscape.removeEventListener('change',rotate);
-      video.onloadedmetadata=video.onplaying=video.onerror=video.onpause=video.onended=null;
+      video.onresize=video.onloadedmetadata=video.onplaying=video.onerror=video.onpause=video.onended=null;
       release();mixer?.close().catch(()=>{});
     }
     if(audio)FarmRecords.art(find('.tube-art'),track);

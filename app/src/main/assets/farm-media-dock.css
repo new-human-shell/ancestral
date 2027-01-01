@@ -29,30 +29,22 @@
 #mediaControls .dock-actions{display:grid;gap:5px;grid-template-columns:1fr 1fr 1.4fr 1.4fr}
 #mediaControls .dock-actions button{min-height:40px}
 #mediaControls [data-dock=stop]{background:#873f36;box-shadow:inset 0 2px #bd7251,inset 0 -3px #602b2a}
-#modal .dialog-head:has(#mediaDock) h2{margin-right:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#modal .dialog-head:has(#mediaDock){gap:5px}
+#farm-game .farm-head:has(#mediaDock){min-width:0}
 #farm-game .farm-head:has(#mediaDock) .farm-names strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:500px){
+@media(max-width:650px){
   #farm-game .farm-head:has(#mediaDock){gap:4px;padding-inline:max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right))}
-  #farm-game .farm-head:has(#mediaDock) .farm-chart{width:41px;padding:0}
-  #farm-game .farm-head:has(#mediaDock) .farm-chart span:last-child{display:none}
+  #farm-game .farm-head:has(#mediaDock) :is(.farm-chart,.farm-settings){flex:none;width:41px;padding:0}
+  #farm-game .farm-head:has(#mediaDock) :is(.farm-chart,.farm-settings) span:last-child{display:none}
   #farm-game .farm-head:has(#mediaDock) .farm-brand{gap:4px}
+}
+@media(max-width:420px){
+  #farm-game .farm-head:has(#mediaDock) .farm-mark{display:none}
+}
+@media(max-width:340px){
+  #farm-game .farm-head:has(#mediaDock) .farm-clock-btn{padding-inline:4px}
+  #farm-game .farm-head:has(#mediaDock) .farm-place{font-size:14px}
 }
 #mediaView{
   position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;
   padding:0;overflow:hidden;border:0;background:#000;box-shadow:none
-}
-/* Family and Messages have a second group of controls on the right. */
-@media(max-width:540px),(orientation:landscape) and (max-height:490px) and (max-width:630px){
-  body:has(#farm-return #mediaDock) #brand{display:none}
-}
-@media(max-width:420px),(orientation:landscape) and (max-height:490px) and (max-width:510px){
-  body:not(.farm-active) #farm-return:has(#mediaDock){
-    display:grid;grid-template-columns:auto auto auto;gap:3px;padding-inline:3px
-  }
-  #farm-return:has(#mediaDock) :is(#admin-back,#mediaDock){grid-row:1/3}
-  body:not(.farm-active) #farm-return:has(#mediaDock) :is(#admin-phone,#back-to-farm){
-    grid-column:3;min-height:32px;height:32px;padding:0 4px
-  }
-  body:has(#farm-return #mediaDock) #header{gap:3px;padding-right:3px}
 }

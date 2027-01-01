@@ -1587,6 +1587,7 @@ window.FarmScore=(()=>{
         const save=downloads.button();
         if(save){
           downloads.bind(save,records[id]);row.lastChild.before(save);
+          downloads.bindManage(row.firstChild,records[id]);
           const alternate=downloads.alternate(records[id],()=>record(id,true));
           if(alternate)row.lastChild.before(alternate);
         }

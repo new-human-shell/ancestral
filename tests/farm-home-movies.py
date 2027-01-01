@@ -185,6 +185,8 @@ def run(browser, wide, tall):
     p.wait_for_function('()=>!movies.has(firstURL) && movies.size===1 && clip.videoWidth===180 && !clip.paused')
     assert dock.is_visible()
     p.tap('[data-reels=downloads]')
+    assert dock.evaluate("d=>d.matches('.farm-head > .farm-brand + #mediaDock') && !d.closest('dialog')")
+    p.tap('#modal .close')
     p.tap('[data-dock=expand]')
     p.tap('[data-dock=stop]')
     expect(dock).to_be_hidden()

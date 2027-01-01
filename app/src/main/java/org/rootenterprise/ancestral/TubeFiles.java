@@ -8,6 +8,7 @@ import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -211,6 +212,22 @@ final class TubeFiles {
                 if (!active()) return;
                 if (!"true".equals(gesture) || !host.hasWindowFocus()) {
                     reply(id, "error", "Tap again to continue.");
+                    return;
+                }
+                if ("removeTubeDownload".equals(op)) {
+                    worker.execute(() -> {
+                        try {
+                            Collection<String> released = movies.removeTubeDownload(
+                                    payload.optString("key"), payload.optString("source"));
+                            host.runOnUiThread(() -> {
+                                if (soundtrack != null && released.contains(soundtrack.optString("url")))
+                                    clearSoundtrack();
+                                reply(id, "removed", true);
+                            });
+                        } catch (Exception e) {
+                            reply(id, "error", "Could not remove that download. Check your files and try again.");
+                        }
+                    });
                     return;
                 }
                 if ("removeVideoFolder".equals(op)) {

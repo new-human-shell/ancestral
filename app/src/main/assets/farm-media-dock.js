@@ -1,5 +1,4 @@
-/* One local decoder follows the player. The header moves on each screen
-   change, but the media and its file handle stay in the same document. */
+/* One local decoder stays alive while the farm header is behind a menu. */
 'use strict';
 window.FarmMediaDock=(()=>{
   let current=null;
@@ -19,7 +18,7 @@ window.FarmMediaDock=(()=>{
   expand.setAttribute('aria-controls',bar.id);
   function label(button,text){button.title=text;button.setAttribute('aria-label',text);}
   function position(){
-    const box=dock.getBoundingClientRect(),bottom=Math.max(box.bottom,dock.closest('#farm-return')?.getBoundingClientRect().bottom||0);
+    const box=dock.getBoundingClientRect(),bottom=dock.parentElement.getBoundingClientRect().bottom;
     bar.style.left=Math.max(6,Math.min(box.left,innerWidth-bar.offsetWidth-6))+'px';
     bar.style.top=Math.max(4,Math.min(bottom+6,innerHeight-bar.offsetHeight-4))+'px';
   }
@@ -47,16 +46,16 @@ window.FarmMediaDock=(()=>{
     label(toggle,video.paused?'Play':'Pause');
     progress();FarmScore.refresh();
   }
-  // Dialog contents are replaced on navigation. Put the two buttons inside
-  // the live header so the modal's focus trap never makes them unreachable.
   const allowed=()=>FarmFamilyKeys.authorized()||window.FarmNameless?.active;
   function mount(){
     if(!current)return;
     if(!allowed()){stop();return;}
-    const anchor=modal.open?modalContent.querySelector('.dialog-head :is(.game-return,.admin-back,h2)'):
-      document.querySelector(FarmGame.isOpen()?'.farm-head .farm-brand':'#admin-back');
-    if(!anchor||anchor.nextElementSibling===dock)return;
-    controls(false);anchor.after(dock);
+    // Cartridges temporarily move the entire farm into a dialog. Leave
+    // menus alone and return to the same spot when the farm comes back.
+    const brand=document.querySelector('#farm-game > .farm-head > .farm-brand');
+    if(!bar.hidden&&(modal.open||!FarmGame.isOpen()))controls(false);
+    if(!brand||brand.closest('dialog'))dock.remove();
+    else if(brand.nextElementSibling!==dock)brand.after(dock);
   }
   const navigation=new MutationObserver(mount);
   function hide(){
@@ -113,7 +112,8 @@ window.FarmMediaDock=(()=>{
     mount();transport();
     navigation.observe(document.body,{attributes:true,attributeFilter:['class','data-invite-only']});
     navigation.observe(modal,{attributes:true,attributeFilter:['open']});
-    navigation.observe(modalContent,{childList:true});
+    const farm=document.getElementById('farm-game');
+    if(farm)navigation.observe(farm,{attributes:true,attributeFilter:['class']});
     for(const event of ['play','pause','loadedmetadata'])video.addEventListener(event,transport,options);
     video.addEventListener('timeupdate',progress,options);
     video.addEventListener('ended',()=>{

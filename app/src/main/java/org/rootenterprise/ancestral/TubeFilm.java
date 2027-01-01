@@ -11,21 +11,21 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Pinned complete downloads. The file passed to MediaStore must match the release exactly. */
 enum TubeFilm {
-    CHANDELIER("pixel-chandelier", "2vjPBrBU-TM", "Chandelier-Reanimated.webm", 27514848,
-            "3c7bde6ae94da1efa24acae20b1549584bbd66edcae7da82cfd4bd7be6033456"),
-    CHURCH("pixel-church", "PVjiKRfKpPI", "Take-Me-to-Church-Reanimated.mp4", 17110847,
+    CHANDELIER("pixel-chandelier", "2vjPBrBU-TM", "v3", "Chandelier-Starlight.mp4", 135676341,
+            "768abedd73966098bfce64ce4474e7341a1e1baa741288c6e6891583c28f1617"),
+    CHURCH("pixel-church", "PVjiKRfKpPI", "v2", "Take-Me-to-Church-Reanimated.mp4", 17110847,
             "48f0c5fed9228d6d0c9cb643728d3cf550903dc63a13ebee1143db1f52771446");
 
-    private static final String BASE = "https://ld0.org/ancestral/tubes/v2/";
     private static final Pattern DUPLICATE = Pattern.compile("\\s*\\([0-9]+\\)(?=\\.[^.]+$)");
     final String source, recording, filename, ext;
     final int bytes;
-    private final String sha256;
+    private final String url, sha256;
 
-    TubeFilm(String source, String recording, String filename, int bytes, String sha256) {
+    TubeFilm(String source, String recording, String version, String filename, int bytes, String sha256) {
         this.source = source;
         this.recording = recording;
         this.filename = filename;
+        this.url = "https://ld0.org/ancestral/tubes/" + version + "/" + filename;
         this.ext = filename.substring(filename.lastIndexOf('.'));
         this.bytes = bytes;
         this.sha256 = sha256;
@@ -39,14 +39,20 @@ enum TubeFilm {
     // Accept Files' duplicate suffix, but never infer a film from just the song title.
     static TubeFilm named(String name) {
         String normalized = DUPLICATE.matcher(name).replaceFirst("");
-        // Recognize the previous name so its .mp4 is excluded from the current shelf.
-        if ("chandelier-reanimated.mp4".equalsIgnoreCase(normalized)) return CHANDELIER;
+        // Retired names remain reserved. A receipt may still allow their removal.
+        if ("chandelier-reanimated.mp4".equalsIgnoreCase(normalized)
+                || "chandelier-reanimated.webm".equalsIgnoreCase(normalized)
+                || "chandelier-ancestral.webm".equalsIgnoreCase(normalized)) return CHANDELIER;
         for (TubeFilm film : values()) if (film.filename.equalsIgnoreCase(normalized)) return film;
         return null;
     }
 
+    boolean current(String name, long size) {
+        return size == bytes && filename.equalsIgnoreCase(DUPLICATE.matcher(name).replaceFirst(""));
+    }
+
     void download(TubeEngine engine, File file, TubeEngine.Listener progress) throws Exception {
-        HttpsURLConnection c = (HttpsURLConnection)new URL(BASE + filename).openConnection();
+        HttpsURLConnection c = (HttpsURLConnection)new URL(url).openConnection();
         engine.connection = c;
         try {
             engine.check();

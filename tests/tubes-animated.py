@@ -1,4 +1,4 @@
-"""Exercise the two animated Tubes editions offline with WebM/Opus and MP4/AAC."""
+"""Exercise the two animated Tubes editions offline with MP4/AAC."""
 from pathlib import Path
 import os
 import re
@@ -12,8 +12,8 @@ from playwright.sync_api import expect, sync_playwright
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
-chandelier = dict(source='pixel-chandelier', format='webm',
-                  name='Chandelier-Reanimated.webm', folder='movies')
+chandelier = dict(source='pixel-chandelier', format='mp4',
+                  name='Chandelier-Starlight.mp4', folder='movies')
 church = dict(source='pixel-church', format='mp4',
               name='Take-Me-to-Church-Reanimated.mp4', folder='movies')
 
@@ -67,22 +67,33 @@ def run(browser, clips):
         const {op,id,...args}=JSON.parse(raw);
         if(op==='soundtrack'){handoffs.push(args);return;}
         if(op==='soundtrackStop')return;
-        function reply(data){queueMicrotask(()=>window.dispatchEvent(
-          new CustomEvent('tubes-reply',{detail:{id,...data}})))}
+        function reply(data){
+          const send=()=>window.dispatchEvent(new CustomEvent('tubes-reply',{detail:{id,...data}}));
+          if(window.delay&&['movies','play'].includes(op))setTimeout(send,1950);
+          else queueMicrotask(send);
+        }
         if(op==='inventory')return reply({movies:copies.map((file,i)=>({...file,key:String(i)}))});
         if(op==='movies'){
           lookups.push(args.source);
           playable=new Set(copies.map(file=>file.key));
           return reply({movies:copies});
         }
+        if(op==='removeTubeDownload'){
+          const file=copies.find(f=>f.key===args.key);
+          if(!file?.removable||args.source!==file.source||!playable.delete(args.key))
+            return reply({error:'Missing file'});
+          copies=copies.filter(f=>f!==file);
+          return reply({removed:true});
+        }
         if(op==='start'){
           transfers.push(args);
           state={...args,busy:true,message:'Downloading…',percent:50};
         }else if(op==='state'&&state.busy){
           state={...state,busy:false,done:true,percent:100};
-          copies.push({name:state.name,source:state.source,key:state.source+'-local'});
+          copies.unshift({removable:true,name:state.name,source:state.source,key:state.source+'-local'});
         }else if(op==='play'){
           played.push(args.key);
+          if(window.expired){window.expired=false;return reply({error:'Stale handle'});}
           if(!playable.delete(args.key))return reply({error:'Missing file'});
           const handle=window.broken?'badbad00-0000-4000-8000-000000000000':crypto.randomUUID();
           const ext=copies.find(file=>file.key===args.key).name.split('.').pop().toLowerCase();
@@ -162,7 +173,7 @@ def run(browser, clips):
     expect(sia.locator('.tube-animated')).to_have_accessible_name(re.compile('play', re.I))
     sia.locator('.tube-animated').tap()
     playing('pixel-chandelier-local')
-    assert ev("handoffs.at(-1).url.endsWith('.webm')")
+    assert ev("handoffs.at(-1).url.endsWith('.mp4')")
     p.tap('[data-movie=forward]')
     p.wait_for_function("()=>document.querySelector('.tube-local video').currentTime>=5")
     expect(player.locator('.tube-save')).to_be_visible()
@@ -212,11 +223,24 @@ def run(browser, clips):
     expect(player.locator('.tube-save')).to_be_hidden()
     p.tap('.mix-stop')
 
+    # Slow Android file providers and expired one-use choices can recover offline.
+    ev('window.delay=true;played.length=0')
+    hozier.locator('.tube-animated').tap()
+    playing('pixel-church-local')
+    assert ev('played') == ['pixel-church-local']
+    p.tap('.mix-stop')
+    ev('window.delay=false;window.expired=true;played.length=0')
+    hozier.locator('.tube-animated').tap()
+    playing('pixel-church-local')
+    assert ev('played') == ['pixel-church-local']*2
+    p.tap('.mix-stop')
+
     # An unreadable animation must not silently play a different copy or stream.
     ev('window.broken=true;played.length=0')
     sia.locator('.tube-animated').tap()
     p.wait_for_function("()=>released.some(url=>url.includes('badbad'))")
-    assert ev('played') == ['pixel-chandelier-local']
+    expect(p.locator('[data-version=repair]')).to_be_visible()
+    assert ev('played') == ['pixel-chandelier-local']*2
     assert ev('transfers') == [chandelier, church]
     assert not ev('streams') and not errors, (ev('streams'), errors)
     expect(sia.locator('.tube-animated')).to_have_accessible_name(re.compile('download', re.I))
@@ -230,31 +254,73 @@ def run(browser, clips):
     hozier.locator('.tube-animated').tap()
     fallback = p.locator('.tube-versions [data-version=original]')
     expect(fallback).to_be_visible()
-    assert ev('played') == ['pixel-church-local'] and not ev('streams')
+    assert ev('played') == ['pixel-church-local']*2 and not ev('streams')
     ev("window.broken=false;copies.find(file=>file.key==='standard').key='refreshed'")
     fallback.tap()
     playing('refreshed')
-    assert ev('lookups') == ['pixel-church', 'PVjiKRfKpPI']
+    assert ev('lookups') == ['pixel-church','pixel-church', 'PVjiKRfKpPI']
     p.tap('.mix-stop')
 
-    # A later scan can detect a downloaded file by name even without a source ID.
-    ev("""copies=[{name:'chandelier-reanimated.mp4',source:'pixel-chandelier',key:'legacy'},
+    # A long press must leave the playlist, heart, other downloads and imports alone.
+    dialog=p.locator('dialog.tube-manage')
+    def hold(button):
+        button.click(delay=650)
+        expect(dialog).to_be_visible()
+    hold(sia.locator('.mix-cue'))
+    snap('remove-copy')
+    expect(dialog.locator('.tube-remove')).to_have_count(1)
+    ev('handleBack()')
+    expect(dialog).not_to_be_visible()
+    assert ev('copies.length') == 3
+    hold(sia.locator('.tube-animated'))
+    dialog.locator('.tube-remove').tap()
+    expect(sia.locator('.tube-animated')).to_have_accessible_name(re.compile('download',re.I))
+    expect(sia.locator('.mix-like')).to_have_attribute('aria-pressed','true')
+    assert ev('copies.length') == 2 and not ev('streams')
+    download(sia.locator('.tube-animated'), [chandelier,church,chandelier])
+    sia.locator('.tube-animated').tap()
+    playing('pixel-chandelier-local')
+    p.tap('.mix-stop')
+
+    # Repair the active player without switching editions or leaving an error behind.
+    ev('window.broken=true')
+    hozier.locator('.tube-animated').tap()
+    repair=p.locator('[data-version=repair]')
+    expect(repair).to_be_visible()
+    ev('window.broken=false')
+    download(repair,[chandelier,church,chandelier,church])
+    playing('pixel-church-local')
+    p.tap('.mix-stop')
+
+    # A retired receipt must be manageable, but never count as the current film.
+    ev("""copies=[{name:'chandelier-reanimated.mp4',source:'pixel-chandelier',key:'legacy',removable:true,stale:true},
                   {name:'Chandelier-Reanimated (1).WEBM',key:'imported'}];
           document.dispatchEvent(new Event('visibilitychange'))""")
+    expect(sia.locator('.tube-animated')).to_have_accessible_name(re.compile('download',re.I))
+    hold(sia.locator('.tube-animated'))
+    expect(dialog.locator('.tube-remove')).to_contain_text('Previous 16-bit')
+    dialog.locator('.tube-remove').tap()
+    assert ev('copies.map(c=>c.key)')==['imported']
+    # Current imports play without a receipt, but cannot be deleted by Tubes.
+    ev("""copies.push({name:'Chandelier-Starlight (1).MP4',key:'new-import'});
+          document.dispatchEvent(new Event('visibilitychange'))""")
+    hold(sia.locator('.mix-cue'))
+    expect(dialog.locator('.tube-remove')).to_have_count(0)
+    dialog.locator('.tube-keep').tap()
     expect(sia.locator('.tube-animated')).to_have_accessible_name(re.compile('play', re.I))
     expect(sia.locator('.tube-save')).to_be_visible()
     expect(hozier.locator('.tube-save')).to_be_visible()
     expect(hozier.locator('.tube-animated')).to_have_accessible_name(re.compile('download', re.I))
     choose(sia, 'animated')
-    playing('imported')
-    assert ev('transfers') == [chandelier, church]
+    playing('new-import')
+    assert ev('transfers') == [chandelier, church, chandelier, church]
     p.close()
 
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         clips = {}
-        for fmt, video, audio in [('mp4', 'libx264', 'aac'), ('webm', 'libvpx-vp9', 'libopus')]:
+        for fmt, video, audio in [('mp4', 'libx264', 'aac')]:
             clip = Path(tmp) / ('fixture.'+fmt)
             subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i',
                             'color=c=blue:size=160x90:rate=4:duration=15', '-f', 'lavfi', '-i',
@@ -263,4 +329,4 @@ if __name__ == '__main__':
             clips[fmt] = clip.read_bytes()
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium')) as browser:
             run(browser, clips)
-    print('PASS Tubes WebM and MP4 downloads, audio, seeking, version choices, favorites and narrow layout')
+    print('PASS Tubes MP4 downloads, audio, seeking, version choices, favorites and narrow layout')

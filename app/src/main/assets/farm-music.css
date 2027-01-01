@@ -187,17 +187,16 @@
 }
 #modal[data-kind=life-score]:has(.mix:not(.tube-open) .mix-library:not([hidden])) .dialog-inner{
  display:grid;height:100%;padding:4px 7px 6px;
- grid-template-columns:auto auto auto minmax(0,1fr) auto;
+ grid-template-columns:auto auto minmax(0,1fr) auto;
  grid-template-rows:auto auto minmax(0,1fr);align-items:center
 }
 #modal[data-kind=life-score]:has(.mix:not(.tube-open) .mix-library:not([hidden])) :is(.dialog-head,#editor,.little-life,.mix){display:contents}
 #modal[data-kind=life-score] .life-actions:empty,.mix:has(.mix-library:not([hidden])) .mix-quote{display:none}
 [data-kind=life-score] .dialog-head .game-return{grid-column:1;grid-row:1}
-[data-kind=life-score] .dialog-head #mediaDock{grid-column:2;grid-row:1}
-[data-kind=life-score] .dialog-head h2{grid-column:3;grid-row:1}
-[data-kind=life-score] .dialog-head .close{grid-column:5;grid-row:1}
+[data-kind=life-score] .dialog-head h2{grid-column:2;grid-row:1}
+[data-kind=life-score] .dialog-head .close{grid-column:4;grid-row:1}
 #modal[data-kind=life-score]:has(.mix-library:not([hidden])) .dialog-head h2{padding-inline:6px;font:21px/1 var(--farm-pixel)}
-.mix:has(.mix-library:not([hidden])) .mix-find{grid-column:4;grid-row:1;min-width:0;margin:0 3px;padding-left:7px;gap:4px}
+.mix:has(.mix-library:not([hidden])) .mix-find{grid-column:3;grid-row:1;min-width:0;margin:0 3px;padding-left:7px;gap:4px}
 .mix:has(.mix-library:not([hidden])) .mix-find svg{width:17px;height:17px}
 .mix:has(.mix-library:not([hidden])) .mix-find input[type=search]{padding:5px 0;min-height:38px;font-size:18px}
 .mix .tube-transfer{grid-row:2;grid-column:1/-1;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -218,20 +217,16 @@
 .mix-live .mix-playing .mix-stop{background:#fff1}
 .mix-library .mix-row .mix-cue{padding:5px 0;gap:8px}
 .mix-library .mix-row canvas{width:47px;height:47px}
-@media(max-width:390px){
- #modal[data-kind=life-score]:has(.mix-library:not([hidden])) .dialog-head:has(#mediaDock) h2{display:none}
-}
 @media(orientation:landscape) and (min-width:530px){
  #modal[data-kind=life-score]:has(.mix:not(.tube-open) .mix-library:not([hidden])) .dialog-inner{padding:3px 6px 4px}
  #modal[data-kind=life-score]:has(.mix:not(.tube-open) .mix-library.mix-live) .dialog-inner{
-  grid-template-columns:clamp(40%,min(63%,100% - 270px),max(40%,177.78dvh - 96px)) auto auto auto minmax(0,1fr) auto;
+  grid-template-columns:clamp(40%,min(63%,100% - 270px),max(40%,177.78dvh - 96px)) auto auto minmax(0,1fr) auto;
   grid-template-rows:auto auto auto minmax(0,1fr)
  }
  #modal[data-kind=life-score]:has(.mix-live) .dialog-head .game-return{grid-column:2}
- #modal[data-kind=life-score]:has(.mix-live) .dialog-head #mediaDock{grid-column:3}
- #modal[data-kind=life-score]:has(.mix-live) .dialog-head h2{grid-column:4}
- #modal[data-kind=life-score]:has(.mix-live) .dialog-head .close{grid-column:6}
- .mix:has(.mix-library.mix-live) .mix-find{grid-column:5}
+ #modal[data-kind=life-score]:has(.mix-live) .dialog-head h2{grid-column:3}
+ #modal[data-kind=life-score]:has(.mix-live) .dialog-head .close{grid-column:5}
+ .mix:has(.mix-library.mix-live) .mix-find{grid-column:4}
  .mix:has(.mix-live) .tube-transfer{grid-column:2/-1}
  .mix:not(.tube-open) .mix-live{display:contents}
  .mix-live .mix-record{grid-column:1;grid-row:1/-1;align-self:stretch;margin:0 8px 0 0;display:flex;flex-direction:column;scrollbar-width:thin}
@@ -252,3 +247,20 @@
  .mix-live .mix-record{flex:0 1 auto;max-height:57dvh}
  .mix-live .mix-stage{min-height:116px;height:calc(57dvh - 52px)}
 }
+
+/* The same confirmation appears on the Tubes shelf and in Videos → Downloads. */
+:is(.mix-cue,.tube-animated,.video-row){-webkit-touch-callout:none;user-select:none;touch-action:pan-y}
+#modal dialog.tube-manage{
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(92vw,340px);max-height:88dvh;overflow:auto;
+  background:#192241;color:#fff4db;border:3px solid #7593ba;box-shadow:0 5px #0d1124;
+  padding:16px;text-align:left;font:21px/1.12 var(--farm-pixel);overflow-wrap:anywhere
+}
+#modal dialog.tube-manage::backdrop{background:#080a1abb}
+#modal dialog.tube-manage small{display:block;color:#c8d5ee;font:16px/1.18 var(--farm-pixel);margin-top:5px}
+#modal dialog.tube-manage button{
+  display:block;width:100%;min-height:44px;padding:9px;margin:12px 0 0;border:1px solid #7698bc;
+  color:#cff1ff;background:#293b61;font:18px/1.12 var(--farm-pixel);box-shadow:0 3px #0a1125;white-space:normal
+}
+#modal dialog.tube-manage button.tube-remove{border-color:#ad7885;background:#43293f;color:#ffd1b8}
+#modal dialog.tube-manage button:disabled{opacity:.6}
+.mix .tube-versions [data-version=repair]{color:#ffe4a5;background:#493447}

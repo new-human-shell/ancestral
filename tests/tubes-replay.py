@@ -123,12 +123,19 @@ def run(browser, folder):
     p.wait_for_function('()=>started.length===1')
     assert ev('started.pop()')==['tH2w6Oxx0kQ',0]
     arrows(True)
+    # Some WebViews publish dimensions after the duration is available.
+    ev("""document.addEventListener('loadedmetadata',e=>{
+      const video=e.target;
+      Object.defineProperty(video,'videoWidth',{configurable:true,value:0});
+      window.delayedSize=video instanceof HTMLVideoElement;
+      video.addEventListener('loadeddata',()=>delete video.videoWidth,{once:true});
+    },{capture:true,once:true})""")
     ev("""window.copies=[{name:'Kansas - Dust in the Wind.MP3',key:'sound'},
                          {name:'kansas-dust-in-the-wind.mp4',key:'video'}]""")
     select()
     playing('video')
     arrows(False)
-    assert ev("stops===1&&played.join()==='video'&&!started.length")
+    assert ev("delayedSize && stops===1&&played.join()==='video'&&!started.length")
     assert not p.locator('.tube-local :is(canvas,[data-movie=pixels])').count()
     snap('before')
     p.tap('[data-movie=toggle]')
@@ -259,6 +266,9 @@ def run(browser, folder):
     assert ev("!started.length&&played.at(-1)==='direct'")
 
     dock=p.locator('#mediaDock')
+    def anchored():
+        expect(p.locator('#farm-game > .farm-head > .farm-brand + #mediaDock')).to_have_count(1)
+        assert not p.locator('dialog #mediaDock,#farm-return #mediaDock').count()
     def control(name):
         p.tap('[data-dock='+name+']')
 
@@ -285,6 +295,10 @@ def run(browser, folder):
     expect(dock).to_be_visible()
     p.tap('.game-return')
     assert ev("modal.dataset.kind==='life-phone'")
+    anchored()
+    ev('FarmUpdates.open()')
+    assert ev("modal.dataset.kind==='life-updates'")
+    anchored()
     p.tap('#modal .close')
     p.wait_for_function('()=>!modal.open && !song.paused && song.currentTime>atBack+.2')
     assert ev('!released.includes(handlePath) && song.isConnected && !FarmScore.inspect().track')
@@ -310,9 +324,15 @@ def run(browser, folder):
     assert ev('song.paused')
     snap('dock')
     control('expand')
-    for w,h in [(320,568),(740,390),(390,844)]:
+    for w,h in [(320,568),(360,780),(500,320),(540,320),(740,390),(390,844)]:
         p.set_viewport_size(dict(width=w,height=h))
-        assert dock.locator('button:visible').evaluate_all("""buttons=>buttons.every(button=>{
+        anchored()
+        assert ev('''()=>{
+          const rect=s=>document.querySelector(s).getBoundingClientRect();
+          return rect('.farm-brand').right<=rect('#mediaDock').left &&
+            rect('#mediaDock').right<=rect('#farm-chart').left;
+        }'''),(w,h)
+        assert p.locator('.farm-head button:visible').evaluate_all("""buttons=>buttons.every(button=>{
           const b=button.getBoundingClientRect();
           return b.left>=0 && b.right<=innerWidth+1 && b.top>=0 && b.bottom<=innerHeight+1 &&
             button.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
@@ -346,16 +366,23 @@ def run(browser, folder):
     expect(dock).to_be_visible()
     p.tap('#farm-telephone')
     p.tap('[data-app=familyBook]')
-    expect(p.locator('#farm-return #mediaDock')).to_be_visible()
+    anchored()
+    expect(dock).to_be_hidden()
     assert ev('!movie.paused && !released.includes(moviePath)')
     p.tap('#admin-back')
     p.tap('[data-app=videos]')
     assert ev("modal.dataset.kind==='life-videos' && !movie.paused && !released.includes(moviePath)")
+    anchored()
+    p.tap('#modal .close')
     control('expand')
     control('restore')
     assert ev("document.querySelector('#mediaView[open] video')===movie && !movie.paused")
     p.tap('#mediaView [data-movie=back]')
-    expect(p.locator('#modal .dialog-head #mediaDock')).to_be_visible()
+    anchored()
+    expect(dock).to_be_visible()
+    p.tap('#farm-telephone')
+    p.tap('[data-app=videos]')
+    anchored()
     ev('movie.currentTime=movie.duration-.2')
     expect(dock).to_be_hidden()
     assert ev("modal.dataset.kind==='life-videos' && released.filter(url=>url===moviePath).length===1")
@@ -367,8 +394,12 @@ def run(browser, folder):
     playing('video')
     video.evaluate('v=>{window.firstMovie=v;window.firstPath=new URL(v.src).pathname}')
     p.tap('.game-return')
+    anchored()
+    p.tap('#modal .close')
     control('toggle')
     assert ev('firstMovie.paused && !released.includes(firstPath)')
+    p.tap('#farm-telephone')
+    p.tap('[data-app=score]')
     ev("copies=[{name:'kansas-dust-in-the-wind.mp3',key:'sound'}]")
     select()
     playing('audio')

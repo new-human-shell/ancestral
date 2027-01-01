@@ -27,17 +27,18 @@ window.FarmTubes=(()=>{
   // These are two separate films. Only a known catalog recording can
   // offer a second edition. No filter or canvas is involved in playback.
   const films=new Map([
-    ['2vjPBrBU-TM',{source:'pixel-chandelier',name:'Chandelier-Reanimated.webm',format:'webm'}],
+    ['2vjPBrBU-TM',{source:'pixel-chandelier',name:'Chandelier-Starlight.mp4',format:'mp4'}],
     ['PVjiKRfKpPI',{source:'pixel-church',name:'Take-Me-to-Church-Reanimated.mp4',format:'mp4'}]
   ]);
   function animatedCopy(film,movies){
     if(!film||!Array.isArray(movies))return null;
-    return movies.find(file=>{
+    const candidates=movies.filter(file=>{
       if(!file?.key||typeof file.name!=='string'||/^[.]|[/\\]/.test(file.name))return false;
       const name=file.name.toLowerCase().replace(/\s*\(\d+\)(?=\.[a-z0-9]+$)/,'');
       if(file.source&&file.source!==film.source)return false;
-      return name===film.name.toLowerCase()||(file.source===film.source&&name.endsWith('.'+film.format));
-    })||null;
+      return !file.stale&&name===film.name.toLowerCase();
+    });
+    return candidates.find(f=>f.removable)||candidates[0]||null;
   }
   // Resolve from local metadata only, including older downloads made before
   // Tubes remembered IDs. Never use a filename as a path or ask YouTube.
@@ -82,7 +83,7 @@ window.FarmTubes=(()=>{
     for(const file of movies){
       if(!file?.key||typeof file.name!=='string'||/^[.]|[/\\]/.test(file.name)||
          !file.name.toLowerCase().endsWith('.'+format))continue;
-      if(film&&animatedCopy(film,[file]))continue;
+      if(file.stale||(film&&animatedCopy(film,[file])))continue;
       if(file.source){
         if(file.source===source)return file;
         continue;
@@ -138,7 +139,7 @@ window.FarmTubes=(()=>{
   function replay(stage,track,stream,onLocal){
     const film=films.get(track.source);
     let animated=!!film&&!!track.animated;
-    let stopped=false,player,timer,release,choices=[],attempt=0;
+    let stopped=false,player,timer,release,choices=[],attempt=0,retried=false;
     const active=()=>!stopped&&stage.isConnected&&modal.open;
     function clear(){
       attempt++;clearTimeout(timer);
@@ -157,11 +158,19 @@ window.FarmTubes=(()=>{
       if(!active())return;
       if(animated){
         clear();
+        // The provider may have revoked a one-use handle or returned an
+        // incomplete scan. Get a fresh handle once before offering a repair.
+        if(!retried){retried=true;lookup();return;}
         onLocal?.(film.source,false);
-        stage.innerHTML='<div class="tube-versions" role="status"><b>16-bit video unavailable</b>'+
-          '<small>Download it again or play the original.</small>'+
-          '<button type="button" data-version="original">Play original</button></div>';
-        stage.querySelector('button').onclick=()=>{
+        stage.innerHTML='<div class="tube-versions" role="status"><b>Couldn’t open the 16-bit video</b><div>'+
+          '<button type="button" data-version="repair">Download again</button>'+
+          '<button type="button" data-version="original">Play original</button></div></div>';
+        stage.querySelector('[data-version=repair]').onclick=()=>{
+          if(!active())return;
+          onLocal?.(film.source,false);
+          stage.closest('.mix-record').querySelector('.tube-animated').click();
+        };
+        stage.querySelector('[data-version=original]').onclick=()=>{
           if(!active())return;
           clear();animated=false;lookup(true);
         };
@@ -175,7 +184,7 @@ window.FarmTubes=(()=>{
       const file=choices.shift();
       if(!file){remote();return;}
       const token=attempt;
-      timer=setTimeout(remote,1500);
+      if(!animated)timer=setTimeout(remote,1500);
       try{
         const {url}=await request('play',{key:file.key});
         const handle=typeof url==='string'&&url.match(/^\/tube-movies\/[a-f0-9-]{36}\.([a-z0-9]+)$/i);
@@ -186,22 +195,25 @@ window.FarmTubes=(()=>{
         const format=handle[1].toLowerCase();
         if(animated?format!==film.format:!/^mp[34]$/.test(format))throw Error('Unexpected media format');
         clearTimeout(timer);
-        timer=setTimeout(next,3500);
+        timer=setTimeout(next,animated?20000:3500);
         player=FarmHomeMovies.inline(stage,track,url,()=>{
           if(attempt!==token)return;
           clearTimeout(timer);
           if(active())onLocal?.(animated?film.source:track.source,!film||animated||file.name.toLowerCase().endsWith('.mp4'));
         },()=>{if(attempt===token)next();});
+        player.video.dataset.tubeCopy=copyId(animated?film.source:track.source,file.name);
       }catch{if(attempt===token)next();}
     }
     function lookup(forceOriginal=false){
       const token=attempt;
-      timer=setTimeout(remote,1800);
+      // For a two-edition track, wait for the bounded bridge reply. A slow
+      // scan must never silently choose the original or report a bad file.
+      if(!film)timer=setTimeout(remote,1800);
       request('movies',{source:animated?film.source:track.source}).then(({movies})=>{
         if(!active()||token!==attempt)return;
         clearTimeout(timer);
         const special=animatedCopy(film,movies);
-        if(film&&!forceOriginal)onLocal?.(film.source,!!special);
+        if(film&&!forceOriginal&&(!animated||special))onLocal?.(film.source,!!special);
         const original=(special||forceOriginal?['mp4']:['mp4','mp3']).map(format=>matchMovie(track,movies,format)).filter(Boolean);
         function play(useFilm){
           if(!active())return;
@@ -219,6 +231,101 @@ window.FarmTubes=(()=>{
     }
     lookup();
     return stop;
+  }
+  const copyId=(source,name)=>source+'/'+name;
+  // Keep ordinary taps and list scrolling intact. A hold only opens the
+  // chooser. Deletion always requires a separate, explicit tap.
+  function hold(button,open){
+    let timer,point,suppress=false;
+    function cancel(){clearTimeout(timer);point=null;}
+    function show(){
+      cancel();
+      if(suppress||!button.isConnected||!modal.open)return;
+      suppress=true;open();
+    }
+    button.addEventListener('pointerdown',e=>{
+      cancel();suppress=false;
+      if(!e.isPrimary||e.button!==0)return;
+      point=e;timer=setTimeout(show,550);
+    });
+    button.addEventListener('pointermove',e=>{
+      if(point&&Math.hypot(e.clientX-point.clientX,e.clientY-point.clientY)>10)cancel();
+    });
+    for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])button.addEventListener(name,cancel);
+    button.addEventListener('contextmenu',e=>{e.preventDefault();show();});
+    button.addEventListener('click',e=>{
+      if(suppress&&e.detail){e.preventDefault();e.stopImmediatePropagation();}
+      suppress=false;
+    },true);
+    button.setAttribute('aria-haspopup','dialog');
+  }
+  function dismiss(root){
+    const box=root.querySelector('dialog.tube-manage');
+    if(!box)return false;
+    box.close();box.remove();return true;
+  }
+  function manage(root,button,track,format,removed){
+    hold(button,async()=>{
+      if(root.querySelector('.tube-manage'))return;
+      const film=films.get(track.source),scope=format==='film'||format==='editions'?film.source:track.source;
+      const box=document.createElement('dialog');
+      box.className='tube-manage';box.setAttribute('aria-label','Remove download');
+      box.innerHTML='<b></b><small role="status">Checking downloads…</small><div></div>'+
+        '<button type="button" class="tube-keep" autofocus>Cancel</button>';
+      const status=box.querySelector('small'),actions=box.querySelector('div'),keep=box.querySelector('button');
+      box.querySelector('b').textContent=track.title;
+      // Some WebViews send the touchend click to whatever appeared under
+      // the finger during the hold. Only a new press may confirm or cancel.
+      let pressed;
+      box.addEventListener('pointerdown',e=>{pressed=e.target.closest('button');},true);
+      box.addEventListener('pointercancel',()=>{pressed=null;},true);
+      box.addEventListener('click',e=>{
+        if(e.detail&&pressed!==e.target.closest('button')){
+          e.preventDefault();e.stopImmediatePropagation();
+        }
+        pressed=null;
+      },true);
+      keep.onclick=()=>dismiss(root);
+      box.oncancel=e=>{e.preventDefault();dismiss(root);};
+      root.append(box);box.showModal();
+      try{
+        const {movies}=await request('movies',{source:scope});
+        if(!box.open||!box.isConnected||!modal.open)return;
+        const rows=(movies||[]).filter(file=>{
+          if(!file.removable||!file.key||!file.source||!file.name)return false;
+          if(file.source===film?.source)return !format||format==='editions'||format==='film'&&!!animatedCopy(film,[file]);
+          return file.source===track.source&&(!format||file.name.toLowerCase().endsWith('.'+format));
+        });
+        if(!rows.length){
+          status.textContent='No download saved by Tubes. Files you added yourself stay on your device.';
+          keep.textContent='Close';return;
+        }
+        status.textContent='The song stays in your playlist and Favorites.';
+        for(const file of rows){
+          const version=file.source===film?.source?(animatedCopy(film,[file])?'16-bit':'Previous 16-bit'):
+            (/\.mp3$/i.test(file.name)?'Audio':'Original video');
+          const remove=document.createElement('button');
+          remove.type='button';remove.className='tube-remove';
+          remove.innerHTML='<span></span><small></small>';
+          remove.firstChild.textContent='Remove download · '+version;
+          remove.lastChild.textContent=file.name;
+          remove.onclick=async()=>{
+            for(const b of box.querySelectorAll('button'))b.disabled=true;
+            try{
+              const result=await request('removeTubeDownload',{key:file.key,source:file.source});
+              if(!result.removed)throw Error('Couldn’t remove this download.');
+            }catch(e){
+              actions.replaceChildren();status.textContent=e.message;keep.disabled=false;keep.textContent='Close';return;
+            }
+            const id=copyId(file.source,file.name);
+            if(document.querySelector('#mediaView video')?.dataset.tubeCopy===id)FarmMediaDock.stop();
+            if(box.isConnected)dismiss(root);
+            if(root.isConnected&&modal.open)removed(file,id);
+          };
+          actions.append(remove);
+        }
+      }catch(e){status.textContent=e.message;keep.textContent='Close';}
+    });
   }
   const arrow='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
     '<path d="M7 1h4v7h4v2h-2v2h-2v2H7v-2H5v-2H3V8h4zM1 12h2v3h12v-3h2v5H1z"/></svg>';
@@ -247,6 +354,13 @@ window.FarmTubes=(()=>{
       b.setAttribute('aria-label',b.title);
       b.innerHTML=(saved?playIcon:arrow)+'<span>16-bit</span>';
     }
+    function bindManage(b,track,format){
+      manage(root,b,track,format,(file,id)=>{
+        if(root.querySelector('.mix-stage video')?.dataset.tubeCopy===id)root.querySelector('.mix-stop').click();
+        if(!file.stale)setLocal(file.source,false);
+        scan();
+      });
+    }
     function alternate(track,play,previous){
       if(previous){editions.delete(previous);previous.remove();}
       const film=films.get(track.source);
@@ -254,6 +368,7 @@ window.FarmTubes=(()=>{
       const b=document.createElement('button');
       b.type='button';b.className='tube-animated';
       editions.set(b,{track,film});labelEdition(b,track,film);
+      bindManage(b,track,'editions');
       b.onclick=()=>{
         if(local.has(film.source)){play();return;}
         if(state.busy){open(currentTrack()||track,b);return;}
@@ -323,6 +438,7 @@ window.FarmTubes=(()=>{
       trigger?.focus({preventScroll:true});
     }
     function back(){
+      if(dismiss(root))return true;
       if(!page)return false;
       if(page==='folders'){
         if(path.length){path.pop();folders();}
@@ -453,7 +569,13 @@ window.FarmTubes=(()=>{
       draw('transfer','<h3 class="tube-status"></h3><progress max="100"></progress>'+
         '<div class="tube-filename"></div><button type="button" class="tube-end"></button>');
       find('.tube-end').onclick=async()=>{
-        if(!state.busy){close();return;}
+        if(!state.busy){
+          const repaired=state.done&&root.querySelector('.mix-stage [data-version=repair]')&&
+            root.querySelector('.mix-playing .tube-animated');
+          close();
+          if(repaired&&editions.get(repaired)?.film.source===state.source)repaired.click();
+          return;
+        }
         revision++;
         try{state=(await request('cancel')).state;update();}
         catch(e){message(e.message);poll=setTimeout(check,1200);}
@@ -492,7 +614,8 @@ window.FarmTubes=(()=>{
       }catch(e){if(state.busy&&active())poll=setTimeout(check,2000);}
     }
     check();
-    return {button,alternate,bind,back,scan,setLocal,dispose(){
+    return {button,alternate,bind,bindManage,back,scan,setLocal,dispose(){
+      dismiss(root);
       disposed=true;clearTimeout(poll);document.removeEventListener('visibilitychange',scan);
     }};
   }
@@ -523,12 +646,15 @@ window.FarmTubes=(()=>{
   }
   async function openDownload({track,format}){
     const source=format==='film'?films.get(track.source).source:track.source;
-    const file=recording(track,format,(await request('movies',{source})).movies);
-    if(!file)throw Error('Download unavailable. Check Tubes.');
-    return request('play',{key:file.key});
+    async function resolve(){
+      const file=recording(track,format,(await request('movies',{source})).movies);
+      if(!file)throw Error('Download unavailable. Check Tubes.');
+      return {...await request('play',{key:file.key}),copyId:copyId(source,file.name)};
+    }
+    return format==='film'?resolve().catch(resolve):resolve();
   }
   const videos={
-    downloads,openDownload,
+    downloads,openDownload,manage,dismiss,
     folders:async()=>(await request('videoFolders')).folders||[],
     add:()=>request('addVideoFolder'),
     remove:folder=>request('removeVideoFolder',{folder}),

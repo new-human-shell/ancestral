@@ -1,5 +1,6 @@
 package org.rootenterprise.ancestral;
 
+import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -8,6 +9,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.MediaStore.MediaColumns;
 import android.provider.OpenableColumns;
@@ -16,9 +18,11 @@ import android.webkit.WebResourceResponse;
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -32,7 +36,7 @@ import org.json.JSONObject;
 final class TubeMovies {
     private static final int LIMIT = 512;
     private final Context context;
-    private final Map<String, Movie> choices = new HashMap<>();
+    private final ArrayDeque<Map<String, Movie>> choices = new ArrayDeque<>();
     private final Map<String, Movie> playing = new LinkedHashMap<>();
     private boolean closed;
 
@@ -52,7 +56,7 @@ final class TubeMovies {
 
     // Remember the last successful save per recording and format, even if the
     // user chose a completely different name or a one-time destination.
-    static void remember(Context context, String source, String ext, Uri target, long size) {
+    static synchronized void remember(Context context, String source, String ext, Uri target, long size) {
         saved(context).edit().putString(source + ext, target.toString()).putLong(source + ext + ".size", size).apply();
     }
 
@@ -69,6 +73,7 @@ final class TubeMovies {
         final String name, ext;
         final long size;
         String source;
+        boolean removable, stale;
 
         Movie(Uri uri, String name, long size) {
             this.uri = uri;
@@ -105,8 +110,10 @@ final class TubeMovies {
         }
         String title = MediaColumns.DISPLAY_NAME;
         selection += " AND " + MediaColumns.SIZE + ">0 AND (" + (filmsOnly ?
-                title + " LIKE 'chandelier-reanimated%' OR " + title + " LIKE 'take-me-to-church-reanimated%'" :
-                title + " LIKE '%.mp4' OR " + title + " LIKE '%.mp3' OR " + title + " LIKE 'chandelier-reanimated%.webm'") + ")";
+                title + " LIKE 'chandelier-starlight%' OR " + title + " LIKE 'chandelier-reanimated%' OR " +
+                title + " LIKE 'chandelier-ancestral%' OR " + title + " LIKE 'take-me-to-church-reanimated%'" :
+                title + " LIKE '%.mp4' OR " + title + " LIKE '%.mp3' OR " +
+                title + " LIKE 'chandelier-reanimated%.webm' OR " + title + " LIKE 'chandelier-ancestral%.webm'") + ")";
         try (Cursor c = context.getContentResolver().query(collection,
                 new String[]{MediaColumns._ID, MediaColumns.DISPLAY_NAME, MediaColumns.SIZE},
                 selection, args, MediaColumns.DATE_ADDED + " DESC")) {
@@ -123,7 +130,8 @@ final class TubeMovies {
 
     private void addSaved(Map<Uri, Movie> found, SharedPreferences prefs, String source) {
         TubeFilm film = TubeFilm.find(source);
-        String[] extensions = film == null ? new String[]{".mp4", ".mp3"} : new String[]{film.ext};
+        String[] extensions = film == null ? new String[]{".mp4", ".mp3"} :
+                film == TubeFilm.CHANDELIER ? new String[]{".mp4", ".webm"} : new String[]{film.ext};
         for (String ext : extensions) {
             String raw = prefs.getString(source + ext, null);
             if (raw == null) continue;
@@ -170,8 +178,11 @@ final class TubeMovies {
             if (!knownSource(source)) continue;
             Uri uri = identity(Uri.parse((String)e.getValue()));
             Movie movie = found.get(uri);
-            if (movie != null && movie.size == prefs.getLong(id + ".size", -1) && id.endsWith(movie.ext))
+            if (movie != null && movie.size == prefs.getLong(id + ".size", -1) && id.endsWith(movie.ext)) {
                 movie.source = source;
+                // A matching title alone is enough for playback, never for removal.
+                movie.removable = ids.contains(source);
+            }
         }
         return found.values();
     }
@@ -195,26 +206,89 @@ final class TubeMovies {
         for (Movie movie : catalog(ids)) {
             TubeFilm film = movie.source == null ? TubeFilm.named(movie.name) : TubeFilm.find(movie.source);
             if (film != null) {
-                // Older paired copies and silent tracks must leave the download button available.
-                if (movie.size != film.bytes || !movie.ext.equals(film.ext)) continue;
+                // Superseded app downloads remain manageable but never satisfy playback.
+                movie.stale = !film.current(movie.name, movie.size);
+                if (movie.stale && !movie.removable) continue;
                 movie.source = film.source;
             }
             String key = inventory ? Integer.toString(rows.length()) : UUID.randomUUID().toString();
             if (!inventory) next.put(key, movie);
-            rows.put(new JSONObject().put("key", key).put("name", movie.name).put("source", movie.source));
+            rows.put(new JSONObject().put("key", key).put("name", movie.name).put("source", movie.source)
+                    .put("removable", movie.removable).put("stale", movie.stale));
         }
         // Shelf row numbers are not playback handles. Keep outstanding selections.
         if (inventory) return rows;
         synchronized (this) {
             if (closed) return new JSONArray();
-            choices.clear();
-            choices.putAll(next);
+            // A later lookup in Videos or Tubes can finish before an open picker is used.
+            if (choices.size() >= 4) choices.removeFirst();
+            choices.addLast(next);
         }
         return rows;
     }
 
+    private Movie consume(String key) {
+        for (Map<String, Movie> batch : choices) {
+            Movie movie = batch.remove(key);
+            if (movie != null) return movie;
+        }
+        return null;
+    }
+
     synchronized String play(String key) throws IOException {
-        return register(choices.remove(key));
+        Movie movie = consume(key);
+        if (movie == null || movie.stale) throw new IOException();
+        return register(movie);
+    }
+
+    // Use a fresh one-use choice, never an inventory row, guessed title, path or JS-provided URI.
+    // Reads and deletes run on the same worker as play. Never hold the playback lock during I/O.
+    Collection<String> removeTubeDownload(String key, String source) throws IOException {
+        Movie movie;
+        synchronized (this) {
+            movie = consume(key);
+            if (closed || movie == null || !movie.removable || !source.equals(movie.source))
+                throw new IOException();
+        }
+        String id = source + movie.ext;
+        SharedPreferences prefs = saved(context);
+        String stored = prefs.getString(id, null);
+        if (stored == null || prefs.getLong(id + ".size", -1) != movie.size) throw new IOException();
+        Uri target = Uri.parse(stored);
+        Uri selected = identity(movie.uri);
+        if (!"content".equals(target.getScheme()) || !selected.equals(identity(target))) throw new IOException();
+        ContentResolver resolver = context.getContentResolver();
+        boolean store = MediaStore.AUTHORITY.equals(target.getAuthority());
+        if (store) {
+            if (Build.VERSION.SDK_INT < 29 || ContentUris.parseId(target) <= 0) throw new IOException();
+        } else if (!DocumentsContract.isDocumentUri(context, target)) throw new IOException();
+        String[] columns = {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE,
+                store ? MediaColumns.OWNER_PACKAGE_NAME : DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try (Cursor c = resolver.query(target, columns, null, null, null)) {
+            if (c == null || c.getCount() != 1 || !c.moveToFirst() || !movie.name.equals(c.getString(0))
+                    || movie.size != c.getLong(1) || c.isNull(2)) throw new IOException();
+            if (store ? !context.getPackageName().equals(c.getString(2))
+                    : DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))) throw new IOException();
+        }
+        boolean removed = store ? resolver.delete(target, null, null) == 1
+                : DocumentsContract.deleteDocument(resolver, target);
+        if (!removed) throw new IOException();
+        // A replacement can finish while a remote document provider processes the deletion.
+        synchronized (TubeMovies.class) {
+            if (stored.equals(prefs.getString(id, null)) && movie.size == prefs.getLong(id + ".size", -1))
+                prefs.edit().remove(id).remove(id + ".size").apply();
+        }
+        Collection<String> released = new LinkedHashSet<>();
+        synchronized (this) {
+            for (Map<String, Movie> batch : choices) {
+                Iterator<Movie> entries = batch.values().iterator();
+                while (entries.hasNext()) if (selected.equals(identity(entries.next().uri))) entries.remove();
+            }
+            for (Map.Entry<String, Movie> entry : playing.entrySet())
+                if (selected.equals(identity(entry.getValue().uri))) released.add(entry.getKey());
+            playing.keySet().removeAll(released);
+        }
+        return released;
     }
 
     // Videos looks up a document through its own read-only folder index.
