@@ -1146,9 +1146,15 @@ window.ABCPlay=(()=>{
       hint('Find this pair!');
       speak(showPair());
     }
+    // A second tap on an already matched photocard reveals a fan clue.
+    const secrets=['RM · Namjooning','Jin · 진짜? Really?','SUGA · Meowgust D',
+      'j-hope · Blue Side','Jimin · Mochi','V · 보라해 · I purple you','Jung Kook · 22 · 兔兔'];
     function flip(b){
       const ch=deck[b.index];
-      if(b.classList.contains('abc-match'))return speak(ch);
+      if(b.classList.contains('abc-match')){
+        if(concert)hint(secrets[ch]);
+        return speak(ch);
+      }
       clearHints(board);
       // Leave two different animals visible until the child chooses to move on.
       if(open.length===2){open.forEach(close);open=[];}
@@ -1160,7 +1166,8 @@ window.ABCPlay=(()=>{
           for(const friend of open){friend.className='abc-match';friend.replaceChildren(photo(ch,true));}
           open=[];matched++;misses=0;guided=false;
           if(matched===pairs)return win(concert?undefined:ch);
-          hint(pairs-matched===1?'One pair left!':(pairs-matched)+' pairs left!');
+          hint(concert?'Tap the pair for a secret!':
+            pairs-matched===1?'One pair left!':(pairs-matched)+' pairs left!');
         }else{
           misses++;hint('Try two more!');
         }

@@ -23,23 +23,19 @@ def run(browser):
             p.screenshot(path=Path(os.environ['SNAPS']) / ('ot7-' + name + '.png'))
 
     open_house()
-    assert ev("""async()=>{
-        const photos=await BTSHouse.photos();
-        const seen=new Set();
-        for(const [i,tile] of photos.entries()){
-          const ctx=tile.getContext('2d');
-          if(tile.dataset.head!==BTSHouse.ids[i]||!ctx.getImageData(128,128,1,1).data[3])return false;
-          if(ctx.getImageData(0,0,1,1).data[3])return false;
-          seen.add(tile.toDataURL());
-        }
-        return seen.size===7;
-    }""")
+    # Loading local artwork from a file URL permits rendering but prevents
+    # JS readback. Inspect the rendered tiles through the browser instead.
+    ids = ['rm','jin','suga','hope','jimin','v','jk']
+    assert ev("async()=> (await BTSHouse.photos()).map(tile=>tile.dataset.head)") == ids
     expect(p.locator('#abc-yard img[src*="abc-pig"],#abc-yard image[href*="abc-pig"]')).to_have_count(0)
     expect(p.locator('#abc-choices [data-visit=count] [data-head]')).to_have_count(7)
     expect(p.locator('#abc-choices [data-visit=angry] canvas[data-head=jk]')).to_be_visible()
     shot('kids')
     p.tap('[data-abc-page="2"]')
-    expect(p.locator('.ah-kittens canvas[data-head]')).to_have_count(7)
+    lineup = p.locator('.ah-kittens canvas[data-head]')
+    expect(lineup).to_have_count(7)
+    assert lineup.evaluate_all('tiles=>tiles.map(c=>c.dataset.head)') == ids
+    assert len({tile.screenshot() for tile in lineup.all()}) == 7
     expect(p.locator('[data-visit=sudoku] canvas[data-lineup=ot7]')).to_be_visible()
     p.tap('[data-visit=sudoku]')
     keys = p.locator('#abc-sudoku .sud-keys')
@@ -49,6 +45,7 @@ def run(browser):
               'jin','suga','jk','rm','hope','v','jimin','suga+hope','jimin+v']
     shot('sudoku')
 
+    failed = []
     for room, art in {
         'angry': '.ab-team canvas[data-head]',
         'music': '.am-concert [data-bird] canvas[data-head]',
@@ -71,7 +68,8 @@ def run(browser):
         except AssertionError:
             print('While checking', room, errors, flush=True)
             shot(room + '-error')
-            raise
+            failed.append(room)
+            continue
         print('PASS BTS', room, flush=True)
         shot(room)
     p.tap('#abc-hangul button:nth-child(3)')
@@ -94,6 +92,7 @@ def run(browser):
     p.tap('[data-abc-page="2"]')
     expect(p.locator('.ah-kittens canvas')).to_have_count(6)
     expect(p.locator('[data-visit=sudoku] canvas[data-lineup]')).to_have_count(0)
+    assert not failed, failed
     assert not errors, errors
     p.close()
 
