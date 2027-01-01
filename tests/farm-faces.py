@@ -75,17 +75,21 @@ def run(browser):
     for width,height in [(320,568),(844,390),(390,844)]:
         p.set_viewport_size({'width':width,'height':height})
         step()
-        rows = ev("""()=>{
-          const rows=new Map();
+        rows, widths, lefts = ev("""()=>{
+          const rows=new Map(), widths=[], lefts=[];
           for(const b of modal.querySelectorAll('.faces-list button')){
-            const y=b.getBoundingClientRect().top;
+            const {top:y,width,left}=b.getBoundingClientRect();
+            widths.push(width);
+            lefts.push(left);
             if(!rows.has(y))rows.set(y,[]);
             rows.get(y).push(b.dataset.person);
           }
-          return [...rows.values()];
+          return [[...rows.values()],widths,lefts];
         }""")
         assert rows[0] == ['jason','mei','ramya'] and rows[1][0]=='luna'
-        assert rows[-3:]==[['hudson-cooper','dimitry-fisher'],['yury-kiselev','homa-karimabadi','robert-young'],['jason-2017','gpt','yhwh']]
+        assert rows == [pages[0][i:i+3] for i in range(0,len(pages[0]),3)]
+        assert max(widths)-min(widths) < 1
+        assert all(abs(x-lefts[i%3]) < 1 for i,x in enumerate(lefts))
     snap('list')
     assert ev("""()=>{
       const y=AvatarMaker.normalize(FarmFaces.castForInvites()('yury-kiselev').appearance);

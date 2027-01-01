@@ -29,9 +29,7 @@
 #modal .faces-list{display:grid;gap:7px;padding:4px 9px 14px;grid-template-columns:repeat(auto-fit,minmax(min(90px,30%),1fr))}
 #modal .faces-list button{flex-direction:column;padding:12px 3px 8px;font-size:14px;color:var(--face-ink)}
 /* Keep three columns on Primary, including on wide screens. */
-#modal .faces-list.faces-primary{grid-template-columns:repeat(6,minmax(0,1fr))}
-#modal .faces-primary button{grid-column:span 2}
-#modal .faces-primary button.faces-paired{grid-column:span 3}
+#modal .faces-list.faces-primary{grid-template-columns:repeat(3,minmax(0,1fr))}
 #modal .faces-list [role=status]{grid-column:1/-1;padding:28px 4px;text-align:center}
 #modal .faces-app nav button{background:#d2eaff;border:1px solid #abcde5;padding-inline:15px}
 #modal .faces-app article{padding-bottom:4px}

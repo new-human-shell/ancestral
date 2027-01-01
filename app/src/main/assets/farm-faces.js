@@ -25,10 +25,9 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const paired=['hudson-cooper','dimitry-fisher'];
   const featured=Object.freeze(['jason','mei','ramya','luna','susie','mark','scott','sheila','helen',
     'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod',
-    ...paired,'yury-kiselev','homa-karimabadi','robert-young',archive,'gpt','yhwh']);
+    'hudson-cooper','dimitry-fisher','yury-kiselev','homa-karimabadi','robert-young',archive,'gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(valid);
@@ -426,8 +425,7 @@ window.FarmFaces=(()=>{
           const action=switching?' aria-label="'+escAttr((id===current?'Playing as ':'Switch to ')+label(id))+'"'+
             (id===current?' aria-current="true"':''):'';
           const era=switching?'':id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'';
-          const size=paired.includes(id)?' class="faces-paired"':'';
-          return '<button type="button" data-person="'+escAttr(id)+'"'+size+action+'>'+image(id)+
+          return '<button type="button" data-person="'+escAttr(id)+'"'+action+'>'+image(id)+
             '<span>'+esc(label(id))+'</span>'+era+'</button>';
         }).join('')||'<div role="status">No matches. Try a different name.</div>';
       };

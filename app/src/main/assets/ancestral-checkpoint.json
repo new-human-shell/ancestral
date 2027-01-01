@@ -1,4 +1,4 @@
 {
-  "version": "0.261.0",
-  "summary": "Bring the in-game phone into your notifications. Turn on What? alerts on Android or iPhone. Android also has fast What? checks, blue pixel alerts for default SMS and inbox alerts for connected Email."
+  "version": "0.261.1",
+  "summary": "Faces now fills each row from left to right with three equal columns. Only the last row can have empty spaces."
 }
