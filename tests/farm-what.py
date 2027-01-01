@@ -55,15 +55,24 @@ def run(browser):
     assert p.evaluate("document.querySelector('#wt-new').getBoundingClientRect().bottom<=document.querySelector('#wt input').getBoundingClientRect().top")
     assert p.locator('.wt-row .wt-character img').count()==1
     assert p.evaluate("JSON.stringify(alerts.at(-1))===JSON.stringify(['refresh','isolated-test','self',1,true,true])")
+    tap('.wt-row .wt-face img')
+    assert p.locator('.wt-full').bounding_box()['width']>240
+    assert p.evaluate("getComputedStyle(document.querySelector('.wt-full')).imageRendering==='pixelated'")
+    tap('.game-return')
+    assert p.evaluate("!actions.some(x=>x.op==='what-thread'||x.payload?.read)")
     tap('#wt-notify')
     assert p.evaluate("JSON.stringify(alerts.at(-1))===JSON.stringify(['configure','isolated-test','self',1])")
     assert p.locator('#wt-notify').is_hidden()
     tap('#wt-settings')
     assert p.is_checked('#wt-grug')
+    assert p.inner_text('.wt-options small')=='Talk simple.'
+    tap('.wt-self .wt-face')
+    tap('.wt-preview')
     assert p.locator('.wt-self img').count()==1 and not p.locator('#wt input[type=file]').count()
     assert p.evaluate("getComputedStyle(document.querySelector('#wt label span')).fontFamily.includes('Ancestral Pixel')")
     assert 'Blue checks' in p.inner_text('#wt')
     tap('#wt-grug')
+    assert p.inner_text('.wt-options small')=='Use simple wording throughout Ancestral.'
     assert 'Read receipts' in p.inner_text('#wt')
     assert not any(x in p.inner_text('#wt') for x in ('Cloudflare','encrypted','Android'))
     assert p.is_checked('#wt-alert')
@@ -80,6 +89,9 @@ def run(browser):
     assert p.locator('#wt-actions').is_hidden()
     assert p.evaluate("actions.some(x=>x.payload?.read&&x.payload.ids[0]===1)")
     p.fill('#wt textarea','See you at 5!')
+    tap('.wt-tools .wt-face')
+    tap('.game-return')
+    assert p.input_value('#wt textarea')=='See you at 5!'
     tap('#wt-send')
     assert p.locator('#wt article.mine [aria-label=Sent]').count()==1
     assert p.evaluate("actions.filter(x=>x.op==='what-send'&&x.payload.room==='chat').length===1")
@@ -91,6 +103,11 @@ def run(browser):
     p.evaluate("FarmPeople.list=()=>[{name:'Example Guest',phone:'+12025550118'}]")
     tap('[data-app=what]')
     tap('#wt-new')
+    tap('#wt-group')
+    tap('.wt-member .wt-face')
+    tap('.game-return')
+    assert not p.is_checked('.wt-member input')
+    tap('.game-return')
     tap('#wt-invite')
     assert p.input_value('#invite-name') == '' and p.input_value('#invite-to') == ''
     tap('.game-return')
@@ -102,10 +119,46 @@ def run(browser):
     assert not p.is_checked('#kit-grug')
     tap('#kit-grug')
     assert p.evaluate('FarmGrug.enabled()')
+    # A group thumbnail loads asynchronously. Opening it must not enter the
+    # thread, quote its author, or steal the button used for a message photo.
+    p.evaluate("""()=>{
+      const ids=['peer','self','other'],room='g.test',picture='v1';
+      const thread={id:room,title:'Moon',ids,picture,preview:'Hello',sender:'peer',at:1,unread:1};
+      const content=document.createElement('canvas').toDataURL();
+      actions.length=0;
+      FarmTogether.what=async(op,payload)=>{
+        actions.push({op,payload});
+        if(op==='what-list')return {self:'self',people:[{id:'peer',name:'Mei',role:'mei'}],threads:[thread],pending:[]};
+        if(op==='what-picture')return {version:picture,content};
+        if(op==='what-media')return {content};
+        if(op==='what-thread')return {room,ids,picture,typing:[],messages:[
+          {id:1,sender:'peer',at:1,body:'Hello',seen:true,media:'photo'}]};
+        throw Error(op);
+      };
+      FarmWhat.open();
+    }""")
+    p.clock.run_for(160)
+    src=p.get_attribute('.wt-row .wt-face img','src')
+    tap('.wt-row .wt-face')
+    assert p.get_attribute('.wt-full','src')==src
+    tap('.game-return')
+    assert p.evaluate("!actions.some(x=>x.op==='what-thread'||x.payload?.read)")
+    tap('.wt-row strong')
+    tap('.wt-tools .wt-face img')
+    assert p.get_attribute('.wt-full','src')==src
+    tap('.wt-preview')
+    tap('.wt-author .wt-face')
+    assert p.get_attribute('.wt-full','alt')=='Mei'
+    tap('.game-return')
+    assert p.is_hidden('.wt-quote')
+    tap('.wt-thumb img')
+    assert p.get_attribute('.wt-full','alt')=='Photo'
+    tap('.game-return')
+    assert p.evaluate("actions.filter(x=>x.op==='what-picture').length===2")
     p.close()
 
 if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as b:
             run(b)
-    print('PASS What? list, delivery before read, visible read, reply, narrow layout and Back')
+    print('PASS What? profile pictures, Grug, receipts, reply, narrow layout and Back')

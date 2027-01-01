@@ -9,13 +9,17 @@ window.FarmWhat=(()=>{
   const stamp=at=>new Date(at).toDateString()===new Date().toDateString()?time(at):new Date(at).toLocaleDateString();
   const name=(data,id)=>id===data.self?'You':data.people.find(p=>p.id===id)?.name||'Former member';
   const status=n=>!n?'':'<span class="wt-check c'+n+'" role="img" aria-label="'+['','Sent','Delivered','Read'][n]+'">✓'+(n>1?'<i>✓</i>':'')+'</span>';
-  const face=(title,photo)=>'<span class="wt-face">'+(/^data:image\/(png|jpeg|webp);base64,/i.test(photo||'')?'<img alt="" src="'+esc(photo)+'">':esc([...title][0]?.toUpperCase()||'?'))+'</span>';
+  const portrait=(title,image,pixel=false)=>'<button type="button" class="wt-face'+(pixel?' wt-character':'')+
+    '" data-name="'+esc(title)+'" aria-label="View picture of '+esc(title)+'">'+image+'</button>';
+  const face=(title,photo)=>/^data:image\/(png|jpeg|webp);base64,/i.test(photo||'')
+    ?portrait(title,'<img alt="" src="'+esc(photo)+'">')
+    :'<span class="wt-face">'+esc([...title][0]?.toUpperCase()||'?')+'</span>';
   const {words}=FarmGrug;
   function character(data,id){
     const me=id===data.self,role=me?FarmLife.role:data.people.find(p=>p.id===id)?.role;
     const image=me&&FarmLife.profile?avatar(FarmLife.profile,'wt-player'):
       role&&FarmLife.names[role]?FarmPage.portrait(role):'';
-    return image?'<span class="wt-face wt-character">'+image+'</span>':face(name(data,id));
+    return image?portrait(name(data,id),image,true):face(name(data,id));
   }
   // Cache only within the open inbox. Polling returns a revision instead
   // of an image for each group, even when there are 100 conversations.
@@ -35,6 +39,13 @@ window.FarmWhat=(()=>{
     const $=s=>root.querySelector(s),alive=()=>root.isConnected&&modal.open&&key()===owner;
     const warn=m=>{if(alive())$('.wt-warn').textContent=m?.message||m||'';};
     const resume=f=>root.closest('form')?.addEventListener('farm-resume',f);
+    // Group pictures arrive after the row is drawn and may change on a poll.
+    root.addEventListener('click',e=>{
+      const b=e.target.closest('button.wt-face');
+      if(!b||!alive()||$('#wt-send')?.disabled)return;
+      const img=b.querySelector('img');
+      if(img)showPicture(b.dataset.name,img.src,b.classList.contains('wt-character'));
+    });
     function poll(f,delay){
       let timer,busy=false;
       async function update(){
@@ -48,12 +59,20 @@ window.FarmWhat=(()=>{
     }
     return {$,warn,alive,poll,resume,root};
   }
+  function showPicture(title,src,pixel=false){
+    FarmNavigation.push();
+    const view=page(title,'<button type="button" class="wt-preview" aria-label="Close picture"><img class="wt-full" alt=""></button>');
+    const img=view.$('.wt-full');
+    img.alt=title;img.src=src;
+    if(pixel)img.style.imageRendering='pixelated';
+    view.$('.wt-preview').onclick=()=>FarmNavigation.pop();
+  }
   const button=(id,label)=>'<button type="button" class="wt-action" id="wt-'+id+'">'+label+'</button>';
   function row(box,avatar,title,line,click,tail=''){
-    const b=document.createElement('button');
-    b.type='button';b.className='wt-row';
-    b.innerHTML=avatar+'<span><strong>'+esc(title)+'</strong><small>'+line+'</small></span>'+tail;
-    b.onclick=click;box.append(b);
+    const item=document.createElement('div');
+    item.className='wt-row';
+    item.innerHTML=avatar+'<button type="button" class="wt-open"><span><strong>'+esc(title)+'</strong><small>'+line+'</small></span>'+tail+'</button>';
+    item.querySelector('.wt-open').onclick=click;box.append(item);
   }
   // Tie background delivery to an already authenticated foreground sync.
   // Never infer that somebody has seen a message from a notification.
@@ -163,7 +182,7 @@ window.FarmWhat=(()=>{
       (notify?.whatConfigure?'<label><input type="checkbox" id="wt-alert"><span></span></label>' :'')+
       (notify?.whatFast?'<label><input type="checkbox" id="wt-fast"><span></span></label>':'')+'</section>');
     function labels(){
-      $('.wt-options small').textContent=words('Few words. Whole game.','Use simple wording throughout Ancestral.');
+      $('.wt-options small').textContent=words('Talk simple.','Use simple wording throughout Ancestral.');
       $('#wt-read + span').textContent=words('Blue checks when I read','Read receipts for direct chats');
       const alert=$('#wt-alert + span');
       if(alert)alert.textContent=words('Tell me about new messages','Background notifications');
@@ -214,13 +233,14 @@ window.FarmWhat=(()=>{
       for(const p of (matches||data.people).filter(includes))
         row(box,character(data,p.id),p.name,'What?',()=>chat(data,{peer:p.id},p.name));
       if(!matches)for(const p of FarmPeople.list().filter(includes))if(p.phone||p.email)
-        row(box,p.role?'<span class="wt-face wt-character">'+FarmPage.portrait(p.role)+'</span>':face(p.name,p.photo),p.name,esc(p.phone||p.email),()=>match(data,p,alive,warn));
+        row(box,p.role?portrait(p.name,FarmPage.portrait(p.role),true):face(p.name,p.photo),p.name,esc(p.phone||p.email),()=>match(data,p,alive,warn));
       if(!box.children.length)box.textContent='No matching people. Invite a friend to start chatting.';
     }
     filter.oninput=paint;resume(paint);paint();
   }
   function group(data){
-    const {$,warn,root}=page('New group','<input placeholder="Group name" aria-label="Group name" maxlength="48"><div class="wt-list">'+data.people.map(p=>'<label><input type="checkbox" value="'+esc(p.id)+'">'+character(data,p.id)+esc(p.name)+'</label>').join('')+'</div>'+button('start','Continue'));
+    const {$,warn,root}=page('New group','<input placeholder="Group name" aria-label="Group name" maxlength="48"><div class="wt-list">'+data.people.map(p=>
+      '<div class="wt-member">'+character(data,p.id)+'<label><input type="checkbox" value="'+esc(p.id)+'">'+esc(p.name)+'</label></div>').join('')+'</div>'+button('start','Continue'));
     $('#wt-start').onclick=()=>{
       const participants=[...root.querySelectorAll('input:checked')].map(b=>b.value),title=$('input').value.trim();
       if(!title||participants.length<2)return warn('Name the group and choose at least two people.');
@@ -421,12 +441,7 @@ window.FarmWhat=(()=>{
           const img=new Image();img.alt='Photo';img.src=content;
           await img.decode();
           b.replaceChildren(img);b.setAttribute('aria-label','View photo');
-          b.onclick=()=>{
-            if(!alive())return;
-            FarmNavigation.push();
-            const view=page('Photo','<img class="wt-full" alt="Photo">');
-            view.$('.wt-full').src=img.src;
-          };
+          b.onclick=()=>{if(alive())showPicture('Photo',img.src);};
         }else{
           const audio=document.createElement('audio');audio.controls=true;
           const bytes=Uint8Array.from(atob(content.split(',')[1]),c=>c.charCodeAt(0));
@@ -459,7 +474,7 @@ window.FarmWhat=(()=>{
             (m.media?'<button type="button">'+(m.media==='photo'?'View photo':'Play voice note')+'</button>':'')+
             '<div dir="auto">'+esc(m.body)+'</div><footer></footer>';
           if(after)after.after(el);else log.prepend(el);
-          const b=el.querySelector('button');
+          const b=el.querySelector(':scope > button');
           if(b)b.onclick=()=>loadMedia(b,m);
           if(m.media==='photo'){
             b.className='wt-thumb';
