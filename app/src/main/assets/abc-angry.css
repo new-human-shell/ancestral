@@ -11,9 +11,15 @@
 #abc-choices:only-child [data-visit=angry] span{transform:rotate(-13deg)}
 #abc-choices:only-child [data-visit=angry] span:last-child{transform:rotate(9deg)}
 #abc-house[data-edition=btsHouse] .ah-pages+#abc-choices:not(.ah-puzzles):has([data-visit=angry]){
-  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(40px,.7fr) repeat(3,minmax(0,1fr));row-gap:clamp(7px,1.8vmin,16px)
 }
 #abc-house[data-edition=btsHouse] .ah-pages+#abc-choices:not(.ah-puzzles):has([data-visit=angry]) button{grid-column:auto}
+#abc-house[data-edition=btsHouse] .ah-pages+#abc-choices:not(.ah-puzzles):has([data-visit=angry]) button[data-visit=angry]{
+  grid-column:1/-1;grid-template:100%/minmax(0,1fr) auto minmax(0,1fr);padding:1px 6%;gap:3%;
+}
+#abc-house[data-edition=btsHouse] .ah-pages+#abc-choices:not(.ah-puzzles) [data-visit=angry] span{justify-self:end;max-width:78px}
+#abc-house[data-edition=btsHouse] .ah-pages+#abc-choices:not(.ah-puzzles) [data-visit=angry] b{font-size:clamp(16px,6cqmin,32px)}
+#abc-house[data-edition=btsHouse] #abc-choices.ah-puzzles button{grid-column:auto}
 #abc-house .ah-pages+#abc-choices [data-visit=angry]{background:linear-gradient(160deg,#ba83ff,#6637b8);--base:#452879;color:white}
 .ah-pages+#abc-choices [data-visit=angry] canvas{transform:translate(-12%,3%) rotate(-14deg)}
 .ah-pages+#abc-choices [data-visit=angry] canvas+svg{width:44%;height:51%;left:60%;top:-7%;transform:rotate(12deg)}
@@ -118,8 +124,21 @@
   #abc-angry .ab-mission small{display:none}
   #abc-angry .ab-mission b{color:white;text-shadow:0 2px 2px #352052}
 }
-@media(max-width:380px){
+#abc-angry .ab-top .ab-playing{background:#ffda61;color:#382052}
+#abc-angry .ab-music button{margin:4px}
+#abc-angry .ab-music [data-pick]{background:#ffda61}
+#abc-angry .ab-music p{overflow-wrap:anywhere;margin:12px auto}
+#abc-angry .ab-music button[hidden]{display:none}
+@media(max-width:460px){
+  #abc-angry .ab-top{gap:4px;padding-inline:5px}
+  #abc-angry .ab-top button{padding-inline:4px;min-width:40px}
+  #abc-angry .ab-top strong{font-size:clamp(16px,5vw,23px)}
   #abc-angry .ab-top button span{display:none}
+}
+@media(max-width:335px){
+  #abc-angry .ab-top strong{white-space:normal;line-height:.9}
+}
+@media(max-width:380px){
   #abc-angry .ab-score{font-size:12px}
   #abc-angry .ab-team button{padding:3px 0 5px}
 }

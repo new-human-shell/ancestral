@@ -172,8 +172,8 @@ window.ABCPorch=(()=>{
     const toolbar=d.querySelector('.abc-top'),together=$('together');
     const board=document.createElement('nav');
     board.id='abc-choices';board.setAttribute('aria-label','Choose a game');
-    // Standalone House builds share this porch but ship a smaller set of rooms.
-    const paged=!window.ABCStandalone&&!!window.ABCCatSudoku;
+    // Older offline launchers may still have only a single game shelf.
+    const paged=!!window.ABCCatSudoku;
     const shelf=document.createElement('div');
     shelf.className='ah-shelf';
     if(paged)shelf.innerHTML=`<div class="ah-pages" role="group" aria-label="Game pages">
@@ -234,7 +234,12 @@ window.ABCPorch=(()=>{
     function showShelf(page){
       const cats=page==='2';
       for(const b of pages.children)b.setAttribute('aria-pressed',String(b.dataset.abcPage===page));
-      for(const b of board.children)b.hidden=puzzles.includes(b.dataset.visit)!==cats;
+      for(const b of board.children){
+        const key=b.dataset.visit;
+        // Keep the same Angry BTS tile and save on either shelf.
+        if(ABCHouse.bts())b.hidden=key!=='angry'&&(key==='sudoku')!==cats;
+        else b.hidden=puzzles.includes(key)!==cats;
+      }
       board.classList.toggle('ah-puzzles',cats);
       cast.hidden=cats;kittens.hidden=!cats;
       if(cats&&!kittens.childElementCount){
@@ -380,7 +385,11 @@ window.ABCPorch=(()=>{
           pair===ideas[6]?['Clap the beats in your name!', 'music']:pair));
       }
       book=saved;ABCDressing.use(book);focus=null;
-      if(paged)showShelf('1');
+      if(paged){
+        pages.firstElementChild.textContent=band?'Kids':'Page 1';
+        pages.lastElementChild.innerHTML=paw+(band?' Adults':' Page 2');
+        showShelf('1');
+      }
       home();
     },classic:setPage,home,cheer,remember,leave(){trail.length=0;leave();},back(){
       if(replay.isConnected){close.onclick();return true;}

@@ -1110,6 +1110,7 @@ window.FarmScore=(()=>{
     muting=setTimeout(adjust,Math.ceil(duckEnd-performance.now())+5);
   }
   function route(){
+    if(document.querySelector('#abc-angry'))return '';
     const dialog=document.querySelector('#modal[open]');
     if(dialog){
       const tag=dialog.querySelector('[data-score]')?.dataset.score;
@@ -1732,5 +1733,5 @@ window.FarmScore=(()=>{
       position:performanceBus?.index||0,tracks:Object.keys(pieces).length};
   }
   FarmLife.register({score:listen});
-  return {update,duck,inspect,arrival,chime,phrase,choir,coo,murmur,repeat,listenHere};
+  return {update,refresh:()=>sync(),duck,inspect,arrival,chime,phrase,choir,coo,murmur,repeat,listenHere};
 })();

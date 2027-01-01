@@ -132,7 +132,7 @@ public final class MainActivity extends Activity {
             mailReady = true;
             openMailIfReady();
             openFoosballIfReady();
-        }));
+        }, index -> AngryBtsMusic.open(getApplicationContext(), index)));
         mailbox = new MailboxClient(getSharedPreferences("ancestral-inbox", MODE_PRIVATE),
                 (id, ok, value) -> runOnUiThread(() -> {
                     if (web != null && !isDestroyed() && LocalAssets.HOME.equals(web.getUrl())) {
@@ -875,7 +875,7 @@ public final class MainActivity extends Activity {
         if (request == ContactImport.BOOK) { contactImport.permission(); return; }
         if (request == DevicePermissions.REQUEST || request == READ_SMS || request == SEND_SMS) {
             if (web != null && LocalAssets.HOME.equals(web.getUrl()))
-                web.evaluateJavascript("window.FarmSystem?.refresh?.()",null);
+                web.evaluateJavascript("window.FarmSystem?.refresh?.();window.dispatchEvent(new Event('ancestral-permissions'))",null);
             if (request == DevicePermissions.REQUEST) return;
         }
         if(gpt!=null&&gpt.permission(request))return;

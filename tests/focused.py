@@ -13,6 +13,8 @@ CASES = {
     'farm-navigation': 'farm-navigation.js farm-devices.js',
     'farm-admin-back': 'farm-admin.js',
     'farm-media-back': 'farm-images.js farm-videos.js farm-notes.js',
+    'abc-soundtrack': 'abc-angry.js abc-porch.js',
+    'farm-images-android': '',
     'abc-angry': 'abc-angry* abc-matter.js art/abc-angry.webp farm-kit.js',
     'abc-back': 'abc-house.js abc-porch.* abc-family.*',
     'abc-sudoku': 'abc-sudoku* abc-cats-art.js art/abc-sudoku.webp',
@@ -75,6 +77,8 @@ CASES = {
 def select(paths):
     paths = set(paths)
     assets = [p.removeprefix('app/src/main/assets/') for p in paths if p.startswith('app/src/main/assets/')]
+    if 'app/src/main/java/org/rootenterprise/ancestral/MediaChooser.java' in paths:
+        paths.add('tests/farm-images-android.py')
     if paths.intersection({'ios-web/sw.template.js', 'ios-web/build.py'}):
         paths.add('tests/farm-updates.py')
     if paths.intersection({'release/sync.py', 'release/bump.py'}):

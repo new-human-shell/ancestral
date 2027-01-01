@@ -86,7 +86,7 @@ public class Activity{
     public void startActivityForResult(Intent i,int code){last=i;request=code;}
     public int checkUriPermission(Uri u,int p,int uid,int mode){return u.id.endsWith("blocked")?-1:0;}
     public Activity getContentResolver(){return this;}
-    public String getType(Uri u){return u.id.equals("audio")?"audio/mpeg":u.id.equals("video")?"video/mp4":"image/jpeg";}
+    public String getType(Uri u){return u.id.startsWith("audio")?"audio/mpeg":u.id.equals("video")?"video/mp4":"image/jpeg";}
     public Cursor query(Uri u,String[] cols,Object a,Object b,Object c){
         assert u.id.equals("photos/children")&&cols[1].equals("mime");return new Cursor();
     }
@@ -122,9 +122,25 @@ public class Probe {
         pick("audio/*","audio",true);assert result.length==1&&result[0].id.equals("audio");
         assert host.last.type.equals("audio/*")&&host.last.local&&!host.last.multiple;
         pick("audio/*","video",true);assert result==null;
-        assert !chooser.onShowFileChooser(web,r->{},new FileChooserParams("audio/*"){
+        assert chooser.onShowFileChooser(web,r->result=r,new FileChooserParams("audio/*"){
             public int getMode(){return MODE_OPEN_MULTIPLE;}
         });
+        assert host.last.local && host.last.multiple && host.last.type.equals("audio/*");
+        Intent songs=new Intent("picked"){
+            public android.content.ClipData getClipData(){
+                return new android.content.ClipData(){
+                    final String[] ids={"audio","video","audio-blocked","audio2"};
+                    public int getItemCount(){return ids.length;}
+                    public android.content.ClipData getItemAt(int i){
+                        return new android.content.ClipData(){public Uri getUri(){return new Uri(ids[i]);}};
+                    }
+                };
+            }
+        };
+        songs.uri=new Uri("audio");
+        assert chooser.result(host.request,Activity.RESULT_OK,songs);
+        host.finish();
+        assert result.length==2 && result[0].id.equals("audio") && result[1].id.equals("audio2");
         pick(folder,"photos",false);assert result==null&&Cursor.closed==0;
         pick(folder,"blocked",true);assert result==null&&Cursor.closed==0;
         pick(folder,"photos",true);assert result.length==2&&Cursor.closed==1;
@@ -145,4 +161,4 @@ if __name__ == '__main__':
         compiler = ['javac'] if which('javac') else ['java', '-m', 'jdk.compiler/com.sun.tools.javac.Main']
         run(compiler+['-d', d, *paths], check=True)
         run(['java', '-ea', '-cp', d, package+'Probe'], check=True)
-    print('PASS Android single local audio, photo folder limits, direct images, URI grants and picker isolation')
+    print('PASS Android single and multiple local audio, photo folder limits, direct images, URI grants and picker isolation')

@@ -41,7 +41,7 @@ class MediaChooser extends WebChromeClient {
         if (view != web || !atHome() || pending != null || params.isCaptureEnabled()
                 || types == null || types.length != 1
                 || !("video/*".equals(types[0]) || "image/*".equals(types[0])
-                    || ("audio/*".equals(types[0]) && mode == FileChooserParams.MODE_OPEN)
+                    || "audio/*".equals(types[0])
                     || (PHOTO_FOLDER.equals(types[0]) && mode == FileChooserParams.MODE_OPEN_MULTIPLE))
                 || (mode != FileChooserParams.MODE_OPEN && mode != FileChooserParams.MODE_OPEN_MULTIPLE))
             return false;

@@ -12,7 +12,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
-/** One local origin for storage, no remote pages, subframes or user-supplied assets.
+/** One local origin for storage, no remote pages, subframes or user-supplied code.
  * Only code packaged in the APK can call the native family and account bridges. */
 final class LocalAssets extends WebViewClient {
     @Override public void onPageFinished(WebView view,String url){
@@ -30,12 +30,15 @@ final class LocalAssets extends WebViewClient {
     static final String HOME = "https://" + HOST + "/index.html";
     private final AssetManager assets;
     private final Runnable onHomeReady;
+    interface TrackSource { InputStream open(int index) throws IOException; }
+    private final TrackSource music;
 
     LocalAssets(AssetManager assets) {
-        this(assets, () -> {});
+        this(assets, () -> {}, index -> null);
     }
 
-    LocalAssets(AssetManager assets, Runnable onHomeReady) {
+    LocalAssets(AssetManager assets, Runnable onHomeReady, TrackSource music) {
+        this.music = music;
         this.assets = assets;
         this.onHomeReady = onHomeReady;
     }
@@ -63,6 +66,8 @@ final class LocalAssets extends WebViewClient {
                 || !HOST.equals(url.getEncodedAuthority()) || path == null
                 || url.getEncodedQuery() != null || url.getEncodedFragment() != null
                 || (request.isForMainFrame() && !HOME.equals(url.toString()))) return missing();
+        // Only numbered MP3s. Never pass a URI or a path to the provider.
+        boolean song = path.matches("/angry-bts/[0-5][.]mp3");
         String type;
         if ("/index.html".equals(path)) type = "text/html";
         else if (path.matches("/[a-zA-Z0-9_-]+\\.js")) type = "application/javascript";
@@ -72,10 +77,13 @@ final class LocalAssets extends WebViewClient {
         else if (path.matches("/art/[a-zA-Z0-9_-]+\\.png")) type = "image/png";
         else if (path.matches("/art/(?:scarborough/)?[a-zA-Z0-9_-]+\\.webp")) type = "image/webp";
         else if (path.matches("/six-music/[a-z]+(?:-[a-z]+)*\\.opus")) type = "audio/ogg";
+        else if (song) type = "audio/mpeg";
         else return missing();
 
         try {
-            InputStream data = assets.open(path.substring(1), AssetManager.ACCESS_STREAMING);
+            InputStream data = song ? music.open(path.charAt("/angry-bts/".length()) - '0')
+                    : assets.open(path.substring(1), AssetManager.ACCESS_STREAMING);
+            if (data == null) return missing();
             Map<String, String> headers = new HashMap<>();
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
