@@ -58,7 +58,6 @@ window.FarmSixFinal=(()=>{
       ['samson','The Samson Option',148,'Luna','Daddy? You can squeeze back now.']
     ]
   ];
-  const previews=acts[0].map(([key,name])=>[key,name]);
   const hpFor=phase=>phase===1?855:1012;
   // Older saves predate the battle journal. Unknown or incomplete entries
   // can safely restart at the bridge without breaking the rest of the story.
@@ -101,11 +100,14 @@ window.FarmSixFinal=(()=>{
   };
   const plans=[
     ['sweep','proxy','idf','fork','bailiff','chains','curfew','typesetter',
-      'academic','claw','paywall','samson','theft','goyslop','flare','mossad','elsevier'],
+      'academic','elsevier','paywall','samson','theft','goyslop','flare','mossad','claw'],
     ['typesetter','claw','elsevier','paywall','drain','bailiff','theft','flare',
       'goyslop','mossad','sweep','samson','chains','curfew','proxy','idf','academic']
   ];
   const targets={boss:'Netanyahu',bailiff:'Epstein',typesetter:'Maxwell'};
+  const casters={elsevier:'typesetter'};
+  const moveName=(key,name)=>casters[key]?targets[casters[key]]+' · '+name:name;
+  const previews=acts[0].map(([key,name])=>[key,moveName(key,name)]);
   const strength={bailiff:62,typesetter:76};
   const extras={
     dante:['Fadeaway','ramya'],stokes:['Time Out','jason'],molly:['Safe House','jarrod'],
@@ -168,8 +170,13 @@ window.FarmSixFinal=(()=>{
       if(!seen.has('samson')&&enemy<=190&&rounds>=8)key='samson';
       else if(key==='samson'&&seen.has(key))key='claw';
       if(demo&&indexOf(preview)!==-1)key=preview;
+      // Rehearsals can show the spell in isolation. In battle a fallen
+      // revenant leaves the next turn to the boss's ordinary Backhand.
+      else if(casters[key]&&!alive(casters[key]))key='claw';
+      const caster=casters[key]||'boss';
       const entry=acts[phase-1].find(e=>e[0]===key);
-      const [name,base,kind]=quick[key]||entry.slice(1,3);
+      const [move,base,kind]=quick[key]||entry.slice(1,3);
+      const name=moveName(key,move);
       const heavy=base>50,repeat=(key==='mossad'||phase===2)&&previous&&previous!=='brace'&&!(complete()&&previous==='double')&&!heavy;
       const bonus=adds.bailiff&&key!=='chains'?5:0;
       const damage=(kind?base:Math.round(base*.39))+bonus;
@@ -181,7 +188,7 @@ window.FarmSixFinal=(()=>{
         key==='elsevier'&&!complete()&&'Double +1 Bond',key==='bailiff'&&'+5 damage',key==='typesetter'&&'Fees'
       ].filter(Boolean).join(' · ');
       const [,,,who,text,reply,answer]=entry||[];
-      return {key,name,kind,damage,bonus,heavy,repeat,tax,steal,warning,who,line:text,reply,answer,victims,delay,drain};
+      return {key,caster,name,kind,damage,bonus,heavy,repeat,tax,steal,warning,who,line:text,reply,answer,victims,delay,drain};
     }
     function skill(u){
       const type=role(u.id);
@@ -658,7 +665,9 @@ window.FarmSixFinal=(()=>{
       }
       if(s.p<1)return;
       if(demo){shot=null;show('preview');return;}
-      if(!s.enemy&&enemy){
+      // Dropping the caster during the player's attack interrupts the
+      // announced spell. Nobody else takes his place mid-turn.
+      if(!s.enemy&&enemy&&alive(q.caster)){
         // A strike or splash can take Epstein out before the reply.
         s.lost=s.guard?2:q.damage-(adds.bailiff?0:q.bonus)+(s.mirror?10:0);
         if(s.shield)s.lost=Math.ceil(s.lost*.36);

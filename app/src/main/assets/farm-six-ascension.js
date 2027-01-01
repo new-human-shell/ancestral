@@ -889,7 +889,16 @@ window.FarmSixAscension=(()=>{
         const impact=shot?.resolved&&!reduced?sin(PI*sat((p-at)/(1-at))):0;
         const dx=impact*(spell?3:1.5)*cos(t*51);
         const effect=window.FarmSixInvocations;
-        const castFrame=(ctx,width,height,key,progress)=>drawCast(ctx,width,height,key,progress,scene);
+        const typesetter=spell&&shot.threat.caster==='typesetter';
+        const {feet,high,offset}=reinforcement(w,h);
+        // The book belongs to the armoured summon on the right. Keep the same
+        // suit through the dissolve, then frame it to the left of the token.
+        const castFrame=(ctx,width,height,key,progress)=>{
+          if(!typesetter)return drawCast(ctx,width,height,key,progress,scene);
+          const q=ease(progress/.15),size=high+(unit*.88-high)*q;
+          effect.giant(ctx,'typesetter',cx+offset*(1-q)-unit*.08*q,
+            feet+(h*.52+size*.5-feet)*q,size,t);
+        };
         const samson=spell&&shot.threat.key==='samson';
         // Armour, shields and the one-HP floor all affect the final numbers.
         const losses=spell&&shot.hits?Object.values(shot.hits):[];
@@ -911,16 +920,16 @@ window.FarmSixAscension=(()=>{
         // While the sky dissolves the casting shot draws the only model.
         // Rendering both poses produces a second set of hands in the fade.
         const casting=spell&&!quick&&!samson&&p>0&&p<.08;
-        const [bx,by]=casting?[cx,h*.32]:stageBoss(c,w,h,t,late,power,sat(fall*3),scene);
+        const [bx,by]=casting&&!typesetter?[cx,h*.32]:
+          stageBoss(c,w,h,t,late,typesetter?0:power,sat(fall*3),typesetter?{...scene,shot:null}:scene);
         const aim=hit?shot.target:scene.target,dir=aim==='bailiff'?-1:aim==='typesetter'?1:0;
-        const {feet,high,offset}=reinforcement(w,h);
         const aimX=dir?cx+dir*offset:bx,aimY=dir?feet-high*.63:by;
         const hasAdds=adds.bailiff||adds.typesetter;
         platform(c,w,h,t,late);
         for(const [key,dir] of [['bailiff',-1],['typesetter',1]]){
           // Let the final strike land before the armour leaves the field.
           const falling=!spell&&shot?.defeated?.includes(key);
-          if(!adds[key]&&!falling)continue;
+          if((!adds[key]&&!falling)||(casting&&key===shot.threat.caster))continue;
           c.save();
           if(falling&&!reduced)c.globalAlpha*=1-ease((p-at)/(1-at));
           effect?.giant?.(c,key,cx+dir*offset,feet,high,t);

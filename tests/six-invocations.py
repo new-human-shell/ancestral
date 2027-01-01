@@ -37,6 +37,10 @@ TEST = """() => {
     check(labels.includes(city)&&labels.some(s=>s.includes('MOSSAD')),'location '+city);
     check(render('samson',p+.012)!==first,'static shot');
     check(render('samson',p)===first,'seek changed image');
+    const close=.096+j*.11;
+    const print=render('samson',close,352,216);
+    render('samson',close+.08);
+    check(render('samson',close,352,216)===print,'print changed on rotation '+city);
   }
   for(const p of [.56,.637,.78,.839]){
     render('samson',p,682,216);
@@ -48,6 +52,21 @@ TEST = """() => {
   check(blast===render('samson',.854)&&orbit===render('samson',.898),'rotation changed the finale');
   render('samson',.71);render('samson',.90);
   check(casts.join()==='samson','caster insert');
+  // Use the real arena callback as well as the stand-in above. A second
+  // suit behind the dissolve or the default caster would both fail here.
+  const stage=FarmSixAscension.stage(c,()=>{}),giant=FarmSixInvocations.giant;
+  const threat={key:'elsevier',caster:'typesetter',name:'Maxwell · Elsevier'};
+  let suits=[],bosses=0;
+  window.FarmSixVisitor={early:()=>bosses++};
+  FarmSixInvocations.giant=(ctx,id,...args)=>{suits.push(id);giant(ctx,id,...args);};
+  for(const p of [.04,.15]){
+    suits=[];labels=[];bosses=0;
+    stage.arena(c,{time:2,actors:[],stage:'action',flip:1,fall:0,power:1,hp:300,
+      total:855,title:'',coins:100,adds:{typesetter:76},shot:{enemy:true,threat,p}});
+    check(bosses===(p<.08?1:0),'boss in Elsevier insert');
+    check(suits.join()==='typesetter'&&labels.includes(threat.name),'wrong Elsevier caster');
+  }
+  FarmSixInvocations.giant=giant;stage.stop();delete window.FarmSixVisitor;
   check(duration('chains')===10200,'full pager sequence');
   render('chains',.25);
   check(labels.includes('PAGERS')&&labels.some(s=>s.startsWith('A  ·')),'original shipment');
@@ -85,7 +104,7 @@ TEST = """() => {
 
 def run(browser):
     p = browser.new_page()
-    for name in ('farm-land.js', 'farm-six-tableaux.js', 'farm-six-invocations.js'):
+    for name in ('farm-land.js', 'farm-six-tableaux.js', 'farm-six-invocations.js', 'farm-six-ascension.js'):
         p.add_script_tag(content=(ASSETS / name).read_text())
     p.evaluate(TEST)
     p.close()

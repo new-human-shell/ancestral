@@ -26,9 +26,11 @@ def run(browser):
       const wear={jason:'pick',mei:'watch',ramya:'ribbon',jarrod:'pin',mark:'bell'};
       let game,time;
       window.tick=n=>{while(n--)game.draw(null,time+=.2)};
-      window.start=resume=>{
+      window.start=(resume,preview)=>{
         game?.stop();
-        game=FarmSixFinal.start({controls,party,wear,resume,heading(){},fx(){},
+        window.lines=[];
+        game=FarmSixFinal.start({controls,party,wear,resume,preview,heading(){},fx(){},
+          rememberLine:(...line)=>lines.push(line),
           button(host,label,fn){
             const b=document.createElement('button');
             b.textContent=label;b.onclick=fn;host.append(b);return b;
@@ -160,12 +162,19 @@ def run(browser):
     assert any(h.get("delayed") for h in both["heroes"])
     assert sum(h["turns"] for h in both["heroes"]) == both["turn"]
     assert any(h["hp"] < h["max"] and h["mp"] < h["maxMP"] for h in both["heroes"])
+    assert both["threat"]["key"] == "elsevier" and both["threat"]["caster"] == "typesetter"
+    assert "Maxwell · Elsevier" in p.locator(".sb-threat").inner_text()
     reload(both)  # Compare the entire roster, including bench HP, MP, turns and deadlines.
 
     # Run past enemy impact, save mid-animation, and compare replay with uninterrupted play.
-    ev("tap('strike'); tick(9)")
+    ev("""()=>{
+      const hp=state().hp;
+      tap('strike');
+      for(let i=0;i<30&&state().hp===hp;i++)tick(1);
+    }""")
     hit = ev("state()")
     assert hit["stage"] == "action" and hit["hp"] < both["hp"]
+    assert ev("lines.length===1 && lines[0][0]==='Jason'")
     interrupted = ev("save()")
     assert interrupted["v"] == 2
     ev("finish()")
@@ -174,6 +183,24 @@ def run(browser):
     assert ev("state()") == both
     ev("play('strike')")
     assert ev("state()") == uninterrupted
+
+    # Maxwell's second-phase turn needs a live caster too. A knockout
+    # during windup cancels his reply, including its dialogue and damage.
+    second = dict(fresh, phase=2, saved=1, turn=19, rounds=2, bond=4,
+                  target="typesetter", adds={"bailiff":0, "typesetter":1})
+    ev("file=>start(file)", second)
+    assert ev("state().threat.caster==='typesetter' && state().threat.key==='elsevier'")
+    assert "4 Bond" in p.locator('[data-final="double"]').inner_text()
+    ev("play('strike')")
+    assert ev("state().hp") == second["hp"]
+    assert not ev("state().adds.typesetter || save().seen.includes('elsevier') || lines.length")
+    second.update(target="boss", adds={"bailiff":0, "typesetter":0})
+    ev("file=>start(file)", second)
+    assert ev("state().threat.caster==='boss' && state().threat.key==='claw'")
+    assert "3 Bond" in p.locator('[data-final="double"]').inner_text()
+    ev("start(null,'elsevier')")
+    assert ev("state().threat.caster==='typesetter' && !state().adds.typesetter")
+    assert "Maxwell · Elsevier" in p.locator(".sb-threat").inner_text()
 
     ev("""start({v:1,phase:2,stage:'choice',hp:228,enemy:851,bond:4,turn:21,rounds:5,
       coins:80,fee:20,previous:'strike',saved:1,played:false,adds:{bailiff:1,typesetter:1},
