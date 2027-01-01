@@ -12,12 +12,19 @@ def run(browser,base):
     p.set_default_timeout(6000)
     p.set_default_navigation_timeout(120000)
     p.on('pageerror',lambda e:errors.append(str(e)))
+    tracks={'/bts-score/'+str(i)+'.mp3' for i in range(6)}
     def route(r):
         url=urlsplit(r.request.url)
         if url.hostname not in ('ld0.org','ancestral.run') or r.request.method!='GET':
             outside.append((url.hostname,url.path))
             return r.abort()
         path=base/(url.path.strip('/') or 'index.html')
+        if url.hostname=='ancestral.run' and url.path in tracks:
+            assert not url.query and r.request.resource_type=='media'
+            assert not {'authorization','cookie'}.intersection(r.request.headers)
+            # Public media has a separate fixed route, like weather. Exercise
+            # a failed audio request while the player uses the booth offline.
+            return r.fulfill(status=503,body='')
         if url.hostname=='ancestral.run' and url.path.startswith('/weather/'):
             town=url.path.split('/')[-1]
             assert not url.query and town.isalpha() and url.path=='/weather/'+town
@@ -70,6 +77,7 @@ def run(browser,base):
     p.tap('#abc-exit')
     p.tap('[data-app=btsHouse]')
     assert p.locator('#abc-house[open][data-edition=btsHouse]').is_visible()
+    p.wait_for_load_state('networkidle')
     p.tap('#abc-exit')
     assert ev("modal.open && !FarmFamilyKeys.authorized()")
     p.locator('[data-app=spacetime]').tap()
@@ -85,17 +93,30 @@ def run(browser,base):
                 if ev("FarmClimate.local('seoul',FarmDay.time()).temp===7"):break
                 p.wait_for_timeout(40)
             else:raise AssertionError('No local weather in Seoul')
+            ev("FarmSeoul.use({id:'booth'})")
+            p.tap('[data-choice=bts-ideas]')
+            p.tap('[data-choice=ideas-open]')
+            reader=p.locator('#bts-ideas-reader')
+            assert reader.is_visible() and reader.locator('.pick').count()==18
+            assert ev("!FarmFamilyIdeas.allowed() && FarmBtsIdeas.installed()")
+            assert reader.locator('.puzzle').evaluate("el=>getComputedStyle(el).borderRadius!=='0px'")
+            assert ev('handleBack()')
+            ev('closeModal()')
     ev("FarmSystem.open()")
     assert not p.locator('[data-system=permissions],[data-system=profile],[data-system=admin]').count()
     assert p.locator('[data-nameless=Female]').get_attribute('aria-pressed')=='true'
     ev("closeModal();FarmLife.set('namelessProbe','walk');location.hash='play=123';")
     p.wait_for_timeout(350)
     assert ev("!modal.open&&!FarmFamilyKeys.authorized()&&FarmLife.get('namelessProbe')==='walk'")
+    p.wait_for_load_state('networkidle')
     p.reload()
     assert ev("!modal.open&&FarmLife.profile.sex==='Female'&&!FarmLife.get('namelessProbe')")
+    p.wait_for_load_state('networkidle')
     p.goto('https://ancestral.run/?new#history.dog')
     assert not ev('modal.open')
+    p.wait_for_load_state('networkidle')
     p.goto('https://ancestral.run/#history.dog')
+    p.wait_for_load_state('networkidle')
     p.reload()
     assert p.locator('.hd-shelf .hd-volume').count()==6 and ev('!FarmFamilyKeys.authorized()')
     p.tap('[data-hd="jacket/0"]')
