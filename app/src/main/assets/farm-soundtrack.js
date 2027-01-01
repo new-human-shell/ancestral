@@ -12,7 +12,7 @@ window.FarmSoundtrack=(()=>{
       return {file,name:file.name,handle:match?'picked:'+batch.batch+':'+i:null};
     }).filter(({file})=>file.type.startsWith('video/')||!file.type);
   }
-  const isLocal=url=>/^\/tube-movies\/[a-f0-9-]{36}\.(mp[34]|mov|m4v|webm)$/i.test(url)||/^picked:[a-f0-9-]{36}:\d+$/i.test(url);
+  const isLocal=url=>/^\/tube-movies\/[a-f0-9-]{36}\.(mp[34]|mov|m4v|webm|mkv|3gpp?)$/i.test(url)||/^picked:[a-f0-9-]{36}:\d+$/i.test(url);
   function bind(movie,{url,title,play,volume,end}){
     const {video}=movie;
     const native=!!window.TubeFiles?.request;

@@ -75,7 +75,7 @@ def check(paths, java, swift):
 
     # Temporary Tubes handles must go through the native playback registry.
     # They must never resolve as packaged assets, including on web and Linux.
-    for ext in ('mp3','mp4'):
+    for ext in ('mp3','mp4','mov','m4v','webm','mkv','3gp','3gpp'):
         handle='tube-movies/00000000-0000-4000-8000-000000000000.'+ext
         if ios.fullmatch(handle) or any(r.fullmatch('/'+handle) for r in routes):
             raise SystemExit('Local Tubes recordings may not be packaged asset paths.')

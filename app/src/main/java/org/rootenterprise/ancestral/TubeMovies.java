@@ -214,7 +214,20 @@ final class TubeMovies {
     }
 
     synchronized String play(String key) throws IOException {
-        Movie movie = choices.remove(key);
+        return register(choices.remove(key));
+    }
+
+    // Videos looks up a document through its own read-only folder index.
+    // Resolve its size only when selected, keeping large scans metadata-only.
+    String playVideo(Uri uri, String name) throws IOException {
+        try (ParcelFileDescriptor fd = context.getContentResolver().openFileDescriptor(uri, "r")) {
+            long size = fd == null ? -1 : fd.getStatSize();
+            if (size <= 0) throw new IOException();
+            return register(new Movie(uri, name, size));
+        }
+    }
+
+    private synchronized String register(Movie movie) throws IOException {
         if (movie == null || closed) throw new IOException();
         String path = "/tube-movies/" + UUID.randomUUID() + movie.ext;
         // Allow outstanding selections to be released independently. No
@@ -249,8 +262,15 @@ final class TubeMovies {
         headers.put("Cache-Control", "no-store");
         headers.put("X-Content-Type-Options", "nosniff");
         headers.put("Accept-Ranges", "bytes");
-        String mime = movie.ext.equals(".mp3") ? "audio/mpeg" :
-                movie.ext.equals(".webm") ? "video/webm" : "video/mp4";
+        String mime;
+        switch (movie.ext) {
+            case ".mp3": mime = "audio/mpeg"; break;
+            case ".webm": mime = "video/webm"; break;
+            case ".mov": mime = "video/quicktime"; break;
+            case ".mkv": mime = "video/x-matroska"; break;
+            case ".3gp": case ".3gpp": mime = "video/3gpp"; break;
+            default: mime = "video/mp4";
+        }
         ParcelFileDescriptor fd = null;
         try {
             fd = context.getContentResolver().openFileDescriptor(movie.uri, "r");

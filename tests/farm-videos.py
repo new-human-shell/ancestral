@@ -1,68 +1,127 @@
-"""Collect and play illustrated shorts without a network or media files."""
+"""Videos lists actual Tubes downloads and rescans only folders the user chose."""
 import os
 import runpy
+import tempfile
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from urllib.parse import urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+movies = runpy.run_path(str(Path(__file__).with_name('farm-home-movies.py')))
+assets = Path(__file__).resolve().parents[1]/'app/src/main/assets'
+origin = 'https://appassets.androidplatform.net'
 
 
-def run(browser):
+def run(browser, clip):
     page, errors = farm['household'](browser, 13, 30)
-    page.set_default_timeout(4500)
-    page.context.set_offline(True)
+    page.set_default_timeout(5500)
     ev = page.evaluate
-    ev('FarmVideos.open()')
-    assert page.locator('#modal [data-film]').count() == 3
-    assert 'Save and play' in page.locator('[data-film=mail]').inner_text()
-    page.locator('[data-film=mail]').tap()
-    page.clock.run_for(400)
 
-    def tap(key):
-        page.locator('[data-v='+key+']').tap()
-        page.clock.run_for(70)
+    def serve(route):
+        url = route.request.url
+        path = urlparse(url).path.lstrip('/')
+        if not url.startswith(origin+'/'):
+            if "/api/weather/" not in url:
+                errors.append(url)
+            return route.abort()
+        if path.startswith('tube-movies/'):
+            return route.fulfill(content_type='video/webm', body=clip)
+        file = (assets/path).resolve()
+        if assets in file.parents and file.is_file():
+            return route.fulfill(path=file)
+        return route.abort()
 
-    def cursor():
-        return float(page.locator('.reel-bar input').input_value())
-
-    tap('toggle')
-    start = cursor()
-    page.clock.run_for(550)
-    assert cursor()==start
-    tap('forward')
-    assert abs(cursor()-start-5)<.11
-    tap('rewind')
-    tap('speed')
-    tap('size')
-    assert page.locator('.reel-large').count()==1
-    assert page.locator('[data-v=size]').inner_text()=='Shrink'
-    tap('size')
-    tap('loop')
-    page.locator('.reel-bar input').fill('15.8')
-    tap('toggle')
-    page.clock.run_for(350)
-    assert 0<cursor()<1.5
-    tap('prev')
-    tap('next')
-    tap('list')
-    page.locator('[data-film=cloud]').tap()
-    tap('list')
-    assert page.locator('#modal [data-film]').count()==3
+    page.route('**/*', serve)
+    page.goto(origin+'/index.html',timeout=45000)
+    page.context.set_offline(True)
+    ev("""()=>{
+      window.saved=[
+        {key:'a',source:'tH2w6Oxx0kQ',name:'My renamed song.mp4'},
+        {key:'b',name:'sia-chandelier.mp3'},
+        {key:'c',source:'pixel-chandelier',name:'Chandelier-Reanimated.webm'},
+        {key:'d',name:'not a download.mp4'}];
+      window.trees=[];window.released=[];window.opened=[];window.requests=[];
+      window.TubeFiles={request(raw){
+        const {id,op,folder,url,key}=JSON.parse(raw);
+        requests.push(op);
+        const reply=data=>queueMicrotask(()=>window.dispatchEvent(new CustomEvent('tubes-reply',{detail:{id,...data}})));
+        if(op==='inventory'||op==='movies')return reply({movies:saved.map(m=>({...m,key:op==='movies'?'play-'+m.key:m.key}))});
+        if(op==='videoFolders')return reply({folders:structuredClone(trees)});
+        if(op==='addVideoFolder'){
+          const row={key:'A',label:'Movies & <home>',files:[]};
+          trees.push(row);return reply({folder:row});
+        }
+        if(op==='removeVideoFolder'){
+          trees=trees.filter(t=>t.key!==folder);return reply({removed:true});
+        }
+        if(op==='openVideo'||op==='play'){
+          opened.push(key);
+          return reply({url:'/tube-movies/'+crypto.randomUUID()+'.webm'});
+        }
+        if(op==='release'){released.push(url);return reply({released:true});}
+      }};
+      FarmVideos.open();
+    }""")
+    assert page.locator('[data-reels]').all_text_contents()==['Downloads','Local']
+    assert page.locator('[data-reels=downloads][aria-pressed=true]').is_visible()
+    assert not page.locator('.reel-shorts,[data-film]').count()
+    rows=page.locator('.video-list .video-row')
+    expect(rows).to_have_count(3)
+    assert 'Dust in the Wind' in rows.first.inner_text()
+    assert '16-bit' in rows.nth(1).inner_text() and 'Audio' in rows.last.inner_text()
+    assert ev("!requests.includes('videoFolders')")
+    rows.nth(1).tap()
+    video=page.locator('.video-slot video')
+    expect(video).to_have_js_property('readyState',4)
+    assert ev("opened.join()==='play-c'")
+    page.tap('[data-movie=toggle]')
+    ev('handleBack()')
+    assert ev('released.length===1')
+    # A download deleted after the list opened must never stream.
+    ev("saved=saved.slice(1)")
+    rows.first.tap()
+    expect(page.locator('.movie-status')).to_contain_text('Download unavailable')
+    expect(rows).to_have_count(2)
+    page.tap('[data-reels=device]')
+    page.tap('[data-movie=folder]')
+    expect(page.locator('.video-folder bdi')).to_have_text('Movies & <home>')
+    expect(rows).to_have_count(0)
+    ev("trees[0].files.push({key:'k1',name:'Birthday.webm'})")
+    page.clock.run_for(8200)
+    expect(rows).to_have_count(1)
+    rows.first.tap()
+    expect(video).to_have_js_property('readyState',4)
+    assert ev("opened.at(-1)==='k1'")
+    ev("window.decoder=document.querySelector('.video-slot video');trees[0].files.push({key:'k2',name:'A new one.webm'});window.dispatchEvent(new Event('focus'))")
+    expect(rows).to_have_count(2)
+    assert video.evaluate('v=>v===decoder&&!v.paused')
+    page.tap('[data-movie=toggle]')
+    ev('handleBack()')
+    assert ev('released.length===2')
+    ev("closeModal(); FarmVideos.open()")
+    expect(page.locator('[data-reels=downloads]')).to_have_attribute('aria-pressed','true')
+    page.tap('[data-reels=device]')
+    expect(rows).to_have_count(2)
+    ev('trees[0].files.shift();document.dispatchEvent(new Event("visibilitychange"))')
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_have_text('A new one.webm')
+    page.tap('.video-folder button')
+    expect(rows).to_have_count(0)
+    assert not ev("JSON.stringify(FarmLife.copy()).includes('Birthday.webm')")
+    # The separate town walk keepsake is still playable at its original stop.
     ev("closeModal();FarmTowns.walk('seattle');FarmGame.visitPlace('town-walk')")
     farm['walk'](page,'look','view','modal')
     page.locator('[data-choice=walk-video]').tap()
     assert 'Seattle' in page.locator('.reel-head').inner_text()
-    page.clock.run_for(600)
-    ev('closeModal();FarmVideos.open()')
-    assert page.locator('[data-film=seattle]').is_visible()
     assert ev("FarmLife.get('reels').includes('seattle')")
-    ev("FarmLife.set('reels',FarmTowns.all.map(c=>c.id));FarmVideos.open()")
-    assert page.locator('[data-film]').count()==3+ev('FarmTowns.all.length')
     assert not errors,errors
     page.close()
 
 
 if __name__=='__main__':
-    with sync_playwright() as pw:
+    with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
+        clip=movies['clip'](Path(td),'movie.webm','320x180')
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
-            run(browser)
-    print('PASS saving shorts, walk gift, seek, speed, cinema, repeat, playlist and all city reels')
+            run(browser,clip['buffer'])
+    print('PASS local-only downloads, deleted copies, persistent folder refresh, playback and removal')

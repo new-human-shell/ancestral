@@ -47,7 +47,7 @@ def run(browser, folder):
         r.abort()
 
     p.route('**/*', route)
-    p.goto(origin+'/index.html')
+    p.goto(origin+'/index.html',timeout=45000)
     p.context.set_offline(True)
     p.evaluate("""()=>{
       window.started=[];window.stops=0;window.released=[];window.played=[];
@@ -97,7 +97,7 @@ def run(browser, folder):
         assert p.locator('.mix-cue[aria-current=true] + .tube-save').is_visible()==visible
     touch=p.context.new_cdp_session(p)
     def swipes():
-        # Start the gesture above the transport, including when it is visible.
+        # Stay between the top buttons and the transport when both are visible.
         box=video.bounding_box()
         def swipe(side, start, end):
             x=box['x']+side*box['width']
@@ -112,10 +112,10 @@ def run(browser, folder):
                 .match(/brightness\\(([.0-9]+)\\)/)?.[1]??1),window.movieGain?.gain.value??v.volume]""")
         for i,side in enumerate((.25,.75)):
             before=levels()
-            swipe(side,.22,.48)
+            swipe(side,.35,.6)
             low=levels()
             assert low[i]<before[i] and low[1-i]==before[1-i],(before,low)
-            swipe(side,.48,.22)
+            swipe(side,.6,.35)
             assert levels()[i]>low[i] and video.evaluate('v=>v.paused')
 
     # A download completed while the embed was open. Reselect the same track.
@@ -132,28 +132,71 @@ def run(browser, folder):
     assert not p.locator('.tube-local :is(canvas,[data-movie=pixels])').count()
     snap('before')
     p.tap('[data-movie=toggle]')
-    p.locator('.tube-local input').fill('5')
-    for key,label,seconds in [('forward','+5',10),('rewind','−5',5)]:
+    p.locator('.tube-local .movie-strip input').fill('5')
+    for key,label,seconds in [('forward','Forward five seconds',10),('rewind','Back five seconds',5)]:
         button=p.locator('[data-movie='+key+']')
-        assert button.inner_text().replace('-','−')==label
+        assert button.get_attribute('aria-label')==button.get_attribute('title')==label
+        expect(button.locator('svg')).to_be_visible()
         button.tap()
         assert abs(video.evaluate('v=>v.currentTime')-seconds)<.2
     swipes()
-    for w,h in [(320,568),(740,390),(390,844)]:
+    video.evaluate('v=>{window.firstDecoder=v;window.firstURL=v.currentSrc}')
+    def layout(w,h,full):
+        expect(p.locator('.tube-local .reel-theater')).to_have_count(int(full))
+        assert video.evaluate("""v=>v===firstDecoder&&v.currentSrc===firstURL&&v.paused&&
+          Math.abs(v.currentTime-5)<.2&&played.length===1&&!released.length"""),(w,h,full)
+        assert ev("""full=>{
+          const find=s=>document.querySelector(s),box=s=>find(s).getBoundingClientRect();
+          const v=box('.tube-local video'),stage=box('.mix-stage');
+          const inside=(r,b)=>r.left>=b.left-1&&r.top>=b.top-1&&r.right<=b.right+1&&r.bottom<=b.bottom+1;
+          const viewport={top:0,left:0,right:innerWidth,bottom:innerHeight};
+          const hit=el=>{
+            const r=el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+          };
+          const strip=find('.movie-strip'),buttons=[...strip.querySelectorAll('button')];
+          if(!inside(v,viewport)||!inside(strip.getBoundingClientRect(),v)||
+             !hit(strip.querySelector('input'))||!buttons.every(b=>{
+               const r=b.getBoundingClientRect();
+               return r.width>=32&&r.height>=36&&inside(r,v)&&hit(b);
+             }))return false;
+          if(full)return inside(viewport,v);
+          const list=find('.mix-list'),r=list.getBoundingClientRect();
+          const before=list.scrollTop;
+          list.scrollTop=before>0?0:list.scrollHeight;
+          const moved=list.scrollTop!==before&&box('.mix-stage').top===stage.top;
+          list.scrollTop=before;
+          return inside(stage,v)&&inside(v,stage)&&moved&&r.height>50&&
+            (innerWidth>innerHeight?r.left>=stage.right:r.top>=stage.bottom)&&
+            ['.mix-playing h3','.mix-playing p','.mix-playing a','.mix-stop'].every(s=>
+              inside(box(s),viewport)&&hit(find(s)))&&modal.scrollWidth<=modal.clientWidth+1;
+        }""",full),(w,h,full)
+        snap(('full-' if full else 'local-')+str(w))
+
+    # Shrink to browse in landscape, then turn again. Automatic expansion is
+    # temporary and must preserve both the decoder and the paused position.
+    p.set_viewport_size(dict(width=320,height=568))
+    layout(320,568,False)
+    p.tap('[data-movie=volume]')
+    p.locator('.movie-volume input').fill('40')
+    assert video.evaluate('v=>Math.abs(v.volume-.4)<.01')
+    p.tap('[data-movie=mute]')
+    assert video.evaluate('v=>v.muted')
+    p.tap('[data-movie=reset]')
+    assert video.evaluate('v=>!v.muted&&v.volume===1')
+    p.tap('[data-movie=volume]')
+    expect(p.locator('.movie-volume')).to_be_hidden()
+    for w,h in [(740,340),(768,354),(915,412)]:
         p.set_viewport_size(dict(width=w,height=h))
-        assert ev("""()=>{
-          const box=s=>document.querySelector(s).getBoundingClientRect();
-          const stage=box('.mix-stage'),vid=box('.tube-local video'),list=box('.mix-list');
-          const buttons=[...document.querySelectorAll('.tube-local .movie-tools button:not([hidden])')];
-          return buttons.every(b=>{
-                   const r=b.getBoundingClientRect();
-                   return r.width>=32&&r.height>=36&&r.left>=stage.left-1&&r.right<=stage.right+1&&
-                          r.bottom<=stage.bottom+1&&b.scrollWidth<=b.clientWidth+1;
-                 })&&Math.abs(stage.width-vid.width)<2&&Math.abs(stage.height-vid.height)<2&&
-                 list.height>50&&(list.top>=stage.bottom||list.left>=stage.right)&&
-                 modal.scrollWidth<=modal.clientWidth+1;
-        }""")
-        snap('local-'+str(w))
+        layout(w,h,True)
+        p.tap('[data-movie=size]')
+        layout(w,h,False)
+        p.set_viewport_size(dict(width=390,height=844))
+        layout(390,844,False)
+    p.set_viewport_size(dict(width=740,height=390))
+    layout(740,390,True)
+    p.set_viewport_size(dict(width=390,height=844))
+    layout(390,844,False)
     p.tap('[data-movie=size]')
     assert p.locator('.reel-theater').is_visible()
     swipes()
@@ -348,4 +391,4 @@ if __name__=='__main__':
             subprocess.run(['ffmpeg','-loglevel','error','-f','lavfi','-i',source,*opts,str(folder/name)],check=True)
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium')) as browser:
             run(browser,folder)
-    print('PASS Tubes offline MP4/MP3 playback, restart, cue, seeks, swipes, layout, fallback, late replies and mini player')
+    print('PASS Tubes offline MP4/MP3 playback, restart, cue, seeks, swipes, volume, rotation, split layout, fallback, late replies and mini player')

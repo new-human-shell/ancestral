@@ -43,7 +43,7 @@ final class TubeFolders {
 
     // Stable even when a provider changes its sort order. A key is just an index:
     // the stored document and the corresponding persisted tree grant must both exist.
-    private static String key(Uri document) {
+    static String key(Uri document) {
         return UUID.nameUUIDFromBytes(document.toString().getBytes(StandardCharsets.UTF_8)).toString();
     }
 
@@ -51,7 +51,7 @@ final class TubeFolders {
         return new JSONObject().put("key", key).put("label", label);
     }
 
-    private static Uri root(Uri tree) {
+    static Uri root(Uri tree) {
         return DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
     }
 
@@ -107,7 +107,7 @@ final class TubeFolders {
         throw new IOException("Choose this folder again to allow saving.");
     }
 
-    private static Cursor contents(ContentResolver resolver, Uri parent) throws IOException {
+    static Cursor contents(ContentResolver resolver, Uri parent) throws IOException {
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parent,
                 DocumentsContract.getDocumentId(parent));
         Cursor c = resolver.query(children, new String[]{Document.COLUMN_DOCUMENT_ID,
@@ -117,7 +117,7 @@ final class TubeFolders {
     }
 
     // A partial cloud directory isn't reliable for either browsing or checking duplicate names.
-    private static void checkComplete(Cursor c) throws IOException {
+    static void checkComplete(Cursor c) throws IOException {
         Bundle extras = c.getExtras();
         if (extras != null && (extras.getBoolean(DocumentsContract.EXTRA_LOADING, false)
                 || extras.containsKey(DocumentsContract.EXTRA_ERROR)))

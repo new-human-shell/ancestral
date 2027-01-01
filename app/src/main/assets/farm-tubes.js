@@ -113,7 +113,7 @@ window.FarmTubes=(()=>{
       }
       const timeout=setTimeout(()=>{
         finish();reject(Error('No response. Try again.'));
-      },op==='pick'||op==='pickVideos'?300000:20000);
+      },op==='pick'||op==='pickVideos'||op==='addVideoFolder'?300000:20000);
       window.addEventListener('tubes-reply',receive);
       try{window.TubeFiles.request(JSON.stringify({op,id,...fields}));}
       catch{finish();reject(Error('Downloads are unavailable on this device.'));}
@@ -500,7 +500,41 @@ window.FarmTubes=(()=>{
   function soundtrack(op,fields){
     try{window.TubeFiles.request(JSON.stringify({op,id:'tube-'+(++sequence),...fields}));}catch{}
   }
+  // Inventory keys are row numbers, never playback capabilities. Resolve a
+  // fresh one-use handle on tap and never fall back to a network stream.
+  function recording(track,format,movies){
+    return format==='film'?animatedCopy(films.get(track.source),movies):matchMovie(track,movies,format);
+  }
+  async function downloads(){
+    if(!window.TubeFiles?.request)return [];
+    const records=Object.values(FarmRecords.catalog);
+    const sources=[...new Set([...records.map(t=>t.source),...[...films.values()].map(f=>f.source)])];
+    const {movies}=await request('inventory',{sources});
+    const rows=[];
+    for(const track of records){
+      for(const format of ['mp4','film','mp3']){
+        const file=recording(track,format,movies);
+        if(!file)continue;
+        const label=track.title+(format==='film'?' · 16-bit':format==='mp3'?' · Audio':'');
+        rows.push({key:track.source+'-'+format,name:label,track,format});
+      }
+    }
+    return rows;
+  }
+  async function openDownload({track,format}){
+    const source=format==='film'?films.get(track.source).source:track.source;
+    const file=recording(track,format,(await request('movies',{source})).movies);
+    if(!file)throw Error('Download unavailable. Check Tubes.');
+    return request('play',{key:file.key});
+  }
+  const videos={
+    downloads,openDownload,
+    folders:async()=>(await request('videoFolders')).folders||[],
+    add:()=>request('addVideoFolder'),
+    remove:folder=>request('removeVideoFolder',{folder}),
+    open:key=>request('openVideo',{key})
+  };
   const pickVideos=()=>request('pickVideos');
   const releaseVideo=url=>request('release',{url}).catch(()=>{});
-  return {attach,fixNames,filename,matchMovie,replay,pickVideos,releaseVideo,soundtrack};
+  return {videos,attach,fixNames,filename,matchMovie,replay,pickVideos,releaseVideo,soundtrack};
 })();

@@ -42,11 +42,6 @@
   position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;
   padding:0;overflow:hidden;border:0;background:#000;box-shadow:none
 }
-#mediaView .movie-player{font-family:var(--farm-pixel)}
-#mediaView .movie-player button{font:400 20px/1 var(--farm-pixel)}
-#mediaView .movie-title{font:400 22px/1 var(--farm-pixel)}
-#mediaView .movie-stage :is(video,canvas){width:100%;height:100%;max-height:none}
-#mediaView .reel-bar input{border:0;padding:0;background:none;box-shadow:none}
 /* Family and Messages have a second group of controls on the right. */
 @media(max-width:540px),(orientation:landscape) and (max-height:490px) and (max-width:630px){
   body:has(#farm-return #mediaDock) #brand{display:none}

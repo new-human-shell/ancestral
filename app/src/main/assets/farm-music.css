@@ -43,7 +43,7 @@
 .mix .mix-find input::placeholder{color:var(--muted)}
 .mix-filters{margin:8px 0}
 .mix-filters button[aria-pressed=true]{background:#a4f0b425;box-shadow:inset 0 0 0 1px #a4f0b480}
-.mix-list{height:clamp(126px,100dvh - 334px,425px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c2bcd170 transparent}
+.mix-list{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c2bcd170 transparent}
 .mix-row,.mix-bar{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center}
 .mix-row .mix-cue,.mix-bar [data-choice=score-now]{text-align:left;align-items:center;justify-content:flex-start;padding:7px 0;gap:11px}
 .mix-row .mix-cue span{min-width:0}
@@ -67,7 +67,7 @@
  .mix-meta{margin:0}
  .mix-status{margin-top:4px}
  .mix .mix-home{grid-column:1/-1;margin-top:7px;padding-top:5px}
- .mix-list{height:max(108px,100dvh - 247px)}
+
 }
 /* The game draws the sleeve and lettering. Video controls belong to the player. */
 #modal[data-kind=life-score] .mix,
@@ -80,26 +80,13 @@
  color:var(--lime);background:#16172c66;padding:6px 11px;font-size:19px;line-height:1;min-height:40px
 }
 .mix-photo{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:8px 0}
-/* The original song list stays scrollable under the player. */
-.mix-live{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(64px,1fr);height:clamp(372px,100dvh - 167px,549px)}
-.mix-live .mix-bar{display:none}
-.mix-live .mix-list{height:auto;min-height:0}
-.mix-record{min-width:0}
-.mix-stage{width:100%;min-width:0;max-width:100%;aspect-ratio:16/9;min-height:200px;background:#090913;box-shadow:0 0 0 2px #ffffff2b}
+.mix-stage{width:100%;min-width:0;max-width:100%;aspect-ratio:16/9;min-height:0;background:#090913;box-shadow:0 0 0 2px #ffffff2b}
 .mix-stage :is(iframe,video){display:block;width:100%;height:100%;border:0;background:#000}
 .mix-playing{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px;padding:5px 0 6px;border-bottom:1px solid #fff3}
 .mix-playing :is(h3,p){margin:0;font-size:20px;line-height:1.08;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .mix-playing h3{color:var(--lime)}
 .mix-playing p{font-size:16px;color:var(--muted)}
 .mix-playing :is(a,button){display:flex;align-items:center;justify-content:center;width:40px;min-height:40px;color:var(--paper);background:#fff1;border-radius:2px}
-@media(min-width:560px) and (max-height:540px){
- .mix-live{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 14px;height:clamp(251px,100dvh - 146px,375px)}
- .mix-live .mix-record{grid-column:1;grid-row:1/3}
- .mix-live .mix-filters{margin-top:0}
- .mix-live .mix-filters svg{display:none}
- .mix-live .mix-filters button{font-size:16px}
- .mix-live .mix-stage{height:calc(100% - 51px);aspect-ratio:auto}
-}
 .mix-filters{grid-template-columns:1fr 1fr}
 .mix-filters button{padding:3px;gap:4px}
 .mix-list{scroll-padding-block:6px}
@@ -190,27 +177,78 @@
  .mix .mix-row small{font-size:15px}
 }
 
-/* Local playback stays inside the exact same rectangle as the YouTube view. */
+/* Use the available height, including when a transfer banner appears. In a
+   wide player the header and search occupy only the library side. */
 .mix-stage{position:relative}
 .mix-stage .tube-local{position:absolute;inset:0;background:#000}
-.tube-local .movie-player:not(.reel-theater){position:relative;height:100%}
-.tube-local .movie-player:not(.reel-theater) .movie-title{display:none}
-.tube-local .movie-stage,.tube-local .movie-stage video{height:100%;max-height:none;min-height:0}
-.tube-local .movie-stage .tube-art{image-rendering:pixelated;background:#090913}
-.tube-local .movie-player:not(.reel-theater) .movie-tools{
- position:absolute;inset:auto 0 0;padding:10px 5px 5px;
- display:grid;grid-template-columns:1fr 1.2fr;column-gap:4px;background:linear-gradient(transparent,#000c 40%)
+#modal[data-kind=life-score]:has(.mix:not(.tube-open) .mix-library:not([hidden])){
+ width:min(100% - 6px,1060px);height:min(100% - 8px,1100px);max-height:none;max-width:none;
+ border-width:1px;border-radius:8px;overflow:hidden
 }
-.tube-local .movie-player:not(.reel-theater) .reel-bar{grid-column:1/-1;margin:0 3px;font-size:11px}
-.tube-local .reel-bar input{background:none;border:none;box-shadow:none;margin:0}
-.tube-local .movie-player:not(.reel-theater) .reel-buttons{margin:0;gap:4px}
-.tube-local .movie-player:not(.reel-theater) .reel-buttons button{
- padding:0;min-height:42px;font-size:17px;white-space:nowrap
+#modal[data-kind=life-score]:has(.mix:not(.tube-open) .mix-library:not([hidden])) .dialog-inner{
+ display:grid;height:100%;padding:4px 7px 6px;
+ grid-template-columns:auto auto auto minmax(0,1fr) auto;
+ grid-template-rows:auto auto minmax(0,1fr);align-items:center
 }
-.tube-local .movie-player:not(.reel-theater) .reel-buttons button:not([data-movie=toggle]){background:#36333de8}
-.tube-local .movie-player:not(.reel-theater) .reel-buttons button:is([data-movie=size],[data-movie=mute]){flex:1.4}
-.tube-local .reel-theater .movie-tools button{font-size:18px}
-@media(max-width:365px){
- .tube-local .movie-player:not(.reel-theater) .reel-buttons{gap:2px}
- .tube-local .movie-player:not(.reel-theater) .reel-buttons button{font-size:15px}
+#modal[data-kind=life-score]:has(.mix:not(.tube-open) .mix-library:not([hidden])) :is(.dialog-head,#editor,.little-life,.mix){display:contents}
+#modal[data-kind=life-score] .life-actions:empty,.mix:has(.mix-library:not([hidden])) .mix-quote{display:none}
+[data-kind=life-score] .dialog-head .game-return{grid-column:1;grid-row:1}
+[data-kind=life-score] .dialog-head #mediaDock{grid-column:2;grid-row:1}
+[data-kind=life-score] .dialog-head h2{grid-column:3;grid-row:1}
+[data-kind=life-score] .dialog-head .close{grid-column:5;grid-row:1}
+#modal[data-kind=life-score]:has(.mix-library:not([hidden])) .dialog-head h2{padding-inline:6px;font:21px/1 var(--farm-pixel)}
+.mix:has(.mix-library:not([hidden])) .mix-find{grid-column:4;grid-row:1;min-width:0;margin:0 3px;padding-left:7px;gap:4px}
+.mix:has(.mix-library:not([hidden])) .mix-find svg{width:17px;height:17px}
+.mix:has(.mix-library:not([hidden])) .mix-find input[type=search]{padding:5px 0;min-height:38px;font-size:18px}
+.mix .tube-transfer{grid-row:2;grid-column:1/-1;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mix-library{grid-row:3;grid-column:1/-1;align-self:stretch;display:flex;flex-direction:column;min-height:0;min-width:0}
+.mix-library .mix-filters{flex:none;order:1;margin:4px 0 2px}
+.mix-library .mix-filters button{min-height:37px}
+.mix-library .mix-list{order:2;flex:1;min-height:0;touch-action:pan-y}
+.mix-library .mix-bar{order:3;flex:none;margin-top:3px}
+.mix-library .mix-bar [data-choice=score-now]{padding:1px 0}
+.mix-library.mix-live .mix-bar{display:none}
+.mix-live .mix-record{min-width:0;min-height:0;margin-top:4px;flex:none;overflow-y:auto;overscroll-behavior:contain}
+.mix-live .mix-stage{height:clamp(168px,56vw,48dvh);min-height:min(200px,42dvh);aspect-ratio:auto;box-shadow:none}
+.mix-live .mix-playing{padding:2px 0;gap:2px}
+.mix-live .mix-playing>div{min-width:0}
+.mix-live .mix-playing h3{font-size:19px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mix-live .mix-playing :is(a,button):not(.tube-animated){background:transparent}
+.mix-live .mix-playing .tube-save{color:#a7defb}
+.mix-live .mix-playing .mix-stop{background:#fff1}
+.mix-library .mix-row .mix-cue{padding:5px 0;gap:8px}
+.mix-library .mix-row canvas{width:47px;height:47px}
+@media(max-width:390px){
+ #modal[data-kind=life-score]:has(.mix-library:not([hidden])) .dialog-head:has(#mediaDock) h2{display:none}
+}
+@media(orientation:landscape) and (min-width:530px){
+ #modal[data-kind=life-score]:has(.mix:not(.tube-open) .mix-library:not([hidden])) .dialog-inner{padding:3px 6px 4px}
+ #modal[data-kind=life-score]:has(.mix:not(.tube-open) .mix-library.mix-live) .dialog-inner{
+  grid-template-columns:clamp(40%,min(63%,100% - 270px),max(40%,177.78dvh - 96px)) auto auto auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto minmax(0,1fr)
+ }
+ #modal[data-kind=life-score]:has(.mix-live) .dialog-head .game-return{grid-column:2}
+ #modal[data-kind=life-score]:has(.mix-live) .dialog-head #mediaDock{grid-column:3}
+ #modal[data-kind=life-score]:has(.mix-live) .dialog-head h2{grid-column:4}
+ #modal[data-kind=life-score]:has(.mix-live) .dialog-head .close{grid-column:6}
+ .mix:has(.mix-library.mix-live) .mix-find{grid-column:5}
+ .mix:has(.mix-live) .tube-transfer{grid-column:2/-1}
+ .mix:not(.tube-open) .mix-live{display:contents}
+ .mix-live .mix-record{grid-column:1;grid-row:1/-1;align-self:stretch;margin:0 8px 0 0;display:flex;flex-direction:column;scrollbar-width:thin}
+ .mix-live .mix-stage{flex:1 0 138px;height:auto;min-height:0}
+ .mix-live .mix-playing{border-bottom:none;flex:none;padding:2px 0 0}
+ .mix-live .mix-filters{grid-column:2/-1;grid-row:3;gap:4px;margin:3px 0}
+ .mix-live .mix-list{grid-column:2/-1;grid-row:4;align-self:stretch}
+ .mix-live .mix-filters button{min-height:34px;font-size:17px}
+ .mix-live .mix-filters svg{display:none}
+ .mix-library .mix-row canvas{width:39px;height:39px}
+ .mix-library .mix-row .mix-cue{padding:4px 0;gap:6px}
+ .mix-library .mix-row b{font-size:18px}
+ .mix-library .mix-row small{font-size:15px}
+ .mix-library:not(.mix-live) .mix-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-content:start}
+ .mix-library .mix-none{grid-column:1/-1}
+}
+@media(max-height:454px) and (max-width:529px){
+ .mix-live .mix-record{flex:0 1 auto;max-height:57dvh}
+ .mix-live .mix-stage{min-height:116px;height:calc(57dvh - 52px)}
 }

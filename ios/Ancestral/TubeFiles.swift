@@ -11,8 +11,8 @@ private struct TubeFailure: LocalizedError {
     var errorDescription: String? { message }
 }
 
-// This inventory never accepts a path or a file URL from JavaScript. Custom
-// folders are only reopened for a file we saved for this particular video.
+// This inventory never accepts a path or a file URL from JavaScript. A save
+// destination doesn't grant Videos permission to list the other files there.
 struct TubeMovie: Sendable {
     static let movie = "https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4"
     static func validSource(_ source: String) -> Bool {
@@ -97,7 +97,7 @@ struct TubeMovie: Sendable {
     }
 
     // Files returns security-scoped URLs. Keep them in memory only for the
-    // current Home movies queue, and never turn a cloud placeholder into a stream.
+    // current Videos queue, and never turn a cloud placeholder into a stream.
     static func picked(_ urls: [URL]) async -> [TubeMovie] {
         urls.compactMap { url in
             guard url.isFileURL, ["mp4","mov","m4v"].contains(url.pathExtension.lowercased()) else { return nil }
@@ -145,6 +145,52 @@ struct TubeMovie: Sendable {
                     modified:info.contentModificationDate,source:nil,temporary:copy))
             }
         }
+    }
+
+    // A folder explicitly chosen in Videos grants read access to its tree.
+    // Rebuild from disk on each visit. Keep only metadata until playback.
+    struct VideoFolder: Sendable {
+        let label: String
+        var renewed: Data?
+        var movies = [String:TubeMovie]()
+        var rows = [[String:String]]()
+    }
+
+    static func scanVideoFolder(_ key: String, bookmark: Data) async -> VideoFolder? {
+        var stale = false
+        guard let folder = try? URL(resolvingBookmarkData:bookmark,options:[],relativeTo:nil,
+                                    bookmarkDataIsStale:&stale), folder.isFileURL else { return nil }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        let root = folder.resolvingSymlinksInPath()
+        let documents = URL.documentsDirectory.resolvingSymlinksInPath().path
+        guard scoped || root.path == documents || root.path.hasPrefix(documents + "/"),
+              let info = try? root.resourceValues(forKeys:[.isDirectoryKey,.isReadableKey]),
+              info.isDirectory == true, info.isReadable != false,
+              let entries = FileManager.default.enumerator(at:root,
+                  includingPropertiesForKeys:Array(keys), options:[.skipsHiddenFiles,.skipsPackageDescendants],
+                  errorHandler:{ _,_ in !Task.isCancelled }) // Skip unreadable children, keep their siblings.
+        else { return nil }
+        var result = VideoFolder(label:folder.lastPathComponent)
+        if stale {
+            result.renewed = try? folder.bookmarkData(options:.minimalBookmark,
+                                                      includingResourceValuesForKeys:nil,relativeTo:nil)
+        }
+        let prefix = root.path + "/"
+        for case let file as URL in entries {
+            if Task.isCancelled { return nil }
+            guard file.path.hasPrefix(prefix), ["mp4","mov","m4v","webm"].contains(file.pathExtension.lowercased()),
+                  let metadata = attributes(file), let size = metadata.fileSize else { continue }
+            // The relative path distinguishes equal names in different subfolders.
+            // Only the digest and the display name leave the native process.
+            let identity = key + "/" + String(file.path.dropFirst(prefix.count))
+            let id = SHA256.hash(data:Data(identity.utf8)).map { String(format:"%02x",$0) }.joined()
+            result.movies[id] = TubeMovie(url:file,scope:scoped ? folder : nil,size:size,
+                                          modified:metadata.contentModificationDate,source:nil)
+            result.rows.append(["key":id,"name":file.lastPathComponent])
+        }
+        result.rows.sort { ($0["name"] ?? "").localizedStandardCompare($1["name"] ?? "") == .orderedAscending }
+        return result
     }
 
     // An async non-actor function keeps directory and provider I/O off the UI.
@@ -256,12 +302,20 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
     private typealias Reply = ([String:Any]) -> Void
     private var picking: Reply?
     private weak var videoPicker: UIDocumentPickerViewController?
+    private weak var videoFolderPicker: UIDocumentPickerViewController?
     private var selection: Task<Void,Never>?
     private let settings = "tubes.folders.v1"
     private var folders: [String:[String:Any]] {
         get { UserDefaults.standard.dictionary(forKey:settings) as? [String:[String:Any]] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey:settings) }
     }
+    private let videoSettings = "videos.folders.v1"
+    private var videoFolders: [String:[String:Any]] {
+        get { UserDefaults.standard.dictionary(forKey:videoSettings) as? [String:[String:Any]] ?? [:] }
+        set { UserDefaults.standard.set(newValue,forKey:videoSettings) }
+    }
+    private var folderScan: Task<Void,Never>?
+    private var folderMovies = [String:[String:TubeMovie]]()
     private var scan: Task<Void,Never>?
     private var inventory: Task<Void,Never>?
     private var candidates = [String:TubeMovie]()
@@ -272,6 +326,8 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
         scan?.cancel()
         inventory?.cancel()
         selection?.cancel()
+        folderScan?.cancel()
+        folderMovies.removeAll()
         picking = nil
         soundtrack.stop()
         candidates.removeAll()
@@ -326,9 +382,19 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
                 send(["movies":result])
             }
             if shelf { inventory = lookup } else { scan = lookup }
-        case "play":
-            guard let key = body["key"] as? String, let file = candidates.removeValue(forKey:key)
-            else { send(["error":"File unavailable."]); return }
+        case "videoFolders":
+            listVideoFolders(send)
+        case "removeVideoFolder":
+            guard let key = body["folder"] as? String else { send(["removed":false]); return }
+            folderScan?.cancel()
+            videoFolders.removeValue(forKey:key)
+            folderMovies.removeValue(forKey:key)
+            send(["removed":true])
+        case "play", "openVideo":
+            guard let key = body["key"] as? String else { send(["error":"File unavailable."]); return }
+            let item = op == "openVideo" ? folderMovies.values.lazy.compactMap { $0[key] }.first
+                                         : candidates.removeValue(forKey:key)
+            guard let file = item else { send(["error":"File unavailable."]); return }
             if playing.count - videoHandles.count >= 4,
                let old = playing.keys.first(where:{ !videoHandles.contains($0) }) { release(old) }
             send(["url":register(file)])
@@ -347,12 +413,12 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
                 return ["key":key, "label":label]
             }.sorted { ($0["label"] ?? "") < ($1["label"] ?? "") }
             send(["folders":[["key":"downloads", "label":"Downloads"]] + saved, "browse":false])
-        case "pick", "pickVideos":
+        case "pick", "pickVideos", "addVideoFolder":
             guard picking == nil, host.presentedViewController == nil, UIApplication.shared.applicationState == .active
             else { send(["error":"Close the other window and try again."]); return }
             picking = send
             if op == "pickVideos" { chooseVideos(from:host) }
-            else { openFiles(from:host,videos:false) }
+            else { openFiles(from:host,videos:false,videoFolder:op == "addVideoFolder") }
         case "start":
             guard task == nil else { send(["error":"Finish the current download first."]); return }
             guard UIApplication.shared.applicationState == .active,
@@ -387,10 +453,41 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
         }
     }
 
-    private func openFiles(from host: UIViewController, videos: Bool) {
+    private func listVideoFolders(_ reply: @escaping Reply) {
+        folderScan?.cancel()
+        folderScan = Task {
+            var saved = videoFolders
+            var changed = false
+            var movies = [String:[String:TubeMovie]]()
+            var rows = [[String:Any]]()
+            for (key,grant) in saved {
+                guard let bookmark = grant["bookmark"] as? Data, let label = grant["label"] as? String else { continue }
+                let folder = await TubeMovie.scanVideoFolder(key,bookmark:bookmark)
+                guard !Task.isCancelled else { reply(["folders":[]]); return }
+                guard let folder else {
+                    rows.append(["key":key,"label":label,"unavailable":true,"files":[]])
+                    continue
+                }
+                if folder.renewed != nil || folder.label != label {
+                    saved[key] = ["bookmark":folder.renewed ?? bookmark,"label":folder.label]
+                    changed = true
+                }
+                movies[key] = folder.movies
+                rows.append(["key":key,"label":folder.label,"files":folder.rows])
+            }
+            guard !Task.isCancelled else { reply(["folders":[]]); return }
+            if changed { videoFolders = saved }
+            folderMovies = movies
+            rows.sort { ($0["label"] as? String ?? "") < ($1["label"] as? String ?? "") }
+            reply(["folders":rows])
+        }
+    }
+
+    private func openFiles(from host: UIViewController, videos: Bool, videoFolder: Bool = false) {
         let types: [UTType] = videos ? [.mpeg4Movie,.quickTimeMovie,UTType(filenameExtension:"m4v") ?? .mpeg4Movie] : [.folder]
         let picker = UIDocumentPickerViewController(forOpeningContentTypes:types,asCopy:false)
         if videos { videoPicker = picker }
+        if videoFolder { videoFolderPicker = picker }
         picker.allowsMultipleSelection = videos
         picker.delegate = self
         host.present(picker,animated:true)
@@ -468,17 +565,24 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
             }
             return
         }
-        guard let url = urls.first, url.isFileURL, url.startAccessingSecurityScopedResource() else {
+        let readOnly = controller === videoFolderPicker
+        guard let url = urls.first, url.isFileURL else {
             picking?(["error":"Allow access to this folder in Files."]); return
         }
-        defer { url.stopAccessingSecurityScopedResource() }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let path = url.resolvingSymlinksInPath().path
+        let documents = URL.documentsDirectory.resolvingSymlinksInPath().path
+        guard scoped || (readOnly && (path == documents || path.hasPrefix(documents + "/"))) else {
+            respond(["error":"Allow access to this folder in Files."]); return
+        }
         do {
-            let info = try url.resourceValues(forKeys:[.isDirectoryKey,.isWritableKey])
-            guard info.isDirectory == true, info.isWritable != false else {
-                picking?(["error":"Choose a folder you can write to."]); return
+            let info = try url.resourceValues(forKeys:[.isDirectoryKey,.isWritableKey,.isReadableKey])
+            guard info.isDirectory == true, (readOnly ? info.isReadable : info.isWritable) != false else {
+                respond(["error":readOnly ? "Choose a folder you can read." : "Choose a folder you can write to."]); return
             }
             let data = try url.bookmarkData(options:.minimalBookmark, includingResourceValuesForKeys:nil, relativeTo:nil)
-            var saved = folders
+            var saved = readOnly ? videoFolders : folders
             // A repeated selection refreshes a grant without breaking the default.
             let key = saved.first { item in
                 guard let old = item.value["bookmark"] as? Data else { return false }
@@ -487,7 +591,8 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate, PHPickerViewControlle
                 return existing?.standardizedFileURL == url.standardizedFileURL
             }?.key ?? UUID().uuidString
             saved[key] = ["bookmark":data, "label":url.lastPathComponent]
-            folders = saved
+            if readOnly { folderScan?.cancel(); videoFolders = saved }
+            else { folders = saved }
             picking?(["folder":["key":key,"label":url.lastPathComponent]])
         } catch { picking?(["error":"Couldn’t remember this folder. Choose another in Files."]) }
     }

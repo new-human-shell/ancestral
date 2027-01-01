@@ -18,12 +18,14 @@ import org.json.JSONObject;
 
 /** Only the packaged library has this bridge. The YouTube player remains isolated. */
 final class TubeFiles {
-    private static final int PICK = 6845;
+    private static final int PICK = 6845, PICK_VIDEO_FOLDER = 6846;
     private final Activity host;
     private final WebView web;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     // A slow Files provider on the shelf must not delay the selected song.
     private final ExecutorService inventory = Executors.newSingleThreadExecutor();
+    private final ExecutorService videoWorker = Executors.newSingleThreadExecutor();
+    private final VideoFolders videos;
     final TubeMovies movies;
     private String picking;
     private final Map<String, Uri> pickedVideos = new HashMap<>();
@@ -36,12 +38,13 @@ final class TubeFiles {
         this.host = host;
         this.web = web;
         movies = new TubeMovies(host.getApplicationContext());
+        videos = new VideoFolders(host.getApplicationContext());
     }
 
     void close() {
         clearSoundtrack();
         pickedVideos.clear();
-        worker.shutdownNow(); inventory.shutdownNow(); movies.close();
+        worker.shutdownNow(); inventory.shutdownNow(); videoWorker.shutdownNow(); movies.close();
     }
 
     private boolean active() {
@@ -175,6 +178,15 @@ final class TubeFiles {
                 reply(id, "released", true);
                 return;
             }
+            if ("videoFolders".equals(op) || "openVideo".equals(op)) {
+                videoWorker.execute(() -> {
+                    try {
+                        if ("videoFolders".equals(op)) reply(id, "folders", videos.list());
+                        else reply(id, "url", videos.open(payload.optString("key"), movies));
+                    } catch (Exception missing) { reply(id, "error", "Could not open the video or folder."); }
+                });
+                return;
+            }
             boolean shelf = "inventory".equals(op);
             if (shelf || "movies".equals(op) || "play".equals(op)) {
                 (shelf ? inventory : worker).execute(() -> {
@@ -201,16 +213,28 @@ final class TubeFiles {
                     reply(id, "error", "Tap again to continue.");
                     return;
                 }
-                if ("pick".equals(op)) {
+                if ("removeVideoFolder".equals(op)) {
+                    videoWorker.execute(() -> {
+                        try {
+                            videos.remove(payload.optString("folder"));
+                            reply(id, "removed", true);
+                        } catch (Exception e) { reply(id, "error", "Could not remove that folder."); }
+                    });
+                    return;
+                }
+                boolean videoFolder = "addVideoFolder".equals(op);
+                if (videoFolder || "pick".equals(op)) {
                     if (picking != null) { reply(id, "error", "Close the other folder picker first."); return; }
                     try {
                         picking = id;
-                        host.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION), PICK);
+                        Intent tree = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+                        if (!videoFolder) tree.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                        host.startActivityForResult(tree, videoFolder ? PICK_VIDEO_FOLDER : PICK);
                     } catch (RuntimeException missing) {
                         picking = null;
-                        reply(id, "error", "Could not open Files. Try Downloads.");
+                        reply(id, "error", videoFolder ? "Could not open Files." : "Could not open Files. Try Downloads.");
                     }
                     return;
                 }
@@ -228,11 +252,15 @@ final class TubeFiles {
     }
 
     boolean result(int code, int result, Intent data) {
-        if (code != PICK) return false;
+        if (code != PICK && code != PICK_VIDEO_FOLDER) return false;
         String id = picking;
         picking = null;
         if (id == null || !active()) return true;
         if (result != Activity.RESULT_OK || data == null) reply(id, "cancelled", true);
+        else if (code == PICK_VIDEO_FOLDER) videoWorker.execute(() -> {
+            try { reply(id, "folder", videos.add(data)); }
+            catch (Exception e) { reply(id, "error", "Choose a folder this device can read."); }
+        });
         else worker.execute(() -> {
             try { reply(id, "folder", TubeFolders.register(host, data)); }
             catch (Exception e) { reply(id, "error", "Choose a folder that allows saving."); }
