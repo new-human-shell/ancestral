@@ -95,7 +95,7 @@ window.FarmFieldGuides=(()=>{
     function specimens(rows){
       for(const [group,items] of rows){
         const caption=el('h3','field-group',group);
-        if(app==='rocks')caption.textContent=grug.checked?'Rock · work to break':'Rock · game resistance';
+        if(app==='rocks')caption.textContent=grug.checked?'How hard is it to break?':'Rock · game resistance';
         page.append(caption);
         const list=el('ul','field-list');
         for(const item of items){
@@ -122,7 +122,7 @@ window.FarmFieldGuides=(()=>{
         const keys=clean(query.value).split(' ');
         const matches=entries.filter(t=>keys.every(k=>t.index.includes(k)));
         page.append(el('h3','field-group',matches.length+' '+(matches.length===1?'place':'places')));
-        if(!matches.length)page.append(prose(['No matches. Try a shorter search.','Grug find nothing.|Try shorter word.']));
+        if(!matches.length)page.append(prose(['No matches. Try a shorter search.','Nothing found.|Try a shorter word.']));
         for(const {id,rows} of matches){
           const b=el('button','field-match',labels[id]);b.type='button';b.dataset.place=id;
           const names=[...new Set(rows.flatMap(([,items])=>items.map(t=>t.name)))];
