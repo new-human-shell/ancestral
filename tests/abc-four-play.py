@@ -145,6 +145,11 @@ def run(browser):
     assert page.inner_text('[data-room=trace] b') == 'Hangul'
     page.tap('[data-room=find]')
     page.tap('[data-voice=korean]')
+    # Fan Chant alternates names and vocabulary. Visit the picture round.
+    assert page.inner_text('.abc-question [lang=ko]') == '김남준'
+    page.tap('.abc-pictures [data-member=rm]')
+    page.tap('.abc-pictures [data-member=jin]')
+    next_round('find')
     assert page.inner_text('.abc-question [lang=ko]') == '나무'
     assert page.evaluate("ABCPlay.words('木','korean')") == [['korean', '나무']]
     page.tap('#abc-helper')
@@ -165,10 +170,7 @@ def run(browser):
     assert page.locator('#abc-cats').get_attribute('lang') == 'ko'
     page.tap('[data-cat=close]')
     page.tap('[data-cat=back]')
-    assert page.locator('[data-game=find]').is_visible()
-    page.tap('#abc-exit')
-    assert page.locator('[data-game=count]').is_visible()
-    page.tap('#abc-exit')
+    assert page.locator('#abc-yard').is_visible()
     page.tap('#abc-exit')
     page.tap('#abc-shortcut')
     page.tap('[data-visit=find]')

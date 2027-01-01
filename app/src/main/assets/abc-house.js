@@ -464,6 +464,7 @@ window.ABCHouse=(()=>{
   // A tab, picker, or quiz can all lead to the very same drawing. Record
   // the actual way in, including the scroll position of the long decks.
   function rememberTrace({reopen,enter}={}){
+    if(bts())return;
     const section=book.section,which=deck,index=card;
     const finished=won&&{key:pageKey(),ink:pen.getImageData(0,0,side,side)};
     const picks=$('library').querySelector('.abc-picks');
@@ -610,11 +611,22 @@ window.ABCHouse=(()=>{
     });
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
+  function closeActivities(){
+    window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();window.ABCCatSudoku?.close();
+  }
   function back(){
     if(suspended)return false;
     if(dialog?.open&&owner!==player()){close();return true;}
-    if(window.ABCDuel?.back()||shop?.back()||window.ABCScripts?.back()||window.ABCFamily?.back()||
-       window.ABCPlay?.mathBack()||window.ABCCats?.back()||window.ABCCatSudoku?.back())return true;
+    if(window.ABCDuel?.back()||shop?.back())return true;
+    // BTS activities may open over another lesson or directly over the yard.
+    // Leave them together, keeping the current shelf and the player's book.
+    if(dialog?.open&&bts()&&(dialog.dataset.page!=='yard'||$('cats')||$('sudoku'))){
+      cancelStroke();closeActivities();
+      if(!$('library').hidden)hideShelf();
+      porch.home();return true;
+    }
+    if(window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCPlay?.mathBack()||
+       window.ABCCats?.back()||window.ABCCatSudoku?.back())return true;
     if(!dialog?.open)return false;
     cancelStroke();
     if(dialog.dataset.page==='classic'&&!$('play').hidden&&$('play').querySelector('[data-game]:not([hidden])')?.back?.())return true;
@@ -629,7 +641,7 @@ window.ABCHouse=(()=>{
     cancelStroke();
     if(suspended)modal.removeEventListener('close',abandon);
     suspended=false;
-    window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();window.ABCCatSudoku?.close();
+    closeActivities();
     porch.leave();shop.leave();dialog.close();
     if(FarmGame.isOpen())FarmGame.pause(false);
     savedFocus?.focus?.({preventScroll:true});

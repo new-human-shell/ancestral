@@ -74,7 +74,7 @@ window.ABCScripts=(()=>{
     names=Object.keys(samples).filter(name=>!api.korean||name!=='Hanzi');
     panel=document.createElement('dialog');panel.id='abc-writing';
     panel.setAttribute('aria-labelledby','as-title');
-    panel.oncancel=e=>{e.preventDefault();back();};
+    panel.oncancel=e=>{e.preventDefault();ABCHouse.back();};
     panel.onclick=e=>{if(e.target===panel)back();};
     document.body.append(panel);
     menu();panel.showModal();
@@ -85,7 +85,7 @@ window.ABCScripts=(()=>{
       '<h2 id="as-title"></h2><button id="as-close" aria-label="Close">×</button></header></section>';
     $('title').textContent=title;
     if(api.korean)$('title').prepend(BTSHouse.face(0,96));
-    $('back').onclick=back;$('close').onclick=finish;
+    $('back').onclick=ABCHouse.back;$('close').onclick=finish;
     return panel.firstElementChild;
   }
   function menu(){

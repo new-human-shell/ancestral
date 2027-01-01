@@ -444,6 +444,9 @@ window.ABCPlay=(()=>{
   }
 
   let closeMath=null;
+  // Count In returns directly to the yard. Keep each writing pad's strokes
+  // with the current book in memory, separate from the save and other players.
+  const pads=new WeakMap();
   function mathBack(){
     if(!closeMath)return false;
     closeMath();return true;
@@ -451,6 +454,8 @@ window.ABCPlay=(()=>{
   function numberRoom(initial,goal,book,save,award,say){
     if(closeMath)return;
     const concert=ABCHouse.bts(),pieces=concert?'photos':'blocks';
+    const drafts=concert?(pads.get(book)||{}):null;
+    if(concert)pads.set(book,drafts);
     const house=document.getElementById('abc-house'),focus=document.activeElement;
     // In standalone mode Escape only closes activities, never the yard.
     const fromYard=house.dataset.page==='yard';
@@ -460,11 +465,10 @@ window.ABCPlay=(()=>{
     const room=document.createElement('section');
     room.id='abc-math';room.setAttribute('role','dialog');room.setAttribute('aria-label',concert?'Count In':'Number friends');
     room.setAttribute('aria-modal','true');
-    // Multiple Escapes must each unwind a single view, even if the native
-    // dialog would otherwise dismiss itself on the second cancellation.
+    // Route Escape through the same house navigation as the arrow and Android.
     room.onkeydown=e=>{
       if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing){
-        e.preventDefault();e.stopPropagation();mathBack();
+        e.preventDefault();e.stopPropagation();ABCHouse.back();
       }
     };
     house.append(room);
@@ -476,6 +480,9 @@ window.ABCPlay=(()=>{
     const roundKey=()=>mode==='quiz'?'numbers':mode;
     const current=()=>book.rounds[roundKey()]||0;
 
+    function keepPad(){
+      if(drafts&&writing())drafts[mode]={friend,result,task:dispose.draft()};
+    }
     closeMath=force=>{
       if(!force&&dispose?.back?.())return;
       if(!force&&pick!==null){pick=null;render();return;}
@@ -483,21 +490,23 @@ window.ABCPlay=(()=>{
         ({mode,friend,first,second,pick,result,task,misses}=tabs.pop());
         render();return;
       }
-      dispose?.();ABCHouse.stop();closeMath=null;room.remove();
+      keepPad();dispose?.();ABCHouse.stop();closeMath=null;room.remove();
       for(const c of siblings)c.inert=false;
       if(fromYard)house.dataset.page='yard';
       focus?.focus({preventScroll:true});
     };
     function switchMode(next,advance=false){
       if(next===mode&&!advance&&pick===null)return;
-      if(initial!=='quiz'&&mode&&next!==mode){
+      if(concert)keepPad();
+      else if(initial!=='quiz'&&mode&&next!==mode){
         if(tabs.length===64)tabs.shift();
         if(writing())task=dispose.draft?.()||task;
         tabs.push({mode,friend,first,second,pick,result,task,misses});
       }
       const sameFriend=writing();
       mode=next;result=false;pick=null;misses=0;task=null;
-      if(writing()&&!sameFriend)friend=(current()+1)%11;
+      if(writing()&&drafts?.[mode])({friend,result,task}=drafts[mode]);
+      else if(writing()&&!sameFriend)friend=(current()+1)%11;
       if(['quiz','plus','times'].includes(mode))task=question(mode,current());
       render();
     }
@@ -506,7 +515,7 @@ window.ABCPlay=(()=>{
       room.replaceChildren();room.dataset.mode=mode;
       const head=document.createElement('div');
       head.className='an-head';room.append(head);
-      const exit=button(head,'Back',mathBack);
+      const exit=button(head,'Back',ABCHouse.back);
       exit.innerHTML='<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M13 6 4 15l9 9M5 15h21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       // Numbers opens straight into the quiz. Switching the operation is
       // a filter within that activity, so Back still goes to the yard.

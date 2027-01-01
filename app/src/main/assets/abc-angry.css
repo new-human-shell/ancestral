@@ -153,6 +153,7 @@
   #abc-angry .ab-bottom{padding-bottom:6px}
   #abc-angry .ab-list button{font-size:14px;padding:2px 5px}
   #abc-angry .ab-list{margin:7px 0;gap:6px}
+  #abc-angry[data-game=angry] .ab-list{grid-template-columns:repeat(6,1fr)}
   #abc-angry .ab-heading{font-size:15px}
 }
 
@@ -238,3 +239,12 @@
 @media(max-height:450px) and (min-width:450px){
   #abc-angry[data-game=fling] .ab-photo-grid>div{width:calc(12.5% - 6px)}
 }
+
+/* The small prop on a portrait is that member's fear. The same color and
+   count mark resistant props on stage, even on narrow phone screens. */
+#abc-angry .ab-team .ab-fear svg{box-shadow:0 0 0 2px #ef4970}
+#abc-angry .ab-team .ab-fear span::after{
+  content:"2";position:absolute;bottom:0;right:-8%;width:1.3em;line-height:1.3;
+  border-radius:50%;background:#ad184d;border:1px solid #fff;color:#fff;font-weight:900
+}
+#abc-angry .ab-heading{position:sticky;top:-1px;background:#fff7e7;z-index:1}

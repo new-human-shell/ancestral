@@ -44,7 +44,7 @@ window.ABCFamily=(()=>{
     house.addEventListener('pointerdown',quiet,true);
     overlay=document.createElement('dialog');
     overlay.id='abc-family';overlay.setAttribute('aria-label','Play with family');
-    overlay.oncancel=e=>{e.preventDefault();back();};
+    overlay.oncancel=e=>{e.preventDefault();ABCHouse.back();};
     overlay.onclick=e=>{if(e.target===overlay)back();};
     document.body.append(overlay);
   }
@@ -281,7 +281,7 @@ window.ABCTicketShop=(()=>{
     }
     function back(){
       if(!shop.open)return false;
-      if(shop.querySelector('.ts-preview'))shelf();
+      if(!ABCHouse.bts()&&shop.querySelector('.ts-preview'))shelf();
       else close();
       return true;
     }
@@ -376,7 +376,7 @@ window.ABCTicketShop=(()=>{
       const actions=document.createElement('div');
       actions.className='ts-actions';detail.append(actions);
       const cancel=document.createElement('button');
-      cancel.textContent=enough?'No thanks':'Back';cancel.onclick=()=>shelf();
+      cancel.textContent=enough?'No thanks':ABCHouse.bts()?'Shop':'Back';cancel.onclick=()=>shelf();
       actions.append(cancel);
       if(enough){
         const buy=document.createElement('button');

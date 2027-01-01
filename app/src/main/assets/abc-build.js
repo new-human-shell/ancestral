@@ -495,7 +495,7 @@ window.ABCBuild=(()=>{
     card.onclick=()=>{fromShelf=false;browse(true);};
     shelf.querySelector('.abc-shelf-title button').onclick=()=>browse(false);
     shelf.onkeydown=e=>{
-      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();browse(false);}
+      if(e.key==='Escape'&&!ABCHouse.bts()){e.preventDefault();e.stopPropagation();browse(false);}
     };
     // Tabbing visits the blocks first. Keyboard selection moves to the matching outline.
     let selected=null,drag=null,count=0;

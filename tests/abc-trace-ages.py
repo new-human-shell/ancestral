@@ -175,9 +175,11 @@ def run(browser):
         finish([(27, 25), (61, 26), (58, 45), (46, 63), (25, 78)],
                [(86, 15), (87, 54), (85, 98)])
         assert tickets() == 9
-        for tab in (1, 0):
-            page.tap('#abc-exit')
-            assert page.locator('#abc-hangul button').nth(tab).get_attribute('aria-pressed') == 'true'
+        page.tap('#abc-exit')
+        assert page.locator('#abc-yard').is_visible()
+        page.tap('[data-visit=trace]')
+        assert page.locator('#abc-hangul button').nth(2).get_attribute('aria-pressed') == 'true'
+        assert tickets() == 9
         page.tap('#abc-exit')
         print('PASS BTS House Age', number, 'Hangul vowel, consonant and syllable')
     page.reload()

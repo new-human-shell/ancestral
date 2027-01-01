@@ -626,7 +626,7 @@ window.ABCCats=(()=>{
       present();
     }
     function action(id){
-      if(id==='back'||id==='previous')return back();
+      if(id==='back'||id==='previous')return bts?ABCHouse.back():back();
       if(id==='settings')return sheet('settings');
       if(id==='album'){
         const fresh=s.won&&arrives(countRegular())===reached();

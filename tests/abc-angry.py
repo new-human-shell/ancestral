@@ -46,12 +46,12 @@ def run(browser):
         p.tap('#abc-exit')
 
     # Every arrangement can earn all three stars by clearing the nearest
-    # matching target first, with a well-timed sound wave.
+    # target first with a teammate and a well-timed sound wave.
     assert ev("""() => AngryStage.levels.every(([,par],i)=>{
         const stage=AngryStage.create(i);
         for(let shot=0;shot<par&&stage.targets().length;shot++){
             const prop=stage.targets().sort((a,b)=>a.position.x-b.position.x)[0];
-            stage.launch(prop.member,AngryStage.aim(prop.position));
+            stage.launch((prop.member+1)%7,AngryStage.aim(prop.position));
             for(let step=0;stage.ball&&step<730;step++){
                 const p=stage.ball.position;
                 if(Math.hypot(p.x-prop.position.x,p.y-prop.position.y)<99)stage.amplify();
@@ -72,12 +72,16 @@ def run(browser):
     assert p.locator('.ab-team b').all_text_contents() == [
         'Daddy', 'Mommy', 'Ramya', 'Luna', 'Grandma', 'Grandpa', 'Moon', 'Sun']
     expect(p.locator('.ab-mission b')).to_have_text('Luna vs. Piggy')
-    # Both casts play the same physical layouts. Compare after each launch.
+    p.tap('[data-ab=levels]')
+    expect(p.locator('.ab-list button')).to_have_count(12)
+    back()
+    # Family Fling retains its twelve match-only layouts and original physics.
+    # Compare its roster against the same rules with unremapped IDs.
     assert ev("""()=>{
         const seen=new Set();
         const snapshot=s=>JSON.stringify(s.items.map(b=>[b.label,b.position,b.angle,b.wear]));
-        for(const [i,[,par]] of AngryStage.levels.entries()){
-            const original=AngryStage.create(i),family=AngryStage.create(i,undefined,FamilyFling.roster(i));
+        for(const [i,[,par]] of AngryStage.levels.slice(0,12).entries()){
+            const original=AngryStage.create(i,undefined,[0,1,2,3,4,5,6]),family=AngryStage.create(i,undefined,FamilyFling.roster(i));
             for(let shot=0;shot<par&&family.targets().length;shot++){
                 for(const s of [original,family]){
                     const t=s.targets().sort((a,b)=>a.position.x-b.position.x)[0];
@@ -137,14 +141,25 @@ def run(browser):
     expect(p.locator('.ab-photo-grid [data-head]')).to_have_count(7)
     assert p.locator('.ab-photo-grid canvas').evaluate_all('cs=>cs.map(c=>c.dataset.head)') == ids
     back()
+    expect(p.locator('#abc-yard')).to_be_visible()
+    enter()
     p.tap('[data-ab=levels]')
-    assert p.locator('.ab-list button').count() == 12
+    expect(p.locator('.ab-list button')).to_have_count(24)
+    p.tap('[data-level="23"]')
+    expect(p.locator('[data-ab=levels] span')).to_contain_text('Curtain call')
+    p.tap('[data-ab=levels]')
     back()
+    expect(p.locator('#abc-yard')).to_be_visible()
+    enter()
+    assert book()['angry']['stage'] == 23
+    p.tap('[data-ab=levels]')
+    p.tap('[data-level="0"]')
     expect(p.locator('.ab-panel')).to_be_hidden()
 
-    # Aim at the first microwave with RM. A boost can knock out the tower,
-    # but leaves the microwave in play even if it falls to the stage floor.
-    p.tap('.ab-team [data-member=rm]')
+    # Jung Kook's wave, impact and landing all belong to the same shot.
+    # They can knock down the tower but only crack the microwave once.
+    expect(p.locator('.ab-tip')).to_contain_text('needs 2 hits')
+    expect(p.locator('.ab-team [data-member=jk]')).to_have_class('ab-fear')
     x, y = stage.evaluate("""canvas=>{
         const r=canvas.getBoundingClientRect();
         const first=AngryStage.create(0).targets()[0].position;
@@ -157,6 +172,7 @@ def run(browser):
     expect(p.locator('.ab-tip')).to_contain_text('Sound wave')
     p.clock.run_for(3400)
     expect(p.locator('.ab-count')).to_contain_text('1 left')
+    expect(p.locator('.ab-tip')).to_contain_text('resisted')
     assert not book()['tickets']
 
     # Keyboard aim tracks the displaced prop. Replay improves the record but
@@ -183,14 +199,18 @@ def run(browser):
     p.tap('[data-ab=toggle]')
     p.clock.run_for(250)
     assert int(slider.input_value()) > 0
-    back()
+    p.tap('[data-ab=done]')
     expect(p.locator('.ab-win')).to_be_visible()
     p.tap('[data-ab=slow]')
     p.tap('[data-ab=done]')
     assert book() == result
     p.set_viewport_size({'width': 390, 'height': 844})
     p.tap('.ab-win [data-ab=reset]')
-    # Pull back and release without a forecast, even for a creator.
+    # RM can clear the microwave on the first hit. Pull back and release
+    # without a forecast, even for a creator.
+    p.tap('.ab-team [data-member=rm]')
+    expect(p.locator('.ab-mission b')).to_have_text('RM vs. Microwave')
+    expect(p.locator('.ab-tip')).to_contain_text('One hit')
     track_guides()
     start, end = stage.evaluate("""canvas=>{
         const r=canvas.getBoundingClientRect(),ctx=canvas.getContext('2d');
@@ -222,12 +242,12 @@ def run(browser):
         chooser.value.set_files(photo)
         expect(p.locator('.ab-crop')).to_be_visible()
         if cancel:
-            back()
+            p.get_by_role('button', name='Cancel').tap()
             expect(p.locator('.ab-photo-grid')).to_be_visible()
             expect(original).to_have_count(1)
         else:
             p.get_by_role('button', name='Use photo').tap()
-    back()
+    p.tap('.ab-photo-title button')
     custom = face.get_attribute('src')
     assert custom.startswith('data:image/jpeg;base64,')
     assert custom not in ev('JSON.stringify(FarmLife.copy())')
@@ -252,8 +272,10 @@ def run(browser):
     assert face.get_attribute('src') == custom
     p.tap('[data-ab=photos]')
     p.tap('[aria-label="Restore original photo for Jung Kook"]')
-    back()
+    p.tap('.ab-photo-title button')
+    stage.press('ArrowUp')
     p.tap('[data-ab=back]')
+    expect(p.locator('#abc-yard')).to_be_visible()
     p.tap('[data-visit=angry]')
     expect(original).to_be_visible()
 

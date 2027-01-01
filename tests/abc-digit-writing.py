@@ -42,8 +42,14 @@ def practice(browser, edition):
 
     def switch_and_back():
         before = ink.evaluate('c => c.toDataURL()')
+        mode = room.get_attribute('data-mode')
         tap('[data-math=plus]')
         assert page.evaluate('ABCHouse.back()')
+        if edition == 'btsHouse':
+            expect(page.locator('#abc-yard')).to_be_visible()
+            page.tap('[data-visit=count]')
+            if mode != 'write':
+                tap(f'[data-math={mode}]')
         assert before == ink.evaluate('c => c.toDataURL()')
         assert not errors, errors
 
@@ -88,6 +94,10 @@ def practice(browser, edition):
     tap('[data-guide]')
     tap('[data-select-number]')
     tap('[aria-label=Back]')
+    if edition == 'btsHouse':
+        expect(page.locator('#abc-yard')).to_be_visible()
+        page.tap('[data-visit=count]')
+        tap('[data-math=hanzi]')
     expect(ink).to_be_visible()
     draw((11, 49), (86, 34))
     expect(more).to_be_hidden()

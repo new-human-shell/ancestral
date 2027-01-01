@@ -20,7 +20,19 @@ window.AngryStage=(()=>{
     ['Stage fright',4,[410,[HOPE],JIN],[560,[[G,S,W],G],SUGA],[712,[[W,G,S,HOPE],W],SUGA]],
     ['The drop',4,[430,[G],JIMIN],[576,[V,[W,G,S],JK],JIMIN],[722,[G],V]],
     ['Backstage',5,[390,[[G,W,W,SUGA]],A],[535,[W,JIN],RM],[684,[V,[G,S,W,HOPE]],A]],
-    ['Seven solos',7,[405,[JIMIN,[G,W,W,RM]],V],[555,[JIN],JK],[705,[[W,S,W,HOPE],G],SUGA]]
+    ['Seven solos',7,[405,[JIMIN,[G,W,W,RM]],V],[555,[JIN],JK],[705,[[W,S,W,HOPE],G],SUGA]],
+    ['Stereo',2,[386,[[G,W,W,JIN]],V],[525,[],A],[664,[[W,G,W,JK]],HOPE]],
+    ['Front row',2,[321,[],JIMIN],[417,[],A],[532,[[G,G,S,HOPE],W],JIN],[647,[],A],[743,[],SUGA]],
+    ['Night shift',2,[310,[],JK],[443,[[S,G,W,HOPE]],null],[582,[[G,G,S,A]],'bridge'],[721,[[G,S,W,SUGA]],null]],
+    ['Silent disco',2,[361,[[S,G,W,JIN]],A],[537,[G,[S,W,G,JIMIN]],HOPE],[713,[[W,G,S,RM]],A]],
+    ['Skybridge',2,[393,[JIN,[W,G,W,JK]],null],[536,[G,[G,G,W,A]],'bridge'],[679,[SUGA,[G,W,W,V]],null]],
+    ['Bass drop',2,[364,[[G,G,S],JIN],A],[536,[[W,S,W,V]],JK],[708,[[W,G,S,A],[G,W,W,HOPE]],RM]],
+    ['Trapdoor',3,[379,[[W,G,S,A]],JIMIN],[541,[[G,W,W,SUGA],G],V],[703,[],JK]],
+    ['Headliner',3,[339,[],JIMIN],[475,[[W,S,G,A],JIN],JK],[620,[[S,W,G,RM],[G,G,S,V]],SUGA],[753,[],HOPE]],
+    ['Blackout',3,[358,[[G,S,W,HOPE],G],V],[538,[[W,G,S,JK],[G,W,W,SUGA]],A],[718,[[S,G,W,RM],G],JIMIN]],
+    ['B-sides',4,[350,[[W,G,S,JIN],G],SUGA],[531,[W],A],[712,[[G,W,S,JIN],G],SUGA]],
+    ['Key change',4,[357,[[G,S,W,JK],G],SUGA],[544,[],V],[716,[[S,G,W,JIMIN],W],JIN]],
+    ['Curtain call',4,[345,[[G,W,S,JIN],G],SUGA],[530,[[W,G,W,RM],[W,W,S,V]],HOPE],[715,[[W,S,G,JIMIN],W],JK]]
   ];
   // density, friction, restitution, energy required to fracture
   const materials={
@@ -70,6 +82,11 @@ window.AngryStage=(()=>{
     const ra=arm(a),rb=arm(b),closing=Math.max(0,speed(b,rb)-speed(a,ra));
     const inverse=a.inverseMass+b.inverseMass+ra*ra*a.inverseInertia+rb*rb*b.inverseInertia;
     return {a,b,x:p.x,y:p.y,closing,energy:.5*closing*closing/inverse};
+  }
+  // Family Fling remaps each prop to its one matching thrower. In the
+  // concert game that pairing is a fear, and anyone else can help.
+  function hitsNeeded(target,member){
+    return target.member===member&&!target.wear?2:1;
   }
   function create(index,fx=()=>{},roster){
     const engine=Engine.create({positionIterations:12,velocityIterations:9});
@@ -131,19 +148,29 @@ window.AngryStage=(()=>{
     }
     // A pressure front travels outwards. Resonant targets answer one
     // another, but nearby scenery takes a mass-dependent impulse and torque.
-    function wave(kind,p,range,strength){
+    function wave(kind,p,range,strength,member=ball.member){
       waves.push({x:p.x,y:p.y,range,strength,r:0,touched:new Set()});
-      fx(kind,p,ball.member,{range});
+      fx(kind,p,member,{range});
     }
     function breakItem(b){
       remove(b);
       if(b.label==='target'){
-        hit=true;cleared=age;wave('target',b.position,180,420);
+        hit=true;cleared=age;wave('target',b.position,180,420,b.member);
       }else if(b.label===A)wave(A,b.position,210,1650);
       else{
         fx(b.label,b.position,undefined,{vx:b.velocity.x*60,vy:b.velocity.y*60,fragment:!!b.life});
         if(!b.life&&b.label!==G&&items.length<42)split(b);
       }
+    }
+    function strikeTarget(b){
+      // A wave, its debris and the landing can all hit the same target.
+      // Count them once, so even a chain reaction cannot skip a fear hit.
+      if(b.lastHit===shots)return;
+      b.lastHit=shots;
+      if(!roster&&hitsNeeded(b,ball.member)===2){
+        b.wear=.5;
+        fx('resist',b.position,b.member);
+      }else breakItem(b);
     }
     function strain(b,energy){
       if(b.label==='target'||!materials[b.label])return;
@@ -162,7 +189,10 @@ window.AngryStage=(()=>{
           if(d>w.r||d>=w.range)continue;
           w.touched.add(b);
           const power=1-d/w.range;
-          if(b.label==='target'&&ball.member===b.member&&power>.16){breakItem(b);continue;}
+          if(b.label==='target'&&(!roster||ball.member===b.member)&&power>.16){
+            strikeTarget(b);
+            if(!items.includes(b))continue;
+          }
           const impulse=w.strength*power,delta=Math.min(620,impulse*b.inverseMass)/60;
           const x=dx/d*delta,y=dy/d*delta;
           Body.setVelocity(b,{x:b.velocity.x+x,y:b.velocity.y+y});
@@ -191,8 +221,8 @@ window.AngryStage=(()=>{
           if(!items.includes(item))continue;
           if(item.label!=='target'){strain(item,energy);continue;}
           const direct=a===ball||b===ball;
-          if(item.member===ball.member){
-            if(direct||energy>66500)breakItem(item);
+          if(!roster||item.member===ball.member){
+            if(direct||energy>66500)strikeTarget(item);
           }else if(direct)fx('wrong',item.position,item.member);
         }
       }
@@ -251,5 +281,5 @@ window.AngryStage=(()=>{
     return {items,targets,launch,amplify,tick,get ball(){return ball;},get shots(){return shots;},
       get contact(){return contact;},get age(){return age;},get amplified(){return burst;}};
   }
-  return {levels,start,aim,at,limit,dt,create,pouch,guide,spring,reach,radius};
+  return {levels,start,aim,at,limit,dt,create,pouch,guide,spring,reach,radius,hitsNeeded};
 })();

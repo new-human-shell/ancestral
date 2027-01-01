@@ -39,7 +39,9 @@ window.AngryBTS=(()=>{
   function mount(host,book,save,theme=concert){
     const {names,props,colors,ids,targetArt,key:saveKey,house}=theme;
     const portrait=(i,src,ready)=>src?concert.portrait(i,src,ready):theme.portrait(i,null,ready);
-    const titleAt=i=>theme.stages?.[i]??E.levels[i][0];
+    const band=theme===concert;
+    const levels=band?E.levels:E.levels.slice(0,theme.stages.length);
+    const titleAt=i=>theme.stages?.[i]??levels[i][0];
     const root=document.createElement('div');root.id='abc-angry';root.dataset.game=saveKey;
     root.innerHTML=`<div class="ab-game"><div class="ab-top">
       <button data-ab="back" aria-label="Back to ${house}">${icon('back')}</button>
@@ -69,9 +71,9 @@ window.AngryBTS=(()=>{
       return null;
     });
     const old=book[saveKey];
-    const best=E.levels.map((_,i)=>Number.isSafeInteger(old?.best?.[i])&&old.best[i]>0?old.best[i]:0);
-    let level=Number.isInteger(old?.stage)&&E.levels[old.stage]?old.stage:0;
-    let sound=old?.sound!==false,stage,id,drag,v,raf,last,debt=0,editor,screen,focus,won,wrong,combo;
+    const best=levels.map((_,i)=>Number.isSafeInteger(old?.best?.[i])&&old.best[i]>0?old.best[i]:0);
+    let level=Number.isInteger(old?.stage)&&levels[old.stage]?old.stage:0;
+    let sound=old?.sound!==false,stage,id,drag,v,raf,last,debt=0,editor,screen,focus,won,wrong,combo,resisted;
     const persist=()=>{book[saveKey]={stage:level,best,sound};save();};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const particles=[],trail=[];
@@ -80,8 +82,8 @@ window.AngryBTS=(()=>{
     const soundtrack=makeSoundtrack(root,owner,sound);
     const view={zoom:0,x:0,kick:0,slow:0,previous:[]};
     const render=()=>film?drawFilm():art.draw(stage,id,v,particles,trail,view);
-    // Only the final member can clear a stage. Keep poses of that shot in
-    // memory, never bitmaps, another simulation or a second ticket award.
+    // Keep poses only for shots that can win. Replaying never runs a
+    // second simulation or awards more tickets.
     let film,poses=[],recording=false;
     function capture(){
       const {age,items,ball}=stage;
@@ -133,32 +135,47 @@ window.AngryBTS=(()=>{
       b.setAttribute('aria-pressed',String(sound));b.innerHTML=icon(sound?'sound':'mute');
     }
     function status(){
-      const n=stage.targets().length;
+      const targets=stage.targets(),n=targets.length;
       game.classList.toggle('ab-flight',!!stage.ball);
       count.textContent=stage.shots+' shot'+(stage.shots===1?'':'s')+' · '+n+' left';
       team.querySelectorAll('button').forEach((b,i)=>{
         b.setAttribute('aria-pressed',String(i===id));
-        b.classList.toggle('ab-live',stage.targets().some(t=>t.member===i));
+        const active=targets.some(t=>t.member===i&&(!band||E.hitsNeeded(t,i)===2));
+        b.classList.toggle('ab-live',!band&&active);
+        b.classList.toggle('ab-fear',band&&active);
         b.setAttribute('aria-disabled',String(!!stage.ball));
       });
+    }
+    function primary(i){
+      const targets=stage.targets();
+      // Keep keyboard aim and the mission card on the same live prop.
+      return (band&&targets.find(t=>E.hitsNeeded(t,i)===2))||
+        targets.find(t=>t.member===i)||targets[0];
     }
     function choose(i,feedback=''){
       if(stage.ball||won)return;
       id=i;v=drag=null;status();
       const mission=$('.ab-mission');
-      mission.firstChild.innerHTML='<span>→</span>'+targetArt(id);
+      const target=primary(i),prop=band?target.member:id;
+      mission.firstChild.innerHTML='<span>→</span>'+targetArt(prop);
       mission.firstChild.prepend(portrait(id,faces[id]));
-      mission.querySelector('b').textContent=names[id]+' vs. '+props[id];
-      const par=E.levels[level][1];
+      mission.querySelector('b').textContent=names[id]+' vs. '+props[prop];
+      const par=levels[level][1];
       mission.lastChild.textContent='★★★  in '+par+' shot'+(par===1?'':'s');
-      const match=stage.targets().some(t=>t.member===i);
-      tip.textContent=feedback||(match?'Pull back and release, or tap the target.':
-        names[id]+' clears '+props[id].toLowerCase()+'. Pick a lit portrait to score.');
+      let hint='Pull back and release, or tap the target.';
+      if(band){
+        hint=E.hitsNeeded(target,id)===2?
+          names[id]+' needs 2 hits to beat his fear. Switch for 1.':
+          'One hit! Tap a prop or pull back and release.';
+      }else if(target.member!==i){
+        hint=names[id]+' clears '+props[id].toLowerCase()+'. Pick a lit portrait to score.';
+      }
+      tip.textContent=feedback||hint;
       render();
     }
     for(const [i,name] of names.entries()){
       const b=document.createElement('button');
-      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+' · '+props[i]);
+      b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+(band?' · Needs two hits on ':' · ')+props[i]);
       b.dataset.member=ids[i];
       b.innerHTML='<span>'+targetArt(i)+'</span><b>'+name+'</b>';
       b.firstChild.prepend(images[i]);
@@ -177,6 +194,11 @@ window.AngryBTS=(()=>{
     };
     function effect(kind,{x,y},member,{strength=1,range,vx=0,vy=0,fragment=false}={}){
       if(kind==='wrong'){wrong=member;return;}
+      if(kind==='resist'){
+        resisted=true;status();
+        tip.textContent=props[member]+' held up! One more hit.';
+        return;
+      }
       if(kind==='miss'||kind==='hit')return;
       const goal=kind==='target',contact=kind==='bounce'||kind==='thud';
       foley.play(kind,fragment ? .34 : strength);
@@ -214,8 +236,8 @@ window.AngryBTS=(()=>{
       screen='';focus?.focus?.({preventScroll:true});last=0;render();
     }
     function pickLevel(){
-      show('levels','<section class="ab-card"><div class="ab-heading">Choose stage<button data-ab="close">Back</button></div>'+
-        '<div class="ab-list">'+E.levels.map((_,i)=>'<button data-level="'+i+'" aria-label="'+(i+1)+' · '+titleAt(i)+
+      show('levels','<section class="ab-card"><div class="ab-heading">Choose stage<button data-ab="close">Done</button></div>'+
+        '<div class="ab-list">'+levels.map((_,i)=>'<button data-level="'+i+'" aria-label="'+(i+1)+' · '+titleAt(i)+
         '" aria-current="'+(i===level)+'">'+(i+1)+'<small>'+('★'.repeat(stars(best[i],i))||'·')+'</small></button>').join('')+
         '</div><div>Fewer shots earn more stars.</div></section>');
     }
@@ -225,7 +247,7 @@ window.AngryBTS=(()=>{
       best[level]=first?stage.shots:Math.min(best[level],stage.shots);
       if(first)book.tickets+=3;
       const next=level+1;
-      book[saveKey]={stage:next<E.levels.length?next:level,best,sound};save();
+      book[saveKey]={stage:next<levels.length?next:level,best,sound};save();
       foley.play('win');
       show('won',`<section class="ab-card ab-win">
         <div class="ab-stars">${'★'.repeat(score)}<span>${'★'.repeat(3-score)}</span></div>
@@ -233,7 +255,7 @@ window.AngryBTS=(()=>{
         <div>${stage.shots} shot${stage.shots===1?'':'s'} · Best ${best[level]}${first?' · +3 tickets':''}</div>
         <button data-ab="slow">▷ Watch in slow motion</button>
         <div><button data-ab="back">${house}</button><button data-ab="reset">Replay</button>
-        <button data-ab="next">${next===E.levels.length?'Stages':'Next stage'}</button></div></section>
+        <button data-ab="next">${next===levels.length?'Stages':'Next stage'}</button></div></section>
         <div class="ab-film"><button data-ab="toggle">Pause</button><b>½×</b>
         <input type="range" min="0" value="0" aria-label="Winning shot position">
         <button data-ab="done">Done</button></div>`);
@@ -250,9 +272,9 @@ window.AngryBTS=(()=>{
       if(stage.ball){
         if(stage.amplify()&&!combo)tip.textContent='Sound wave!';
       }else if(velocity&&stage.launch(id,velocity)){
-        status();wrong=null;combo=0;last=debt=0;tip.textContent='Tap midair for a sound wave!';
+        status();wrong=null;resisted=false;combo=0;last=debt=0;tip.textContent='Tap midair for a sound wave!';
         view.x=E.start.x;view.previous=guideEnabled()?[]:null;view.zoom=view.slow=view.kick=0;
-        poses=[];recording=stage.targets().every(b=>b.member===id);
+        poses=[];recording=stage.targets().every(b=>band?E.hitsNeeded(b,id)===1:b.member===id);
         if(recording)capture();
         foley.play('fire',.25+.75*Math.hypot(velocity.x,velocity.y)/E.reach);
       }
@@ -299,8 +321,11 @@ window.AngryBTS=(()=>{
         trail.length=0;
         const remaining=stage.targets();
         if(!remaining.length)return victory();
-        const next=remaining.some(t=>t.member===id)?id:remaining[0].member;
-        choose(combo?next:id,combo?'':wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.');
+        const next=!band&&combo&&!remaining.some(t=>t.member===id)?remaining[0].member:id;
+        let hint='';
+        if(resisted)hint=props[id]+' resisted. Hit it once more with anyone!';
+        else if(!combo)hint=wrong!=null?'Try '+names[wrong]+' for '+props[wrong].toLowerCase()+'.':'Aim again. Tap in flight to hit nearby props.';
+        choose(next,hint);
       }
     }
     function frame(t){
@@ -352,10 +377,10 @@ window.AngryBTS=(()=>{
       if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Enter'].includes(code))return;
       e.stopPropagation();e.preventDefault();
       if(e.repeat&&[' ','Enter'].includes(code))return;
-      if(code===' '||code==='Enter')return fire(v||E.aim(stage.targets().find(b=>b.member===id)?.position||stage.targets()[0]?.position||E.start));
+      if(code===' '||code==='Enter')return fire(v||E.aim(primary(id)?.position||E.start));
       if(stage.ball)return;
       view.zoom=0;
-      const a=v||E.aim(stage.targets()[0].position);
+      const a=v||E.aim(primary(id).position);
       v=E.limit(Math.max(25,a.x+(code==='ArrowRight'?12:code==='ArrowLeft'?-12:0)),a.y+(code==='ArrowUp'?-12:code==='ArrowDown'?12:0));
       render();
     };
@@ -368,7 +393,7 @@ window.AngryBTS=(()=>{
         case 'done':endFilm();break;
         case 'back':ABCHouse.back();break;
         case 'reset':begin(level);break;
-        case 'next':if(level+1<E.levels.length)begin(level+1);else{hide();pickLevel();}break;
+        case 'next':if(level+1<levels.length)begin(level+1);else{hide();pickLevel();}break;
         case 'levels':pickLevel();break;
         case 'music':show('music','');break;
         case 'photos':show('photos','');break;
@@ -835,9 +860,11 @@ window.AngryBTS=(()=>{
       if(cache.size>=96)cache.delete(cache.keys().next().value);
       cache.set(key,canvas);
     }
-    if(target&&selected){
+    const band=theme===concert;
+    const tough=target&&band&&selected&&!item.wear;
+    if(target&&(band||selected)){
       c.beginPath();c.arc(0,0,37,0,Math.PI*2);
-      c.fillStyle='#ffde5fb0';c.fill();
+      c.fillStyle=tough?'#f04570':'#ffde5fb0';c.fill();
       c.lineWidth=4;c.strokeStyle='#fffef1';c.stroke();
     }
     c.rotate(angle);
@@ -845,6 +872,13 @@ window.AngryBTS=(()=>{
     if(target&&(icon instanceof HTMLCanvasElement||icon?.complete&&icon.naturalWidth)){
       c.rotate(-angle);
       c.drawImage(icon,-23,-23,46,46);
+      if(band&&(tough||item.wear)){
+        c.beginPath();c.arc(23,-23,16,0,Math.PI*2);
+        c.fillStyle=tough?'#ad184d':'#362058';c.fill();
+        c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
+        c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
+        c.font='bold 24px sans-serif';c.fillText(tough?'2':'1',23,-22);
+      }
     }
   }
 
@@ -1021,7 +1055,7 @@ window.AngryBTS=(()=>{
     function open(panel,unmute){
       const picker=concert?(selected?'<button data-clear>Forget saved playlist</button>':''):'<button data-find>Find on phone</button><button data-pick>Choose files</button>'+
         '<button data-clear>Forget selection</button><input type="file" accept="audio/*" multiple hidden>';
-      panel.innerHTML='<section class="ab-card ab-music"><div class="ab-heading">Soundtrack<button data-ab="close">Back</button></div>'+
+      panel.innerHTML='<section class="ab-card ab-music"><div class="ab-heading">Soundtrack<button data-ab="close">Done</button></div>'+
         '<p role="status"></p><div class="ab-tracks"></div><button data-play></button><button data-skip>Next song</button>'+
         picker+'</section>';
       const find=s=>panel.querySelector(s);

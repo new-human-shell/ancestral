@@ -241,7 +241,7 @@ window.ABCPorch=(()=>{
     const trail=[];
     let returning=false;
     function remember(restore){
-      if(returning)return;
+      if(returning||ABCHouse.bts())return;
       if(trail.length===64)trail.shift();
       trail.push(restore);
     }
@@ -346,7 +346,8 @@ window.ABCPorch=(()=>{
       d.dataset.page=front?'yard':classic?'classic':'studio';
       d.dataset.activity=key;
       $('exit').innerHTML=outIcon+(front?'<b>Back</b>':'');
-      $('exit').setAttribute('aria-label',front&&!window.ABCStandalone?'Back to Ancestral':'Back');
+      $('exit').setAttribute('aria-label',front&&!window.ABCStandalone?'Back to Ancestral':
+        !front&&ABCHouse.bts()?'Back to BTS House':'Back');
       yard.hidden=!front;
       newGame.hidden=front||classic;
       if(front){

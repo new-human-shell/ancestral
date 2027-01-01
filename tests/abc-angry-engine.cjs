@@ -81,9 +81,11 @@ assert.ok(split.chunks.every(b => b.velocity.x > 0));
 assert.ok(strike('stone', 720).broken);
 
 // A timed wave has travel time. A far speaker should still be present
-// the instant the player taps, and a wrong member cannot take the prize.
+// the instant the player taps. A wave and the resulting collisions still
+// count as only one shot against a feared prop.
 for (const member of [6, 0]) {
-  const stage = E.create(0);
+  const hits = [];
+  const stage = E.create(0,(kind,p,id)=>hits.push([kind,id]));
   const goal = stage.targets()[0];
   release(stage, E.aim(goal.position), member);
   for (let n = 0; n < 120 && stage.ball.position.x < 486; n++) stage.tick();
@@ -94,6 +96,35 @@ for (const member of [6, 0]) {
   assert.ok(stage.items.includes(goal));
   for (let n = 0; n < 730 && stage.ball; n++) stage.tick();
   assert.ok(!stage.ball);
-  assert.equal(stage.targets().length, member === 6 ? 0 : 1);
+  if (member === 6) {
+    assert.equal(stage.targets().length, 1);
+    assert.equal(goal.wear, .5);
+    assert.equal(E.hitsNeeded(goal, member), 1);
+    assert.deepEqual(hits.filter(([kind]) => kind === 'resist'), [['resist', 6]]);
+    release(stage, E.aim(goal.position), member);
+    for (let n = 0; n < 730 && stage.ball; n++) {
+      if (Math.hypot(stage.ball.position.x-goal.position.x, stage.ball.position.y-goal.position.y)<99) stage.amplify();
+      stage.tick();
+    }
+  }
+  assert.equal(stage.targets().length, 0);
+  assert.deepEqual(hits.filter(([kind]) => kind === 'target'), [['target', 6]]);
 }
-console.log('PASS 12 stable sets, trajectory, contact, spin, material thresholds, debris and waves');
+// Check the exact same physical impact with and without each fear.
+// This isolates direct hits from the collapsing supports and sound waves.
+for (let id=0; id<7; id++) {
+  for (const thrower of [id,(id+1)%7]) {
+    const stage = E.create(11);
+    const goal = stage.targets().find(t=>t.member===id);
+    Body.setPosition(goal,{x:335,y:-350});
+    release(stage,{x:100,y:0},thrower);
+    Body.setPosition(stage.ball,{x:goal.bounds.min.x-E.radius-.1,y:goal.position.y});
+    Body.setVelocity(stage.ball,{x:10,y:0});
+    stage.tick();
+    assert.ok(stage.contact);
+    assert.equal(stage.targets().includes(goal), thrower===id);
+    if (thrower===id) assert.equal(goal.wear,.5);
+  }
+}
+assert.equal(E.levels.length, 24);
+console.log('PASS 24 stable sets, trajectory, contact, spin, material thresholds, debris, fear hits and waves');

@@ -34,7 +34,7 @@ The games share the seven cutouts from **Angry BTS**. Try the fan chant in **OT7
 
 ### Angry BTS
 
-In [BTS House](https://ld0.org/bts-house/), **Kids** has the learning games and Cutie Sort. **Adults** has the full Cat Sudoku game with its own saved puzzle. Tap **Angry BTS** on either tab.
+In [BTS House](https://ld0.org/bts-house/), **Kids** has the learning games and Cutie Sort. **Adults** has the full Cat Sudoku game with its own saved puzzle. Tap **Angry BTS** on either tab. In BTS House, **Back** returns directly to the menu on your current tab. **Done** closes a panel and keeps you in the game.
 
 On Android, install **BTS House Offline** once. Opening **Angry BTS** there or in Ancestral starts the six bundled recordings automatically. The playlist includes Butter, Dynamite, IDOL, Boy With Luv, Blood Sweat & Tears and Permission to Dance. Both games read the same offline tracks without requesting media access. The public downloads contain no recordings. Previously saved playlists still work on devices without the offline edition. Tap **♪** to switch songs or pause. The same song continues through retries and replays. The speaker button mutes both music and effects. Leaving Angry BTS stops the music.
 
@@ -44,9 +44,11 @@ Judge the angle from the sling and check your power as you pull. Aim low at a gl
 
 The aim guide starts off for everyone. Jason, Ramya and Mei can turn it on in **Settings → Angry BTS & Family Fling · Aim guide** when they have Space Time access. It shows the predicted arc up to the first obstacle and a faint trace of the last shot. Each player’s choice is saved separately.
 
-Anyone can break the supports and set off speakers. Each special prop needs its matching member. Hit one and nearby matches can go with it. Try Jung Kook for microwaves, RM for mint chocolate, Jin for ghosts, SUGA for horror movies, j-hope for cockroaches, Jimin for roller coasters and V for bitter coffee. These pairings play on [Jung Kook’s interview](https://www.youtube.com/watch?v=e_3ZIVCFAYE), the [mint chocolate debate](https://sbsstar.net/article/N1005157186/who-are-team-mint-chocolate-in-bts), [barista episode](https://sbsstar.net/article/N1004680576/bts-becomes-barista-of-the-day) and [group Q&A](https://www.koreaboo.com/lists/bts-members-scared-responded/).
+Any member can break supports, set off speakers and clear props. The icon on each portrait shows that member’s in-game fear. A red **2** means it takes two separate shots to clear that prop. After the first hit the badge changes to **1**. Gold targets take one hit. Switch members to clear a feared prop in a single shot, or go for the challenge. A sound wave and falling debris from one launch count together.
 
-All seven are reusable. The first clear of each of 12 stages earns three tickets. Use **Watch in slow motion** to pause or scrub through the winning shot. **Replay** starts another attempt to improve your star rating. Tap the stage name to jump to a different puzzle.
+The seven pairings are Jung Kook and microwaves, RM and mint chocolate, Jin and ghosts, SUGA and horror movies, j-hope and cockroaches, Jimin and roller coasters, and V and bitter coffee. These pairings play on [Jung Kook’s interview](https://www.youtube.com/watch?v=e_3ZIVCFAYE), the [mint chocolate debate](https://sbsstar.net/article/N1005157186/who-are-team-mint-chocolate-in-bts), [barista episode](https://sbsstar.net/article/N1004680576/bts-becomes-barista-of-the-day) and [group Q&A](https://www.koreaboo.com/lists/bts-members-scared-responded/).
+
+All seven are reusable. The first clear of each of 24 stages earns three tickets. Use **Watch in slow motion** to pause or scrub through the winning shot. **Replay** starts another attempt to improve your star rating. Tap the stage name to jump to a different puzzle.
 
 All seven member photos come with the game and work offline. **Photos** lets you choose and crop your own pictures for the launcher. The cropped pictures stay on this device for the current player. **Reset** under a custom photo restores that member’s original photograph.
 
