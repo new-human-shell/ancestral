@@ -78,7 +78,9 @@ window.ABCPlay=(()=>{
   const fanSets={2:[6,6],3:[0,2,3],4:[1,4,5,6],5:[5,0,1,2,3],6:[0,1,2,3,4,5]};
   const fanMember=(n,i)=>fanSets[n]?.[i]??i%7;
   function fanPhoto(i,size=90,x=5){
-    return '<g class="an-pc" transform="translate('+x+' '+x+') scale('+size/100+')" pointer-events="none">'+BTSHouse.avatar(i)+'</g>';
+    // A nested SVG otherwise takes the whole row as its viewport in WebView.
+    const card=BTSHouse.avatar(i).replace('<svg ', '<svg width="100" height="100" ');
+    return '<g class="an-pc" transform="translate('+x+' '+x+') scale('+size/100+')" pointer-events="none">'+card+'</g>';
   }
   function fanTile(n,i){
     const member=fanMember(n,i);

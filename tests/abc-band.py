@@ -29,6 +29,15 @@ def run(browser):
     assert ev("async()=> (await BTSHouse.photos()).map(tile=>tile.dataset.head)") == ids
     expect(p.locator('#abc-yard img[src*="abc-pig"],#abc-yard image[href*="abc-pig"]')).to_have_count(0)
     expect(p.locator('#abc-choices [data-visit=count] [data-head]')).to_have_count(7)
+    # Check the rendered position of each portrait in the seven-card grid.
+    # A nested SVG with only CSS dimensions can expand to the outer viewport.
+    assert p.locator('#abc-choices [data-visit=count] [data-unit]').evaluate_all("""cards=>
+        cards.length===7 && cards.every(card=>{
+            const tile=card.querySelector('rect').getBoundingClientRect();
+            const face=card.querySelector('circle').getBoundingClientRect();
+            return face.width>tile.width*.6 && face.left>=tile.left && face.right<=tile.right &&
+                face.top>=tile.top && face.bottom<=tile.bottom;
+        })""")
     expect(p.locator('#abc-choices [data-visit=angry] canvas[data-head=jk]')).to_be_visible()
     shot('kids')
     p.tap('[data-abc-page="2"]')
