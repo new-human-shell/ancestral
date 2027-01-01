@@ -46,7 +46,7 @@ for(const format of ['mp4','mp3']){
   assert.equal(matchMovie({...track,title:'Sun'},[make('Sun'),make('Television - Sun'),make('Tele - Sunset')],format),null);
 }
 for(const [id,work] of [['BBAtAM7vtgc','bound-2'],['YHWH_SHORT1','milk-honey'],['YHWH_SHORT2','100-years'],['KWZGAExj-es','elastic-heart'],
-                        ['YHWH_PIANO1','gods-perspective'],['YHWH_SHAKE1','milkshake']]){
+                        ['YHWH_PIANO1','gods-perspective'],['YHWH_SHAKE1','milkshake'],['YHWH_EYES01','my-eyes']]){
   assert.equal(tracks.some(t=>t.source===id),false);
   assert.equal(window.FarmCreator.catalog.get(id)[0].source,'pixel-'+work);
 }

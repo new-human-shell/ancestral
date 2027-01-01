@@ -174,13 +174,15 @@ def run(browser, clip):
                      {key:'heart',source:'pixel-elastic-heart',name:'Elastic-Heart-Yahweh.mp4'},
                      {key:'heart2',source:'pixel-elastic-heart-v2',name:'Elastic-Heart-YHWH-Abraham-V2.mp4'},
                      {key:'piano',source:'pixel-gods-perspective',name:'From-Gods-Perspective-YHWH.mp4'},
+                     {key:'eyes',source:'pixel-my-eyes',name:'My-Eyes.mp4'},
                      {key:'shake',source:'pixel-milkshake',name:'I-Drink-Your-Milkshake-YHWH.mp4'});
           closeModal();FarmVideos.open()""")
-    expect(rows).to_have_count(12)
+    expect(rows).to_have_count(13)
     for title,artist,key in [('Bound 2','YHWH & Abraham','bound'), ('100 Years','YHWH & Abraham','years'),
                              ('Milk & Honey','YHWH & Abraham','milk'), ('Elastic Heart','YHWH & Abraham','heart'),
                              ('Elastic Heart','YHWH & Abraham','heart2'),
                              ('From God’s Perspective','YHWH','piano'),
+                             ('My Eyes','YHWH & IX','eyes'),
                              ('I Drink Your Milkshake','YHWH & IX','shake')]:
         version=2 if key=='heart2' else 1
         film=rows.filter(has_text=f'{title} · Version {version}')

@@ -65,6 +65,9 @@ struct TubeMovie: Sendable {
         "pixel-gods-perspective": Animation(recording:"YHWH_PIANO1",name:"From-Gods-Perspective-YHWH.mp4",
                                             root:"https://ld0.org/ancestral/tubes/v9/",
                                             size:204210610,sha256:"e850a0b6d4f049ebd0b8bb839623a686b58c84e4eb895016dcb96f8ecf743bbe"),
+        "pixel-my-eyes": Animation(recording:"YHWH_EYES01",name:"My-Eyes.mp4",
+                                   root:"https://ld0.org/ancestral/tubes/v14/",
+                                   size:147043447,sha256:"a32c6ee5815da74ca9041708b26ca050bbfadcd48206e5ae0964d52f28aa59bd"),
         "pixel-milkshake": Animation(recording:"YHWH_SHAKE1",name:"I-Drink-Your-Milkshake-YHWH.mp4",
                                      root:"https://ld0.org/ancestral/tubes/v10/",
                                      size:55746533,sha256:"c4413a652071794411095e2fa628d60948dcf6286301476570048276a325fa68")

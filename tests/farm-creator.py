@@ -11,23 +11,25 @@ from playwright.sync_api import expect, sync_playwright
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
 films = ['https://ld0.org/ancestral/tubes/' + path for path in (
+    'v14/My-Eyes.mp4',
     'v10/I-Drink-Your-Milkshake-YHWH.mp4',
     'v9/From-Gods-Perspective-YHWH.mp4',
     'v7/100-Years-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v6/Bound-2-Yahweh.mp4',
     'v8/Elastic-Heart-Yahweh.mp4', 'v11/Elastic-Heart-YHWH-Abraham-V2.mp4',
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4', 'v12/Chandelier-Yahweh-V3.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4', 'v12/Take-Me-to-Church-Yahweh-V3.mp4')]
-sources = ['pixel-milkshake', 'pixel-gods-perspective', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2',
+sources = ['pixel-my-eyes', 'pixel-milkshake', 'pixel-gods-perspective', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2',
            'pixel-elastic-heart', 'pixel-elastic-heart-v2',
            'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-chandelier-v3',
            'pixel-church', 'pixel-church-v2', 'pixel-church-v3']
 
 titles = {
+    'my-eyes': ('My Eyes', '2:51'),
     'milkshake': ('I Drink Your Milkshake', '2:09'), 'gods-perspective': ('From God’s Perspective', '4:02'),
     '100-years': ('100 Years', '1:42'), 'milk-honey': ('Milk & Honey', '1:33'), 'bound-2': ('Bound 2', '4:13'),
     'elastic-heart': ('Elastic Heart', '5:07'), 'chandelier': ('Chandelier', '3:51'), 'church': ('Take Me to Church', '4:16')
 }
-latest = [('milkshake', 1), ('elastic-heart', 2), ('gods-perspective', 1), ('100-years', 1),
+latest = [('my-eyes', 1), ('milkshake', 1), ('elastic-heart', 2), ('gods-perspective', 1), ('100-years', 1),
           ('milk-honey', 1), ('bound-2', 1), ('chandelier', 3), ('church', 3)]
 earlier = [('elastic-heart', 1), ('chandelier', 1), ('chandelier', 2), ('church', 1), ('church', 2)]
 
@@ -138,7 +140,7 @@ def run(browser, clip):
         shelf(archive)
         for key, version in items:
             title, duration = titles[key]
-            credit = {'milkshake': 'YHWH & IX', 'gods-perspective': 'YHWH'}.get(key, 'YHWH & Abraham')
+            credit = {'my-eyes': 'YHWH & IX', 'milkshake': 'YHWH & IX', 'gods-perspective': 'YHWH'}.get(key, 'YHWH & Abraham')
             label = title + (f' · Version {version}' if archive else '')
             cut = poster(key, version)
             expect(cut).to_have_attribute('aria-label', label)
@@ -329,8 +331,8 @@ def run(browser, clip):
     shelf(False)
     # On damage fall back to exactly that cut online, without replacing it.
     p.evaluate('window.broken=true')
-    poster('milkshake', 1).tap()
-    playing(films[0])
+    poster('my-eyes', 1).tap()
+    playing(films[index('my-eyes', 1)])
     assert p.evaluate('released.length') == len(films)+1
     assert p.evaluate('transfers') == expected
     assert not errors, errors

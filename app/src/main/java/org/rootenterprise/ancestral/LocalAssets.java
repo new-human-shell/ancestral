@@ -43,6 +43,7 @@ final class LocalAssets extends WebViewClient {
             + "https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4 "
             + "https://ld0.org/ancestral/tubes/v11/Elastic-Heart-YHWH-Abraham-V2.mp4 "
             + "https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4 "
+            + "https://ld0.org/ancestral/tubes/v14/My-Eyes.mp4 "
             + "https://ld0.org/ancestral/tubes/v10/I-Drink-Your-Milkshake-YHWH.mp4";
     private final AssetManager assets;
     private final Runnable onHomeReady;
