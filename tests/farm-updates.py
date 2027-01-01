@@ -256,19 +256,42 @@ def native(browser, ios):
     household(page)
     errors = []
     page.on('pageerror',lambda err: errors.append(str(err)))
-    base = 'window.traces=[];'
+    base = 'window.traces=[];window.firstCheck=null;'
     if ios:
         base += """window.AncestralNative={platform:'ios',load:()=>'',save:()=>true};
         window.webkit={messageHandlers:{homestead:{postMessage(message){
           if(message.op!=='release')return;
           traces.push(message);
-          window.spot=JSON.parse(localStorage.getItem('ancestral.after-update.'+FarmLife.keyFor(FarmLife.profile)));
+          firstCheck??=document.readyState;
+          window.spot=window.FarmLife?JSON.parse(localStorage.getItem('ancestral.after-update.'+FarmLife.keyFor(FarmLife.profile))):null;
         }}}};"""
     else:
-        base += """window.AncestralUpdates={check:allow=>traces.push(allow?'metered':'check'),install:()=>traces.push('install')};"""
+        base += """window.AncestralUpdates={check(allow){
+            firstCheck??=document.readyState;
+            traces.push(allow?'metered':'check');
+        },install:()=>traces.push('install')};"""
     page.add_init_script(base)
     page.context.set_offline(True)
     page.goto((ROOT/'app/src/main/assets/index.html').as_uri())
+    assert page.evaluate('firstCheck') == 'loading'
+    assert page.evaluate('traces.length===1 && !modal.open && !FarmUpdates.ready()')
+    if not ios:
+        page.evaluate("FarmUpdates.reply('downloading','1.0.0','1.0.1'); FarmUpdates.resume()")
+        assert not page.locator('#farm-settings[data-update-ready]').count()
+        assert page.evaluate('traces') == ['metered']
+        page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
+        expect(page.locator('#farm-settings[data-update-ready]')).to_be_visible()
+        assert page.evaluate('!modal.open && FarmUpdates.ready()')
+        page.locator('#farm-settings').click()
+        quick=page.locator('[data-kit-action=install-update]')
+        expect(quick).to_have_text('Install update · 1.0.1')
+        assert page.evaluate('traces') == ['metered']
+        quick.click()
+        assert page.evaluate('traces') == ['metered','install']
+        page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
+        page.locator('.update-wifi input').check()
+        page.reload()
+        assert page.evaluate('traces') == ['check']
     page.evaluate('FarmUpdates.open()')
     if ios:
         def messages(*commands):
@@ -316,10 +339,16 @@ def native(browser, ios):
         messages('install')
     else:
         assert page.evaluate('traces') == ['check']
+        expect(page.locator('.update-wifi input')).to_be_checked()
         page.evaluate("FarmUpdates.reply('metered','1.0.0','1.0.1')")
+        assert not page.locator('#farm-settings[data-update-ready]').count()
         expect(page.locator('#modal [role=status]')).to_contain_text('Data charges')
         page.locator('[data-choice=download-update]').click()
+        page.locator('[data-choice=later]').click()
+        page.evaluate('FarmUpdates.open()')
+        expect(page.locator('#modal [role=status]')).to_contain_text('Downloading')
         page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
+        page.evaluate('closeModal(); FarmUpdates.open()')
         assert page.evaluate('traces') == ['check','metered']
         page.locator('[data-choice=install-update]').click()
         assert page.evaluate('traces') == ['check','metered','install']

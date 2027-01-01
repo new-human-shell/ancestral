@@ -6,7 +6,7 @@ Ancestral opens on the family farm. Its native iOS app bundles the same homestea
 
 Open the family invite in Safari and tap **Install Ancestral**. Keep the existing app installed. For later releases, open **Phone → Updates → Install update** in Ancestral and confirm the iOS prompt. If it does not appear, tap **Open family installs**.
 
-The family signing service provides a private Ancestral update feed only in signed builds. The app checks the version, build number, expiration date and install manifest before opening the iOS installer. It never sends the private link to the game.
+As the game opens, the signed app checks the private family feed and prepares the install link for a newer build. When you tap **Install update**, Ancestral checks the version, build number, expiration date and install manifest again. iOS downloads the app after you confirm. The private link stays inside the native app.
 
 ## Install from Xcode
 

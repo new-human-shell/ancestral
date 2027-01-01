@@ -24,11 +24,12 @@ BRIDGE = """
     save:()=>true
   };
   window.traces=[];
+  if(!ios)localStorage.setItem('ancestral.updates.wifi-only','1');
   window.slot=()=> 'ancestral.after-update.'+FarmLife.keyFor(FarmLife.profile);
   function handoff(action) {
     traces.push(action);
     // Snapshot what the OS installer could see even if it kills us immediately.
-    window.checkpoint=JSON.parse(localStorage.getItem(slot()));
+    window.checkpoint=window.FarmLife?JSON.parse(localStorage.getItem(slot())):null;
   }
   if(ios) {
     AncestralNative.platform='ios';
@@ -111,8 +112,9 @@ def run(browser, ios):
     page = launch(OLD)
     start = position(page)
     if not ios:
-        # Open the real phone icon during a rollout, then revisit an already
-        # staged update within a minute. Neither may silently install a build.
+        # The first check runs with no UI. During a rollout the background
+        # retries continue after leaving Updates. No check may start an install.
+        assert page.evaluate('traces') == ['check']
         page.tap('#farm-telephone')
         icon = page.locator('[data-app=updates]')
         page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
@@ -123,16 +125,19 @@ def run(browser, ios):
         page.evaluate("FarmUpdates.reply('publishing','1.0.0')")
         assert 'going live' in page.locator('#modal [role=status]').inner_text()
         page.clock.fast_forward(10001)
-        assert page.evaluate('traces') == ['check','check']
+        assert page.evaluate('traces') == ['check','check','check']
         page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
         page.tap('[data-choice=later]')
         page.tap('#farm-telephone')
         page.tap('[data-app=updates]')
         assert page.evaluate('traces') == ['check','check','check']
+        assert page.locator('[data-choice=install-update]').is_visible()
+        page.tap('[data-choice=check-update]')
         page.evaluate("FarmUpdates.reply('publishing','1.0.0')")
         page.tap('[data-choice=later]')
         page.clock.fast_forward(10001)
-        assert page.evaluate('traces') == ['check','check','check']
+        assert page.evaluate('traces') == ['check']*5
+        assert not page.evaluate('modal.open')
         page.close()
         page = launch(OLD)
     # The story has its own saves. Neither installation nor a different

@@ -22,9 +22,15 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
 .farm-names strong{font-size:clamp(20px,4.8vw,30px);font-weight:700;color:#f3dba9;letter-spacing:.055em;line-height:.95;text-shadow:1px 2px #283b32}
 .farm-place{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#c0cbaa;font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.055em}
 .farm-settings{
+  position:relative;
   gap:8px;justify-content:center;min-height:43px;padding:0 11px;background:#ecd29d;border:2px solid #233930;
   color:#4e4736;box-shadow:inset 0 0 0 2px #f7e3b9,inset 0 -4px #c2a578,0 3px #293c31;
   font:700 13px/1.2 Georgia,serif;
+}
+.farm-settings[data-update-ready]::after{
+  content:'';position:absolute;top:-5px;right:-5px;width:12px;height:12px;pointer-events:none;
+  background:#a8ef67;border:2px solid #233930;border-radius:45%;
+  box-shadow:inset 2px 2px #edffc4,inset -2px -2px #51a04a,0 1px #233930;
 }
 .farm-settings:active,.farm-face:active,.farm-face.pressed,.farm-direction.pressed{transform:translateY(2px)}
 .farm-gear{width:17px;height:17px;background:#637153;position:relative;clip-path:polygon(35% 0,65% 0,65% 15%,80% 15%,80% 5%,95% 20%,85% 32%,85% 39%,100% 39%,100% 62%,85% 62%,85% 72%,95% 82%,80% 96%,67% 84%,62% 85%,62% 100%,37% 100%,37% 85%,30% 84%,18% 97%,4% 81%,15% 69%,15% 62%,0 62%,0 37%,15% 37%,15% 29%,4% 18%,19% 4%,30% 15%,35% 15%)}

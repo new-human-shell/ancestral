@@ -43,6 +43,7 @@ window.FarmGame=(()=>{
     };
     names.append(title,translate,place);brand.append(mark,names);
     const settings=button('farm-settings','Settings','farm-settings');settings.append(element('span','farm-gear'),element('span','','Settings'));
+    window.FarmUpdates?.badge(settings);
     settings.addEventListener('click',()=>FarmKit.open());const watch=button('farm-clock','Farm clock','farm-clock-btn');
     const clockFace=element('span'),clockNote=element('small');
     watch.append(clockFace,clockNote);

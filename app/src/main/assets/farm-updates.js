@@ -2,6 +2,8 @@
    offline cache. The two native bridges keep using their packaged scripts. */
 'use strict';
 window.FarmUpdates=(()=>{
+  // Native checks start before app.js (and its global modal binding) loads.
+  const modal=document.getElementById('modal');
   const android=window.AncestralUpdates;
   // The public walk revalidates static files on navigation. It has neither
   // a family storage bridge nor a service worker.
@@ -11,6 +13,9 @@ window.FarmUpdates=(()=>{
   const linux=web&&window.AncestralNative?.linux;
   const sw=web&&!guest&&!linux&&navigator.serviceWorker;
   const slot='ancestral.after-update';
+  const wifiKey='ancestral.updates.wifi-only';
+  let wifiOnly=false;
+  if(android)try{wifiOnly=localStorage.getItem(wifiKey)==='1';}catch{wifiOnly=true;}
   const period=15*60*1000;
   let step='idle',last=0,watchdog,webRequest,applying=false,noticed='';
   let rollouts=0;
@@ -27,7 +32,8 @@ window.FarmUpdates=(()=>{
   }
   let current=document.querySelector('meta[name="ancestral-version"]')?.content||'',next='';
   const installable=()=>step==='ready'||(ios?step==='requested':step==='permission');
-  const ready=()=>installable()||step==='family'&&!!next||['web','linux','refresh','metered'].includes(step);
+  const ready=()=>installable()||step==='family'&&!!next||['web','linux','refresh'].includes(step);
+  const shortcut=()=>step==='ready'||step==='permission'||step==='web'||step==='refresh';
   const busy=()=>['checking','downloading','applying'].includes(step);
   const visible=()=>modal.open&&modal.dataset.kind==='life-updates';
   const status={
@@ -38,7 +44,7 @@ window.FarmUpdates=(()=>{
     downloading:'Downloading and checking the update…',
     applying:ios?'Checking the update before installation…':'Switching to the new version…',
     current:'You’re up to date.',
-    ready:ios?'Ready to install. iOS will ask you to confirm.':'Ready to install. Android will ask you to confirm.',
+    ready:ios?'iOS will ask you to confirm before it downloads the update.':'Downloaded and checked. Android will ask you to confirm.',
     requested:'Tap Install when iOS asks you to confirm. If the prompt didn’t appear, try again.',
     family:'Open family installs in Safari and choose Ancestral to update this device.',
     permission:'Allow installs from Ancestral in Android settings. Then come back to install the update.',
@@ -54,8 +60,8 @@ window.FarmUpdates=(()=>{
     const info=guest?'Updating keeps your robe and location. Other changes to this world reset.':
       linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
       ios?'Ancestral checks automatically. Update in place to keep your sign-in and saved game.':
-      android?'Ancestral checks automatically. Android may restart the app after an update.':'';
-    show(guest?'Update All':'Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
+      android?'New updates download as you play. You choose when to install.':'';
+    const root=show(guest?'Update All':'Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
       '<div role="status">'+text(status[step])+'</div>'+fine(info),[
         step==='linux'&&['Linux downloads',()=>window.open('https://github.com/new-human-shell/ancestral/releases','_blank','noopener'),'linux-downloads'],
         (step==='web'||step==='refresh')&&[guest?'Update now':'Refresh now',apply,'apply-update'],
@@ -67,23 +73,41 @@ window.FarmUpdates=(()=>{
         !busy()&&step!=='local'&&step!=='refresh'&&['Check again',()=>check(),'check-update'],
         ['Keep playing',closeModal,'later']
       ],'updates');
+    if(android){
+      const label=document.createElement('label'),box=document.createElement('input');
+      label.className='update-wifi';box.type='checkbox';box.checked=wifiOnly;
+      label.append(box,'Only use Wi-Fi for automatic downloads');
+      root.append(label);
+      box.onchange=()=>{
+        wifiOnly=box.checked;
+        try{localStorage.setItem(wifiKey,wifiOnly?'1':'0');}catch{}
+        if(!wifiOnly&&step==='metered')check(true);
+      };
+    }
+  }
+  function badge(button){
+    if(!button)return;
+    button.toggleAttribute('data-update-ready',shortcut());
+    button.setAttribute('aria-label',shortcut()?'Settings · Update ready':'Settings');
   }
   function reply(value,before=current,after=''){
     clearTimeout(watchdog);
+    const heartbeat=value==='downloading'&&step===value&&current===before&&next===after;
     if(!Object.hasOwn(status,value))value='failed';
     step=value;current=before;next=after;
     if(busy())watchdog=setTimeout(()=>{
       applying=false;
       reply('failed');
     },value==='downloading'?180000:45000);
+    if(heartbeat)return;
     if(value==='publishing'&&rollouts<6)watchdog=setTimeout(()=>{
-      if(visible()&&!document.hidden)check(false,true);
+      if(!document.hidden)check(false,true);
     },10000);
-    window.FarmMail?.badge();
-    document.querySelector('[data-app="updates"]')?.dispatchEvent(new Event('updatebadge'));
-    document.querySelector('.sys-home [data-system="updates"]')?.dispatchEvent(new Event('updatebadge'));
+    badge(document.getElementById('farm-settings'));
+    for(const node of document.querySelectorAll('[data-app="updates"],.sys-home [data-system="updates"],[data-kit-action="install-update"]'))
+      node.dispatchEvent(new Event('updatebadge'));
     if(visible())render();
-    else if(ready()&&noticed!==(next||step)){
+    else if(web&&ready()&&noticed!==(next||step)){
       noticed=next||step;
       toast(guest?'New version available. Open Update All on your phone.':'An update is available. Open Updates on your in-game phone.');
     }
@@ -149,7 +173,7 @@ window.FarmUpdates=(()=>{
     last=Date.now();
     reply(download?'downloading':'checking',current,download?next:'');
     try{
-      if(android)android.check(download);
+      if(android)android.check(download||!wifiOnly);
       else if(ios)ios.postMessage({op:'release',args:['check']});
       else if(linux||guest)checkpointCheck().catch(()=>reply('failed'));
       else if(web){
@@ -163,7 +187,7 @@ window.FarmUpdates=(()=>{
   }
   const release=()=>document.querySelector('meta[name="ancestral-version"]')?.content||window.AncestralBundleVersion;
   function rememberSpot(onExit=false){
-    if(!FarmGame.isOpen()||FarmLife.visiting)return;
+    if(!window.FarmGame?.isOpen()||FarmLife.visiting)return;
     try{
       const key=FarmLife.keyFor(FarmLife.profile),saved=slot+'.'+key;
       if(FarmGame.inspect().asleep){
@@ -241,13 +265,17 @@ window.FarmUpdates=(()=>{
     if(step==='web')check(false,false,true);
   }
   function resume(){
-    if(!document.hidden&&(step==='permission'||step==='publishing'&&visible()||Date.now()-last>=period))check();
+    if(document.hidden||busy())return;
+    const age=Date.now()-last;
+    if(step==='permission'||step==='publishing'||step==='failed'||step==='metered'||
+        age>=period||((android||ios)&&!ready()&&age>=10000))check();
   }
   function open(){
     opening=false;
     if(webRequest)webRequest.refreshNow=false;
-    // Staged packages and waiting workers can outlive several releases.
-    if(!busy()&&(!ready()||android||web))check();
+    // Native installation already revalidates the displayed version on tap.
+    // Opening a completed download should never put the player back in a queue.
+    if(!busy()&&(web||(!ready()&&step!=='metered')))check();
     render();
   }
   if(ios||android||web){
@@ -272,11 +300,13 @@ window.FarmUpdates=(()=>{
         if(document.hidden&&!applying)rememberSpot(true);
       });
     }
-    window.addEventListener('load',()=>{
-      if(opening)check();
-      else setTimeout(resume,5000);
-      setInterval(resume,period);
-    },{once:true});
+    // Publish FarmUpdates before a fast native cache hit can answer. No
+    // need to wait for the game's remaining scripts, art or an open menu.
+    if(android||ios)queueMicrotask(()=>check());
+    // browser-bridge registers and downloads the first web release on load.
+    // Only an existing controller needs to look for its replacement.
+    else if(!sw||sw.controller)window.addEventListener('load',()=>check(),{once:true});
+    setInterval(resume,period);
     document.addEventListener('visibilitychange',resume);
     window.addEventListener('online',()=>{if(step==='failed'||step==='metered')check();});
   }
@@ -285,9 +315,12 @@ window.FarmUpdates=(()=>{
     if(!ready())return open();
     render();
     if(step==='web'||step==='refresh')apply();
-    else if(step==='metered')check(true);
     else if(step==='family')familyInstalls();
     else if(installable())install();
   }
-  return {open,reply,resume,ready,quick,restore,get version(){return current||((android||ios)&&window.AncestralBundleVersion)||'';},action:()=>({requested:'Try again',family:'Open family installs',metered:'Download update',permission:'Allow installs'})[step]||(ready()?ios?'Install update':'Update now':'Check for updates')};
+  return {open,reply,resume,ready,quick,restore,badge,shortcut,
+    get version(){return current||((android||ios)&&window.AncestralBundleVersion)||'';},
+    get offered(){return next;},
+    action:()=>({requested:'Try again',family:'Open family installs',metered:'Download update',permission:'Allow installs'})[step]||
+      (ready()?(ios||android?'Install update':'Update now'):'Check for updates')};
 })();

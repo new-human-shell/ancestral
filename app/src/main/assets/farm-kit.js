@@ -306,6 +306,14 @@ window.FarmKit=(()=>{
     switcher(panel,'pad',words('Action buttons','Action button side'),'pad',['left','right']);
   }
   function settings(panel,t){
+    const update=action('',()=>FarmUpdates.quick(),'install-update','star');
+    function showUpdate(){
+      update.hidden=!FarmUpdates.shortcut();
+      update.lastChild.textContent=FarmUpdates.action()+(FarmUpdates.offered?' · '+FarmUpdates.offered:'');
+    }
+    update.addEventListener('updatebadge',showUpdate);
+    update.refresh=showUpdate;
+    showUpdate();panel.append(update);
     const mode=el('label','kit-grug');
     mode.innerHTML='<input id="kit-grug" type="checkbox"> Grug <small></small>';
     mode.lastChild.textContent=words('Simple words everywhere','Use plain language across Ancestral');
@@ -661,7 +669,7 @@ window.FarmKit=(()=>{
     let lastMode=FarmGrug.enabled();
     panel.closest('form').addEventListener('farm-resume',()=>{
       if(lastMode===FarmGrug.enabled()){
-        for(const row of panel.querySelectorAll('.kit-row'))row.refresh?.();
+        for(const row of panel.querySelectorAll('.kit-row,[data-kit-action="install-update"]'))row.refresh?.();
         return;
       }
       lastMode=FarmGrug.enabled();

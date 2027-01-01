@@ -241,7 +241,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var pendingMail = false
     private var pendingFoosball: String?
     private var changingIcon = false
-    private var checkingRelease = false
+    private let currentVersion = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
+    private var openingRelease: Task<(String, URL?), Error>?
+    private weak var releaseSender: WKWebView?
     private var requestingGrant = false
     private var bedtimeTask: Task<Void,Never>?
     private let retryButton = UIButton(type:.system)
@@ -316,6 +318,12 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     }
 
     private func loadHomestead() {
+        // Fetch the private catalog and validate the install manifest alongside
+        // WebKit startup. iOS handles the package download after confirmation.
+        openingRelease?.cancel()
+        openingRelease = Task { @MainActor [currentVersion] in
+            try await HomesteadTransport.shared.release(current:currentVersion)
+        }
         tubeFiles.clearPlayback()
         documentReady = false
         retryButton.isHidden = true
@@ -574,12 +582,13 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
               let args = body["args"] as? [String] else { return }
         switch op {
         case "release" where args.count == 1 && message.webView === web:
-            guard !checkingRelease, ["check","install","family"].contains(args[0]) else { return }
-            checkingRelease = true
+            guard releaseSender !== web, ["check","install","family"].contains(args[0]) else { return }
+            releaseSender = web
             let sender = web, action = args[0]
-            let current = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
+            let current = currentVersion, initial = openingRelease
+            openingRelease = nil
             Task { @MainActor in
-                defer { checkingRelease = false }
+                defer { if releaseSender === sender { releaseSender = nil } }
                 var step = "failed", version = ""
                 do {
                     let app = UIApplication.shared
@@ -588,10 +597,15 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                               presentedViewController == nil else { throw URLError(.cancelled) }
                         if await app.open(SignedUpdate.familyPage,options:[:]) { step = "family" }
                     } else {
-                        // Recheck on every tap. Background checks never start an install.
-                        let (latest,installer) = try await HomesteadTransport.shared.release(current:current)
-                        version = latest
-                        if let installer {
+                        // Only the first check can join startup. Always recheck on Install.
+                        let result: (version: String, installer: URL?)
+                        if action == "check", let initial {
+                            result = try await initial.value
+                        } else {
+                            result = try await HomesteadTransport.shared.release(current:current)
+                        }
+                        version = result.version
+                        if let installer = result.installer {
                             step = "ready"
                             if action == "install" {
                                 guard sender === web, documentReady, app.applicationState == .active,

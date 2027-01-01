@@ -25,6 +25,7 @@ stubs = {
     public boolean canRequestPackageInstalls(){return true;} }''',
  'android.net.ConnectivityManager': 'class ConnectivityManager { public boolean isActiveNetworkMetered(){return metered;} public boolean metered; }',
  'android.net.Uri': 'class Uri {public static Uri parse(String s){return new Uri();}}',
+ 'android.os.SystemClock': 'class SystemClock {public static long now; public static long elapsedRealtime(){return now;}}',
  'android.os.Build': 'class Build {public static class VERSION {public static int SDK_INT=35;}}',
  'android.provider.Settings': 'class Settings {public static final String ACTION_MANAGE_UNKNOWN_APP_SOURCES="permissions";}',
  'android.webkit.JavascriptInterface': '@interface JavascriptInterface {}',
@@ -52,15 +53,16 @@ class MainActivity extends PackageManager {
     static final String CONNECTIVITY_SERVICE="network";
     ConnectivityManager net=new ConnectivityManager();
     Signature mine=new Signature();
-    boolean wrongSigner;
-    int installed;
+    boolean wrongSigner,permission=true,focused=true;
+    int installed,settings,version=193;
+    public boolean canRequestPackageInstalls(){return permission;}
     void runOnUiThread(Runnable f){f.run();}
-    boolean isDestroyed(){return false;} boolean isFinishing(){return false;} boolean hasWindowFocus(){return true;}
+    boolean isDestroyed(){return false;} boolean isFinishing(){return false;} boolean hasWindowFocus(){return focused;}
     String getPackageName(){return "org.rootenterprise.ancestral";}
     File getCacheDir(){return new File(".");}
     Object getSystemService(String id){return net;}
     PackageManager getPackageManager(){return this;}
-    public PackageInfo getPackageInfo(String id,int f){return info(193,mine);}
+    public PackageInfo getPackageInfo(String id,int f){return info(version,mine);}
     public PackageInfo getPackageArchiveInfo(String path,int f){
         try{return info(Integer.parseInt(Files.readString(Path.of(path))),wrongSigner?new Signature():mine);}
         catch(IOException e){throw new AssertionError(e);}
@@ -68,11 +70,15 @@ class MainActivity extends PackageManager {
     PackageInfo info(int n,Signature signer){
         PackageInfo p=new PackageInfo();p.versionCode=n;p.versionName="0."+n+".0";p.signatures=new Signature[]{signer};return p;
     }
-    void startActivity(android.content.Intent intent){installed=getPackageArchiveInfo("staged.apk",0).versionCode;}
+    void startActivity(android.content.Intent intent){
+        if("permissions".equals(intent.action))settings++;
+        else installed=getPackageArchiveInfo("staged.apk",0).versionCode;
+    }
 }
 class Test extends android.webkit.WebView {
     static int primary,alternate,live,downloads,versioned;
     static boolean offline,failing,flip,invalidTag;
+    static CountDownLatch started,finish;
     static String digest(int n){
         try{return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest((""+n).getBytes()));}
         catch(Exception ex){throw new AssertionError(ex);}
@@ -94,7 +100,19 @@ class Test extends android.webkit.WebView {
             if(offline)throw new UnknownHostException();
             if(url.getPath().endsWith("/ancestral.apk")){
                 if(flip)primary=alternate=live=live+1;
-                downloads++;return new ByteArrayInputStream((""+live).getBytes());
+                downloads++;
+                if(started!=null){
+                    started.countDown();
+                    try{if(!finish.await(4,TimeUnit.SECONDS))throw new IOException();}
+                    catch(InterruptedException stopped){throw new IOException(stopped);}
+                }
+                return new ByteArrayInputStream((""+live).getBytes()){
+                    public int read(byte[] bytes,int offset,int size){
+                        int n=super.read(bytes,offset,Math.min(1,size));
+                        if(n>0&&started!=null)android.os.SystemClock.now+=65000;
+                        return n;
+                    }
+                };
             }
             if(!url.getPath().endsWith("/updates.json"))throw new IOException();
             int n=url.getHost().equals("ld0.org")?primary:alternate;
@@ -107,12 +125,21 @@ class Test extends android.webkit.WebView {
     MainActivity host=new MainActivity();
     AppUpdates bridge=new AppUpdates(host,this);
     BlockingQueue<String> replies=new LinkedBlockingQueue<>();
+    int progress;
     public void evaluateJavascript(String js,Object cb){
         JSONArray a=new JSONArray("["+js.substring(js.indexOf('(')+1,js.lastIndexOf(')'))+"]");
-        if(!a.getString(0).equals("downloading"))replies.add(a.getString(0)+" "+a.getString(2));
+        if(a.getString(0).equals("downloading"))progress++;
+        else replies.add(a.getString(0)+" "+a.getString(2));
     }
     void step(String label,boolean install,String expected,int launched) throws Exception{
         if(install)bridge.install();else bridge.check(false);
+        expect(label,expected,launched);
+    }
+    void restart(){
+        bridge.close();
+        bridge=new AppUpdates(host,this);
+    }
+    void expect(String label,String expected,int launched) throws Exception{
         String got=replies.poll(4,TimeUnit.SECONDS);
         System.out.println(label+" | "+got+" | installer: "+host.installed+" | APK GETs: "+downloads);
         assert got!=null&&got.startsWith(expected)&&host.installed==launched:label;
@@ -157,6 +184,8 @@ class Test extends android.webkit.WebView {
         step("Staged 201 but both hosts now 200",true,"publishing",0);
         offline=true;
         step("Offline after superseded stage",true,"failed",0);
+        restart();
+        step("Superseded receipt stays invalid after restart",false,"failed",0);
         offline=false;primary=alternate=live=202;
         step("Stage 202",false,"ready 0.202.0",0);
         primary=alternate=live=203;invalidTag=true;
@@ -166,7 +195,47 @@ class Test extends android.webkit.WebView {
         Files.writeString(Path.of("staged.apk"),"202");
         offline=true;
         step("Offline with staged file changed",true,"failed",0);
-        assert versioned==0;
+        offline=false;primary=alternate=live=204;host.net.metered=true;
+        host.permission=false;host.focused=false;
+        started=new CountDownLatch(1);finish=new CountDownLatch(1);
+        count=downloads;
+        progress=0;
+        bridge.check(true);
+        assert started.await(4,TimeUnit.SECONDS);
+        assert replies.isEmpty()&&host.installed==0&&host.settings==0;
+        bridge.check(true);bridge.install(); // Never queue consent or duplicate an in-flight download.
+        finish.countDown();
+        expect("Background cellular download", "permission 0.204.0",0);
+        started=null;
+        count++;
+        assert downloads==count&&host.settings==0;
+        assert progress==4; // Initial report and three chunks over 195 simulated seconds.
+        host.focused=true;offline=true;
+        restart();
+        step("No install before presenting restored version",true,"failed",0);
+        step("Offline restart restores verified APK",false,"permission 0.204.0",0);
+        assert host.settings==0;
+        step("Only a tap opens settings",true,"permission 0.204.0",0);
+        assert host.settings==1;
+        host.permission=true;
+        step("Permission granted, same APK",false,"ready 0.204.0",0);
+        step("Offline install after restart",true,"ready 0.204.0",204);
+        assert downloads==count;
+        host.installed=0;restart();host.wrongSigner=true;
+        step("Restored APK must still pass signing check",false,"failed",0);
+        host.wrongSigner=false;offline=false;
+        step("Rebuild receipt from catalog, no new transfer",false,"ready 0.204.0",0);
+        assert downloads==count;
+        Files.writeString(Path.of("ancestral-update.meta"),"torn receipt");
+        restart();offline=true;
+        step("Interrupted receipt is never trusted",false,"failed",0);
+        offline=false;
+        step("Restore healthy receipt",false,"ready 0.204.0",0);
+        host.version=204;
+        restart();
+        step("Already installed clears cached APK",false,"current",0);
+        assert !Files.exists(Path.of("staged.apk"))&&!Files.exists(Path.of("ancestral-update.meta"));
+        assert downloads==count&&host.settings==1&&versioned==0;
     }
     public static void main(String[] args) throws Exception {
         URL.setURLStreamHandlerFactory(protocol->"https".equals(protocol)?new URLStreamHandler(){

@@ -5,6 +5,8 @@
 .little-life button,.little-life textarea,.little-life input{font-family:inherit}
 .little-life small{font:12px/1.42 system-ui,sans-serif}
 .little-life .life-note{display:block;color:#735042;margin:8px 0}
+#modal .update-wifi{display:flex;align-items:center;gap:9px;min-height:44px;margin:8px 0 0;cursor:pointer;font:18px/1.1 var(--farm-pixel)}
+#modal .update-wifi input{width:19px;height:19px;flex:none;accent-color:#265a52}
 .little-life button{touch-action:manipulation;cursor:pointer}
 .life-speaker{display:flex;align-items:flex-start;gap:12px;margin:12px 0}
 .life-speaker p{margin:0}

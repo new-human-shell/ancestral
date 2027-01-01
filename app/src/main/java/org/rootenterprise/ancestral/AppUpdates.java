@@ -7,10 +7,13 @@ import android.content.pm.Signature;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -19,9 +22,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -34,9 +39,12 @@ final class AppUpdates {
     private static final String INDEX = BASE + "mobile/updates.json";
     private static final String MIRROR = "https://thedynamiclinker.com/yhwh/android/mobile/updates.json";
     private static final int MAX_APK = 256 * 1024 * 1024;
+    // A replacement Activity may open while its predecessor is shutting down.
+    private static final Object CACHE_LOCK = new Object();
     private final MainActivity host;
     private final WebView view;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService worker = Executors.newFixedThreadPool(2);
+    private final File receipt;
     private volatile HttpsURLConnection connection;
     private boolean busy;
     private JSONObject staged;
@@ -45,6 +53,7 @@ final class AppUpdates {
     AppUpdates(MainActivity host, WebView view) {
         this.host = host;
         this.view = view;
+        receipt = new File(host.getCacheDir(), "ancestral-update.meta");
     }
 
     void close() {
@@ -60,8 +69,8 @@ final class AppUpdates {
 
     private void report(String step, String current, String next) {
         host.runOnUiThread(() -> {
-            if (!active()) return;
             if (!"downloading".equals(step)) busy = false;
+            if (!active()) return;
             view.evaluateJavascript("window.FarmUpdates?.reply(" + JSONObject.quote(step) + ","
                 + JSONObject.quote(current) + "," + JSONObject.quote(next) + ")", null);
         });
@@ -79,67 +88,130 @@ final class AppUpdates {
             if (!active() || busy) return;
             busy = true;
             worker.execute(() -> {
-                String current = "", version = "";
-                try {
-                    PackageManager pm = host.getPackageManager();
-                    PackageInfo me = pm.getPackageInfo(host.getPackageName(), flags());
-                    current = me.versionName;
-                    // The phone may have been left open through several releases.
-                    // A tap consents to the version shown, never a replacement.
-                    if (install && staged == null) throw new IOException();
-                    String requested = install ? staged.getString("sha256") : "";
-                    JSONObject item = latest();
-                    boolean confirmed = requested.equals(item.getString("sha256"));
-                    version = item.getString("versionName");
-                    long offered = item.getLong("versionCode");
-                    if (offered < code(me)) throw new Publishing();
-                    if (offered == code(me)) {
-                        staged = null;
-                        UpdateFile.path(host).delete();
-                        report("current", current, "");
-                        return;
-                    }
-                    File file = UpdateFile.path(host);
-                    if (!file.isFile() || !verified(me, item, file, sha256(file))) {
-                        staged = null;
-                        if (confirmed) throw new IOException();
-                        ConnectivityManager net = (ConnectivityManager)host.getSystemService(MainActivity.CONNECTIVITY_SERVICE);
-                        if (!allowMetered && (net == null || net.isActiveNetworkMetered())) {
-                            report("metered", current, version);
-                            return;
-                        }
-                        report("downloading", current, version);
-                        File temp = File.createTempFile("ancestral-update-", ".apk", host.getCacheDir());
-                        try {
-                            try (FileOutputStream out = new FileOutputStream(temp)) {
-                                fetch(APK, out, MAX_APK);
-                                out.getFD().sync();
-                            }
-                            // The APK and catalog can change between requests. Refresh
-                            // the small catalog once before rejecting a new download.
-                            String digest = sha256(temp);
-                            if (!item.getString("sha256").equals(digest)) {
-                                item = latest();
-                                version = item.getString("versionName");
-                            }
-                            if (!verified(me, item, temp, digest) || !temp.renameTo(file)) throw new IOException();
-                        } finally {
-                            temp.delete();
-                        }
-                    }
-                    staged = item;
-                    boolean permission = Build.VERSION.SDK_INT < 26 || pm.canRequestPackageInstalls();
-                    if (confirmed) {
-                        String before = current, after = version;
-                        host.runOnUiThread(() -> launch(permission, before, after));
-                    } else report(permission ? "ready" : "permission", current, version);
-                } catch (Publishing pending) {
-                    report("publishing", current, "");
-                } catch (Exception e) {
-                    report("failed", current, version);
+                synchronized (CACHE_LOCK) {
+                    if (!worker.isShutdown()) prepare(allowMetered, install);
                 }
             });
         });
+    }
+
+    private void prepare(boolean allowMetered, boolean install) {
+        String current = "", version = "";
+        Future<String> localHash = null;
+        try {
+            PackageManager pm = host.getPackageManager();
+            PackageInfo me = pm.getPackageInfo(host.getPackageName(), flags());
+            current = me.versionName;
+            // A tap consents only to the version already shown by this bridge.
+            if (install && staged == null) throw new IOException();
+            String requested = install ? staged.getString("sha256") : "";
+            File file = UpdateFile.path(host);
+            if (staged == null) restore(me, file);
+            // Check the bytes in parallel with the live release. An install
+            // never trusts a saved receipt or a previous process's verification.
+            if (file.isFile() && file.length() <= MAX_APK) {
+                localHash = worker.submit(() -> {
+                    try { return sha256(file); }
+                    catch (IOException evicted) { return ""; }
+                });
+            }
+            JSONObject item = latest();
+            boolean confirmed = requested.equals(item.getString("sha256"));
+            version = item.getString("versionName");
+            long offered = item.getLong("versionCode");
+            if (offered < code(me)) throw new Publishing();
+            if (offered == code(me)) {
+                forget();
+                file.delete();
+                report("current", current, "");
+                return;
+            }
+            if (localHash == null || !verified(me, item, file, localHash.get())) {
+                // Offline latest() returns the saved entry itself. A damaged
+                // copy cannot be recovered or offered as a new download then.
+                boolean offline = item == staged;
+                forget();
+                if (confirmed || offline) throw new IOException();
+                ConnectivityManager net = (ConnectivityManager)host.getSystemService(MainActivity.CONNECTIVITY_SERVICE);
+                if (!allowMetered && (net == null || net.isActiveNetworkMetered())) {
+                    report("metered", current, version);
+                    return;
+                }
+                report("downloading", current, version);
+                item = download(me, item, file);
+                version = item.getString("versionName");
+            }
+            if (worker.isShutdown()) return;
+            if (staged == null || !receipt.isFile()) remember(item);
+            staged = item;
+            boolean permission = Build.VERSION.SDK_INT < 26 || pm.canRequestPackageInstalls();
+            if (confirmed) {
+                String before = current, after = version;
+                host.runOnUiThread(() -> launch(permission, before, after));
+            } else report(permission ? "ready" : "permission", current, version);
+        } catch (Publishing pending) {
+            report("publishing", current, "");
+        } catch (Exception e) {
+            report("failed", current, version);
+        } finally {
+            if (localHash != null) localHash.cancel(true);
+        }
+    }
+
+    private JSONObject download(PackageInfo me, JSONObject item, File file) throws Exception {
+        // One private scratch file, even if Android killed the previous process.
+        File temp = new File(host.getCacheDir(), "ancestral-update.part.apk");
+        try {
+            MessageDigest sha = MessageDigest.getInstance("SHA-256");
+            String version = item.getString("versionName");
+            try (FileOutputStream out = new FileOutputStream(temp)) {
+                fetch(APK, new DigestOutputStream(out, sha), MAX_APK,
+                    () -> report("downloading", me.versionName, version));
+                out.getFD().sync();
+            }
+            // The APK and catalog can change between requests. Refresh
+            // the small catalog once before rejecting a new download.
+            String digest = hex(sha);
+            if (!item.getString("sha256").equals(digest)) item = latest();
+            if (!verified(me, item, temp, digest) || worker.isShutdown() || !temp.renameTo(file))
+                throw new IOException();
+            return item;
+        } finally {
+            temp.delete();
+        }
+    }
+
+    // Keep only the catalog entry alongside the APK, out of user backups.
+    // readUTF bounds the record to 64 KiB. An interrupted write is a cache miss.
+    private void remember(JSONObject item) {
+        try (DataOutputStream out = new DataOutputStream(new FileOutputStream(receipt))) {
+            out.writeUTF(item.toString());
+        } catch (IOException unavailable) {
+            receipt.delete();
+        }
+    }
+
+    private void restore(PackageInfo me, File file) {
+        if (!receipt.isFile()) return;
+        try (DataInputStream in = new DataInputStream(new FileInputStream(receipt))) {
+            JSONObject item = new JSONObject(in.readUTF());
+            validate(item);
+            long offered = item.getLong("versionCode");
+            if (offered <= code(me)) file.delete();
+            if (!file.isFile() || offered <= code(me) || offered < newest) {
+                forget();
+                return;
+            }
+            newest = offered;
+            staged = item;
+        } catch (Exception invalid) {
+            forget();
+        }
+    }
+
+    private void forget() {
+        staged = null;
+        receipt.delete();
     }
 
     private void launch(boolean permission, String current, String version) {
@@ -171,12 +243,12 @@ final class AppUpdates {
         String live;
         try {
             live = liveDigest();
-        } catch (java.net.UnknownHostException | java.net.SocketException offline) {
+        } catch (java.net.UnknownHostException | java.net.SocketException | java.net.SocketTimeoutException offline) {
             // An already verified download can still be installed offline.
             if (staged == null) throw offline;
             return staged;
         }
-        if (staged != null && !live.equals(staged.getString("sha256"))) staged = null;
+        if (staged != null && !live.equals(staged.getString("sha256"))) forget();
         JSONObject item;
         try {
             item = catalog(INDEX);
@@ -193,7 +265,7 @@ final class AppUpdates {
 
     private JSONObject catalog(String url) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        fetch(url, bytes, 128 * 1024);
+        fetch(url, bytes, 128 * 1024, null);
         JSONObject index = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
         if (index.getInt("schema") != 1) throw new IOException();
         JSONArray apps = index.getJSONArray("apps");
@@ -201,16 +273,21 @@ final class AppUpdates {
         for (int i = 0; i < apps.length(); i++) {
             JSONObject entry = apps.getJSONObject(i);
             if (!host.getPackageName().equals(entry.getString("packageName"))) continue;
-            if (found != null || !APK.equals(entry.getString("url"))
-                || !entry.getString("versionName").matches("[0-9]+([.][0-9]+){2}")
-                || !entry.getString("sha256").matches("[0-9a-f]{64}")
-                || entry.getLong("versionCode") < 1) throw new IOException();
+            if (found != null) throw new IOException();
+            validate(entry);
             found = entry;
         }
         if (found == null) throw new IOException();
         newest = Math.max(newest, found.getLong("versionCode"));
-        if (staged != null && newest > staged.getLong("versionCode")) staged = null;
+        if (staged != null && newest > staged.getLong("versionCode")) forget();
         return found;
+    }
+
+    private void validate(JSONObject entry) throws Exception {
+        if (!host.getPackageName().equals(entry.getString("packageName")) || !APK.equals(entry.getString("url"))
+            || !entry.getString("versionName").matches("[0-9]+([.][0-9]+){2}")
+            || !entry.getString("sha256").matches("[0-9a-f]{64}")
+            || entry.getLong("versionCode") < 1) throw new IOException();
     }
 
     private HttpsURLConnection connect(String url, boolean download) throws IOException {
@@ -239,17 +316,25 @@ final class AppUpdates {
         }
     }
 
-    private void fetch(String url, OutputStream out, int limit) throws IOException {
+    private void fetch(String url, OutputStream out, int limit, Runnable progress) throws IOException {
         HttpsURLConnection c = connect(url, APK.equals(url));
         try {
             int status = c.getResponseCode();
             if (status != 200 || c.getContentLength() > limit) throw new IOException();
             try (InputStream in = c.getInputStream()) {
                 byte[] buffer = new byte[32768];
+                long last = SystemClock.elapsedRealtime();
                 int n;
                 while ((n = in.read(buffer)) != -1) {
                     if (worker.isShutdown() || (limit -= n) < 0) throw new IOException();
                     out.write(buffer, 0, n);
+                    // A healthy slow download can outlast the WebView watchdog.
+                    // Extend it only when new bytes have actually arrived.
+                    long now = SystemClock.elapsedRealtime();
+                    if (progress != null && now - last >= 60_000) {
+                        last = now;
+                        progress.run();
+                    }
                 }
             }
         } finally {
@@ -273,8 +358,14 @@ final class AppUpdates {
         try (InputStream in = new FileInputStream(file)) {
             byte[] buffer = new byte[32768];
             int n;
-            while ((n = in.read(buffer)) != -1) digest.update(buffer, 0, n);
+            while ((n = in.read(buffer)) != -1) {
+                if (Thread.currentThread().isInterrupted()) throw new IOException();
+                digest.update(buffer, 0, n);
+            }
         }
+        return hex(digest);
+    }
+    private static String hex(MessageDigest digest) {
         StringBuilder sha = new StringBuilder();
         for (byte b : digest.digest()) {
             sha.append(Character.forDigit((b & 255) >>> 4, 16));
