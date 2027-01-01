@@ -1,16 +1,14 @@
-/* The concert ticket comes with one purple star. Trading it for the game
-   is local to this character and never contacts a payment service. */
+/* The concert booth and the in-game phone open the same BTS House save. */
 'use strict';
 window.FarmSeoul=(()=>{
   const has=id=>id==='seoul-concert'||id==='seoul-river';
-  const installed=()=>FarmLife.get('btsHouseInstalled',false)===true;
   const ink='#261944',plum='#492969',lilac='#ad82ff',rose='#ff80ba',gold='#ffd274',
     cream='#fff5da',mint='#84ffe1',blue='#453977';
   const colors=[mint,rose,'#86ccff','#ffa255',gold,lilac,'#ff8c7c'];
   const still=matchMedia('(prefers-reduced-motion: reduce)');
   const home='https://ld0.org/bts-house/';
   function play(){
-    if(installed())return ABCHouse.open('btsHouse');
+    return ABCHouse.open('btsHouse');
   }
   function outside(){
     const {show,text,fine}=FarmPage;
@@ -23,21 +21,10 @@ window.FarmSeoul=(()=>{
   }
   function booth(){
     const {show,text,fine}=FarmPage;
-    if(installed()){
-      show('BTS House',text('It’s on your phone! Look for the purple house next to ABC House.')+
-        fine('Hangul, counting, music and games for two · Ages 3 and 4'),[
-        ['Play BTS House',play,'bts-open'],
-        ['Get the real app',outside,'bts-real','For grown-ups · Free'],
-        ['Back to the show',handleBack,'leave']]);
-      return;
-    }
-    show('BTS House · Gift booth',text('Your concert ticket came with a purple star. Trade it for a little house full of games!')+
-      fine('★ 1 to spend · No real money'),[
-      ['Buy BTS House · ★ 1',()=>{
-        if(!installed()&&!FarmLife.merge({btsHouseInstalled:true}))return;
-        FarmLife.event('seoul-bts-house','I traded my purple star for BTS House at the concert in Seoul.');
-        FarmNavigation.replace();booth();
-      },'bts-install','Install on this character’s phone'],
+    show('BTS House',text('Play here or tap the purple BTS House icon on your phone anytime.')+
+      fine('Hangul, counting, music and games for two · Ages 3 and 4'),[
+      ['Play BTS House',play,'bts-open'],
+      ['Get the real app',outside,'bts-real','For grown-ups · Free'],
       ['Back to the show',handleBack,'leave']]);
   }
 
@@ -249,5 +236,5 @@ window.FarmSeoul=(()=>{
       spawn:stage?{x:144,y:192}:{x:140,y:153},
       paint(d,p,clock){d.drawImage(canvas,0,0);motion(p,still.matches?1:clock);}};
   }
-  return {has,installed,play,make,river,locals:()=>[],use:o=>o.id==='booth'?booth():encore()};
+  return {has,play,make,river,locals:()=>[],use:o=>o.id==='booth'?booth():encore()};
 })();

@@ -174,7 +174,7 @@ def test(browser):
     translate('Open BTS House')
     farm.click(p,'#modal .pyongyang-translate')
     choose('secret-house')
-    assert ev('ABCHouse.bts()&&!FarmSeoul.installed()')
+    assert ev("ABCHouse.bts()&&!FarmLife.get('btsHouseInstalled',false)")
     farm.click(p, '#abc-exit')
     assert not ev("modal.open||document.querySelector('#abc-house').open")
     door('exit', 'pyongyang-palace')

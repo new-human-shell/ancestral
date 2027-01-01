@@ -19,7 +19,6 @@ def run(browser):
     def visible(selector):
         expect(p.locator(selector)).to_be_visible()
 
-    p.evaluate("FarmLife.set('btsHouseInstalled',true)")
     p.tap('#farm-telephone')
     p.tap('[data-app=abcHouse]')
     p.tap('[data-visit=count]')

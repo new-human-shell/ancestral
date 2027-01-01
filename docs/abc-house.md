@@ -22,7 +22,9 @@ For **5 more minutes** (6 tickets) or **10 more minutes** (12 tickets), hand the
 
 ## BTS House
 
-On your Ancestral phone open **Flights → Book a flight → Asia → Seoul**. Board at Gate 1 at your departure airport. In Seoul, tap the purple **BTS concert** shuttle sign or go through town via the Han River. Play the encore together by copying the lights. There is no deadline. The **BTS House** booth on the right trades the star included with your concert ticket for a permanent icon on that character’s phone. There is no cash charge and the icon stays hidden until the trade.
+Open **Phone → BTS House** anywhere in Ancestral. Look for the purple house with a pink heart. Each character has their own progress. Tap **Back** from the yard to return to the phone without moving your character.
+
+You can also visit the concert. Open **Flights → Book a flight → Asia → Seoul** and board at Gate 1. In Seoul, tap the purple **BTS concert** shuttle sign or go through town via the Han River. Copy the lights to play the encore together. The booth on the right opens the same BTS House as your phone.
 
 The booth’s **Get the real app** option opens [BTS House](https://ld0.org/bts-house/) for a grown-up. Add it to your device’s home screen. After the initial download, the games work offline. Each standalone house has its own save.
 

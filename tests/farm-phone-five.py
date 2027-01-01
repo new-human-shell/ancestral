@@ -169,6 +169,15 @@ def run(browser):
         eligible = name in ('Mei', 'Ramya', 'Luna')
         assert ev('FarmSpaceTime.allowed()') == eligible, name
         open_phone(household if eligible else ordinary)
+        # Open from a fresh phone, without a flight, ticket or concert visit.
+        before = ev('FarmDay.position()')
+        assert p.locator('[data-app=btsHouse]').inner_text() == 'BTS House'
+        p.tap('[data-app=btsHouse]')
+        assert p.locator('#abc-house[open][data-edition=btsHouse]').is_visible(), name
+        p.tap('#abc-exit')
+        step()
+        assert ev("modal.open && document.activeElement.dataset.app==='btsHouse'"), name
+        assert ev('FarmDay.position()') == before, name
         p.tap('[data-app=abcHouse]')
         assert p.locator('#abc-house').is_visible(), name
         p.tap('#abc-exit')

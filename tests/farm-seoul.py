@@ -1,4 +1,4 @@
-"""Book, fly, play a phrase and trade the concert ticket's star offline."""
+"""Play BTS House offline from the phone and visit the same game in Seoul."""
 from pathlib import Path
 import os, runpy
 from playwright.sync_api import sync_playwright
@@ -28,7 +28,13 @@ def run(browser):
     ev('FarmTowns.airport()')
     step()
     ev("FarmLife.open('phone')")
-    assert not p.locator('[data-app=btsHouse]').count()
+    assert p.locator('[data-app=btsHouse]').count()==1
+    p.tap('[data-app=btsHouse]')
+    assert ev('ABCHouse.bts()')
+    p.tap('[data-age="4"]')
+    step()
+    p.tap('#abc-exit')
+    assert ev("modal.open&&document.activeElement.dataset.app==='btsHouse'")
     p.tap('[data-shortcut=flights]')
     step()
     tap('book-flight')
@@ -54,9 +60,7 @@ def run(browser):
     tap('leave')
     walk('look','booth','modal')
     shot('booth')
-    assert not ev('FarmSeoul.installed()')
-    tap('bts-install')
-    assert ev('FarmSeoul.installed()')
+    assert not p.locator('[data-choice=bts-install]').count()
     tap('bts-real')
     ev('window.AncestralNative.openBook=url=>window.bookURL=url')
     tap('bts-browser')
@@ -66,14 +70,13 @@ def run(browser):
     tap('bts-open')
     step()
     shot('bts-yard')
-    assert ev('ABCHouse.bts()')
+    assert ev('ABCHouse.bts()&&ABCHouse.age()===4')
     p.tap('[data-visit=angry]')
     step()
     assert p.locator('#abc-angry .ab-team button').count()==7
     shot('bts-angry')
     p.tap('[data-ab=back]')
     assert p.locator('#abc-yard').is_visible()
-    p.tap('[data-age="4"]')
     p.tap('[data-visit=trace]')
     p.tap('#abc-hangul button:nth-child(3)')
     step()
@@ -95,10 +98,13 @@ def run(browser):
     shot('river')
     walk('portal','exit','crossroads')
     shot('square')
+    # Upgrading a save that traded a star must not add a duplicate icon.
+    ev("FarmLife.set('btsHouseInstalled',true)")
     p.reload()
     step(600)
     ev("FarmLife.open('phone')")
     shot('seoul-phone')
+    assert p.locator('[data-app=btsHouse]').count()==1
     p.tap('[data-app=btsHouse]')
     assert ev('ABCHouse.bts()&&ABCHouse.age()===4')
     assert p.locator('[data-visit=angry]').is_visible()
@@ -109,7 +115,9 @@ def run(browser):
     p.tap('#abc-exit')
     ev("closeModal(); FarmKin.start('luna')")
     step()
-    assert not ev('FarmSeoul.installed()')
+    p.tap('#farm-telephone')
+    p.tap('[data-app=btsHouse]')
+    assert ev('ABCHouse.bts()&&ABCHouse.age()===3')
     assert not errors,errors
     p.close()
 
