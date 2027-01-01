@@ -186,13 +186,17 @@ def run(browser):
     snap('august')
     wiki = find('.folio-wiki')
     back = find('[data-faces-back]')
-    keys = ['friday', 'friday', 'easter', 'easter', 'easter', 'resurrection', 'moon', 'sun']
-    links = find('[data-august="17"] [data-wiki]')
+    keys = ['friday', 'friday', 'easter', 'easter', 'resurrection', 'moon', 'sun']
+    plan = find('[data-august="17"] .folio-plan')
+    assert plan.locator('li').count() == 7 and 'Easter eggs, that is.' not in plan.inner_text()
+    links = plan.locator('li sup > [data-wiki]')
+    assert links.all_text_contents() == ['[1]', '[1]', '[2]', '[2]', '[3]', '[4]', '[5]']
     assert links.evaluate_all('els=>els.map(el=>el.dataset.wiki)') == keys
     for i, key in enumerate(keys):
         tap(links.nth(i))
         assert wiki.is_visible() and wiki.get_attribute('data-entry') == key
         assert wiki.locator('h3').inner_text() and wiki.locator('p').count() >= 2
+        assert wiki.locator('h3').inner_text() in links.nth(i).get_attribute('aria-label')
         if i == 0:
             tap(wiki.locator('[data-entry=easter]'))
             assert wiki.get_attribute('data-entry') == 'easter'
@@ -201,6 +205,7 @@ def run(browser):
             assert wiki.get_attribute('data-entry') == 'friday'
         tap(back)
         assert not wiki.count() and archive.is_visible()
+        assert links.nth(i).evaluate('el=>el===document.activeElement')
     calendar()
     snap('calendar')
     tap('[data-august="21"] [data-wiki=sun]')

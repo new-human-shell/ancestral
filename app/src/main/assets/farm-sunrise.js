@@ -209,11 +209,19 @@ window.FarmSunrise=(()=>{
     const lines=[
       ['Get in trouble on a Friday.','friday'],['Say it was a good one.','friday'],
       ['Go away until Sunday.','easter'],['Say something about eggs.','easter'],
-      ['Easter eggs, that is.','easter'],['P.S. I’m alive.','resurrection'],
+      ['P.S. I’m alive.','resurrection'],
       ['Next day, generational eclipse.','moon'],['Got it.','sun']
     ];
-    const ol=node(th,'ol','folio-plan');
-    for(const [text,key] of lines)link(node(ol,'li',''),text,key);
+    const ol=node(th,'ol','folio-plan'),notes=new Map();
+    for(const [text,key] of lines){
+      if(!notes.has(key))notes.set(key,notes.size+1);
+      // Keep the footnote with the last word on narrow phones.
+      const split=text.lastIndexOf(' ')+1;
+      const li=node(ol,'li','',text.slice(0,split));
+      const tail=node(li,'span','folio-tail',text.slice(split));
+      const ref=link(node(tail,'sup',''),'['+notes.get(key)+']',key);
+      ref.setAttribute('aria-label',ref.textContent+' '+articles[key][0]);
+    }
     const fri=entry(18,'Friday');
     node(fri,'p','folio-text','As far as Fridays are concerned, today was a good one.');
     for(const [friend,text] of [['Jarrod','Dude, I heard you got fired today. Are you okay?'],
