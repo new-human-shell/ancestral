@@ -134,107 +134,27 @@ window.FarmSeoul=(()=>{
       }};
   }
   function make(id,t){
-    const stage=id==='seoul-concert',w=280,h=247,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
-    const a=FarmPlacesArt.kit(canvas),{box,r,e,text,line,fade}=a;
+    if(id==='seoul-concert')return FarmSeoulStadium.make();
+    const w=280,h=247,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    const a=FarmPlacesArt.kit(canvas),{box,text}=a;
     const targets=[],blocks=[];
     function gate(to,label,x,y,dir='up',wide=58){
       targets.push({kind:'portal',id:to==='crossroads'?'exit':to,to,label,dir,x,y,arrival:{x,y:y+(dir==='up'?18:-20)},
         hitbox:{x:x-wide/2,y:y-(dir==='up'?34:11),w:wide,h:dir==='up'?36:26}});
     }
-    function look(key,label,x,y,width,height){
-      targets.push({kind:'look',seoul:true,id:key,label,verb:label,x,y,hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
-    }
-    let motion;
-    if(!stage){
-      motion=river(a,t).animate;
-      gate('crossroads','Seoul · town square',140,180,'down',70);
-      gate('seoul-concert','BTS concert',140,128,'up',72);
-      box(108,173,64,14,blue,ink,gold);text(140,178,'SEOUL',cream);
-    }else{
-      fade(0,247,[ink,'#42245f','#65347a','#402758','#291b44']);
-      for(let i=0;i<170;i++)r(FarmArt.noise(i,4)%w,FarmArt.noise(i,1)%82,1,1,i%5?lilac:cream);
-      for(let y=103;y<247;y+=14)r(0,y,280,1,'#794481');
-      for(let x=-60;x<350;x+=25)line(140+(x-140)*.58,104,x,247,blue);
-      for(const x of [14,246]){
-        box(x,17,20,92,ink,plum,lilac);
-        for(let y=22;y<103;y+=16){line(x+2,y,x+17,y+13,lilac);line(x+2,y+13,x+17,y,lilac);}
-      }
-      box(32,10,216,14,blue,ink,lilac);
-      box(44,24,192,71,ink,lilac,rose);
-      text(140,29,'BTS',cream,4);text(140,53,'SEOUL',rose);
-      for(const x of [34,222]){
-        box(x,71,25,41,blue,ink,lilac);
-        for(const y of [81,100]){e(x+12,y,9,9,ink);e(x+12,y,5,5,plum);e(x+12,y,2,2,rose);}
-      }
-      box(57,92,166,23,plum,ink,lilac);text(140,99,'PLAY THE ENCORE',cream,2);
-      r(60,113,160,2,rose);
-      for(let j=0;j<4;j++)for(let i=0;i<9;i++){
-        const x=11+12*i+(j%2)*4,y=122+16*j;
-        r(x-5,y,10,10,blue);e(x,y,6,6,ink);r(x-5,y-1,10,2,colors[(j*3+i)%7]);
-      }
-      blocks.push({key:'crowd',x:0,y:116,w:117,h:67},{key:'gift',x:179,y:115,w:75,h:61});
-      box(180,121,72,52,plum,ink,lilac);box(187,136,58,31,ink,cream,rose);
-      for(let i=0;i<5;i++){
-        r(189+i*11,140,9,12,colors[i]);r(191+i*11,142,5,5,cream);
-        r(189+i*11,156,9,5,lilac);
-      }
-      box(175,113,82,24,'#8743b2',ink,cream);
-      text(216,117,'BTS HOUSE',cream,2);text(216,129,'GIFT BOOTH',gold);
-      box(195,164,43,12,ink,plum,rose);text(216,168,'BUY HERE',gold);
-      for(const [x,label] of [[49,'HAN RIVER'],[140,'TOWN'],[233,'AIRPORT']]){
-        box(x-32,221,64,19,blue,ink,lilac);text(x,228,label,cream);
-      }
-      gate('crossroads','Seoul · town square',140,231,'down');
-      gate('seoul-river','Han River',49,231,'down');
-      gate('airport','Shuttle to ICN',233,231,'down');
-      targets[targets.length-1].arrival={x:166,y:195,face:'up'};
-      look('booth','BTS House',216,184,86,76);
-      look('stage','Play the encore',140,120,160,105);
-      motion=(p,s)=>{
-        for(let i=0;i<7;i++){
-          const x=77+i*22,y=76+Math.round(Math.sin(s*4+i)*3),c=colors[i];
-          p.rect(x-7,13,14,7,c);
-          p.poly([[x-4,20],[x+4,20],[x+23+Math.sin(s+i)*10,91],[x-23+Math.sin(s+i)*10,91]],c+'22');
-          p.ellipse(x,90,10,2,plum);
-          p.rect(x-6,y+7,4,4,cream);p.rect(x+2,y+7,4,4,cream);
-          p.ellipse(x,y,10,10,ink);p.ellipse(x,y,9,9,c);
-          // The same seven instrument friends as in the house, in miniature.
-          if(i===0){
-            p.rect(x-7,y-9,14,2,cream);
-            for(const dx of [-10,7])p.rect(x+dx,y-4,3,7,lilac);
-          }else if(i===1){
-            for(const dx of [-7,7])for(const dy of [-6,6])p.ellipse(x+dx,y+dy,2,2,gold);
-          }else if(i===2){
-            p.rect(x-9,y-7,18,13,c);p.rect(x-8,y+5,16,3,cream);
-            for(let k=-6;k<7;k+=3)p.rect(x+k,y+5,1,2,ink);
-          }else if(i===3){
-            p.rect(x-9,y-7,18,13,c);p.ellipse(x,y-7,9,2,cream);
-            for(const dir of [-1,1]){
-              p.rect(x+dir*6,y-12,1,5,gold);p.ellipse(x+dir*6,y-12,2,2,cream);
-            }
-          }else if(i===4){
-            p.ellipse(x,y-9,2,2,gold);p.rect(x-10,y+5,20,2,cream);
-          }else if(i===5){
-            p.ellipse(x,y,10,10,'#131031');p.ellipse(x,y,7,7,c);
-            p.rect(x-7,y-6,3,1,cream);p.rect(x+5,y+5,3,1,cream);
-          }else{
-            for(let k=-4;k<=4;k+=4)p.rect(x+k,y-7,1,4,plum);
-            p.rect(x-7,y-6,14,1,plum);p.rect(x-2,y+7,4,4,lilac);
-          }
-          p.rect(x-4,y-2,2,3,ink);p.rect(x+2,y-2,2,3,ink);
-          p.rect(x-1,y+2,2,Math.sin(s*5+i)>0?2:1,ink);
-        }
-        for(let j=0;j<4;j++)for(let i=0;i<9;i++){
-          const x=15+12*i+(j%2)*4,y=115+16*j+Math.round(Math.sin(i+s*3)*3);
-          p.rect(x,y,1,8,cream);p.ellipse(x,y,2,2,colors[(i+j)%7]);
-        }
-        p.rect(199,159,33,2,Math.sin(s*3)>0?gold:cream);
-      };
-    }
-    return {w,h,name:stage?'Seoul · BTS concert':'Seoul · Han River',targets,blocks,spots:{},seats:[],
-      bounds:stage?{x:8,y:116,w:264,h:123}:{x:8,y:123,w:264,h:64},
-      spawn:stage?{x:144,y:192}:{x:140,y:153},
+    const motion=river(a,t).animate;
+    gate('crossroads','Seoul · town square',140,180,'down',70);
+    gate('seoul-concert','BTS concert',140,128,'up',72);
+    box(108,173,64,14,blue,ink,gold);text(140,178,'SEOUL',cream);
+    return {w,h,name:'Seoul · Han River',targets,blocks,spots:{},seats:[],
+      bounds:{x:8,y:123,w:264,h:64},spawn:{x:140,y:153},
       paint(d,p,clock){d.drawImage(canvas,0,0);motion(p,still.matches?1:clock);}};
   }
-  return {has,play,make,river,locals:()=>[],use:o=>o.id==='booth'?booth():encore()};
+  function use(o){
+    if(o.id==='booth')return booth();
+    if(o.id==='stage')return encore();
+    if(o.id==='watch'||o.action==='watch')return FarmSeoulShow.watch(o.angle);
+    return FarmSeoulStadium.visit(o);
+  }
+  return {has,play,make,river,locals:()=>[],use};
 })();

@@ -24,7 +24,11 @@ For **5 more minutes** (6 tickets) or **10 more minutes** (12 tickets), hand the
 
 Open **Phone → BTS House** anywhere in Ancestral. Look for the purple house with a pink heart. Each character has their own progress. Tap **Back** from the yard to return to the phone without moving your character.
 
-You can also visit the concert. Open **Flights → Book a flight → Asia → Seoul** and board at Gate 1. In Seoul, tap the purple **BTS concert** shuttle sign or go through town via the Han River. Copy the lights to play the encore together. The booth on the right opens the same BTS House as your phone.
+You can also visit the concert. Open **Flights → Book a flight → Asia → Seoul** and board at Gate 1. In Seoul, tap the purple **BTS concert** shuttle sign or go through town via the Han River. You arrive inside the stadium, wearing a clear bag and carrying an ARMY Bomb. Tap **Watch Show** for a fan-made light show with seven instrument friends. Switch between **Stadium**, **Floor** and **Upper deck**. Tap the picture to expand it and tap again to get the controls back.
+
+The show can play the same six recordings as Angry BTS on Android with BTS House Offline installed, or an earlier Angry BTS playlist on this device and profile. If neither is available and Ancestral already has Android music access, it checks for the six original downloads by name. **Add songs** lets you choose multiple audio files. Those recordings stay on this device for the current player, separate from the game save. Select a song to play it or choose **Remove this song** to forget a concert import. The show works silently too.
+
+Walk east or west to pair a different light color. Each concourse has restrooms, hot dogs and a beer stand with cold water. The center exits lead to the Han River, town and the airport. Copy the lights at **Encore** to play together. The gift booth on the right opens the same BTS House as your phone.
 
 The booth’s **Get the real app** option opens [BTS House](https://ld0.org/bts-house/) for a grown-up. Add it to your device’s home screen. After the initial download, the games work offline. Each standalone house has its own save.
 

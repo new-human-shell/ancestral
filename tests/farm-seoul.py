@@ -51,6 +51,54 @@ def run(browser):
     shot('icn')
     walk('portal','concert-bus','seoul-concert')
     shot('concert')
+    world=farm['data'](p)
+    assert world['bounds']['w']>1000
+    for kind in ('beer','dog','wc'):
+        assert sum(t['id'].split('-')[0]==kind for t in world['targets'])==3
+    # Tap the real pixels. An overlapping screen used to steal the booth taps.
+    def tap_map(name):
+        x,y=ev('''key=>{
+          const s=FarmGame.inspect(),c=s.camera,b=document.querySelector('#farm-canvas').getBoundingClientRect();
+          const target=s.targets.find(t=>t.id===key);
+          return [b.left+(target.x-c.x)*b.width/c.w,b.top+(target.y-40-c.y)*b.height/c.h];
+        }''',name)
+        p.touchscreen.tap(x,y)
+        for _ in range(20):
+            step()
+            if ev('modal.open'):return
+        raise AssertionError((name,x,y,farm['data'](p)['player']))
+    tap_map('stage')
+    assert p.locator('[data-choice=seoul-play]').count()==1
+    tap('leave')
+    tap_map('watch')
+    assert p.locator('.seoul-screen canvas').is_visible()
+    p.tap('[data-angle="2"]')
+    assert p.locator('[data-angle="2"]').get_attribute('aria-pressed')=='true'
+    shot('upper-deck')
+    p.tap('[data-concert=expand]')
+    assert not p.locator('.seoul-controls').is_visible()
+    ev('handleBack()')
+    assert p.locator('.seoul-controls').is_visible()
+    p.tap('[data-concert=leave]')
+    step()
+    tap_map('booth')
+    assert p.locator('[data-choice=bts-open]').count()==1
+    tap('leave')
+    walk('look','dog','modal')
+    tap('mustard')
+    walk('look','wc','modal')
+    tap('wash')
+    assert 'Hands washed' in p.inner_text('#modal')
+    tap('leave')
+    walk('look','beer','modal')
+    tap('water')
+    walk('look','view-east','modal')
+    assert p.locator('[data-angle="2"]').get_attribute('aria-pressed')=='true'
+    p.tap('[data-concert=leave]')
+    step()
+    walk('look','pair-east','modal')
+    tap('pair-2')
+    assert ev("FarmLife.get('seoulLight')")==2
     walk('look','stage','modal')
     tap('seoul-play')
     step(1600)

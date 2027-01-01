@@ -1,0 +1,49 @@
+#modal[data-kind=life-seoul-show]{
+  width:min(96vw,860px);max-height:calc(100dvh - 16px);padding:0;
+  background:#160e2c;color:#fff7ee;border:2px solid #bc8cf9;
+  box-shadow:0 0 0 3px #190e30,0 12px 60px #1005229c;border-radius:15px;
+}
+#modal[data-kind=life-seoul-show]::backdrop{background:#0e0420d9}
+#modal[data-kind=life-seoul-show] .dialog-inner{padding:10px}
+#modal[data-kind=life-seoul-show] .dialog-head{margin:0 0 10px;padding:0;border:none}
+#modal[data-kind=life-seoul-show] .dialog-head h2{color:#ffedfb;text-align:center;font:700 19px/1.2 system-ui,sans-serif}
+#modal[data-kind=life-seoul-show] .dialog-head button{background:#382453;color:white;border:1px solid #72589b;border-radius:9px;box-shadow:none}
+.seoul-screen{display:grid;gap:12px;align-items:center}
+.seoul-screen button,.seoul-screen select{
+  min-width:0;min-height:44px;border-radius:10px;border:1px solid #79539b;padding:6px;
+  font:600 14px/1.2 system-ui,sans-serif;color:#fff6ff;background:#33214f;box-shadow:none;
+}
+.seoul-screen button:active,.seoul-screen button[aria-pressed=true]{color:#291336;background:#e2bcff}
+.seoul-screen [data-concert=expand]{position:relative;display:block;width:100%;padding:0;overflow:hidden;border:0;background:#0c0824}
+.seoul-screen canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.seoul-screen [data-concert=expand] span{position:absolute;bottom:6px;right:6px;font:22px/1 system-ui;color:white;background:#100725ae;padding:5px;border-radius:6px}
+.seoul-controls,.seoul-music,.seoul-angles,.seoul-transport{display:grid;gap:7px;min-width:0}
+.seoul-angles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seoul-transport{grid-template-columns:1fr 1.45fr}
+.seoul-music{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.seoul-music select{font-size:16px;width:100%}
+.seoul-music button{color:#ffda86}
+.seoul-music small{grid-column:1/-1;color:#dbcaef;margin:0 3px}
+.seoul-music small:empty{display:none}
+.seoul-music:has(select[hidden]) small{grid-row:1;grid-column:1}
+.seoul-music:has(select[hidden]) button{grid-column:2}
+.seoul-transport [data-concert=play]{background:#9150cf;color:white}
+@media (orientation:landscape) and (max-height:680px){
+  .seoul-screen{grid-template-columns:minmax(0,1fr) minmax(238px,33%)}
+  .seoul-screen canvas{max-height:calc(100dvh - 94px);object-fit:contain}
+  .seoul-angles button{font-size:12px;padding:3px}
+}
+#modal[data-kind=life-seoul-show]:has([data-concert=expand][aria-pressed=true]){
+  width:100vw;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;background:#09051a
+}
+#modal[data-kind=life-seoul-show]:has([data-concert=expand][aria-pressed=true]) .dialog-inner{padding:0}
+#modal[data-kind=life-seoul-show]:has([data-concert=expand][aria-pressed=true]) :is(.dialog-head,.seoul-controls){display:none}
+.seoul-screen:has([data-concert=expand][aria-pressed=true]){display:block}
+.seoul-screen [data-concert=expand][aria-pressed=true]{height:100dvh;border-radius:0;background:#09051a}
+.seoul-screen [data-concert=expand][aria-pressed=true] canvas{height:100%;max-height:none;object-fit:contain}
+.seoul-screen [data-concert=expand][aria-pressed=true] span{bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right))}
+#modal[data-kind=life-seoul-show] .seoul-controls :is(button,select){font-size:16px}
+#modal[data-kind=life-seoul-show] .seoul-music small{font-size:14px}
+@media(max-width:360px),(max-height:480px){
+  #modal[data-kind=life-seoul-show] .seoul-controls button{font-size:14px}
+}
