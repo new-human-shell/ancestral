@@ -318,7 +318,7 @@ window.FarmTubes=(()=>{
               actions.replaceChildren();status.textContent=e.message;keep.disabled=false;keep.textContent='Close';return;
             }
             const id=copyId(file.source,file.name);
-            if(document.querySelector('#mediaView video')?.dataset.tubeCopy===id)FarmMediaDock.stop();
+            if(document.querySelector('#mediaView [data-tube-copy]')?.dataset.tubeCopy===id)FarmMediaDock.stop();
             if(box.isConnected)dismiss(root);
             if(root.isConnected&&modal.open)removed(file,id);
           };
@@ -356,7 +356,7 @@ window.FarmTubes=(()=>{
     }
     function bindManage(b,track,format){
       manage(root,b,track,format,(file,id)=>{
-        if(root.querySelector('.mix-stage video')?.dataset.tubeCopy===id)root.querySelector('.mix-stop').click();
+        if(root.querySelector('.mix-stage [data-tube-copy]')?.dataset.tubeCopy===id)root.querySelector('.mix-stop').click();
         if(!file.stale)setLocal(file.source,false);
         scan();
       });

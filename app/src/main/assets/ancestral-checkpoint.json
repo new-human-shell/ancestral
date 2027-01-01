@@ -1,4 +1,4 @@
 {
-  "version": "0.286.0",
-  "summary": "Download the new 16-bit Chandelier in Tubes. Hold a song to remove just its download. Saved videos retry if the phone is slow, and minimized playback stays beside your location."
+  "version": "0.286.1",
+  "summary": "Hold a Tubes song to remove a downloaded copy. Removing a playing audio file also clears its player from the top bar. The new 16-bit Chandelier is available from the gold arrow."
 }

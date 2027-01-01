@@ -72,6 +72,12 @@ def run(browser, folder):
           return reply({url:'/tube-movies/'+handle+name.slice(-4).toLowerCase()});
         }
         if(op==='release'){released.push(url);return reply({released:true});}
+        if(op==='removeTubeDownload'){
+          const index=copies.findIndex(f=>f.key===key&&f.source===source&&f.removable);
+          if(index<0)return reply({error:'Choose a saved file.'});
+          copies.splice(index,1);
+          return reply({removed:true});
+        }
         reply({state:{busy:false}});
       }};
       FarmLife.open('phone');
@@ -408,6 +414,22 @@ def run(browser, folder):
     p.tap('[data-movie=toggle]')
     p.tap('.game-return')
     assert dock.is_hidden() and ev('released.filter(url=>url===nextPath).length===1')
+    # Removing a playing MP3 releases its decoder and native handle, whether
+    # the controls are still in Tubes or have moved to the game header.
+    for minimized in (False,True):
+        ev("copies=[{name:'Kansas.mp3',source:'tH2w6Oxx0kQ',key:'sound',removable:true}]")
+        select()
+        playing('audio')
+        ev('window.activeSong=document.querySelector(".mix-stage audio");window.songUrl=new URL(activeSong.src).pathname')
+        if minimized:
+            ev('handleBack()')
+            anchored()
+        p.locator('[data-choice=record-el-dawkins]').click(delay=650)
+        p.tap('.tube-manage .tube-remove')
+        p.wait_for_function('()=>!copies.length && !activeSong.isConnected && activeSong.paused')
+        assert ev('released.filter(url=>url===songUrl).length===1')
+        expect(dock).to_have_count(0)
+        expect(p.locator('[data-choice=record-el-dawkins]')).to_be_visible()
     assert seen and not errors, errors
     p.close()
 
