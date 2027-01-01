@@ -6,6 +6,22 @@ window.FarmSixCoda=(()=>{
   // bars at these turnarounds to fit the party, preserving the final chord
   // and its two seconds of decay. Source and camera both run at 120 bpm.
   const turns={20:12,22:14,24:14,26:14,28:18,30:12,32:20,34:16,36:28,38:20};
+  // A second chain catches between the pulls on Gift's recording. Reuse
+  // short runs of links from the quiet opening, tightening the spacing
+  // as the smoke coils. [cue time, sample time, speed, gain]
+  const links=[
+    [.296,1.654,1.12,.45],[.674,.52,.91,.42],
+    [1.815,.12,1.08,.46],[2.29,1.894,.92,.42],
+    [3.425,.52,1.15,.56],[3.686,.12,.89,.4],
+    [4.828,1.654,.94,.52],[5.253,.52,1.1,.56],
+    [6.104,1.894,1.16,.55],[6.43,.12,.9,.44],
+    [7.284,.52,.93,.56],[8.654,1.654,1.09,.53],
+    [9.724,.12,.9,.54],[10.206,1.894,1.1,.55],
+    [10.726,1.654,.94,.6],[11.306,.12,1.13,.56],
+    [11.748,.52,.9,.64],[12.098,1.894,1.08,.62],
+    [12.429,.12,1.15,.56],[12.726,1.654,.98,.54],
+    [13.002,1.894,1.12,.52],[13.229,.52,1.18,.48]
+  ];
   function create(ctx){
     const bank=new Map();
     let active;
@@ -41,17 +57,18 @@ window.FarmSixCoda=(()=>{
       active={key,start,span,bus,sources};
       bus.gain.value=key==='mowing' ? .64 : .76;
       bus.connect(ctx.destination);
-      function part(begin,end,offset,fadeIn,fadeOut){
+      function part(begin,end,offset,fadeIn,fadeOut,level=1,rate=1){
         const from=Math.max(begin,age);
         if(from+.003>=end)return;
         const src=ctx.createBufferSource(),amp=ctx.createGain(),gain=amp.gain;
         src.buffer=buffer;src.connect(amp);amp.connect(bus);
+        src.playbackRate.value=rate;
         const t=start+from,stop=start+end;
         gain.setValueAtTime(0,t);
-        gain.linearRampToValueAtTime(1,Math.min(stop-.002,Math.max(t+.005,start+begin+fadeIn)));
-        gain.setValueAtTime(1,Math.min(stop-.002,Math.max(t+.006,stop-fadeOut)));
+        gain.linearRampToValueAtTime(level,Math.min(stop-.002,Math.max(t+.005,start+begin+fadeIn)));
+        gain.setValueAtTime(level,Math.min(stop-.002,Math.max(t+.006,stop-fadeOut)));
         gain.linearRampToValueAtTime(0,stop);
-        src.start(t,from+offset,end-from);
+        src.start(t,begin+offset+(from-begin)*rate,(end-from)*rate);
         sources.push(src);
       }
       const turn=key==='celebrate'&&turns[span];
@@ -64,6 +81,9 @@ window.FarmSixCoda=(()=>{
         // at 78 percent instead of running the entire sample at high pitch.
         const offset=key==='mowing' ? .78*Math.max(0,8-span):0;
         part(0,span,offset,offset ? .05 : .005,offset ? .09 : .024);
+        if(key==='gift')for(const [at,sample,rate,level] of links){
+          part(at,Math.min(span,at+.27/rate),sample-at,.007,.042,level,rate);
+        }
       }
     }
     return {sync,stop};
