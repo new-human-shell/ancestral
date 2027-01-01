@@ -1,0 +1,92 @@
+/* Physical buttons stay put while the paper scrolls. */
+#modal[data-kind=farm-guide]{
+  --forest:#144e59;--ink:#233338;--accent:#176778;--glow:#ffca70;
+  --paper:#fff7df;--rule:#ddcda5;
+  background:var(--forest);color:var(--paper);width:min(94vw,550px);padding:0;
+  border:3px solid #172836;box-shadow:0 0 0 2px var(--glow),0 6px #172836;
+  overflow:hidden;text-align:left
+}
+#modal:has([data-guide=trees]){--forest:#244936;--accent:#316139;--glow:#c8e691}
+#modal:has([data-guide=rocks]){--forest:#513232;--accent:#8b411d;--glow:#ffc580}
+#modal[data-kind=farm-guide] .dialog-inner{padding:0}
+#modal[data-kind=farm-guide] .dialog-head{
+  background:var(--forest);margin:0;padding:5px 9px;align-items:center;gap:7px
+}
+#modal[data-kind=farm-guide] .dialog-head h2{
+  display:flex;flex:1;align-items:center;gap:6px;margin:0;text-shadow:0 2px #192637;
+  font:400 30px/1 var(--farm-pixel);color:var(--glow);letter-spacing:0
+}
+#modal[data-kind=farm-guide] .dialog-head canvas{width:36px;image-rendering:pixelated}
+#modal .field-mode{
+  margin:0;display:flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;
+  font:400 21px/1 var(--farm-pixel);color:var(--paper)
+}
+#modal .field-mode input{width:20px;height:20px;accent-color:var(--glow);margin:0}
+#field-reader{
+  height:min(710px,calc(100dvh - 128px));min-height:130px;
+  background:var(--paper);color:var(--ink);display:flex;flex-direction:column;
+  font:400 20px/1.28 var(--farm-pixel);overflow-wrap:anywhere
+}
+#field-reader [hidden]{display:none!important}
+.field-nav{
+  display:flex;gap:6px;align-items:center;min-width:0;
+  padding:3px 9px 9px;background:var(--forest);border-bottom:3px solid var(--glow)
+}
+#field-reader .field-nav :is(button,select,input){
+  background:var(--paper);border:2px solid #172836;border-radius:4px;color:var(--ink);
+  font:400 20px/1 var(--farm-pixel);min-height:40px;padding:4px 8px;cursor:pointer;
+  margin:0;text-align:center;width:auto
+}
+#field-reader .field-nav button{background:var(--glow);box-shadow:inset 0 -3px #4020012a;min-width:52px}
+#field-reader .field-nav :is(select,input){
+  min-width:0;flex:1;width:0;text-align:left;text-overflow:ellipsis;
+  font:400 20px/1.2 var(--farm-pixel)
+}
+#field-reader .field-nav input{cursor:text}
+#field-reader .field-scroll{
+  min-height:0;overflow:auto;flex:1;overscroll-behavior:contain;overflow-anchor:none;
+  padding:0 clamp(14px,4vw,23px) 22px;touch-action:pan-y;user-select:text;-webkit-user-select:text;
+  scrollbar-width:thin
+}
+#field-reader h3{font:400 27px/1.04 var(--farm-pixel);text-align:left;color:var(--accent);margin:18px 0 13px}
+#field-reader .field-prose{font:400 20px/1.28 var(--farm-pixel);margin:0 0 1.28em;white-space:pre-line;text-align:left;color:var(--ink)}
+#field-reader .field-idea:not(:first-child){border-top:2px solid var(--rule);padding-top:17px}
+#field-reader .field-group{font-size:22px;margin:18px 0 3px}
+#field-reader .field-list{list-style:none;padding:0;margin:0 0 15px}
+#field-reader .field-specimen{
+  display:flex;align-items:center;gap:10px;border-top:1px solid var(--rule);
+  padding:7px 0;margin:0;line-height:1.3
+}
+.field-specimen::before{
+  content:'';flex:none;background:var(--swatch,#458a9b);width:11px;height:11px;
+  box-shadow:inset 0 3px #ffffff45,inset 0 -2px #17283630,0 0 0 1px #1828368c
+}
+[data-guide=fish] .field-specimen::before{
+  width:15px;height:10px;clip-path:polygon(0 0,30% 30%,46% 0,80% 0,100% 40%,100% 65%,74% 100%,40% 100%,30% 70%,0 100%)
+}
+[data-guide=trees] .field-specimen::before{
+  height:14px;clip-path:polygon(20% 0,80% 0,80% 18%,100% 18%,100% 75%,62% 75%,62% 100%,38% 100%,38% 75%,0 75%,0 18%,20% 18%)
+}
+.field-rank{display:flex;gap:8px;align-items:center;font:400 20px/1 var(--farm-pixel);margin-left:auto}
+.field-rank::before{
+  content:'';width:56px;height:9px;background:repeating-linear-gradient(90deg,transparent 0 6px,var(--paper) 6px 8px),
+  linear-gradient(90deg,var(--accent) var(--amount),var(--rule) var(--amount))
+}
+#field-reader .field-refs{border-top:2px solid var(--rule);margin-top:20px;line-height:1.4}
+.field-refs summary{font:400 22px/1 var(--farm-pixel);padding:13px 0;cursor:pointer;color:var(--accent)}
+.field-refs a{display:block;padding:10px 0;color:var(--accent);text-underline-offset:3px}
+.field-refs textarea{display:block;width:100%;min-height:95px}
+#field-reader .field-match{
+  font:400 22px/1.1 var(--farm-pixel);display:block;text-align:left;color:var(--accent);
+  width:100%;border:0;border-top:1px solid var(--rule);background:transparent;padding:12px 0;cursor:pointer
+}
+#field-reader .field-match small{display:block;margin-top:5px;font:400 18px/1.2 var(--farm-pixel);color:var(--ink)}
+#field-reader .field-match:is(:hover,:focus-visible){background:#f9e8bc}
+@media(max-width:355px),(max-height:440px){
+  #modal[data-kind=farm-guide] .dialog-head{padding:3px 5px;gap:5px}
+  #modal[data-kind=farm-guide] .dialog-head h2{font-size:24px;gap:3px}
+  #modal[data-kind=farm-guide] .dialog-head canvas{width:28px}
+  .field-nav{gap:4px;padding:2px 6px 6px}
+  #field-reader .field-nav button{min-width:46px;padding:4px 5px}
+  #field-reader{height:calc(100dvh - 110px)}
+}
