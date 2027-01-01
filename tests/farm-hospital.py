@@ -1,4 +1,4 @@
-"""Wilmington hospital. The app is optional, per player, and an external link."""
+"""Meet the Stroke ward on foot. Its phone app is optional and per player."""
 import os
 import runpy
 from pathlib import Path
@@ -10,6 +10,8 @@ from ways import reveal
 day = runpy.run_path(str(Path(__file__).with_name("farm-day.py")))
 url = "https://ld0.org/go-stroke-yourself/"
 icon = '[data-app="goStrokeYourself"]'
+staff = ("Anita Handy", "Ophelia Cox", "Mona Little", "Jackie Offerman",
+         "Anita Johnson", "Rhoda Dickson", "Felicia Goodhead")
 
 
 def run(browser):
@@ -47,6 +49,35 @@ def run(browser):
         area = "nhrmc" if floor == "lobby" else "nhrmc-" + floor
         assert ev("FarmGame.inspect().area") == area and not ev("modal.open")
 
+    def rounds():
+        # Tap the last box on a small screen, including the long walk back to Anita.
+        size = p.viewport_size
+        p.set_viewport_size({"width": 320, "height": 568})
+        p.clock.run_for(200)
+        targets = {t["id"]: t for t in day["data"](p)["targets"] if t["kind"] == "look"}
+        for i in (1, 2, 3, 4, 5, 6, 0):
+            tap("[data-choice=ward-team]")
+            assert ev("modal.scrollWidth<=modal.clientWidth+2")
+            if i == 1:
+                assert p.locator("button[data-ward-nurse]").count() == len(staff)
+                for n, name in enumerate(staff):
+                    assert name in p.locator(f'[data-ward-nurse="{n}"]').inner_text()
+            tap(f'[data-ward-nurse="{i}"]')
+            for _ in range(40):
+                if ev("modal.open"):
+                    break
+                p.clock.run_for(500)
+            assert ev("modal.open") and not errors, (staff[i], errors)
+            desk = targets[f"nhrmc-nurse-{i}" if i else "nhrmc-stroke"]
+            player = day["data"](p)["player"]
+            assert abs(player["x"] - desk["x"]) < 32, (staff[i], player, desk)
+            assert staff[i] in ev("modal.innerText"), ev("modal.innerText")
+            assert ev("modal.scrollWidth<=modal.clientWidth+2")
+            assert p.locator("[data-choice=stroke-install]").count() == int(i == 0)
+        assert "Anita Handy, RN" in ev("modal.innerText") and "Head of Stroke" in ev("modal.innerText")
+        p.set_viewport_size(size)
+        p.clock.run_for(200)
+
     simulate_native()
     phone(False)
     for city in ("austin", "wilmington"):
@@ -82,6 +113,7 @@ def run(browser):
     for floor in ("body", "mind", "head"):
         lift(floor)
     day["walk"](p, "look", "nhrmc-stroke", "modal")
+    rounds()
     tap("[data-choice=leave]")
     phone(False)
     day["walk"](p, "look", "nhrmc-stroke", "modal")
@@ -103,7 +135,7 @@ def run(browser):
     assert not p.locator("[data-choice=stroke-install],[data-choice=stroke-open]").count()
     assert not errors, errors
     p.close()
-    print("PASS hospital street, Cars, lift, Back, opt-in, saved phone and child profile")
+    print("PASS hospital street, Cars, lift, Back, all seven nurses, opt-in, saved phone and child profile")
 
 
 if __name__ == "__main__":

@@ -4,8 +4,127 @@ window.FarmHospitalArt=(()=>{
   const ink='#273046',navy='#214455',teal='#216463',jade='#379587',mint='#8dd6b6',sky='#83cfd3',
     white='#fff9d7',ivory='#fae8ba',gold='#ffcc62',amber='#d68646',plum='#59364a',wood='#915339',
     sea='#4ca9c1',rose='#e46159',shadow='#37425c42',wall='#f4d8ac';
+  // Ward ID photos double as tiny figures at each station. Keep the eyes
+  // on the same row and the silhouette inside the 31-pixel desk crop.
+  function wardPhoto(canvas,i){
+    const {r,e,line,box,f}=FarmPlacesArt.kit(canvas);
+    const [back,skin,shade,hair,sheen,scrubs,trim]=[
+      [gold,'#ffbd86','#d87c59','#66374a','#b0666a','#fcffff',navy], // Anita Handy
+      [mint,'#ae6049','#763847','#412538','#784550','#4ba99a',teal], // Ophelia
+      ['#a6d8e7','#ffce9c','#df835b','#985042','#e68a55','#6563b4','#413c7b'], // Mona
+      ['#ffc880','#d4875b','#ac544b','#293041','#51587b','#3987bd','#244a79'], // Jackie
+      ['#fac2a5','#935244','#5b3040','#adc2cf','#fbf5dc','#247786',navy], // Anita Johnson
+      ['#abbce6','#f3bd84','#ba6d56','#b97b44','#ffe693','#ae4463','#753859'], // Rhoda
+      ['#edbcdf','#d58558','#a3483f','#3e2a41','#80506a','#4774ab','#324070'] // Felicia
+    ][i];
+    r(0,0,40,44,navy);r(2,2,36,40,back);r(2,28,36,14,'#69364642');
+    for(let x=2;x<38;x+=4)r(x,28,2,14,'#fff6bc42');
+    function lock(x,y,w,h){
+      e(x,y,w,h,ink);e(x,y,w-1,h-1,hair);
+    }
+    if(i===0){
+      lock(26,8,8,7);line(23,4,28,4,sheen);r(28,5,2,1,sheen);
+    }else if(i===1){
+      lock(19,10,10,9);
+      for(const [x,y] of [[12,8],[17,6],[21,6],[26,8],[9,12],[28,12]]){
+        e(x,y,4,4,hair);r(x-2,y-2,3,2,sheen);
+      }
+    }else if(i===2){
+      // Turned-out ends of an auburn bob.
+      for(const x of [9,29])lock(x,24,5,10);
+    }else if(i===4){
+      lock(10,15,6,7);lock(27,10,6,6);
+    }else if(i===5){
+      lock(10,10,6,6);lock(28,11,5,6);
+    }else if(i===6){
+      lock(30,21,5,12);lock(29,11,5,6);
+      r(31,7,3,3,rose);r(31,11,4,3,rose);
+    }
+    lock(19,17,i===3?13:14,13);
+    e(19,43,17,11,ink);e(19,43,15,10,trim);e(19,44,14,10,scrubs);
+    r(15,29,9,8,ink);r(16,30,7,6,shade);
+    f([[13,34],[26,34],[19,41]],trim);f([[16,34],[23,34],[19,38]],skin);
+    for(const x of [7,31]){
+      e(x,22,3,4,ink);e(x,22,2,3,skin);r(x-1,25,2,i===1?4:2,i===4?white:gold);
+    }
+    const width=i===2||i===4?11:10,chin=i===3?10:11;
+    e(19,22,width+1,chin+1,ink);e(19,22,width,chin,shade);
+    e(19,21,width,chin,skin);e(17,21,width-2,chin-1,'#ffffff11');
+    switch(i){
+      case 0:
+        e(13,12,7,4,hair);e(24,10,6,4,hair);r(8,11,3,6,hair);
+        line(9,10,15,7,sheen,2);line(25,9,31,14,gold);r(30,13,2,1,white);
+        break;
+      case 1:
+        e(19,11,11,4,hair);
+        for(let j=0;j<5;j++)e(10+j*4,13-j%2,2,3,hair);
+        line(10,10,16,8,gold);r(16,8,7,1,gold);line(23,8,28,10,gold);
+        break;
+      case 2:
+        e(19,11,11,5,hair);r(8,13,3,9,hair);r(28,13,3,9,hair);
+        r(11,12,15,4,hair);r(12,10,3,4,sheen);r(16,9,2,4,sheen);
+        line(26,11,28,15,white);r(26,13,3,1,gold);
+        break;
+      case 3:
+        e(14,10,8,5,hair);f([[8,11],[11,19],[26,8]],hair);
+        line(9,12,14,9,sheen,2);line(15,11,19,8,sheen);
+        line(26,10,29,17,sheen);r(29,16,2,3,sheen);
+        break;
+      case 4:
+        e(23,10,9,5,hair);e(12,10,6,5,hair);
+        e(10,14,4,4,hair);e(17,12,5,4,hair);
+        line(8,11,12,8,sheen,2);line(14,11,20,7,sheen,2);r(22,6,4,2,sheen);
+        break;
+      case 5:
+        e(24,11,8,5,hair);e(13,10,7,4,hair);line(12,9,8,17,hair,3);
+        line(18,8,24,11,sheen,3);line(14,7,9,10,sheen,2);r(25,12,4,2,sheen);
+        break;
+      case 6:
+        e(17,9,10,5,hair);e(11,13,5,4,hair);r(8,14,2,7,hair);
+        f([[19,8],[25,12],[30,21],[30,10]],hair);
+        line(10,12,16,7,sheen,2);line(11,14,16,10,sheen);
+        break;
+    }
+    const frames=i===0||i===4||i===5;
+    for(const x of [13,25]){
+      const sign=x<19?-1:1,eye=x-sign;
+      if(frames){
+        box(x-4,18,9,7,'#fff6d7',i===5?'#882e50':ink);
+        r(x-4,18,9,2,i===5?'#b73550':plum);
+        if(i===5)r(x+sign*4-1,17,3,2,plum);
+      }else{
+        r(x-2,20,5,4,'#fff5d6');r(x-2,19,5,1,ink);r(x+sign*3,19,1,2,ink);
+      }
+      r(eye-1,20,3,4,ink);r(eye-1,20,1,2,white);
+      line(x-2,16+(i===3&&x<19?-1:0),x+2,16,i===4?white:hair);
+      if(i===4){r(x-2,26,4,1,shade);r(x+sign*4,24,1,1,shade);}
+      else if(i===2){r(x-2,25,1,1,shade);r(x,26,1,1,shade);r(x+2,25,1,1,shade);}
+      else r(x-2,25,4,1,'#e756605f');
+    }
+    if(frames)r(17,20,5,1,ink);
+    r(19,24,1,2,shade);r(18,26,2,1,shade);
+    r(16,28,7,1,i===0?plum:'#703044');
+    if(i===1||i===5){r(16,29,7,1,white);r(17,30,5,1,'#842d4c');}
+    else if(i>0){r(22,27,1,1,plum);r(16,27,1,1,plum);r(17,29,5,1,'#ec7963');}
+    else r(17,29,5,1,'#dc7561');
+    // White jacket and brass nameplate for the charge nurse.
+    for(const sign of [-1,1]){
+      line(19+sign*7,33,19,42,i===0?navy:white,2);
+      line(19+sign*8,34,19,43,trim);
+    }
+    if(i===0){
+      r(8,37,2,4,navy);r(8,37,2,1,gold);r(7,41,6,1,navy);
+      box(24,37,9,5,gold,navy,white);r(26,39,5,1,wood);
+    }else{
+      box(25,37,7,6,white,navy,gold);r(27,40,3,1,teal);
+      if(i===3||i===6){
+        r(10,34,1,5,ink);line(10,39,14,41,ink);e(14,41,2,2,ink);e(14,41,1,1,white);
+      }
+    }
+  }
   // Eyeglasses, a bun, a pen behind one ear and a hospital lanyard.
-  function portrait(canvas,f){
+  function portrait(canvas,f,nurseIndex=0){
+    if(f.id==='head')return wardPhoto(canvas,nurseIndex);
     const {r,e,line,box}=FarmPlacesArt.kit(canvas),hair=[plum,wood,'#66374a','#522739','#4c464a'][['lobby','heart','head','body','mind'].indexOf(f.id)];
     const skin=f.id==='body'||f.id==='heart'?'#d7875e':'#ffbd86';
     r(0,0,40,44,navy);r(2,2,36,40,f.color);r(2,28,36,14,amber);
@@ -133,7 +252,9 @@ window.FarmHospitalArt=(()=>{
     trimmed(200,78,85);
     box(247,62,23,14,ink,navy,white);r(250,64,17,9,teal);r(253,67,10,1,sky);r(253,70,7,1,mint);r(256,76,5,4,navy);
     box(207,74,11,5,white,wood);r(209,76,6,1,rose);
-    plaque(240,87,lobby?'Welcome':f.desk);
+    // Leave a blank cell at each end so the brass studs clear the wide N's.
+    const deskName=f.id==='head'?(f.extra==='Word games'?'Anita':' Anita Handy '):f.desk;
+    plaque(240,87,lobby?'Welcome':deskName);
     if(f.id==='head'){
       box(175,117,42,13,navy,ink,gold);text(192,121,'STROKE',white);
       for(let i=0;i<4;i++)r(208+i,120+i,2,7-2*i,gold);
@@ -146,7 +267,8 @@ window.FarmHospitalArt=(()=>{
     chairs(213,170);pot(285,171);pot(14,171);
     for(const x of [105,195])blocks.push({key:'fern'+x,x:x-7,y:77,w:14,h:9});
     if(!lobby){
-      box(211,130,58,12,navy,ink,accent);text(240,134,'WAITING',white);
+      box(211,130,58,12,navy,ink,accent);text(240,134,f.id==='head'?'ON DUTY':'WAITING',white);
+      if(f.id==='head')for(let i=0;i<4;i++)r(260+i,132+i,2,7-i*2,gold);
     }
     // NHRMC compass rose and exit mat.
     e(150,135,21,21,teal);e(150,135,20,20,accent);e(150,135,18,18,navy);
