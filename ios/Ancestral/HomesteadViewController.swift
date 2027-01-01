@@ -760,11 +760,11 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             guard message.webView === web, args.count == 2,
                   UIApplication.shared.applicationState == .active, presentedViewController == nil,
                   let offset = Int(args[1]), (0...86400).contains(offset),
-                  args[0] == "astounding" || args[0].range(of:#"\A[A-Za-z0-9_-]{11}\z"#,options:.regularExpression) != nil else {
+                  TubeMovie.validSource(args[0]) else {
                 toast("Could not start playback."); return
             }
             if op == "openRecord" {
-                let link = args[0] == "astounding" ? RecordPlayer.movie : "https://www.youtube.com/watch?v=\(args[0])&t=\(offset)s"
+                let link = args[0] == "astounding" ? TubeMovie.movie : "https://www.youtube.com/watch?v=\(args[0])&t=\(offset)s"
                 guard let url = URL(string:link) else { return }
                 stopRecord(notify:true)
                 UIApplication.shared.open(url)
@@ -1428,7 +1428,6 @@ extension HomesteadViewController: UIImagePickerControllerDelegate, UINavigation
 // A sibling of the game WebView, positioned over the Library's video slot.
 // The player receives no game scripts, credentials, storage or native handlers.
 @MainActor private final class RecordPlayer {
-    static let movie = "https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4"
     private let source: String
     private let offset: Int
     private var video: WKWebView?
@@ -1466,7 +1465,7 @@ extension HomesteadViewController: UIImagePickerControllerDelegate, UINavigation
         parent.insertSubview(player,aboveSubview:game)
         let identity = "https://" + (Bundle.main.bundleIdentifier ?? "org.rootenterprise.ancestral").lowercased() + "/"
         if source == "astounding" {
-            player.loadHTMLString("<meta name=viewport content='width=device-width'><body style='margin:0;background:black'><video playsinline controls autoplay style='width:100%;height:100%' src='\(Self.movie)'></video>",baseURL:URL(string:identity))
+            player.loadHTMLString("<meta name=viewport content='width=device-width'><body style='margin:0;background:black'><video playsinline controls autoplay style='width:100%;height:100%' src='\(TubeMovie.movie)'></video>",baseURL:URL(string:identity))
         } else {
             var request = URLRequest(url:URL(string:"https://www.youtube-nocookie.com/embed/\(source)?playsinline=1&autoplay=1&start=\(offset)")!)
             request.setValue(identity,forHTTPHeaderField:"Referer")

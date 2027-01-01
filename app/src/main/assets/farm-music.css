@@ -123,7 +123,7 @@
 /* Tubes keeps the controls and type of the phone, even in Files. */
 .mix-quote{color:#ffdf98;font:18px/1 var(--farm-pixel);margin:0 0 12px;text-align:center}
 .mix:has(.mix-live) .mix-quote,.mix.tube-open>:not(.tube-sheet){display:none}
-.mix-row.mix-saveable{grid-template-columns:minmax(0,1fr) 40px 40px}
+.mix-row:has(.tube-save:not([hidden])){grid-template-columns:minmax(0,1fr) 40px 40px}
 .mix .tube-save{color:#a7defb;padding:8px;min-height:44px}
 .mix .tube-save svg{width:20px;height:20px}
 .mix-playing:has(.tube-save:not([hidden])){grid-template-columns:minmax(0,1fr) repeat(3,40px)}

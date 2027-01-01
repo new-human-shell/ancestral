@@ -62,7 +62,7 @@ def run(browser, folder):
           if(hold===op){window.late=send;window.hold='';}
           else queueMicrotask(send);
         }
-        if(op==='movies')return reply({movies:copies});
+        if(op==='movies'||op==='inventory')return reply({movies:copies});
         if(op==='play'){
           played.push(key);
           const name=copies.find(f=>f.key===key).name;
@@ -90,6 +90,9 @@ def run(browser, folder):
         assert not p.locator('.mix-stage iframe').count() and not errors,errors
 
     video=p.locator('.tube-local video')
+    def arrows(visible):
+        assert p.locator('.mix-playing .tube-save').is_visible()==visible
+        assert p.locator('.mix-cue[aria-current=true] + .tube-save').is_visible()==visible
     touch=p.context.new_cdp_session(p)
     def swipes():
         # Start the gesture above the transport, including when it is visible.
@@ -117,10 +120,12 @@ def run(browser, folder):
     select()
     p.wait_for_function('()=>started.length===1')
     assert ev('started.pop()')==['tH2w6Oxx0kQ',0]
+    arrows(True)
     ev("""window.copies=[{name:'Kansas - Dust in the Wind.MP3',key:'sound'},
                          {name:'kansas-dust-in-the-wind.mp4',key:'video'}]""")
     select()
     playing('video')
+    arrows(False)
     assert ev("stops===1&&played.join()==='video'&&!started.length")
     assert not p.locator('.tube-local :is(canvas,[data-movie=pixels])').count()
     snap('before')
@@ -167,6 +172,7 @@ def run(browser, folder):
     ev("copies.pop()")
     select()
     playing('audio')
+    arrows(False)
     assert ev("movieGain.context.state==='closed'")
     p.wait_for_selector('.tube-art[data-art]')
     assert ev("!started.length&&released.length===1&&played.at(-1)==='sound'")
@@ -180,6 +186,7 @@ def run(browser, folder):
     select()
     p.wait_for_function('()=>started.length===1')
     assert ev("released.length===5&&started.pop()[0]==='tH2w6Oxx0kQ'")
+    arrows(True)
     # A stale file handle and a late lookup must not replace the next player.
     ev("window.hold='play';copies=[{key:'other',name:'other.mp4',source:'tH2w6Oxx0kQ'}]")
     select()
@@ -200,6 +207,11 @@ def run(browser, folder):
     p.wait_for_function("()=>document.querySelector('.tube-local video').currentTime>=140")
     p.tap('.mix-stop')
     assert ev('released.length===7&&!started.length&&!document.querySelector(".tube-local")')
+    ev("copies=[{name:'Saved copy.mp4',key:'direct',source:'astounding'}]")
+    select('spread-sheet-music')
+    playing('video')
+    arrows(False)
+    assert ev("!started.length&&played.at(-1)==='direct'")
     assert seen and not errors, errors
     p.close()
 

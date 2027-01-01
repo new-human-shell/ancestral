@@ -143,7 +143,7 @@ final class TubeEngine {
     // No filenames or free-form URLs enter the command. Prefer H.264 + AAC
     // for phone playback, and require an audio stream for every MP4.
     static List<String> arguments(String source, String format, String bin) {
-        if (!source.matches("[A-Za-z0-9_-]{11}")) throw new IllegalArgumentException("Invalid recording.");
+        if (!TubeMovies.validSource(source)) throw new IllegalArgumentException("Invalid recording.");
         List<String> args = new ArrayList<>(Arrays.asList(
             "--ignore-config", "--no-plugin-dirs", "--no-remote-components", "--no-cache-dir",
             "--no-playlist", "--playlist-items", "1", "--no-simulate", "--match-filters", "!is_live",
@@ -159,7 +159,7 @@ final class TubeEngine {
             Collections.addAll(args, "-f", "bv[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4][vcodec^=avc1]/bv[ext=mp4]+ba[ext=m4a]/b[ext=mp4]",
                     "--merge-output-format", "mp4");
         } else throw new IllegalArgumentException("Choose MP3 or MP4.");
-        Collections.addAll(args, "--", "https://www.youtube.com/watch?v=" + source);
+        Collections.addAll(args, "--", "astounding".equals(source) ? GPTBridge.MOVIE : "https://www.youtube.com/watch?v=" + source);
         return args;
     }
 

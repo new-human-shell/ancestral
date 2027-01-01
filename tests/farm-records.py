@@ -37,13 +37,20 @@ def run(browser):
     assert not p.locator('.mix-stage iframe').count()
     p.evaluate("window.dispatchEvent(new Event('record-closed'))")
     assert query.input_value()=='dont be shy'
-    query.fill('Exodus')
+    for tag in ['Dawkins','Nietzsche','Samuel','Genesis','Exodus','YouTube','Spread Sheet Music','Song of the Sea']:
+        query.fill(tag)
+        assert not p.locator('[data-choice^="record-"]').count(),tag
+    query.fill('When You Believe')
     p.locator('[data-choice=record-el-exodus]').tap()
     assert p.evaluate('recordCalls.at(-1)')==['NieC8KA0EvI',140]
+    assert p.locator('.mix-playing p').inner_text()=='Michelle Pfeiffer & Sally Dworsky'
     p.evaluate("window.dispatchEvent(new Event('record-closed'))")
     query.fill('')
     assert all_songs.get_attribute('aria-pressed')=='true'
     assert p.locator('.mix-filters button').all_inner_texts()==['All','Favorites']
+    credits=p.locator('.mix-cue small').all_inner_texts()
+    assert credits[:5]==['Kansas','Carl Orff','John Cale','Hozier','Michelle Pfeiffer & Sally Dworsky']
+    assert all('·' not in credit for credit in credits)
     assert p.locator('.mix-cue').evaluate_all(
         'rows=>rows.map(row=>row.dataset.choice)'
     )==p.evaluate("Object.keys(FarmRecords.catalog).map(id=>'record-'+id)")
@@ -83,8 +90,10 @@ def run(browser):
     assert liked.get_attribute('aria-pressed')=='true'
     assert p.locator('.mix-cue').count()==1
     assert p.locator('.mix-cue canvas').get_attribute('data-art')=='astounding'
+    assert p.locator('.mix-cue small').inner_text()=='YHWH'
     p.locator('.mix-cue').tap()
     assert p.evaluate('recordCalls.at(-1)')==['astounding',0]
+    assert p.locator('.mix-playing p').inner_text()=='YHWH'
     p.get_by_role('button',name='Close video',exact=True).tap()
     assert p.locator('.mix-stage').is_hidden()
     p.locator('[data-choice=score-back]').tap()

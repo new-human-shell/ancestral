@@ -13,12 +13,16 @@ def run(browser):
     p.context.set_offline(True)
     p.clock.resume()
     p.evaluate("""()=>{
-      window.transfers=[];
+      window.transfers=[];window.scans=[];
+      window.copies=[{name:'carl-orff-o-fortuna.mp3',key:'1'},
+                     {name:'My movie.mp4',source:'vEOZLQ3d1FI',key:'2'}];
       let state={busy:false};
       window.TubeFiles={request(raw){
         const {id,op,...args}=JSON.parse(raw);
         function reply(data){queueMicrotask(()=>window.dispatchEvent(
           new CustomEvent('tubes-reply',{detail:{id,...data}})))}
+        if(op==='inventory'){scans.push(args.sources);return reply({movies:copies});}
+        if(op==='movies')return reply({movies:copies});
         if(op==='folders')return reply({folders:[{key:'downloads',label:'Downloads'}]});
         if(op==='pick')return reply({folder:{key:'a',label:'My music'}});
         if(op==='children')return reply({folders:args.folder==='a'?[{key:'b',label:'Weekend'}]:[]});
@@ -28,7 +32,11 @@ def run(browser):
           state={...args,busy:true,message:'Converting…',percent:60};
         }
         if(op==='cancel')state={busy:false,message:'Cancelled'};
-        if(window.complete)state={...state,busy:false,done:true};
+        if(window.complete){
+          window.complete=false;
+          state={...state,busy:false,done:true};
+          copies.push({key:'3',name:state.name,source:state.source});
+        }
         reply({state});
       }};
       window.AncestralGPT={playRecord:()=>{},stopRecord:()=>{},recordFrame:(...f)=>window.slot=f};
@@ -48,10 +56,22 @@ def run(browser):
 
     tap('[data-app=score]')
     p.wait_for_selector('.mix-row canvas[data-art]')
-    assert p.locator('.mix-row .tube-save').count()==27
+    assert p.evaluate('scans.length===1 && new Set(scans[0]).size===28')
+    def arrow(key):
+        return p.locator('[data-choice=record-el-'+key+'] + .tube-save')
+    assert p.locator('.mix-row .tube-save:visible').count()==26
+    assert arrow('nietzsche').is_hidden() and arrow('samuel').is_hidden()
+    assert arrow('spread-sheet-music').is_visible()
     assert p.locator('.mix-list .mix-like').count()==28
     snap('shelf')
+    tap('[data-choice=record-el-nietzsche] ~ .mix-like')
+    tap('[data-choice=score-liked]')
+    assert arrow('nietzsche').is_hidden() and p.locator('.mix-cue small').inner_text()=='Carl Orff'
+    tap('[data-choice=score-all]')
+    p.evaluate("copies.shift();document.dispatchEvent(new Event('visibilitychange'))")
+    assert arrow('nietzsche').is_visible() and arrow('samuel').is_hidden()
     tap('.mix-row .tube-save')
+    assert p.locator('.tube-heading small').inner_text()=='Kansas'
     snap('choice')
     tap('[data-format=mp3]')
     assert not p.locator('.tube-fix').count()
@@ -94,6 +114,7 @@ def run(browser):
     p.evaluate('window.complete=true')
     p.wait_for_function("()=>document.querySelector('.tube-status')?.textContent==='Saved'")
     tap('.tube-end')
+    assert arrow('chandelier').is_hidden() and p.locator('.mix-playing .tube-save').is_hidden()
     back()
     tap('.mix-row .tube-save')
     tap('[data-format=mp3]')
@@ -106,8 +127,11 @@ def run(browser):
     assert p.evaluate('transfers.at(-1)')==dict(source='tH2w6Oxx0kQ',format='mp3',
                                                name='kansas-dust-in-the-wind.mp3',folder='music')
     back()
-    tap('.mix-row .tube-save')
+    p.evaluate('window.complete=true')
+    arrow('dawkins').wait_for(state='hidden')
+    arrow('spread-sheet-music').tap()
     tap('[data-format=mp3]')
+    assert p.locator('.tube-preview').inner_text()=='yhwh-astounding.mp3'
     assert p.locator('.tube-destination span').inner_text()=='Weekend'
     for w,h in ((320,568),(736,380),(390,844)):
         p.set_viewport_size(dict(width=w,height=h))

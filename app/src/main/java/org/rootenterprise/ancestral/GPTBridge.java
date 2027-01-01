@@ -211,13 +211,12 @@ final class GPTBridge {
         }
     }
     private static final int COVER=1853;
-    private static final String MOVIE="https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4";
+    static final String MOVIE="https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4";
     // The game owns the Library controls. The isolated player has no game,
     // file or account bridges, and only covers the slot measured by the page.
     private Record record;
     private static boolean validRecord(String source,int offset){
-        return source!=null && ("astounding".equals(source)||source.matches("[A-Za-z0-9_-]{11}"))
-                && offset>=0 && offset<=86400;
+        return TubeMovies.validSource(source) && offset>=0 && offset<=86400;
     }
     @JavascriptInterface public void playRecord(String source,int offset){
         if(!validRecord(source,offset))return;

@@ -18,6 +18,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +35,10 @@ final class TubeMovies {
     private boolean closed;
 
     TubeMovies(Context context) { this.context = context; }
+
+    static boolean validSource(String source) {
+        return source != null && ("astounding".equals(source) || source.matches("[A-Za-z0-9_-]{11}"));
+    }
 
     private static SharedPreferences saved(Context context) {
         return context.getSharedPreferences("tubes-recordings", Context.MODE_PRIVATE);
@@ -102,10 +107,7 @@ final class TubeMovies {
         } catch (RuntimeException ignored) { /* Other collections may still be readable. */ }
     }
 
-    JSONArray list(String source) throws Exception {
-        if (!source.matches("[A-Za-z0-9_-]{11}")) return new JSONArray();
-        Map<Uri, Movie> found = new LinkedHashMap<>();
-        SharedPreferences prefs = saved(context);
+    private void addSaved(Map<Uri, Movie> found, SharedPreferences prefs, String source) {
         for (String ext : new String[]{".mp4", ".mp3"}) {
             String raw = prefs.getString(source + ext, null);
             if (raw == null) continue;
@@ -119,7 +121,22 @@ final class TubeMovies {
                         && name.toLowerCase(Locale.ROOT).endsWith(ext)) found.put(identity(uri), new Movie(uri, name, size));
             } catch (RuntimeException ignored) { /* Removed or no longer shared with this app. */ }
         }
+    }
 
+    JSONArray list(JSONArray sources, boolean inventory) throws Exception {
+        if (sources == null || sources.length() < 1 || sources.length() > 128) return new JSONArray();
+        LinkedHashSet<String> ids = new LinkedHashSet<>();
+        for (int i = 0; i < sources.length(); i++) {
+            Object id = sources.opt(i);
+            if (!(id instanceof String) || !validSource((String)id)) return new JSONArray();
+            ids.add((String)id);
+        }
+        Map<Uri, Movie> found = new LinkedHashMap<>();
+        SharedPreferences prefs = saved(context);
+        for (String source : ids) {
+            if (Thread.currentThread().isInterrupted()) return new JSONArray();
+            addSaved(found, prefs, source);
+        }
         scan(found, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, TubeFolders.MOVIES_PATH);
         scan(found, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, TubeFolders.MUSIC_PATH);
         String legacy = Environment.DIRECTORY_DOWNLOADS + "/";
@@ -133,19 +150,23 @@ final class TubeMovies {
         Map<Uri, String> owners = new HashMap<>();
         for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
             String id = e.getKey();
-            if (!(e.getValue() instanceof String) || id.length() != 15) continue;
+            if (!(e.getValue() instanceof String) || id.length() <= 4) continue;
+            String source = id.substring(0, id.length() - 4);
+            if (!validSource(source)) continue;
             Uri uri = identity(Uri.parse((String)e.getValue()));
             Movie movie = found.get(uri);
             if (movie != null && movie.size == prefs.getLong(id + ".size", -1) && id.endsWith(movie.ext))
-                owners.put(uri, id.substring(0, 11));
+                owners.put(uri, source);
         }
         Map<String, Movie> next = new HashMap<>();
         JSONArray rows = new JSONArray();
         for (Movie movie : found.values()) {
-            String key = UUID.randomUUID().toString();
-            next.put(key, movie);
+            String key = inventory ? Integer.toString(rows.length()) : UUID.randomUUID().toString();
+            if (!inventory) next.put(key, movie);
             rows.put(new JSONObject().put("key", key).put("name", movie.name).put("source", owners.get(identity(movie.uri))));
         }
+        // Shelf row numbers are not playback handles. Keep outstanding selections.
+        if (inventory) return rows;
         synchronized (this) {
             if (closed) return new JSONArray();
             choices.clear();

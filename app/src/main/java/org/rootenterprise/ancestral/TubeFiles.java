@@ -6,6 +6,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Only the packaged library has this bridge. The YouTube player remains isolated. */
@@ -14,6 +15,8 @@ final class TubeFiles {
     private final Activity host;
     private final WebView web;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    // A slow Files provider on the shelf must not delay the selected song.
+    private final ExecutorService inventory = Executors.newSingleThreadExecutor();
     final TubeMovies movies;
     private String picking;
 
@@ -23,7 +26,7 @@ final class TubeFiles {
         movies = new TubeMovies(host.getApplicationContext());
     }
 
-    void close() { worker.shutdownNow(); movies.close(); }
+    void close() { worker.shutdownNow(); inventory.shutdownNow(); movies.close(); }
 
     private boolean active() {
         return !worker.isShutdown() && !host.isFinishing() && !host.isDestroyed()
@@ -58,11 +61,13 @@ final class TubeFiles {
                 reply(id, "released", true);
                 return;
             }
-            if ("movies".equals(op) || "play".equals(op)) {
-                worker.execute(() -> {
+            boolean shelf = "inventory".equals(op);
+            if (shelf || "movies".equals(op) || "play".equals(op)) {
+                (shelf ? inventory : worker).execute(() -> {
                     try {
-                        if ("movies".equals(op)) reply(id, "movies", movies.list(payload.optString("source")));
-                        else reply(id, "url", movies.play(payload.optString("key")));
+                        if ("play".equals(op)) reply(id, "url", movies.play(payload.optString("key")));
+                        else reply(id, "movies", movies.list(shelf ? payload.optJSONArray("sources")
+                                : new JSONArray().put(payload.opt("source")), shelf));
                     } catch (Exception missing) { reply(id, "error", "Recording unavailable."); }
                 });
                 return;

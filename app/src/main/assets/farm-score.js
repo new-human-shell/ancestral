@@ -1508,7 +1508,7 @@ window.FarmScore=(()=>{
       find('.mix-cover').hidden=show;find('.mix-photo').hidden=true;
       modal.scrollTop=0;
       if(!keep){search.value='';favorites=false;}
-      if(show){tracks();list.scrollTop=0;}
+      if(show){tracks();list.scrollTop=0;downloads.scan?.();}
       else list.replaceChildren();
     }
     const screens=[];
@@ -1560,7 +1560,7 @@ window.FarmScore=(()=>{
         shelf.classList.remove('mix-live');
         cache.get(current.id)?.firstChild.setAttribute('aria-current','true');
         sync(true);
-      });
+      },downloads.setLocal);
       sync();
     }
     function trackRow(id){
@@ -1568,7 +1568,7 @@ window.FarmScore=(()=>{
       const {title,where,source}=collection[id],row=document.createElement('div');
       row.className='mix-row';
       row.innerHTML='<button type="button" class="mix-cue" data-choice="'+(source?'record-':'cue-')+id+'">'+
-        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+(source?(source==='astounding'?' · Video':' · YouTube'):'')+
+        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+
         '</small></span></button><button type="button" class="mix-like"></button>';
       row.firstChild.onclick=()=>{
         if(source){record(id);return;}
@@ -1576,9 +1576,9 @@ window.FarmScore=(()=>{
         remember();libraryMode(false);select(id);
       };
       row.lastChild.onclick=()=>favorite(id);
-      if(source&&source!=='astounding'){
+      if(source){
         const save=downloads.button();
-        if(save){downloads.bind(save,records[id]);row.lastChild.before(save);row.classList.add('mix-saveable');}
+        if(save){downloads.bind(save,records[id]);row.lastChild.before(save);}
       }
       const cover=row.querySelector('canvas');
       if(source)FarmRecords.art(cover,records[id]);
@@ -1591,7 +1591,7 @@ window.FarmScore=(()=>{
       const query=clean(search.value),terms=query.split(' ');
       // Keep game music searchable and preserve previously saved favorites.
       const rows=(favorites||query?allIds:elIds).filter(id=>{
-        const {title,where,voices}=collection[id];
+        const {title,where,voices=[]}=collection[id];
         const words=clean([title,where,...voices].join(' '));
         return (!favorites||hearts.has(id))&&terms.every(term=>words.includes(term));
       });

@@ -12,6 +12,11 @@ private struct TubeFailure: LocalizedError {
 // This inventory never accepts a path or a file URL from JavaScript. Custom
 // folders are only reopened for a file we saved for this particular video.
 struct TubeMovie: Sendable {
+    static let movie = "https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4"
+    static func validSource(_ source: String) -> Bool {
+        source == "astounding" || source.range(of:#"\A[A-Za-z0-9_-]{11}\z"#,options:.regularExpression) != nil
+    }
+
     static let locations = ["movies":"Movies/Ancestral", "music":"Music/Ancestral", "downloads":"Downloads"]
     static func location(_ key: String) -> URL? {
         guard let path = locations[key] else { return nil }
@@ -64,7 +69,7 @@ struct TubeMovie: Sendable {
     }
 
     // An async non-actor function keeps directory and provider I/O off the UI.
-    static func scan(_ source: String, grants: [String:Data]) async -> [TubeMovie] {
+    static func scan(_ sources: Set<String>, grants: [String:Data]) async -> [TubeMovie] {
         let saved = receipts
         var index = [String:Receipt]()
         for item in saved { index[item.folder + "/" + item.name] = item }
@@ -73,14 +78,19 @@ struct TubeMovie: Sendable {
             guard !seen.contains(file.path), let info = attributes(file), let size = info.fileSize else { return }
             let receipt = index[key + "/" + file.lastPathComponent]
             let owner = receipt?.size == size && receipt?.modified == info.contentModificationDate ? receipt?.source : nil
-            if scope != nil && owner != source { return }
+            if scope != nil {
+                guard let owner, sources.contains(owner) else { return }
+            }
             seen.insert(file.path)
             found.append(TubeMovie(url:file,scope:scope,size:size,modified:info.contentModificationDate,source:owner))
         }
         // Look up known names directly, even in folders too large to enumerate.
-        for item in saved.filter({ $0.source == source }).prefix(16) {
-            guard !Task.isCancelled, item.name == (item.name as NSString).lastPathComponent,
+        var checked = [String:Int]()
+        for item in saved where sources.contains(item.source) {
+            guard !Task.isCancelled else { return [] }
+            guard checked[item.source,default:0] < 16, item.name == (item.name as NSString).lastPathComponent,
                   !item.name.contains("/") else { continue }
+            checked[item.source,default:0] += 1
             if let folder = location(item.folder) {
                 add(folder.appendingPathComponent(item.name), key:item.folder)
             } else if let bookmark = grants[item.folder] {
@@ -154,10 +164,12 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
         set { UserDefaults.standard.set(newValue, forKey:settings) }
     }
     private var scan: Task<Void,Never>?
+    private var inventory: Task<Void,Never>?
     private var candidates = [String:TubeMovie]()
     private(set) var playing = [String:TubeMovie]()
     func clearPlayback() {
         scan?.cancel()
+        inventory?.cancel()
         candidates.removeAll()
         playing.removeAll()
     }
@@ -177,25 +189,28 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
             reply(result)
         }
         switch op {
-        case "movies":
-            guard let source = body["source"] as? String,
-                  source.range(of:#"\A[A-Za-z0-9_-]{11}\z"#,options:.regularExpression) != nil
+        case "movies", "inventory":
+            let shelf = op == "inventory"
+            let requested = shelf ? (body["sources"] as? [String]) : (body["source"] as? String).map { [$0] }
+            guard let sources = requested, (1...128).contains(sources.count),
+                  sources.allSatisfy(TubeMovie.validSource)
             else { send(["movies":[]]); return }
-            scan?.cancel()
-            candidates.removeAll()
+            if shelf { inventory?.cancel() }
+            else { scan?.cancel(); candidates.removeAll() }
             let grants = folders.compactMapValues { $0["bookmark"] as? Data }
-            scan = Task {
-                let files = await TubeMovie.scan(source,grants:grants)
+            let lookup = Task {
+                let files = await TubeMovie.scan(Set(sources),grants:grants)
                 guard !Task.isCancelled else { send(["movies":[]]); return }
-                let result = files.map { file -> [String:String] in
-                    let key = UUID().uuidString
-                    self.candidates[key] = file
+                let result = files.enumerated().map { index, file -> [String:String] in
+                    let key = shelf ? String(index) : UUID().uuidString
+                    if !shelf { self.candidates[key] = file }
                     var row = ["key":key,"name":file.url.lastPathComponent]
                     row["source"] = file.source
                     return row
                 }
                 send(["movies":result])
             }
+            if shelf { inventory = lookup } else { scan = lookup }
         case "play":
             guard let key = body["key"] as? String, let file = candidates.removeValue(forKey:key)
             else { send(["error":"File unavailable."]); return }
@@ -223,8 +238,7 @@ final class TubeFiles: NSObject, UIDocumentPickerDelegate {
         case "start":
             guard task == nil else { send(["error":"Finish the current download first."]); return }
             guard UIApplication.shared.applicationState == .active,
-                  let source = body["source"] as? String,
-                  source.range(of:#"\A[A-Za-z0-9_-]{11}\z"#, options:.regularExpression) != nil,
+                  let source = body["source"] as? String, TubeMovie.validSource(source),
                   let format = body["format"] as? String, ["mp3", "mp4"].contains(format),
                   let name = body["name"] as? String, name.utf8.count <= 184, !name.hasPrefix("."),
                   name.hasSuffix("." + format), name == (name as NSString).lastPathComponent,
@@ -345,7 +359,8 @@ private enum TubeTransfer {
         try files.createDirectory(at:directory, withIntermediateDirectories:true)
         defer { try? files.removeItem(at:directory) }
         try Task.checkCancellation()
-        let result = YTDLFetch("https://www.youtube.com/watch?v=" + source, directory.path,
+        let link = source == "astounding" ? TubeMovie.movie : "https://www.youtube.com/watch?v=" + source
+        let result = YTDLFetch(link, directory.path,
                                format == "mp3" ? "mp3" : "best") { value, message in
             guard !Task.isCancelled else { return false }
             update(value, message)

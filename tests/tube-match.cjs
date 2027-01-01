@@ -46,6 +46,14 @@ for(const format of ['mp4','mp3']){
   assert.equal(matchMovie({...track,title:'Sun'},[make('Sun'),make('Television - Sun'),make('Tele - Sunset')],format),null);
 }
 const t=tracks[0],video=file('custom.mp4',t.source);
+const song=window.FarmRecords.catalog['el-exodus'];
+for(const old of ['Song of the Sea - When You Believe.mp4','song-of-the-sea-when-you-believe.mp3']){
+  const copy=file(old);
+  assert.equal(matchMovie(song,[copy],old.slice(-3)),copy);
+}
+const direct=window.FarmRecords.catalog['el-spread-sheet-music'];
+assert.equal(matchMovie(direct,[file('yhwh-astounding.mp4')])?.name,'yhwh-astounding.mp4');
+assert.equal(matchMovie(direct,[file('other-band-astounding.mp4')]),null);
 assert.equal(matchMovie(t,[file('custom.mp3',t.source),video]),video);
 assert.equal(matchMovie(t,undefined),null);
 console.log('PASS Tubes replay matching, '+tracks.length+' recordings, both formats, duplicate and renamed files, conflicts and ambiguity.');

@@ -28,10 +28,12 @@ window.FarmTubes=(()=>{
   // Tubes remembered IDs. Never use a filename as a path or ask YouTube.
   function matchMovie(track,movies,format='mp4'){
     const {source,title,where}=track;
-    if(!/^[\w-]{11}$/.test(source)||!Array.isArray(movies)||!['mp4','mp3'].includes(format))return null;
-    const artist=where.split(' · ')[0],original=artist+' - '+title;
-    const names=[false,true].map(fix=>filename(original,format,fix).slice(0,-4).toLowerCase());
-    const fixedId=fixNames(source).replace(/^-|-$/g,'');
+    if((source!=='astounding'&&!/^[\w-]{11}$/.test(source))||!Array.isArray(movies)||!['mp4','mp3'].includes(format))return null;
+    const artist=where.split(' · ')[0],credits=[artist];
+    // Recognize files saved under the old credit without showing it in Tubes.
+    if(source==='NieC8KA0EvI')credits.push('Song of the Sea');
+    const names=credits.flatMap(by=>[false,true].map(fix=>filename(by+' - '+title,format,fix).slice(0,-4).toLowerCase()));
+    const hasId=source!=='astounding',fixedId=hasId?fixNames(source).replace(/^-|-$/g,''):'';
     const words=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’‘]/g,'')
       .replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     const song=words(title),by=words(artist),parts=song.split(' ');
@@ -39,7 +41,7 @@ window.FarmTubes=(()=>{
     function score(stem){
       const tagged=stem.match(/\[([\w-]{11})\]/);
       if(tagged)return tagged[1]===source?120:0;
-      if(stem.split(/[^\w-]+/).includes(source)||stem.endsWith('-'+source))return 120;
+      if(hasId&&(stem.split(/[^\w-]+/).includes(source)||stem.endsWith('-'+source)))return 120;
       if(names.includes(stem.toLowerCase()))return 110;
       // fixnames drops brackets, folds case and turns underscores into dashes.
       if(fixedId.length>=8&&(stem===fixedId||stem.endsWith('-'+fixedId)))return 105;
@@ -116,7 +118,7 @@ window.FarmTubes=(()=>{
   }
   // No network request while looking for a local copy. A slow file provider
   // must not block streaming or take over a newer selection when it replies.
-  function replay(stage,track,stream){
+  function replay(stage,track,stream,onLocal){
     let stopped=false,player,timer,release,choices=[];
     const active=()=>!stopped&&stage.isConnected&&modal.open;
     function clear(){
@@ -132,7 +134,7 @@ window.FarmTubes=(()=>{
     }
     function remote(){
       if(!active())return;
-      stop();stream();
+      stop();onLocal?.(track.source,false);stream();
     }
     async function next(){
       if(!active())return;
@@ -148,7 +150,10 @@ window.FarmTubes=(()=>{
         release=revoke;
         clearTimeout(timer);
         timer=setTimeout(next,3500);
-        player=FarmHomeMovies.inline(stage,track,url,()=>clearTimeout(timer),next);
+        player=FarmHomeMovies.inline(stage,track,url,()=>{
+          clearTimeout(timer);
+          if(active())onLocal?.(track.source,true);
+        },next);
       }catch{next();}
     }
     timer=setTimeout(remote,1800);
@@ -175,19 +180,47 @@ window.FarmTubes=(()=>{
     let generation=0,poll,disposed=false,state={},pending=false,revision=0;
     const active=()=>!disposed&&root.isConnected&&modal.open;
     const currentTrack=()=>Object.values(records).find(t=>t.source===state.source);
+    // Rows can be detached by search or Favorites. Keep them and the reused
+    // player button in sync without redrawing the list or moving its scroll.
+    const buttons=new Map(),local=new Set();
+    let scanning;
+    function setLocal(source,saved){
+      scanning?.delete(source);
+      if(saved)local.add(source);else local.delete(source);
+      for(const [b,id] of buttons)if(id===source)b.hidden=saved;
+    }
+    async function scan(){
+      if(!active()||document.hidden||root.querySelector('.mix-library').hidden)return;
+      // One metadata scan for the shelf. A more recent play or save wins
+      // over the initial snapshot, even if a Files provider is slow.
+      const pendingSources=scanning=new Set(Object.values(records).map(t=>t.source));
+      try{
+        const {movies}=await request('inventory',{sources:[...pendingSources]});
+        if(!Array.isArray(movies))return;
+        for(const track of Object.values(records)){
+          if(!active()||scanning!==pendingSources)return;
+          if(!pendingSources.has(track.source))continue;
+          setLocal(track.source,!!(matchMovie(track,movies,'mp4')||matchMovie(track,movies,'mp3')));
+          if(movies.length>100)await new Promise(resolve=>requestAnimationFrame(resolve));
+        }
+      }catch{/* Leave downloads available if the file provider is unavailable. */}
+      finally{if(scanning===pendingSources)scanning=null;}
+    }
+    document.addEventListener('visibilitychange',scan);
     function button(){
       const b=document.createElement('button');
       b.type='button';b.className='tube-save';b.innerHTML=arrow;
       return b;
     }
     function bind(b,track){
-      b.hidden=track.source==='astounding';
+      buttons.set(b,track.source);
+      b.hidden=local.has(track.source);
       b.title='Download '+track.title;
       b.setAttribute('aria-label',b.title);
       b.onclick=()=>open(track,b);
     }
     function open(track,b){
-      if(!track||track.source==='astounding'||pending)return;
+      if(!track||pending)return;
       item=track;trigger=b;scroll=modal.scrollTop;
       original=track.where.split(' · ')[0]+' - '+track.title;
       format='';path=[];
@@ -261,6 +294,7 @@ window.FarmTubes=(()=>{
           const answer=await request('start',{source:item.source,format,name:filename(original,format,true),folder:folder.key});
           if(!active())return;
           state=answer.state;
+          if(state.done)setLocal(state.source,true);
           if(generation===token)showTransfer();
           update();
         }catch(e){if(active()&&token===generation)message(e.message);}
@@ -357,12 +391,15 @@ window.FarmTubes=(()=>{
       try{
         const next=(await request('state')).state;
         if(!active()||pending||rev!==revision)return;
+        if(state.busy&&next.done)setLocal(next.source,true);
         if(state.busy&&!next.busy&&page!=='transfer')toast(next.done?'Saved '+next.name:next.message);
         state=next;update();
       }catch(e){if(state.busy&&active())poll=setTimeout(check,2000);}
     }
     check();
-    return {button,bind,back,dispose(){disposed=true;clearTimeout(poll);}};
+    return {button,bind,back,scan,setLocal,dispose(){
+      disposed=true;clearTimeout(poll);document.removeEventListener('visibilitychange',scan);
+    }};
   }
   return {attach,fixNames,filename,matchMovie,replay};
 })();

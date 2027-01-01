@@ -3,12 +3,13 @@
    Only an explicit play or download request contacts the selected recording's host. */
 'use strict';
 window.FarmRecords=(()=>{
+  // Keep the original keys for saved hearts and custom covers.
   const entries=[
-    ["dawkins","Dust in the Wind","Kansas · Dawkins","tH2w6Oxx0kQ"],
-    ["nietzsche","O Fortuna","Carl Orff · Nietzsche","GXFSK0ogeg4"],
-    ["samuel","Hallelujah","John Cale · Samuel","vEOZLQ3d1FI"],
-    ["genesis","Take Me to Church","Hozier · Genesis","PVjiKRfKpPI"],
-    ["exodus","When You Believe","Song of the Sea · Exodus","NieC8KA0EvI",140],
+    ["dawkins","Dust in the Wind","Kansas","tH2w6Oxx0kQ"],
+    ["nietzsche","O Fortuna","Carl Orff","GXFSK0ogeg4"],
+    ["samuel","Hallelujah","John Cale","vEOZLQ3d1FI"],
+    ["genesis","Take Me to Church","Hozier","PVjiKRfKpPI"],
+    ["exodus","When You Believe","Michelle Pfeiffer & Sally Dworsky","NieC8KA0EvI",140],
     ["chandelier","Chandelier","Sia","2vjPBrBU-TM"],
     ["alive","Alive","Sia","t2NgsJrrAyM"],
     ["bird-set-free","Bird Set Free","Sia","KrT_0J6m6y8"],
@@ -24,7 +25,7 @@ window.FarmRecords=(()=>{
     ["trouble","Trouble","Cat Stevens","R2O3Se5024s"],
     ["dont-be-shy","Don’t Be Shy","Cat Stevens","TyEgdgm3vBI"],
     ["for-the-damaged-coda","For the Damaged Coda","Blonde Redhead","5SSdvNcAagI"],
-    ["spread-sheet-music","Astounding","YHWH · Spread Sheet Music","astounding"],
+    ["spread-sheet-music","Astounding","YHWH","astounding"],
     ["sabaton-night-witches","Night Witches","Sabaton","jcemHIqmkYI"],
     ["sabaton-ghost-division","Ghost Division","Sabaton","ICfzQVh3lvs"],
     ["sabaton-great-war","Great War","Sabaton","HkbG39-T4H0"],
@@ -35,7 +36,7 @@ window.FarmRecords=(()=>{
   ];
   const catalog=Object.fromEntries(entries.map(([key,title,where,source,start=0],i)=>{
     const id='el-'+key;
-    return [id,{id,title,where,source,start,index:i,voices:['YHWH','El',source==='astounding'?'video':'YouTube']}];
+    return [id,{id,title,where,source,start,index:i}];
   }));
   const movie='https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4';
 
@@ -140,7 +141,7 @@ window.FarmRecords=(()=>{
   }
   // Never load third-party scripts into the game. Native apps show an isolated
   // WebView. Browser playback uses the official, visible cross-origin player.
-  function play(root,track,back){
+  function play(root,track,back,onLocal){
     const pane=root.querySelector('.mix-record'),movieTrack=track.source==='astounding';
     pane.hidden=false;pane.dataset.score='mute';
     pane.querySelector('h3').textContent=track.title;
@@ -181,7 +182,7 @@ window.FarmRecords=(()=>{
     }
     pane.querySelector('.mix-stop').onclick=()=>done();
     original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
-    original.title=movieTrack?'Open video':'Open YouTube';
+    original.title='Open original recording';
     original.setAttribute('aria-label',original.title);
     original.hidden=native&&!bridge.openRecord;
     original.onclick=native?e=>{
@@ -200,11 +201,11 @@ window.FarmRecords=(()=>{
         if(movieTrack){
           const v=document.createElement('video');
           v.playsInline=true;v.controls=true;v.src=movie;
-          v.onerror=()=>{if(v.isConnected)toast('Could not stream the video. Try Open video.');};
+          v.onerror=()=>{if(v.isConnected)toast('Could not stream the video. Try Open original recording.');};
           stage.append(v);v.play().catch(()=>{});
         }else{
           const f=document.createElement('iframe');
-          f.title=track.title+' · YouTube';f.referrerPolicy='strict-origin-when-cross-origin';
+          f.title=track.title;f.referrerPolicy='strict-origin-when-cross-origin';
           f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
           f.sandbox='allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
           f.src='https://www.youtube-nocookie.com/embed/'+track.source+'?playsinline=1&autoplay=1&start='+track.start;
@@ -212,7 +213,7 @@ window.FarmRecords=(()=>{
         }
       }
     }
-    if(!movieTrack&&window.TubeFiles?.request)stopLocal=FarmTubes.replay(stage,track,stream);
+    if(window.TubeFiles?.request)stopLocal=FarmTubes.replay(stage,track,stream,onLocal);
     else stream();
     return done;
   }

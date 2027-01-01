@@ -68,8 +68,8 @@ public final class TubeService extends Service {
 
     static synchronized void start(Context context, String source, String format, String name, String folder) {
         if (active != null) throw new IllegalStateException("Finish or cancel the current download first.");
-        if (source == null || !source.matches("[A-Za-z0-9_-]{11}"))
-            throw new IllegalArgumentException("Choose a YouTube recording.");
+        if (!TubeMovies.validSource(source))
+            throw new IllegalArgumentException("Choose a recording.");
         if (!"mp3".equals(format) && !"mp4".equals(format))
             throw new IllegalArgumentException("Choose MP3 or MP4.");
         if (name == null || !name.endsWith("." + format) || name.startsWith(".") ||
