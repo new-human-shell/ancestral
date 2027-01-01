@@ -570,7 +570,7 @@ window.FarmSixQuest=(()=>{
       root.append(library);controls.inert=true;
       const title=document.createElement('h3');title.textContent='Six Feet Apart · Story saves';library.append(title);
       const status=document.createElement('p');status.className='six-save-status';
-      const action=controls.querySelector('.sb-panel[data-final-stage="action"]');
+      const action=controls.querySelector('.sb-panel:is([data-final-stage=action],[data-final-stage=giftTalk],[data-final-stage=gift]):not([data-finished])');
       status.setAttribute('role','status');status.textContent=message||(picking?'Where would you like to start?':
         action?'Paused. Saving now returns you to the start of this turn.':'Your game is paused.');
       library.append(status);
@@ -647,7 +647,7 @@ window.FarmSixQuest=(()=>{
         college:'Routes',board:'The switchboard',nameless:'The other Friday',
         netanyahu:'Final battle',officer:'Earlier battles',
         'attack-proxy':'Netanyahu','attack-bailiff':'The Bailiff','attack-chains':'Netanyahu',
-        'attack-typesetter':'The Typesetter','attack-necromancy':'Netanyahu','attack-samson':'Last resort',octet:'The party'
+        'attack-typesetter':'The Typesetter','attack-necromancy':'Netanyahu','attack-samson':'Last resort','attack-gift':'YHWH',octet:'The party'
       };
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
       const panels=chapters.map(([section,entries],index)=>{
@@ -717,11 +717,11 @@ window.FarmSixQuest=(()=>{
             },'six-attack-link');
           }
           if(id.startsWith('attack-')||id==='octet'){
-            const seconds=reduced ? .5 : id==='octet'?4:FarmSixInvocations.duration(id.slice(7))/1000;
+            const seconds=id==='attack-gift'?FarmSixFinal.giftSeconds:reduced ? .5 : id==='octet'?4:FarmSixInvocations.duration(id.slice(7))/1000;
             const time=document.createElement('small');
             time.textContent=seconds.toFixed(1)+' s';b.append(time);
             b.setAttribute('aria-label',label);
-            b.setAttribute('aria-description',seconds+' seconds'+(reduced?' with reduced motion':''));
+            b.setAttribute('aria-description',seconds+' seconds'+(id==='attack-gift'?' plus dialogue and celebration':reduced?' with reduced motion':''));
           }
           if(id.startsWith('dean-')&&label.includes(' · ')){
             const office=FarmSixDeans.offices[id.slice(5)];

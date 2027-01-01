@@ -78,6 +78,8 @@ CASES = {
     'six-pause': 'farm-six-battle.js',
     'six-skirmishes': 'farm-six-battle.js farm-six-walk.js',
     'six-octet': 'farm-six-ascension.js farm-six-final.js farm-six-college.js',
+    'six-coda': 'farm-six-coda.js farm-six-music.js farm-six-synth.js',
+    'six-gift': 'farm-six-final.js farm-six-gift.js farm-six-mantle.js farm-six-celebration.js',
     'six-regent': 'farm-six-regent.js farm-six-ascension.js art/side-b-regent.webp art/regent-face.webp',
     'six-invocations': 'farm-six-tableaux.js farm-six-invocations.js farm-six-forge.js farm-six-revenant.js art/side-b-gurion.webp',
     'six-party-resume': 'farm-six-final.js farm-six-battle.js',

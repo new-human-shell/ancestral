@@ -61,7 +61,7 @@ def run(browser):
         const neutral=draw(portrait),fallback=draw(portrait,null);
         check(fallback.hash!==neutral.hash&&draw(portrait).hash===neutral.hash,
               'Face atlas failed to replace the fallback painting');
-        const looks=['glare','smirk','sideEye','command','sneer','appraise','disdain'];
+        const looks=['glare','smirk','sideEye','command','sneer','appraise','disdain','bemused','caught'];
         const posed=looks.map(expression=>{
           check(draw({...portrait,expression,expressionAmount:0}).hash===neutral.hash,
                 'Expression appeared before cue '+expression);
@@ -75,6 +75,11 @@ def run(browser):
         check(lead.hash!==neutral.hash&&delta(lead,neutral,'head','body',[0,103,91])<.01,
               'Gaze did not move before the head');
         check(delta(lead,turn,'head','body',[0,103,91])>6,'Head failed to follow gaze');
+        const start=lookAt("bemused",.72),end=lookAt("bemused",.99);
+        check(start.hash!==end.hash&&delta(start,end,"head","body",[0,101,91])<.01,
+              "Smile failed to change independently of the skull");
+        const caught={...portrait,expression:"caught",expressionAmount:.94};
+        check(draw(caught).hash!==draw({...caught,constrict:1}).hash,"Lost the flush");
         const down=draw({...portrait,entranceAge:6.8}),up=draw({...portrait,entranceAge:7.86});
         check(down.project('head',[0,103,91])[1]>up.project('head',[0,103,91])[1]+12,
               'Entrance lost the chin lift');
@@ -134,7 +139,7 @@ def run(browser):
     page.add_script_tag(content=(ASSETS / 'farm-six-regent.js').read_text())
     assert page.evaluate("FarmSixRegent.draw(null,352,216,{},null)===null")
     page.close()
-    print('PASS 3D views, vertical hover, seven portrait cues, eye lead, chin lift, targeted recoil, handset, still, grasp, spell, phase II, resume and no WebGL:', *counts)
+    print('PASS 3D views, vertical hover, nine portrait cues, eye lead, chin lift, targeted recoil, handset, still, grasp, spell, phase II, resume and no WebGL:', *counts)
 
 
 if __name__ == '__main__':

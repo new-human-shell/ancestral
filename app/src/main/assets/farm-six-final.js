@@ -56,6 +56,7 @@ window.FarmSixFinal=(()=>{
       ['elsevier','Elsevier',23,'Jason','You want me to review it? I wrote the fucking thing.'],
       ['paywall','PAYWALL',61,'Maxwell','Good news. The abstract is free.'],
       ['necromancy','Necromancy',20,'David Ben-Gurion','Who the hell are you?','Netanyahu','Your successor. Several times.'],
+      ['mowing','Mowing the Lawn',29,'Jarrod','Dude, get down.'],
       ['samson','The Samson Option',128,'YHWH','Get behind me. Both hands over her ears.']
     ],
     [
@@ -72,16 +73,46 @@ window.FarmSixFinal=(()=>{
       ['goyslop','Goyslop',21,'GPT','I have now seen the same sandwich being made 400 times.'],
       ['mossad','Mossad',25,'Jarrod','He knows what we’re gonna do. Do something stupid.'],
       ['idf','IDF',78,'Ramya','Two passes. Stay down till you hear the second one.'],
+      ['mowing','Mowing the Lawn',34,'Jarrod','Dude, get down.'],
       ['samson','The Samson Option',148,'Luna','Daddy? You can squeeze back now.']
     ]
   ];
   const hpFor=phase=>phase===1?855:1012;
+  const giftName='Gift of Yahweh',giftSeconds=28,giftImpact=14.04,weakLimit=8;
+  const opening=[
+    ['yhwh','Hey. Hey, Abe.'],
+    ['yhwh','What did you say this guy’s name was again?'],
+    ['jason','Have you not been paying attention?'],
+    ['yhwh','What?'],
+    ['jason','What do you mean, what?'],
+    ['yhwh','I’ve been hitting him.'],
+    ['jason','Netanyahu.'],
+    ['yhwh','Netanyahu?'],
+    ['jason','Yes, Netanyahu.'],
+    ['yhwh','Gift of Yahweh?'],
+    ['jason','Yeah.'],
+    ['yhwh','Are you saying this motherfucker’s blaming me for all this?'],
+    ['jarrod','Kind of.'],
+    ['yhwh','Gift of Yahweh, my ass.'],
+    ['yhwh','I’ll show you Gift of Yahweh.']
+  ];
+  const closing=[
+    ['yhwh','Benjamin.',2.6],
+    ['','…',1],
+    ['jarrod','Who’s that for?'],
+    ['yhwh','It’s a pun.'],
+    ['jason','No, who gets it?'],
+    ['yhwh','Apparently nobody.']
+  ];
   // Older saves predate the battle journal. Unknown or incomplete entries
   // can safely restart at the bridge without breaking the rest of the story.
   function valid(file){
     if(![1,2].includes(file?.v)||![1,2].includes(file.phase))return false;
     const int=(n,lo,hi)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
     const legacy=file.v===1;
+    if(file.giftReady!==undefined&&typeof file.giftReady!=='boolean')return false;
+    if(file.giftReady&&(file.phase!==2||file.enemy>weakLimit))return false;
+    if(file.stage==='memory'&&(file.phase!==2||file.enemy!==1||file.giftReady))return false;
     if(!legacy){
       const group=file.heroes;
       if(!Array.isArray(group)||!group.length||group.length>Object.keys(names).length||
@@ -98,7 +129,7 @@ window.FarmSixFinal=(()=>{
       }
       if(!hp||file.hp!==hp)return false;
     }
-    return (file.stage==='choice'||file.phase===2&&['offer','copy','loop','reply','won'].includes(file.stage))&&
+    return (file.stage==='choice'||file.phase===2&&['offer','copy','loop','reply','memory','won'].includes(file.stage))&&
       int(file.turn,0,1e7)&&int(file.rounds,0,file.turn)&&int(file.saved,0,file.phase===1?0:3)&&
       (!legacy||int(file.hp,1,342))&&int(file.enemy,file.stage==='won'?0:1,hpFor(file.phase))&&
       (file.stage==='won')===(file.enemy===0)&&int(file.coins,0,120)&&[0,20].includes(file.fee)&&
@@ -120,9 +151,9 @@ window.FarmSixFinal=(()=>{
   };
   const plans=[
     ['sweep','proxy','idf','fork','bailiff','chains','curfew','typesetter',
-      'academic','elsevier','paywall','samson','necromancy','objection','theft','goyslop','flare','mossad','objection'],
-    ['typesetter','academic','elsevier','paywall','drain','bailiff','association','blew',
-      'dentistry','necromancy','objection','samson','chains','curfew','proxy','idf','claw',
+      'academic','elsevier','paywall','samson','mowing','necromancy','objection','theft','goyslop','flare','mossad','objection'],
+    ['typesetter','academic','elsevier','paywall','mowing','bailiff','association','blew',
+      'dentistry','necromancy','objection','samson','chains','curfew','proxy','idf','claw','drain',
       'theft','flare','goyslop','mossad','sweep']
   ];
   const targets={boss:'Netanyahu',bailiff:'Epstein',typesetter:'Maxwell',gurion:'Ben-Gurion'};
@@ -130,6 +161,7 @@ window.FarmSixFinal=(()=>{
     association:'bailiff',blew:'bailiff',dentistry:'bailiff',objection:'gurion'};
   const moveName=(key,name)=>casters[key]?targets[casters[key]]+' · '+name:name;
   const previews=acts[0].map(([key,name])=>[key,moveName(key,name)]);
+  previews.push(['gift',giftName]);
   const strength={bailiff:62,typesetter:76,gurion:48};
   const extras={
     dante:['Fadeaway','ramya'],stokes:['Time Out','jason'],molly:['Safe House','jarrod'],
@@ -141,7 +173,7 @@ window.FarmSixFinal=(()=>{
     const u=FarmSixBattle.deck.partyMember({id:extras[id]?.[1]||id,level:3,weapon:2,accessory:wear[id]},i);
     return {...u,id,name:compact(names[id]),move:extras[id]?.[0]||u.move};
   }
-  function start({d,controls,button,heading,fx,score,portrait,drawHero,party,tracks,recordingBooks,wear={},win,lose,preview,playback=false,resume,checkpoint,riff,rememberLine}){
+  function start({d,controls,button,heading,fx,score,portrait,drawHero,getLook,ending,party,tracks,recordingBooks,wear={},win,lose,preview,playback=false,resume,checkpoint,riff,rememberLine}){
     const team=[...new Set(party)].filter(id=>Object.hasOwn(names,id));
     // A copy knows the five old pad codes from the trial, even in earlier saves.
     const movesAtTrial={52:['stepped forward','Step'],55:['ducked','Duck'],57:['jumped','Jump'],
@@ -151,8 +183,15 @@ window.FarmSixFinal=(()=>{
       c.id==='jarrod'?{...c,loop:'First you '+first+'. It never rang.',
         options:[again+' again',c.options[1]]}:c);
     const voices=[...new Set([...(tracks||[]),...team])].filter(id=>team.includes(id)).slice(0,8);
-    const stageArt=FarmSixAscension.stage(d,drawHero,voices),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const outro=reduced ? .7 : 3.6;
+    let stageArt=FarmSixAscension.stage(d,drawHero,voices);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // YHWH can answer from the bench or the other end of the line.
+    // The roster and its initiative stay untouched, even if he has 0 HP.
+    const company=team.includes('yhwh')?team:[...team,'yhwh'];
+    let giftReady=false,filmAt=0,dialogue=opening,talkIndex=0,regainAt=0,track='';
+    const canGive=()=>giftReady&&phase===2&&enemy>0&&enemy<=weakLimit;
+    const age=()=>max(0,time-filmAt);
+    const partySeconds=()=>FarmSixCelebration.duration(company);
     const panel=document.createElement('section'),deck=FarmSixBattle.deck;
     panel.className='sb-panel';controls.replaceChildren(panel);
     const served=new Set();
@@ -195,7 +234,7 @@ window.FarmSixFinal=(()=>{
       // this one cue only once. Never gate damage or restore lost HP.
       if(!seen.has('samson')&&enemy<=190&&rounds>=8)key='samson';
       else if(key==='samson'&&seen.has(key))key='claw';
-      if(demo&&indexOf(preview)!==-1)key=preview;
+      if(demo&&preview!=='gift'&&indexOf(preview)!==-1)key=preview;
       // Rehearsals can show the spell in isolation. In battle a fallen
       // revenant leaves the next turn to the boss's ordinary Backhand.
       else if(casters[key]&&!alive(casters[key]))key='claw';
@@ -293,7 +332,8 @@ window.FarmSixFinal=(()=>{
         complete()?action('double','All Eight','3 Bond',{damage:180,gain:-3,octet:true},bond<3):
           action('double','Double',cancelled(a)?'Cancelled':cost+' Bond'+(fee&&coins>=fee?' · '+fee+' G':''),{},
             cancelled(a)||bond<cost||!partners.some(h=>!cancelled(h)&&(hurt.length||!restorative(h.id)))),
-        action('snack','Snack ×'+snacks,'Heal or revive',{},!snacks||!hurt.length)
+        action('snack','Snack ×'+snacks,'Heal or revive',{},!snacks||!hurt.length),
+        ...(canGive()?[action('gift',giftName,'YHWH → Netanyahu',{caster:'yhwh'})]:[])
       ];
     }
     function focus(){
@@ -307,6 +347,7 @@ window.FarmSixFinal=(()=>{
         b.dataset.actSix=({strike:'hit',brace:'guard',double:'pair'})[slot]||slot;
         if(key.includes('-'))b.dataset.ally=key.slice(slot.length+1);
       }
+      if(key==='gift')b.dataset.caster='yhwh';
       if(key==='double'&&complete())b.dataset.octet='';
       if(tip){
         const detail=document.createElement('span');detail.className='sb-tip';detail.textContent=tip;b.append(detail);
@@ -426,8 +467,24 @@ window.FarmSixFinal=(()=>{
         const single=(line,key,title)=>{
           passage.textContent=line;add(box,key,title);buttons[0].style.gridColumn='1 / -1';
         };
-        if(stage==='preview'){
-          passage.textContent=preview==='octet'?'Rescue all three friends in Call waiting. Spend 3 Bond to turn Double into All Eight once per fight.':quote(forecast());
+        if(stage==='memory'){
+          single('','continue','Continue');
+          buttons[0].disabled=age()<2.5;
+          passage.textContent='Netanyahu has 1 HP left.';
+        }else if(stage==='giftTalk'){
+          const [id,line,hold]=dialogue[talkIndex];
+          passage.textContent=id?names[id]+' · '+line:'…';
+          passage.classList.add('sf-transcript');
+          add(box,'next','Next');
+          add(box,'skip-talk','Skip dialogue');
+          if(hold)for(const b of buttons)b.disabled=true;
+        }else if(stage==='gift'||stage==='celebration'){
+          single(stage==='gift'?'YHWH · '+giftName:'Victory','skip-'+stage,
+            stage==='gift'?'Skip animation':'Continue');
+          buttons[0].dataset.skipInvocation=stage;
+          buttons[0].disabled=age()<.5;
+        }else if(stage==='preview'){
+          passage.textContent=preview==='gift'?'Only YHWH can take his last HP.':preview==='octet'?'Rescue all three friends in Call waiting. Spend 3 Bond to turn Double into All Eight once per fight.':quote(forecast());
           add(box,'again','Replay');add(box,'battle','Fight Netanyahu');
         }else if(stage==='offer')single('Netanyahu · “I can finish both sides of this conversation. Would you like to hear it?”','listen','Go ahead.');
         else if(stage==='copy'){
@@ -437,8 +494,13 @@ window.FarmSixFinal=(()=>{
         }else if(stage==='loop')single(names[cast.id]+' · “'+cast.loop+'”   The line clicks. Same words. Same breath.','retry','Try something new');
         else if(stage==='reply'){
           single(names[cast.id]+' · “'+cast.reply+'”'+(saved===2?'   All Eight is ready.':''),'back',names[cast.friend]+' · “'+cast.after+'”');
-        }else if(stage==='won')single('The phone rings. A chair squeaks on the other end of the line.','finish','Pick up');
-        else if(stage==='lost')single('All eight lines have gone dead.','regroup','Regroup');
+        }else if(stage==='won'){
+          const title=document.createElement('strong');title.textContent='The End';passage.append(title);
+          for(const text of ending?.label||[]){
+            const line=document.createElement('span');line.textContent=text;passage.append(line);
+          }
+          add(box,'finish','Put the sticker on');add(box,'epilogue','Epilogue');
+        }else if(stage==='lost')single('All eight lines have gone dead.','regroup','Regroup');
       }
       focus();
     }
@@ -446,18 +508,24 @@ window.FarmSixFinal=(()=>{
     // boundary precedes its costs, so a restored turn resolves exactly once.
     let boundary;
     function remember(){
-      if(demo||stage==='action'||stage==='lost')return;
-      const milestone=!boundary||boundary.phase!==phase||boundary.saved!==saved||stage==='won'&&boundary.stage!=='won';
+      if(demo||stage==='action'||stage==='lost'||stage==='giftTalk'||stage==='gift'&&enemy)return;
+      // Gift commits at impact. A save made during the last lines or the
+      // party celebration goes to the end card without a second kill.
+      const decision=stage==='gift'||stage==='celebration'?'won':stage;
+      const milestone=!boundary||boundary.phase!==phase||boundary.saved!==saved||
+        (decision==='won'||decision==='memory')&&boundary.stage!==decision;
       // Keep mutable combat state only. Names, gear, maximum HP and stats
       // are rebuilt from the party save, so a patch can rebalance a move.
       const roster=heroes.map(({id,hp,mp,at,lastTurn,turns,delayed,ailment})=>({id,hp,mp,at,lastTurn,turns,delayed,ailment}));
-      boundary={v:2,stage,phase,hp:hp(),heroes:roster,now,snacks,target,enemy,bond,turn,rounds,coins,fee,
+      boundary={v:2,stage:decision,phase,hp:hp(),heroes:roster,now,snacks,target,enemy,bond,turn,rounds,coins,fee,
+        ...(giftReady?{giftReady:true}:{}),
         previous:previous??null,saved,played,adds:{...adds},seen:[...seen],served:[...served],
         music:score?.elapsed?.('wing')??null};
       if(milestone)checkpoint?.(boundary);
     }
     function restore(file){
       ({stage,phase,enemy,bond,turn,rounds,coins,fee,previous,saved,played}=file);
+      giftReady=!!file.giftReady;regainAt=time+2;
       if(file.v===1){
         // Version 0.198 used a shared health pool, binary summons and a
         // rotating leader. Keep its fraction of health and next turn.
@@ -483,9 +551,11 @@ window.FarmSixFinal=(()=>{
       for(const key of file.seen)seen.add(key);
       for(const key of file.served)served.add(key);
       if(['copy','loop','reply'].includes(stage))cast=calls[saved];
-      if(stage==='won')heading('Wilmington','December 30, 2026');
+      if(stage==='won')heading('Wilmington','6:00 PM');
       else if(phase===2)heading('Netanyahu','II  ·  Call waiting');
-      breakAt=-Infinity;boundary=file;menu();
+      breakAt=-Infinity;boundary=file;
+      if(stage==='memory'||stage==='choice'&&phase===2&&enemy===1&&!giftReady)return recall();
+      menu();
       if(file.v===1)remember();
     }
     function show(next){
@@ -505,19 +575,50 @@ window.FarmSixFinal=(()=>{
       fx('rattle');show('copy');
     }
     function combat(){
+      if(phase===2&&enemy===1&&!giftReady)return recall();
       if(phase===2&&saved<calls.length&&enemy<=hpFor(phase)*(1-saved/calls.length)){
         interrupt();return;
       }
       show('choice');
     }
+    function recall(){
+      filmAt=time;target='boss';mode='main';
+      heading('YHWH','An old ability returns');fx('toll');show('memory');
+    }
+    function speakGift(index,script=dialogue){
+      filmAt=time;dialogue=script;
+      if(index===dialogue.length){
+        if(dialogue===closing){
+          heading('The party','Victory');show('celebration');
+        }else{
+          heading('YHWH',giftName);score?.cue?.('silence');show('gift');
+        }
+        return;
+      }
+      talkIndex=index;
+      const [id,line]=dialogue[index];
+      heading(names[id]||'','');show('giftTalk');
+      if(id)rememberLine?.(names[id],line);
+    }
     function execute(key){
       if(closed||paused||!buttons.some(b=>b.dataset.final===key&&!b.disabled))return;
+      if(stage==='memory'){
+        giftReady=true;regainAt=time+2;
+        heading('Netanyahu','II  ·  Call waiting');combat();return;
+      }
+      if(stage==='giftTalk'){
+        speakGift(key==='next'?talkIndex+1:dialogue.length);return;
+      }
+      if(stage==='gift'||stage==='celebration'){
+        advanceFilm(true);return;
+      }
       if(stage==='preview'){
         if(key==='again')return watch();
+        if(preview==='gift')score?.cue?.('wing');
         demo=false;rounds=0;heading('Netanyahu','I  ·  The other Friday');show('choice');return;
       }
       if(stage==='won'||stage==='lost'){
-        stop();if(stage==='won')win();else lose();return;
+        stop();if(stage==='won')win(key==='epilogue');else lose();return;
       }
       if(stage==='offer'||stage==='loop')return combat();
       if(stage==='copy'){
@@ -534,6 +635,9 @@ window.FarmSixFinal=(()=>{
       if(stage!=='choice')return;
       const m=moves().find(item=>item.key===key);
       if(!m||m.locked)return;
+      if(key==='gift'){
+        target='boss';speakGift(0,opening);return;
+      }
       if(key==='target'){
         const live=foes();
         select(live[(live.indexOf(target)+1)%live.length]);return;
@@ -570,6 +674,8 @@ window.FarmSixFinal=(()=>{
       target=key;fx('click');menu();cursor=next;focus();remember();
     }
     function tap(x,y){
+      if(stage==='memory')return execute('continue');
+      if(stage==='giftTalk')return execute('next');
       if(stage==='action')return skipShot();
       if(stage!=='choice'||foes().length===1)return;
       const {width,height:h,sixLeft:left=0}=d.canvas;
@@ -584,6 +690,7 @@ window.FarmSixFinal=(()=>{
     }
 
     function watch(){
+      if(preview==='gift')return speakGift(0,opening);
       const threat=forecast();
       if(preview==='octet'){
         shot={key:'octet',...band(),threat,p:0,at:time,note:'All Eight · TEST',hit:180};
@@ -616,7 +723,7 @@ window.FarmSixFinal=(()=>{
     }
     function skipShot(){
       if(stage!=='action'||!(shot?.enemy||shot?.octet)||(shot.enemy&&shot.threat.kind)||paused||closed)return;
-      fx('invocation',null);shot.skip=true;
+      fx('invocation',null);stopTrack();shot.skip=true;
     }
     function mend(h,gain){
       if(!h.hp){
@@ -626,7 +733,12 @@ window.FarmSixFinal=(()=>{
       h.hp+=gain;
     }
     function damage(key,n){
-      if(key==='boss')enemy=max(0,enemy-n);
+      if(key==='boss'){
+        // Every ordinary source shares this floor, including counters,
+        // damage to all foes, skipped spells and All Eight.
+        enemy=max(phase===2?1:0,enemy-n);
+        if(phase===2&&enemy===1)regainAt=time+2;
+      }
       else if(adds[key]){
         adds[key]=max(0,adds[key]-n);
         if(!adds[key]){
@@ -640,6 +752,7 @@ window.FarmSixFinal=(()=>{
       const q=s.threat;
       s.resolved=true;
       if(demo)return;
+      const before=enemy;
       if(!s.enemy){
         for(const h of heroes)if(s.recovery[h.id])mend(h,s.recovery[h.id]);
         if(!s.guard&&s.hit){
@@ -679,14 +792,24 @@ window.FarmSixFinal=(()=>{
         }
         if(q.key==='samson')dismiss();
       }
+      if(phase===2&&enemy===1&&(s.enemy?s.guard:!s.guard)&&
+          (s.target==='boss'||s.splash)&&s.hit){
+        if(s.target==='boss')s.hit=before-enemy;
+        s.note='Netanyahu · 1 HP left';
+      }
       menu();
+    }
+    function invocationSeconds(q){
+      if(reduced)return .5;
+      if(q.kind)return 1.05;
+      return demo||!seen.has(q.key)?FarmSixInvocations.duration(q.key)/1000:1.78;
     }
     function step(){
       if(stage!=='action')return;
       const s=shot,q=s.threat;
       const ensemble=s.octet&&!s.enemy;
       const long=demo||!seen.has(q.key);
-      const span=reduced ? .5 : s.enemy?(q.kind?1.05:long?FarmSixInvocations.duration(q.key)/1000:1.78):ensemble?4:s.partner?1.19:.88;
+      const span=s.enemy?invocationSeconds(q):reduced ? .5 : ensemble?4:s.partner?1.19:.88;
       s.p=s.skip?1:clamp((time-s.at)/span);
       if(ensemble&&!s.skip&&!reduced){
         while(s.played<8&&s.p>=s.played/12){
@@ -701,7 +824,7 @@ window.FarmSixFinal=(()=>{
         if(reduced&&!s.answered){s.answered=true;s.hit+=24;s.note='Counter −'+s.hit+' HP · Party −'+s.lost+' HP';}
         showBeat();
       }
-      if(s.enemy&&!s.skip&&!reduced&&!q.kind){
+      if(s.enemy&&!s.skip&&!reduced&&!q.kind&&q.key!=='mowing'){
         // A generic wind-up would cut the footsteps or the call short.
         const scored=long&&FarmSixInvocations.cues?.(s,fx);
         if(!scored&&!(long&&q.key==='samson')){
@@ -712,7 +835,7 @@ window.FarmSixFinal=(()=>{
       if(s.p>=(s.enemy&&q.kind ? .65 : s.enemy||ensemble ? .78 : .54)&&!s.resolved){
         if(ensemble&&!s.skip)fx('octet-hit');
         if(s.enemy&&!s.skip){
-          if(!q.kind)fx('invocation',q.key,2);
+          if(!q.kind&&q.key!=='mowing')fx('invocation',q.key,2);
           if(s.guard||s.shield)fx('guard');else if(q.kind)fx('hurt');
         }
         resolve(s);
@@ -725,7 +848,8 @@ window.FarmSixFinal=(()=>{
       if(demo){shot=null;show('preview');return;}
       // Dropping the caster during the player's attack interrupts the
       // announced spell. Nobody else takes his place mid-turn.
-      if(!s.enemy&&enemy&&alive(q.caster)){
+      const firstStand=phase===2&&enemy===1&&!giftReady;
+      if(!s.enemy&&enemy&&alive(q.caster)&&!firstStand){
         // A strike or splash can take Epstein out before the reply.
         s.lost=s.guard?2:q.damage-(adds.bailiff?0:q.bonus)+(s.mirror?10:0);
         if(s.shield)s.lost=Math.ceil(s.lost*.36);
@@ -742,19 +866,8 @@ window.FarmSixFinal=(()=>{
       turn++;rounds++;shot=null;
       if(!hp()){fx('lose');show('lost');return;}
       now=nextAt();line=standing().slice(0,7);
-      if(!enemy){
-        if(phase===1){
-          flipTape();
-        }else{
-          dismiss();
-          // Saving during the final cut goes directly to the answered call.
-          stage='won';remember();
-          shot={at:time};stage='fade';panel.replaceChildren();panel.dataset.finalStage=stage;buttons=[];
-          score?.cue('silence');
-          heading('Wilmington','December 30, 2026');
-          fx('tape-stop');
-        }
-      }else combat();
+      if(!enemy)flipTape();
+      else combat();
     }
     function flipTape(){
       phase=2;rounds=0;previous=null;enemy=hpFor(phase);target='boss';seen.clear();
@@ -770,6 +883,7 @@ window.FarmSixFinal=(()=>{
         if(mode==='main'||stage!=='choice')return false;
         mode='main';fx('click');menu();return true;
       }
+      if((stage==='memory'||stage==='giftTalk'||stage==='gift'||stage==='celebration')&&buttons[0]?.disabled)return true;
       if(stage==='action'&&key==='ok'&&(shot?.enemy||shot?.octet)&&shot.p>.08){
         if(timingButton&&!shot.resolved)answerBeat();else skipShot();
         return true;
@@ -790,10 +904,23 @@ window.FarmSixFinal=(()=>{
 
     const ailments=()=>Object.fromEntries(heroes.filter(h=>h.ailment).map(h=>[h.id,h.ailment]));
     function render(){
+      if(stage==='won'&&ending){
+        // The photograph is painted on the cartridge, underneath the
+        // separate full-resolution battle canvas.
+        stageArt?.stop();stageArt=null;return ending.draw(d,time);
+      }
       const s=stage==='action'?shot:
         stage==='preview'&&preview==='octet'?{...band(),p:.74}:
         stage==='preview'&&reduced?{enemy:true,threat:forecast(),p:.6}:null;
-      const fall=stage==='fade'?clamp((time-shot.at)/outro):stage==='won'?1:0;
+      const fall=stage==='won'?1:0;
+      const elapsed=age();
+      const frame=duration=>({age:elapsed,t:elapsed,p:clamp(elapsed/duration),duration,still:reduced,preview:demo});
+      const [id,lineText]=dialogue[talkIndex];
+      const memory=stage==='memory'?frame(2.5):null;
+      const giftTalk=stage==='giftTalk'?{id,name:names[id]||'',line:lineText,index:talkIndex,
+        party:company,portrait,drawHero,age:elapsed,still:reduced,post:dialogue===closing}:null;
+      const gift=stage==='gift'?{...frame(giftSeconds),caster:'yhwh',drawHero,party:company}:null;
+      const celebration=stage==='celebration'?{...frame(partySeconds()),party:company,drawHero,portrait,getLook}:null;
       const actors=cast?[cast.friend,cast.id,...team.filter(id=>id!==cast.friend&&id!==cast.id).slice(0,5)]:
         line.map(h=>h.id);
       // The active pair stands in the middle of the row. The next friends
@@ -807,12 +934,52 @@ window.FarmSixFinal=(()=>{
         complete()?'All Eight  ·  '+(bond>=3?'Ready':'Build 3 Bond'):
         fee?'Double · '+(coins>=fee?'20 G fee':'−32 damage')+' this turn':
         names[lead(0)]+'  ·  '+line[0].mp+' MP    /    '+heroes.reduce((count,h)=>count+Number(h.hp>0),0)+' standing';
-      stageArt.arena(d,{time,late:phase===2,power:!reduced&&s?.enemy?sin(PI*(s.p||0)):0,
+      stageArt.arena(d,{time,memory,giftTalk,gift,celebration,late:phase===2,power:!reduced&&s?.enemy?sin(PI*(s.p||0)):0,
         ascend:stage==='offer'&&!reduced?clamp((time-breakAt-1.52)/3.25):1,
         replyAge:reduced?Infinity:time-replyAt,
-        flip:stage==='offer'&&!reduced?clamp((time-breakAt)/2.2):1,fall,shot:s,actors:order.map(i=>actors[i]),attacker:actors[0],ally:s?.partner||actors[1],
+        flip:stage==='offer'&&!reduced?clamp((time-breakAt)/2.2):1,fall,shot:s,actors:order.map(i=>actors[i]),attacker:gift?'yhwh':actors[0],ally:s?.partner||actors[1],
         cast,hp:enemy,total:hpFor(phase),title,stage,adds,gurionLine,ailments:ailments(),coins,portrait,enemyBars:rack.isConnected,
         down:line.filter(h=>!h.hp).map(h=>h.id),target,targetName:targets[target],targetHP:alive(target),targetMax:strength[target]||hpFor(phase)});
+    }
+    function stopTrack(){
+      if(track)score?.coda?.(null);
+      track='';
+    }
+    function syncTrack(){
+      const mowing=stage==='action'&&shot.enemy&&shot.threat.key==='mowing'&&!shot.skip;
+      const key=stage==='gift'?'gift':stage==='celebration'?'celebrate':mowing?'mowing':'';
+      if(key!==track)stopTrack();
+      track=key;
+      if(track){
+        const duration=mowing?invocationSeconds(shot.threat):stage==='gift'?giftSeconds:partySeconds();
+        score?.coda?.(track,mowing?time-shot.at:age(),!paused,duration);
+      }
+    }
+    function advanceFilm(skip=false){
+      if(stage==='giftTalk'){
+        if(buttons[0].disabled&&age()>=dialogue[talkIndex][2]){
+          for(const b of buttons)b.disabled=false;
+        }
+        return;
+      }
+      if(stage==='memory'){
+        if(age()>=2.5)buttons[0].disabled=false;
+        return;
+      }
+      if(stage!=='gift'&&stage!=='celebration')return;
+      if(age()>=.5)buttons[0].disabled=false;
+      if(stage==='gift'){
+        if(!demo&&(skip||age()>=giftImpact)&&enemy){
+          enemy=0;dismiss();served.add('yhwh');remember();
+          panel.dataset.finished='';
+        }
+        if(!skip&&age()<giftSeconds)return;
+        stopTrack();speakGift(0,closing);
+      }else if(skip||age()>=partySeconds()){
+        stopTrack();
+        if(demo){heading('YHWH',giftName);show('preview');}
+        else{heading('Wilmington','6:00 PM');show('won');fx('six-o-clock');}
+      }
     }
     function draw(ctx,now,play=true){
       if(closed)return;
@@ -822,18 +989,17 @@ window.FarmSixFinal=(()=>{
       paused=halt;
       if(!halt){
         time+=dt;step();
-        if(stage==='fade'){
-          const q=(time-shot.at)/outro;
-          if(q>=.44&&!shot.chair){shot.chair=true;fx('jam-chair');}
-          if(q>=.69&&!shot.tick){shot.tick=true;fx('six-o-clock');}
-          if(q>=1)show('won');
+        advanceFilm();
+        if(stage==='choice'&&canGive()&&enemy<weakLimit&&time>=regainAt){
+          enemy++;regainAt=time+2;enemyBars();remember();
         }
       }
-      render();
+      syncTrack();render();
     }
-    function stop(){closed=true;fx('invocation',null);stageArt.stop();rack.remove();panel.remove();}
+    function stop(){closed=true;stopTrack();fx('invocation',null);stageArt?.stop();rack.remove();panel.remove();}
     heading('Netanyahu','I  ·  The other Friday');
-    if(preview==='octet'){
+    if(preview==='gift'){demo=true;watch();}
+    else if(preview==='octet'){
       demo=true;heading('The party','All Eight');watch();
     }else if(indexOf(preview)!==-1){
       demo=true;rounds=indexOf(preview);heading('Invocations',forecast().name);watch();
@@ -842,9 +1008,9 @@ window.FarmSixFinal=(()=>{
       (resume.v===1||resume.heroes.some(h=>h.hp&&team.includes(h.id))))restore(resume);
     else show('choice');
     return {draw,input,tap,stop,skipShot,snapshot:()=>boundary,inspect:()=>({phase,stage,mode,hp:hp(),enemy,bond,turn,served:[...served],
-      target,snacks,heroes:heroes.map(h=>({...h})),line:line.map(h=>h.id),now,
+      target,snacks,giftReady,canGive:canGive(),heroes:heroes.map(h=>({...h})),line:line.map(h=>h.id),now,
       coins,fee,adds:{...adds},ailments:ailments(),saved,played,missing:cast?.id,
       threat:stage==='action'?shot.threat:forecast(),last:previous,lead:lead(0)})};
   }
-  return {start,previews,member,valid};
+  return {start,previews,member,valid,giftSeconds};
 })();

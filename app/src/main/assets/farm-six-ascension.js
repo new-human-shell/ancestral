@@ -252,7 +252,7 @@ window.FarmSixAscension=(()=>{
     // Chain of Custody have different targets, the shipment and the caller.
     const looks={proxy:'appraise',idf:'command',mossad:'sideEye',theft:'sneer',
       goyslop:'disdain',chains:'appraise',bailiff:'disdain',typesetter:'appraise',
-      necromancy:'smirk',samson:'glare'};
+      necromancy:'smirk',samson:'glare',mowing:'bemused'};
     function drawCast(c,w,h,key,p,scene){
       const samson=key==='samson';
       const q=samson?sat((p-.68)/.07):sat(p/.23);
@@ -288,7 +288,7 @@ window.FarmSixAscension=(()=>{
       const beat=phone?ease((p-.55)/.106):push;
       const expression=phone?'sideEye':looks[key];
       if(expression&&!reduced&&(!samson||p>=.71)){
-        const dramatic=samson||phone||key==='necromancy';
+        const dramatic=samson||phone||key==='necromancy'||key==='mowing';
         opts.expression=expression;
         if(!dramatic){
           const portrait=key==='theft'||key==='idf'||key==='mossad';
@@ -931,6 +931,13 @@ window.FarmSixAscension=(()=>{
         const {late,power,fall,shot,actors,attacker,ally,cast,hp,total,title,stage,adds,coins}=scene;
         const t=reduced?0:scene.time,unit=min(w,h),cx=w/2;
         if(stage!=='choice'){inspectable=false;drag=null;}
+        if(scene.celebration)return FarmSixCelebration.draw(c,w,h,scene.celebration);
+        if(scene.gift||scene.memory||scene.giftTalk){
+          const boss=(opts,fade)=>{
+            if(!body(c,w,h,opts,fade))paintedBoss(c,w,h,opts,0,fade);
+          };
+          return FarmSixGift.draw(c,w,h,{scene,boss,drawActor,sky:art.heavens,still:reduced});
+        }
         if(shot?.octet&&!shot.enemy)return octet(c,w,h,t,shot);
         if(fall>=.38)return sixOClock(c,w,h,t,reduced?1:fall);
         const p=shot?.p||0,spell=shot?.enemy,hit=shot?.hit&&shot.guard===spell;

@@ -153,3 +153,29 @@
 @media(orientation:landscape) and (max-height:510px){
   #modal .six-display .sf-foes{right:38%}
 }
+
+/* The final command spans the last two slots. Keep all six usual actions. */
+#modal .sb-panel .sb-actions button[data-final=gift]{
+  grid-column:span 2;color:#fff3cc;background:linear-gradient(#68451e,#3b2032);
+  border-color:#ffd986;box-shadow:inset 0 -3px #211326,inset 0 0 8px #ffe48a40;
+}
+#modal .sb-panel .sb-actions button[data-final=gift] .sb-tip{color:#ffdc84}
+#modal .sb-panel:is([data-final-stage=memory],[data-final-stage=gift],[data-final-stage=celebration]) .sb-passage{
+  display:grid;place-items:center;text-align:center;color:#ffdb87;
+  font-size:clamp(19px,7cqi,25px);
+}
+#modal .sb-panel[data-final-stage=giftTalk] .sb-testimony{align-content:center;grid-template-rows:auto}
+#modal .sb-panel[data-final-stage=giftTalk] .sf-transcript{
+  position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;
+}
+#modal .sb-panel[data-final-stage=giftTalk] [data-final=skip-talk]{font-size:16px;color:#dad7ed}
+#modal .sb-panel[data-final-stage=won] .sb-passage{
+  display:grid;justify-items:center;align-content:center;gap:4px;text-align:center;
+  font:clamp(14px,4.6cqi,19px)/1.08 var(--farm-pixel);
+}
+#modal .sb-panel[data-final-stage=won] strong{font-size:clamp(22px,8cqi,32px);color:#ffdb87}
+#modal .sb-panel[data-final-stage=won] .sb-testimony{grid-template-columns:1.5fr 1fr}
+#modal .sb-panel[data-final-stage=won] button{font-size:clamp(14px,5cqi,21px)}
+#modal .sb-panel[data-final-stage=won] [data-final=finish]{
+  color:#ffe394;border-color:#ffdb87;background:linear-gradient(#345a69,#153342)
+}

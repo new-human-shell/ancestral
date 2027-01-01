@@ -1,4 +1,4 @@
-"""Run the reunion in real time, including the pause and the second What?"""
+"""Run the reunion in real time, including the pause for the photograph."""
 from pathlib import Path
 import runpy
 import time
@@ -24,25 +24,19 @@ def run(browser):
         line=tray.inner_text()
         seen.append(line)
         if 'Put the sticker on' in line:break
-        if 'sort of in charge' in line:
-            assert p.evaluate("modal.querySelector('audio').dataset.track")=='friends'
+        if 'Wait. Look at the picture.' in line:
             start=time.monotonic()
             step.click()
             assert not tray.locator('.six-speech').is_visible()
             tray.locator('.six-speech').wait_for(state='visible')
-            assert time.monotonic()-start>=1
+            assert time.monotonic()-start>=.4
+            assert p.evaluate("modal.querySelector('audio').dataset.track")=='friends'
             continue
-        if 'Oh, YHWH.' in line:
-            p.wait_for_timeout(270)
-            p.evaluate("window.beforeLaugh=modal.querySelector('.six-display canvas').toDataURL()")
-            p.wait_for_timeout(260)
-            assert p.evaluate("beforeLaugh!==modal.querySelector('.six-display canvas').toDataURL()")
         step.click()
     words=[' '.join(x.split()) for x in seen]
-    first=next(i for i,row in enumerate(words) if 'sort of in charge' in row)
-    assert words[first+1:first+3]==['YHWH What? Next','Ramya What? Next'],words
-    assert 'I wasn’t listening. Can you say that again?' in words[first+3]
-    assert 'Oh, YHWH.' in words[first+4]
+    assert any('Can I come over tomorrow?' in row for row in words)
+    assert any('There she is. Right between us.' in row for row in words)
+    assert not any('Oh, YHWH.' in row for row in words)
     assert 'Put the sticker on' in words[-1]
     p.wait_for_timeout(350)
     step.click()

@@ -119,7 +119,7 @@ TEST = """() => {
     cues(sample,fx);cues({...sample,p:1,skip:true},fx);
     check(heard.length===n+1,'missed or repeated cue '+key);
   }
-  for(const key of ['association','blew','dentistry','necromancy','proxy','goyslop','idf','mossad','theft','academic','elsevier','paywall','bailiff','typesetter','chains']){
+  for(const key of ['association','blew','dentistry','necromancy','mowing','proxy','goyslop','idf','mossad','theft','academic','elsevier','paywall','bailiff','typesetter','chains']){
     check(duration(key)>=6500&&duration(key)<duration('samson'),'duration '+key);
     const caster=render(key,.15);
     check(casts.at(-1)===key,'missing 3D cast '+key);

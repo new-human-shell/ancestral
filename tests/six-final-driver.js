@@ -9,11 +9,17 @@ window.sixFinalPilot=()=>{
   };
   const stage=panel.dataset.finalStage;
   if(stage==='action'){panel.querySelector('[data-skip-invocation]')?.click();return false;}
-  if(stage==='fade')return false;
+  if(stage==='fade')return false; // Receipt-verified builds before Gift.
+  if(stage==='memory')return panel.querySelector('[data-final=continue]:enabled')?pick('continue'):false;
+  if(stage==='giftTalk')return panel.querySelector('[data-final=next]:enabled')?pick('next'):false;
+  if(stage==='gift'||stage==='celebration'){
+    panel.querySelector('[data-skip-invocation]:enabled')?.click();return false;
+  }
   if(stage==='choice'){
     const health=[...panel.querySelectorAll('.sb-life em')].map(b=>parseInt(b.style.width));
     const low=Math.min(...health),info=panel.querySelector('.sb-threat').textContent;
     const enabled=k=>panel.querySelector('[data-final="'+k+'"]:enabled');
+    if(enabled('gift'))return pick('gift');
     if(info.includes('counter'))return pick('brace');
     if(panel.querySelector('[data-octet]:enabled'))return pick('double');
     if(low<63&&/Heal all|Heal \+ revive/.test(enabled('solo')?.textContent))return pick('solo');
@@ -33,5 +39,7 @@ window.sixFinalPilot=()=>{
     const answer=[...panel.querySelectorAll('button')].find(b=>/Send the new squirrel|Squeeze her hand|Text him/.test(b.textContent));
     return pick(answer.dataset.final);
   }
+  // Exercise the optional reunion as well as the battle in story traversals.
+  if(stage==='won'&&panel.querySelector('[data-final=epilogue]'))return pick('epilogue');
   return pick({offer:'listen',loop:'retry',reply:'back',won:'finish',lost:'regroup'}[stage]);
 };

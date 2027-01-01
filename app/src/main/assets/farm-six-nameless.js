@@ -48,7 +48,7 @@ window.FarmSixNameless=(()=>{
     let waitForAudio=0;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cinema,clue=0,cueTime=0,entranceTime=0,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
-    let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
+    let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat;
     // Small, uneven shoulder lifts under the cowl, timed to the two
     // sampled breaths. The first line can be held as long as the player likes.
     const laughPeaks={scoff:[.105],cackle:[.111,.323,.525,.687,.973]};
@@ -110,11 +110,9 @@ window.FarmSixNameless=(()=>{
           if(action==='scoff'||action==='cackle'){
             chuckleAt=now;chucklePeaks=laughPeaks[action];fx(action);
           }
-          if(action==='laugh'&&now-laughter>2.35){laughter=now;fx('note',67);}
         };
         if(pause){
           speaker='';box.style.visibility='hidden';beat={until:now+pause,speak};
-          if(action==='laugh'){laughter=now;fx('note',67);}
         }
         else speak();
         next=()=>beat?beat.speak():line();
@@ -387,13 +385,19 @@ window.FarmSixNameless=(()=>{
       battle=FarmSixFinal.start({...args,party:order,preview:rehearsal?s.preview:null,
         playback:rehearsal&&s.playback===true,resume:file,
         checkpoint:rehearsal?null:boundary=>{s.finale=boundary;checkpoint();},
-        win(){
-          battle=null;delete s.finale;s.step=5;checkpoint();finish();
+        ending:{draw:tableau,label:sticker(day(),s.duet?.seats)},
+        win(epilogue){
+          battle=null;delete s.finale;s.step=5;
+          if(epilogue){checkpoint();finish();}
+          else seal();
         },
         lose(){
           battle=null;delete s.finale;score.cue('lost');retry();
         }});
     }
+    function seal(){stop();done();}
+    // Previous saves on step five and the reunion rehearsal still open
+    // the full phone call. New victories offer it on the end card.
     function finish(){
       say([
         ['clock','DECEMBER 30, 2026   /   6:00 PM','silence'],
@@ -415,11 +419,6 @@ window.FarmSixNameless=(()=>{
         ['jarrod','How come?'],
         ['jason','Because I knew I’d be back tomorrow. I didn’t even have to ask.'],
         ['jason','I’d like to have that again.','',.45],
-        ['ramya','Well, YHWH, you’re sort of in charge of these things. What do you think about all that?'],
-        ['yhwh','What?','',1.25],
-        ['ramya','What?'],
-        ['yhwh','I wasn’t listening. Can you say that again?','',.35],
-        ['ramya','Oh, YHWH.','',.85,'laugh'],
         ['jarrod','This is probably a stupid question. Are we still on for '+day()+'?'],
         ['jason','Yeah.'],
         ['jarrod','Okay.'],
@@ -431,7 +430,7 @@ window.FarmSixNameless=(()=>{
       ],()=>{
         panel('return',day()+' · The other Friday');
         for(const line of sticker(day(),s.duet?.seats))text('p',line);
-        act('Put the sticker on',()=>{stop();done();});
+        act('Put the sticker on',seal);
       },'home');
     }
     function stop(){closed=true;cinema?.stop();idle();duet?.stop();battle?.stop();deck.hide();delete controls.dataset.ending;delete controls.dataset.goal;}
@@ -515,16 +514,7 @@ window.FarmSixNameless=(()=>{
           const row=floor(i/columns),width=Math.min(columns,party.length-row*columns);
           const x=round(176+(i%columns-(width-1)/2)*step+(row%2?2:-2));
           const y=132+row*spacing;
-          const age=t-laughter-((7*i)%11)*.029;
-          const laugh=age>=0&&age<2.35,hop=laugh?round(Math.abs(sin(age*12))*4*(1-age/2.35)):0;
-          drawHero(d,id,x,y-hop,t,{pose:laugh?'talk':speaker===id?'talk':'idle',face:'down',look:id==='brian'?'high':'plain'});
-          if(laugh&&sin(age*12)>.05){
-            // A pair of small, hand-drawn laughter ticks at each shoulder.
-            for(const side of [-1,1]){
-              const u=x+side*10,v=y-hop-24;
-              line(u,v,u+3*side,v-2,honey);line(u,v+3,u+4*side,v+3,white);
-            }
-          }
+          drawHero(d,id,x,y,t,{pose:speaker===id?'talk':'idle',face:'down',look:id==='brian'?'high':'plain'});
         });
       }
       d.restore();

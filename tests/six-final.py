@@ -35,7 +35,8 @@ def exercise(browser):
           art.arena=(ctx,scene)=>{
             const s=scene.shot;
             const key=[ctx.canvas.width,ctx.canvas.height,scene.stage,scene.target,scene.late,
-              s?.enemy?s.threat.key:s?.key,s?.resolved,scene.cast?.id].join('/');
+              s?.enemy?s.threat.key:s?.key,s?.resolved,scene.cast?.id,
+              scene.gift&&Math.floor(scene.gift.age/2),scene.giftTalk?.post&&scene.giftTalk.index].join('/');
             if(resized||!shown.has(key)){
               resized=false;
               shown.add(key);draw(ctx,scene);
@@ -88,7 +89,8 @@ def exercise(browser):
             window.fight=FarmSixFinal.start({d,controls,party,wear,resume,drawHero:room.draw,portrait:room.portrait,
                 button(host,label,fn){const b=document.createElement('button');
                     b.textContent=label;b.onclick=fn;host.append(b);return b;},
-                heading:(...args)=>events.push(args),score:{cue:q=>events.push(q)},
+                heading:(...args)=>events.push(args),score:{cue:q=>events.push(q),
+                  coda(key,age,playing){if(key&&playing&&events.at(-1)!==key)events.push(key);}},
                 fx(q){if(['tape-stop','jam-chair','six-o-clock'].includes(q))events.push(q);},win:()=>events.push('won'),lose:()=>events.push('lost')
             });
             tick();
@@ -118,7 +120,7 @@ def exercise(browser):
     ev("window.met=[];window.attacks=new Set()")
     # Let the browser present and collect each group of frames, particularly
     # on devices whose graphics memory is shared with the test runner.
-    for _ in range(16):
+    for _ in range(20):
         p.request_gc()
         if ev("""()=>{
         for(let i=0;i<10;i++){
@@ -135,15 +137,17 @@ def exercise(browser):
             size(352,470,0);
           }
           if(s.stage==='won'){sixFinalPilot();return true;}
-          sixFinalPilot();tick(8);
+          // Let the full Gift play through the impact and descent.
+          if(s.stage!=='gift')sixFinalPilot();
+          tick(8);
         }
         return false;
     }"""):break
     p.request_gc()
     assert ev('met')==['jarrod','mei','jason'],(ev('met'),ev('inspect()'))
-    assert {'academic','elsevier','paywall','association','blew','dentistry','necromancy','objection'} <= set(ev('[...attacks]'))
+    assert {'academic','elsevier','paywall','association','blew','dentistry','necromancy','objection','mowing'} <= set(ev('[...attacks]'))
     result=ev('inspect()')
-    assert ev("events.filter(e=>typeof e==='string').slice(-5)")==['silence','tape-stop','jam-chair','six-o-clock','won'],result
+    assert ev("events.filter(e=>typeof e==='string').slice(-5)")==['silence','gift','celebrate','six-o-clock','won'],result
     assert len(result['served'])==21 and result['turn']>=30
     assert result['saved']==3 and result['phase']==2 and result['enemy']==0
     # Counter the first heavy attack. A paused or repeated

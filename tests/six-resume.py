@@ -167,19 +167,28 @@ def run(browser):
         }""")
         # Yield between cuts so Chromium can discard intermediate canvas frames.
         for _ in range(55):
+            p.request_gc()
             finished=ev("""()=>{
               for(let i=0;i<10;i++){
                 const s=game.inspect();
                 if(s.stage==='lost')throw Error('Fight lost');
-                if(s.stage==='fade'){
+                if(s.stage==='celebration'){
                   roundTrip();
                   if(game.inspect().stage!=='won')throw Error('Replayed final turn');
+                  if(!modal.innerText.includes('The End')||!modal.innerText.includes('Put the sticker on')||
+                      modal.querySelector('.six-cinema'))throw Error('Missing or covered end card');
+                  const won=files().find(f=>f.state.nameless?.finale?.stage==='won');
                   pick('[data-final=finish]');tick(3);
+                  const state=files()[0].state;
+                  if(!state.ended||!state.nameless.completed||state.nameless.finale||ending()==='home')
+                    throw Error('Sticker did not go directly to credits');
+                  loadStory(won.id);
+                  pick('[data-final=epilogue]');tick(3);
                   if(ending()!=='home'||files()[0].state.nameless.finale)throw Error('Stale battle after victory');
                   return true;
                 }
                 const key=s.stage==='choice'?(s.played?'octet':s.fee?'fee':s.coins<120?'coins':'') : s.stage;
-                if(key&&key!=='action'&&!checked.has(key)){
+                if(key&&!['action','giftTalk','gift'].includes(key)&&!checked.has(key)){
                   checked.add(key);roundTrip();
                   if(JSON.stringify(game.inspect())!==JSON.stringify(s))throw Error('Different '+key);
                 }
@@ -195,10 +204,10 @@ def run(browser):
             if finished:
                 break
         assert finished
-        assert {'offer','copy','loop','reply','octet','fee','coins'}<=set(ev('[...checked]')),ev('[...checked]')
+        assert {'offer','copy','loop','reply','octet','fee','coins','memory'}<=set(ev('[...checked]')),ev('[...checked]')
         ev("""()=>{
           const auto=files().filter(f=>f.kind==='auto'&&f.state.nameless.finale);
-          if(auto.length!==6)throw Error('Unexpected auto count '+auto.length);
+          if(auto.length!==7)throw Error('Unexpected auto count '+auto.length);
           const playback=auto.find(f=>f.state.nameless.finale.stage==='offer');
           FarmSixProgress.setPreference(false);
           loadStory(playback.id);tick(3);

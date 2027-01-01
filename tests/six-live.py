@@ -70,7 +70,14 @@ def finale(page, errors):
         const before=JSON.stringify(FarmSixProgress.entries());
         const cues=[],moves=new Set();
         let battle;
-        FarmSixFinal.start=args=>battle=start(args);
+        FarmSixFinal.start=args=>{
+            const original=args.score.coda;
+            if(original)args.score.coda=(key,...rest)=>{
+                if(key&&key!=='mowing'&&cues.at(-1)!==key)cues.push(key);
+                return original(key,...rest);
+            };
+            return battle=start(args);
+        };
         FarmSixMusic.effect=(...args)=>{
             if(['octet-hit','tape-stop','jam-chair','six-o-clock'].includes(args[0]))cues.push(args[0]);
             return effect(...args);
@@ -97,7 +104,7 @@ def finale(page, errors):
                 if(reply)reply.click();
                 // The normal fast driver skips summons. Here every frame
                 // runs under the native browser clock, even during attacks.
-                if(!['action','fade'].includes(s.stage))sixFinalPilot();
+                if(!['action','gift','celebration'].includes(s.stage))sixFinalPilot();
                 return {scene:state,phase:s.phase,turn:s.turn,rescues:s.saved};
             }else if(state==='home'){
                 return {scene:state,moves:[...moves],cues,
@@ -107,8 +114,10 @@ def finale(page, errors):
             return {scene:state};
         };
     }""")
+    # The published APK can still be the previous release during CI.
+    has_gift = ev("FarmSixFinal.previews.some(([key])=>key==='gift')")
     previous = {}
-    limit = time.monotonic() + 345
+    limit = time.monotonic() + 445
     while time.monotonic() < limit:
         state = ev("advanceScene()")
         assert not errors, errors
@@ -117,7 +126,10 @@ def finale(page, errors):
             previous = state
         if state['scene'] == 'home':
             assert state['clock'] and state['clean'], state
-            assert state['cues'] == ['octet-hit','tape-stop','jam-chair','six-o-clock'], state
+            ending = ['gift', 'celebrate'] if has_gift else ['tape-stop', 'jam-chair']
+            assert state['cues'] == ['octet-hit', *ending, 'six-o-clock'], state
+            if has_gift:
+                assert 'mowing' in state['moves'], state
             assert {'samson', 'bailiff', 'typesetter'} <= set(state['moves']), state
             return
         page.wait_for_timeout(95)

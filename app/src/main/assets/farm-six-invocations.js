@@ -8,7 +8,7 @@ window.FarmSixInvocations=(()=>{
     ink='#08071a',silver='#c9d3ea',rose='#ff3774';
   const lengths={samson:32000,proxy:8300,goyslop:7100,idf:7700,mossad:6900,theft:6600,
     academic:7900,elsevier:7600,paywall:7200,bailiff:9200,typesetter:9400,chains:14100,
-    association:12600,blew:8000,dentistry:9600,necromancy:6800};
+    association:12600,blew:8000,dentistry:9600,necromancy:6800,mowing:8000};
   const clamp=x=>min(1,max(0,x)),frac=x=>x-floor(x),seed=i=>frac(sin(i*17.17+13.8)*36171.133);
   const mix=(a,b,t)=>a+(b-a)*t;
   function ease(x){x=clamp(x);return x*x*(3-2*x);}
@@ -674,6 +674,88 @@ window.FarmSixInvocations=(()=>{
     }
     // The first shot of each spell starts on the caster. The object
     // condenses in front of his chest, then fills the lens at the cut.
+    // A camera in the grass. The regimented stripes, daisies and clippings
+    // are projected with the same moving horizon as the rotary machine.
+    function mowing(){
+      const v=phase(.23,.81),rush=v*v*v,dawn=-Y*.19;
+      wash(grad(0,-Y,0,Y,'#100f36','#844064','#ffbd69','#ffd88c','#494230'));
+      clouds(.31,.15-p*.45,1.6);
+      const sunX=-165+115*v;
+      glow(sunX,dawn-46,244,amber,.95);oval(sunX,dawn-46,54,54,'#fff9bd');
+      for(let i=0;i<3;i++){
+        const points=[];
+        for(let j=0;j<122;j++){
+          const x=X*(j/60-1);
+          points.push(x,dawn+18*i-68+39*sin(x/137+i)+12*sin(.031*x)+9*seed(j+2*i));
+        }
+        shape(['#8b5a68','#594259','#263144'][i],-X,dawn+60,...points,X,dawn+60);
+      }
+      box(-X,dawn,2*X,Y-dawn,grad(0,dawn,0,Y,'#b5a54d','#487147','#154539','#092d27'));
+      const cx=28*sin(v*5.28)-17;
+      for(let j=-8;j<=8;j+=2)shape('#e6ce672e',cx+(j-.5)*7,dawn,cx+(j+.5)*7,dawn,
+        (j+.5)*Y*.92,Y,(j-.5)*Y*.92,Y);
+      const height=dawn+28+rush*Y*.97,k=.19+2.84*rush;
+      function tuft(j){
+        const f=(seed(j+40)+v*.141)%1,d=f*f;
+        const x=(seed(j*8)-.5)*2*X;
+        const y=dawn+(Y-dawn)*d;
+        if(j%7===0&&y<height&&abs(x-cx)<k*168)return;
+        const len=(6+63*d)*(.62+seed(j+9));
+        const bend=sin(j+p*7)*len*.33;
+        shape(['#213c2a','#76a34a','#456433','#d6c954','#96aa42'][j%5],
+          x-1-d*4,y,x+bend,y-len,x+2+3*d,y);
+        if(j%47===1){
+          const r=3+7*d;
+          for(let h=0;h<5;h++)oval(x+bend+r*cos(h*1.257),y-len+r*sin(h*1.257),r*.65,r*.73,ivory);
+          oval(x+bend,y-len,r*.6,r*.6,'#f0a329');
+        }
+      }
+      for(let i=0;i<810;i++)if(((seed(i+40)+v*.141)%1)**2<(height-dawn)/(Y-dawn))tuft(i);
+      at(cx,height,k,.035*sin(p*74));
+      oval(0,-6,188,19,'#110f22a6');
+      for(const s of [-1,1]){
+        line(s*120,-83,s*105,-272,ink,13);
+        line(s*119,-83,s*104,-267,metal(s*117,-98,s*105,-274),7);
+        at(s*146,-44,1);
+        box(-23,-45,46,86,'#110d20');
+        for(let j=0;j<7;j++){
+          const y=-45+(j*12+v*122)%84;
+          line(-19,y,0,y+5,'#50475c',5);line(19,y,0,y+5,'#50475c',5);
+        }
+        end();
+      }
+      line(-108,-272,108,-272,ink,17);line(-92,-275,92,-275,'#bf4c39',6);
+      box(-89,-164,178,87,grad(-89,0,89,0,'#301c2b','#a04037','#4c2231'));
+      for(let j=-6;j<=6;j++)box(j*12-3,-151,6,35,ink);
+      oval(0,-160,92,17,ink);oval(0,-164,87,14,'#de4732');oval(0,-166,61,9,metal(-61,0,61,0));
+      box(-119,-112,238,49,metal(-120,0,120,0));
+      shape(grad(0,-112,0,-45,'#ffe19d','#db2823','#801025','#321529'),
+        -180,-50,-143,-105,144,-105,180,-50,130,-35,-130,-35);
+      line(-145,-95,145,-95,amber,3);
+      for(let x=-123;x<135;x+=20)shape('#271728',x-10,-87,x+1,-87,x+8,-65,x-3,-65);
+      oval(0,-29,133,24,'#130d26');
+      at(0,-28,1,0,.18);
+      for(let j=0;j<7;j++){
+        at(0,0,1,p*109-j*.143);
+        c.globalAlpha*=(1-j/7)*.9;
+        shape(metal(-164,0,164,0),-169,-9,-148,-25,161,-17,169,9,148,25,-161,17);
+        end();
+      }
+      end();oval(0,-28,21,8,gold(-20,-28,20,-28));shine(1,-32,8,ivory);
+      end();
+      for(let i=0;i<810;i++)if(((seed(i+40)+v*.141)%1)**2>=(height-dawn)/(Y-dawn))tuft(i);
+      for(let i=0;i<125;i++){
+        const side=i%2?1:-1,q=(seed(i*9)+p*2.9)%1;
+        at(cx+side*(121*k+q*410),height-38*k-sin(PI*q)*(133+317*seed(i+13)),(.4+q)*k,11*q+i);
+        shape(i%3?'#a7b844':'#ffd97b',-7,2,16,-3,-3,-3);end();
+      }
+      if(p>.745){
+        const cut=ramp(.745,.8);
+        wash(grad(-X,0,X,0,'#180a29cc','#820f37a8','#120621ef'));
+        for(let n=0;n<7;n++)flare(-X+2*X*cut,Y*(n-3)*.23,X*.67,n%2?ice:amber);
+        wash('rgba(255,246,201,'+.89*hit+')');
+      }
+    }
     function invocation(){
       const t=phase(0,.23),warm=['theft','typesetter','academic','elsevier','paywall','goyslop'].includes(key);
       const tint=warm?amber:ice;
@@ -682,6 +764,14 @@ window.FarmSixInvocations=(()=>{
       glow(0,-80,501,tint,.49);
       stars(.5*t);
       cast();
+      if(key==='mowing'){
+        // A single blade of grass turns into the whole field.
+        for(let j=0;j<56;j++){
+          const x=X*(seed(j)*2-1),k=ramp(.112,.229)*(73+seed(j+13)*113);
+          shape(j%2?'#95b649':'#c1d45b',x-7,Y,x+k*.35,Y-k,x+11,Y);
+        }
+        return;
+      }
       if(key==='necromancy'){
         at(0,min(262,Y*.64),.52);forge.portal(c,X,Y,t);end();
         return;
@@ -717,6 +807,7 @@ window.FarmSixInvocations=(()=>{
       c.globalAlpha*=ramp(0,.08)*(1-ramp(.9,1));
       if(key!=='samson'&&p<.23)invocation();
       else switch(key){
+        case 'mowing':mowing();break;
         case 'samson':samson();break;
         case 'proxy':proxy();break;
         case 'goyslop':goyslop();break;

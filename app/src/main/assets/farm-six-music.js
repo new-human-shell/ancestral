@@ -75,6 +75,19 @@ window.FarmSixMusic=(()=>{
     const hasFile=key=>local.has(fileId(key));
     const chooseFile=(key,done,cancel)=>local.choose(root,songs[key][2],done,cancel);
     let returnTo='',coda=0;
+    let ducked=false;
+    function finale(key,age,playing,span){
+      const live=key&&playing&&!muted&&!document.hidden;
+      synth()?.coda?.(live?key:null,age,span);
+      // Keep the boss theme running under the rotating blades. Return to
+      // its full level on a skip, a pause, or the end of the motor sample.
+      if(live&&key==='mowing'&&current==='wing'){
+        const mix=Math.min(1,age/.21,(span-age)/.29);
+        audio.volume=.76-.48*Math.max(0,mix);ducked=true;
+      }else if(ducked){
+        audio.volume=.76;ducked=false;
+      }
+    }
     // The opening cadence ends before the next pickup at 5.57 seconds.
     // A tap on Continue can return control before it finishes playing.
     function endCoda(){
@@ -95,6 +108,7 @@ window.FarmSixMusic=(()=>{
       requestAnimationFrame(tail);
     }
     function stop(){
+      if(ducked){audio.volume=.76;ducked=false;}
       clearTimeout(coda);coda=0;returnTo='';
       if(landscapes.has(current)&&audio.dataset.track===songs[current][1]&&audio.currentTime>0)
         positions.set(current,audio.currentTime);
@@ -204,7 +218,7 @@ window.FarmSixMusic=(()=>{
       }
     }
     document.addEventListener('visibilitychange',visibility);
-    return {cue,toggle,removeFile,hasFile,chooseFile,
+    return {cue,toggle,removeFile,hasFile,chooseFile,coda:finale,
       // A pause during the nine-second reveal must stop both clocks.
       // Leave playlist previews, custom files and the synth alone.
       hold(key,hold){
