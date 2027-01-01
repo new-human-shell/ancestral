@@ -136,7 +136,7 @@ window.FarmFaces=(()=>{
         return c.toDataURL();
       }
       const p=actor(id);
-      return AvatarMaker.image(p.appearance,'portrait',p.avatar,p.age);
+      return AvatarMaker.image(p.appearance,id==='robert-young'?'closeup':'portrait',p.avatar,p.age);
     }
     return id=>{
       if(id===archive)return FarmSunrise.image();
@@ -283,10 +283,10 @@ window.FarmFaces=(()=>{
       interests:[...p.interests||[],p.study?.interest].filter(Boolean).join(', '),
       home:p.home?.place,postCaption:p.post?.caption,work:p.work?.join('\n')};
     for(const k of ['native','pronouns','gender','status','personality','site','instagram','from','headline',
-      'about','region','connections','mutual','followers','featured','cohort'])f[k]=p[k];
+      'about','region','connections','followers','featured','cohort'])f[k]=p[k];
     for(const k of ['aliases','languages','pets','relatives'])f[k]=p[k]?.join(', ');
     for(const k of ['affiliation','lived'])f[k]=p[k]?.join(' · ');
-    for(const k of ['services','activity','highlights'])f[k]=p[k]?.join('\n');
+    for(const k of ['services','activity'])f[k]=p[k]?.join('\n');
     const sections={...p};
     if(p.professionalEducation){
       sections.education=p.professionalEducation;
@@ -327,7 +327,7 @@ window.FarmFaces=(()=>{
       const target='faces-'+(key||'text-'+index++);
       return esc(preview)+'<span class="faces-ellipsis">'+(/[.!?]$/.test(preview)?'':'…')+'</span>'+
         '<span id="'+target+'" hidden>'+esc(text.slice(preview.length))+'</span>'+
-        '<button type="button" class="faces-more" aria-controls="'+target+'" aria-expanded="false" '+
+        ' <button type="button" class="faces-more" aria-controls="'+target+'" aria-expanded="false" '+
         'data-subject="'+escAttr(label)+'" aria-label="More about '+escAttr(label)+'">More</button>';
     };
     function items(key){
@@ -355,14 +355,12 @@ window.FarmFaces=(()=>{
       group(FarmFaceEdit.sections[key],[count>size&&'<small>'+size+' of '+count+' shown</small>',...entries]);
     };
     const headline=p.headline||f.headline;
-    const intro=headline||f.region||f.connections||f.mutual;
+    const intro=headline||f.region||f.connections;
     if(intro){
       const small=value=>value?'<small>'+esc(value)+'</small>':'';
       groups.push('<div class="faces-intro">'+esc(f.headline)+small(f.affiliation)+small(f.region||(p.headline&&f.home))+
-        small(f.connections&&f.connections+' connections')+
-        small(f.mutual&&'Mutual connections with Jason · '+f.mutual)+'</div>');
+        small(f.connections&&f.connections+' connections')+'</div>');
     }
-    group('Highlights',paragraphs(f.highlights));
     const about=f.about&&'<div class="faces-copy">'+excerpt(f.about,p.aboutPreview,f.display,'bio')+'</div>';
     if(p.headline){
       group('About',[line('Pronouns',f.pronouns),line('Mobile',knownNumber(id)),

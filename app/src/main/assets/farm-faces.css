@@ -78,9 +78,13 @@ body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
 #modal .faces-app .faces-position p{margin:7px 0 1px;color:#34526c;font:15px/1.45 system-ui,sans-serif}
 #modal .faces-app :is(.faces-position p,.faces-copy){white-space:pre-line;overflow-wrap:anywhere}
 #modal .faces-app article button.faces-more{
-  display:inline-block;width:auto;min-height:36px;padding:3px 7px;margin-left:4px;
-  color:#175f98;font-weight:600;border:0;box-shadow:none;background:#ebf5ff;white-space:nowrap;
+  appearance:none;display:inline-block;width:auto;min-height:0;margin:0;padding:0;vertical-align:baseline;
+  font:inherit;letter-spacing:inherit;color:#696e73;background:none;border:0;border-radius:0;box-shadow:none;
+  white-space:nowrap;transform:none;cursor:pointer;outline:none;position:relative;
 }
+/* Extend the touch target without increasing the paragraph's last line height. */
+#modal .faces-app article button.faces-more::after{content:"";position:absolute;inset:-4px}
+#modal .faces-app article button.faces-more:focus-visible{outline:2px solid #2479c0;outline-offset:1px}
 #modal .faces-app .faces-extra summary{cursor:pointer;color:#175f98;font-weight:600;line-height:44px;text-align:center}
 #modal .faces-extra[open] summary span:first-child,#modal .faces-extra:not([open]) summary span:last-child{display:none}
 #modal .faces-extra .faces-position{border-top:1px solid #e1edf7;padding:10px 0}

@@ -103,8 +103,7 @@ window.FarmPeople=(()=>{
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
     ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['satish','roopa'],livesWith:['mei','luna'],
       pronouns:'She/Her',headline:'COO of LD',affiliation:['LD','University of Waterloo'],
-      region:'Austin, Texas Metropolitan Area',connections:161,mutual:'Makoto, Victor and 51 others',
-      highlights:['Ramya and Jason both work at LD. They started in the same month.'],
+      region:'Austin, Texas Metropolitan Area',connections:161,
       about:'The embedding of the empty string.',
       followers:168,activity:['Ramya has no recent posts.'],
       jobs:[
@@ -121,8 +120,8 @@ window.FarmPeople=(()=>{
         ['VelocIITy Junior College','High School · Grades 10 to 12','2016 – 2018']
       ],
       skillCount:23,skills:[
-        ['Machine Learning','Passed LinkedIn Skill Assessment','Endorsed by Michael I Chen and one other mutual connection · 2 endorsements from Aicadium colleagues'],
-        ['Artificial Intelligence (AI)','2 endorsements','Endorsed by Michael I Chen and one other mutual connection · 2 endorsements from Aicadium colleagues']
+        ['Machine Learning','Passed LinkedIn Skill Assessment','Endorsed by Michael I Chen and one other person · 2 endorsements from Aicadium colleagues'],
+        ['Artificial Intelligence (AI)','2 endorsements','Endorsed by Michael I Chen and one other person · 2 endorsements from Aicadium colleagues']
       ],
       honorCount:5,honors:[
         ['Term Dean’s Honours List','University of Waterloo','Aug 2020'],
@@ -144,8 +143,8 @@ window.FarmPeople=(()=>{
     'robert-young':{
       first:'Robert',family:'Young',pronouns:'He/Him',
       home:{city:'carlsbad',place:'Carlsbad, California, United States'},
-      portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,expression:2,
-        faceShape:2,highCrown:true,brows:6,eyeShape:2,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
+      portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,groomed:true,expression:1,
+        faceShape:2,highCrown:true,brows:6,eyeShape:7,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
         shirt:5,shirtColor:'#253e61',pants:6,pantsColor:'#253e61',shoes:2,shoeColor:'#35252a',
         bandSuit:true,background:'#97b5cc'},
       headline:'Medical and Industrial AI Solutions Leader',
@@ -195,8 +194,7 @@ window.FarmPeople=(()=>{
       portraitLook:{hair:26,groomed:true,hairColor:'#c49a61',eyes:'#50738e',eyeShape:8,brows:6,faceShape:5,noseShape:2,
         expression:1,shirt:1,shirtColor:'#292937',background:'#99b8ad'},
       pronouns:'He/Him',headline:'Applied Scientist',affiliation:['UCSD'],region:'Vancouver, British Columbia, Canada',
-      connections:485,mutual:'Yashar, David and 55 others',
-      highlights:['Yury and Jason worked together at Praxis Solutions, Inc from February 2020 to July 2023.'],
+      connections:485,
       jobCount:8,jobs:[
         ['Senior Applied Scientist','Microsoft · Permanent Full-time','Jan 2026 – Present · 1 yr · Vancouver, British Columbia, Canada'],
         ['Data Scientist (AI/ML)','Praxis Solutions, Inc · Full-time','Feb 2020 – Jan 2026 · 6 yrs · Vancouver, British Columbia, Canada',
@@ -259,8 +257,7 @@ window.FarmPeople=(()=>{
         shirt:1,shirtColor:'#aecdf1',background:'#26303b'},
       headline:'Founder and CEO at HybridMind, LLC',
       affiliation:['Analytics Ventures','University of California, Berkeley'],
-      connections:'500+',mutual:'Yashar, David and 42 others',
-      highlights:['Homa and Jason worked together at Analytics Ventures and Praxis Solutions, Inc. Their time at Analytics Ventures overlapped from April 2018 to January 2020.'],
+      connections:'500+',
       about:'Dr. Karimabadi has spent over 20 years developing algorithms for supercomputers, healthcare analytics, medical imaging and financial markets. He has published more than 100 scientific articles on topics including space plasmas, cosmology, numerical methods and machine learning. Intel used his code to benchmark a new chip, and he has helped government agencies design and deploy supercomputers.',
       followers:888,activity:[
         '“I already use AI agents to help manage my rapidly growing library of wildlife photographs.”',
@@ -285,8 +282,7 @@ window.FarmPeople=(()=>{
       portraitSex:'Male',portraitLook:{skin:'#edbfa7',hair:9,looseLocks:true,hairColor:'#986945',eyes:'#66707a',
         faceShape:2,eyeShape:7,brows:6,expression:3,shirt:5,shirtColor:'#292933',background:'#799568'},
       headline:'Principal Applied Scientist at Microsoft Research',
-      affiliation:['Microsoft',"King's College London"],connections:263,mutual:'Yashar, Ramya and 65 others',
-      highlights:['Hudson and Jason worked together at Praxis Solutions, Inc and Aicadium. Their time at Praxis overlapped from March 2021 to July 2023.'],
+      affiliation:['Microsoft',"King's College London"],connections:263,
       about:'My research interests in GenAI include parameter-efficient fine-tuning, interpretable and introspectable models, efficient augmentation of models with domain-specific knowledge, and safely interfacing software 1.0 and 2.0 for mission-critical applications.',
       followers:277,activity:['Hudson has no recent posts.'],
       jobs:[
@@ -324,8 +320,7 @@ window.FarmPeople=(()=>{
         glasses:9,glassesColor:'#413838',eyeShape:7,faceShape:2,noseShape:3,brows:6,expression:3,
         visualAge:46,shirt:1,shirtColor:'#657fb9',background:'#d6b59a'},
       headline:'SVP of Data Science and AI at Aicadium',
-      affiliation:['Aicadium','Weizmann Institute of Science'],connections:'500+',mutual:'Yashar, Ramya and 94 others',
-      highlights:['Dimitry and Jason worked together at Analytics Ventures and Aicadium. Their time at Analytics Ventures overlapped from April 2018 to January 2020.'],
+      affiliation:['Aicadium','Weizmann Institute of Science'],connections:'500+',
       aboutPreview:'AI/ML leader and expert with 25+ years driving innovation and building production systems at the intersection of AI, physics, and neuroscience.',
       about:'AI/ML leader and expert with 25+ years driving innovation and building production systems at the intersection of AI, physics, and neuroscience. Proven track record building and scaling high-performance data science teams, delivering production AI systems for enterprise clients, and creating novel ML…',
       followers:642,activity:[

@@ -42,6 +42,18 @@ def run(browser):
         p.locator(selector).evaluate("el=>el.scrollIntoView({block:'center'})")
         tap(selector)
 
+    def inline_toggle(target, label):
+        button = p.locator(f'[aria-controls="{target}"]')
+        assert button.inner_text() == label
+        assert button.get_attribute('aria-expanded') == str(label == 'Less').lower()
+        assert button.evaluate("""b=>{
+          const style=getComputedStyle(b),text=getComputedStyle(b.parentElement);
+          return style.font===text.font && style.color!==text.color &&
+            style.backgroundColor==='rgba(0, 0, 0, 0)' && style.boxShadow==='none' &&
+            style.verticalAlign==='baseline' &&
+            Math.abs(b.getBoundingClientRect().height-parseFloat(text.lineHeight))<0.1;
+        }""")
+
     # The unrelated entry has the same first name. No name/number guessing.
     ev("""()=>{
       const key=FarmLife.keyFor(FarmLife.profile)+'.private-cards';
@@ -120,7 +132,7 @@ def run(browser):
         ('Dimitri Fisher','dimitry-fisher',['Dimitry Fisher','Aicadium','Dynam.AI','Goldman Lab','Weizmann Institute of Science']),
         ('Yuri Kisilev','yury-kiselev',['Yury Kiselev','UC San Diego','October 28']),
         ('Yuri Kissel','yury-kiselev',['Senior Applied Scientist','485 connections','Vancouver','Digital creator',
-            'February 2020 to July 2023','5 of 8 shown','iCloud back-end development','Udacity 730','CSE 253',
+            'Feb 2020 – Jan 2026','5 of 8 shown','iCloud back-end development','Udacity 730','CSE 253',
             'Full professional proficiency','Native or bilingual proficiency']),
         ('graphene superlattices','yury-kiselev',['Yury Kiselev','Physical Review B']),
         ('HybridMind','homa-karimabadi',['Del Mar','Analytics Ventures','CureMetrix','Plasma Astrophysics','University of Maryland']),
@@ -130,6 +142,7 @@ def run(browser):
         assert p.locator('.faces-list button').count()==1
         tap('[data-person="'+who+'"]')
         assert all(detail in body() for detail in details)
+        assert 'Highlights' not in body() and 'Mutual connections with Jason' not in body()
         if who in sprites:
             assert p.locator('.faces-banner img').get_attribute('src') == sprites[who]
         if query=='Yuri Kissel':
@@ -151,9 +164,13 @@ def run(browser):
             assert p.locator('.faces-more').count()==5
             assert 'Key Achievements' not in body() and 'Soreq NRC' not in body()
             assert 'creating novel ML' not in body() and 'Show all 10 positions' in body()
+            inline_toggle('faces-bio', 'More')
             reveal('[aria-controls=faces-bio]')
+            inline_toggle('faces-bio', 'Less')
             assert 'creating novel ML' in body() and 'Key Achievements' not in body()
+            inline_toggle('faces-text-0', 'More')
             reveal('[aria-controls=faces-text-0]')
+            inline_toggle('faces-text-0', 'Less')
             assert 'User Acceptance' in body() and 'BrainOS' not in body()
             reveal('[aria-controls=faces-text-0]')
             assert 'Key Achievements' not in body() and 'creating novel ML' in body()
@@ -286,7 +303,8 @@ def run(browser):
     ])
     assert 'Aicadium' in body() and 'Seattle' in body()
     assert p.locator('[data-profile=ramya] h4').all_text_contents()==[
-        'Family','Highlights','About','Activity','Experience','Education','Skills','Honors & awards','Personal']
+        'Family','About','Activity','Experience','Education','Skills','Honors & awards','Personal']
+    assert 'Mutual connections with Jason' not in body() and '161 connections' in body()
     assert p.locator('[data-profile=ramya] .faces-position strong').all_text_contents()[:7]==[
         'COO','Senior Generative AI Engineer','Generative AI Engineer','Data Scientist',
         'Deep Learning Developer Co-op','Deep Learning Developer','Data Analyst']

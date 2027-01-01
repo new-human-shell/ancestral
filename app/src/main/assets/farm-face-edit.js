@@ -33,8 +33,8 @@ window.FarmFaceEdit=(()=>{
     full:'Full name',aliases:'Also known as',formerly:'Former name',birthday:'Birthday',died:'Died',
     home:'Lives in',from:'From',lived:'Lived in',status:'Status',interests:'Interests',gender:'Gender',
     languages:'Speaks',personality:'Personality',site:'Website',instagram:'Instagram',pronouns:'Pronouns',
-    affiliation:'Affiliation',region:'Region',connections:'Connections',mutual:'Mutual connections with Jason',
-    highlights:'Highlights',followers:'Followers',activity:'Activity',services:'Services',work:'Work',
+    affiliation:'Affiliation',region:'Region',connections:'Connections',
+    followers:'Followers',activity:'Activity',services:'Services',work:'Work',
     cohort:'Cohort',schoolYears:'School years',relatives:'Relatives',pets:'Pets',married:'Married',postCaption:'Post'
   };
   function editor({shell,id,defaults,record,people,look,photo,request,finish}){
@@ -171,7 +171,7 @@ window.FarmFaceEdit=(()=>{
       refresh();
     }
     const extra=panel(root,'More details');
-    for(const key of ['highlights','services','connections','mutual','followers','activity',...(defaults.postCaption?['postCaption']:[])])
+    for(const key of ['services','connections','followers','activity',...(defaults.postCaption?['postCaption']:[])])
       field(extra,key,undefined,['connections','followers'].includes(key)?0:3);
     if(defaults.featured){
       const select=add(add(extra,'label','Featured link'),'select');

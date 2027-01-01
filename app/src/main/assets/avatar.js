@@ -646,20 +646,22 @@ function renderSprite(a,years,rear=false){
   if(a.facial===1||a.facial===6){const heavy=a.facial===6;for(let y=26;y<34;y++)for(let x=16;x<33;x++)if(((x<20||x>28)||y>30)&&((x+y)%3===0||heavy&&(x+2*y)%3===1))pix(x,y,heavy?mix(a.hairColor,s.m,.38):stubble);if(heavy)moustache()}
   if([2,3,4,7,8,9,11,12].includes(a.facial))moustache();
   if(a.facial===3||a.facial===11)shape(P(21,31,27,31,28,34,24,a.facial===11?38:36,20,34),trim,tone);
-  if(a.facial===4||a.facial===7||a.facial===8||a.facial===9||a.facial===12){
+  const beard=[4,7,8,9,12].includes(a.facial);
+  if(beard){
    const k=a.facial,top=k===7?26:k===8?27:24,bottom=k===4?38:k===9?36:k===12?37:k===7?34:35;
    shape(P(15,top,18,top+1,19,29,22,31,26,31,29,29,31,top+1,34,top,34,32,30,bottom-2,27,bottom,21,bottom,17,bottom-2,15,31),trim,tone);
    rect(22,29,4,1,lip);rect(22,30,4,1,s.m);
-   if(a.groomed&&a.expression===1){
-    // Keep the moustache clear of a single, unbroken smile.
-    rect(20,28,9,1,mouthLine);rect(21,28,7,1,'#fff9ee');
-    rect(21,29,7,1,mouthLine);rect(22,29,5,1,'#f8ecda');
-    rect(22,30,5,1,lip);
-   }else if(a.expression===1){
+   if(!a.groomed&&a.expression===1){
     rect(20,29,9,1,trim.d);rect(21,29,7,1,'#fff4db');rect(22,30,5,1,'#f9dfbf');
     rect(23,31,3,1,lip);pix(20,28,trim.o);pix(28,28,trim.o);
    }
    if(k===8){rect(20,33,7,1,trim.d)}if(k===12){rect(21,35,6,1,trim.l)}
+  }
+  if(a.groomed&&a.expression===1&&(a.facial===3||beard)){
+   // Keep a trimmed moustache clear of the smile, including on goatees.
+   rect(20,28,9,1,mouthLine);rect(21,28,7,1,'#fff9ee');
+   rect(21,29,7,1,mouthLine);rect(22,29,5,1,'#f8ecda');
+   rect(22,30,5,1,lip);
   }
   if(a.facial===15){
    // Broken whiskers at the cheeks and above the lip, denser at the chin.
@@ -1120,8 +1122,9 @@ function image(raw,kind='portrait',legacy=0,recordedAge=null){
  }
  else if(full)d.drawImage(rendered.sprite,0,0);
  else{
-  const top=a.pendant==='chai'?2:0;
-  for(const layer of [rendered.backLayer,rendered.bodyLayer,rendered.head])d.drawImage(layer,4,top,40,40,0,0,40,40);
+  const close=kind==='closeup',size=close?38:40,top=close||a.pendant==='chai'?2:0;
+  for(const layer of [rendered.backLayer,rendered.bodyLayer,rendered.head])
+   d.drawImage(layer,(48-size)/2,top,size,size,0,0,40,40);
  }
  const uri=c.toDataURL('image/png');if(cache.size>500)cache.clear();cache.set(key,uri);return uri;
 }
