@@ -40,6 +40,7 @@ final class EmailClient {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final SharedPreferences prefs;
     private Request picker;
+    private Request alertRequest;
     private Upload upload;
     private volatile boolean closed;
 
@@ -62,6 +63,10 @@ final class EmailClient {
         return generator.generateKey();
     }
     private JSONObject load(String slot) throws Exception{
+        return loadAccount(host,slot);
+    }
+    static JSONObject loadAccount(Context context,String slot) throws Exception{
+        SharedPreferences prefs=context.getSharedPreferences(STORE,Context.MODE_PRIVATE);
         String value=prefs.getString(slot,null);
         if(value==null)return null;
         String[] pieces=value.split("[.]");
@@ -133,6 +138,20 @@ final class EmailClient {
             if(!local())return;
             if(owner.isEmpty()){answer(null,"Sign in to Ancestral first.");return;}
             switch(op){
+                case "alerts":
+                    if(data.optBoolean("enabled")){
+                        EmailAlerts.channel(host);
+                        if(android.os.Build.VERSION.SDK_INT>=33&&host.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                                !=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                            if(alertRequest!=null){cancel();return;}
+                            alertRequest=this;
+                            try{host.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},EmailAlerts.PERMISSION);}
+                            catch(RuntimeException unavailable){alertRequest=null;answer(null,"Allow Email notifications in Android settings.");}
+                            return;
+                        }
+                    }
+                    execute(null,null);
+                    break;
                 case "google":
                     launch(AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null),ACCOUNT);
                     break;
@@ -190,6 +209,7 @@ final class EmailClient {
         JSONObject process(Uri uri,String password) throws Exception {
             String draft=owner+".draft";
             if("disconnect".equals(op)){
+                EmailAlerts.disable(host);
                 if(!prefs.edit().remove(owner).remove(draft).commit())throw new InternetMail.Problem("Couldn't remove account. Try again.");
                 upload=null;
                 return new JSONObject();
@@ -200,12 +220,13 @@ final class EmailClient {
                 InternetMail client=new InternetMail(settings,this::verifyOwner);
                 JSONObject result=client.read("verify",data,null);
                 verifyOwner();
+                EmailAlerts.disable(host);
                 save(owner,settings);
-                return result;
+                return result.put("alerts",false);
             }
             JSONObject account=load(owner);
             if("status".equals(op))return new JSONObject().put("address",account==null?"":account.getString("address"))
-                .put("draft",prefs.contains(draft));
+                .put("draft",prefs.contains(draft)).put("alerts",account!=null&&EmailAlerts.enabled(host,owner));
             if(account==null)throw new InternetMail.Problem("Connect your email first.");
             if("draft".equals(op))return load(draft);
             if("save".equals(op)){save(draft,data);return new JSONObject();}
@@ -215,6 +236,15 @@ final class EmailClient {
                 return new JSONObject().put("id",upload.id).put("name",upload.name);
             }
             InternetMail client=new InternetMail(account,this::verifyOwner);
+            if("alerts".equals(op)){
+                boolean enable=data.optBoolean("enabled");
+                if(enable){
+                    InternetMail.InboxCheck baseline=client.checkInbox(0,0);
+                    verifyOwner();
+                    EmailAlerts.enable(host,owner,baseline);
+                }else EmailAlerts.disable(host);
+                return new JSONObject().put("alerts",enable);
+            }
             if("send".equals(op)){
                 Upload selected=null;
                 byte[] content=null;
@@ -236,7 +266,12 @@ final class EmailClient {
                     throw new InternetMail.Problem("Choose a writable destination.");
                 try(OutputStream out=host.getContentResolver().openOutputStream(uri,"w")){return client.read(op,data,out);}
             }
-            return client.read(op,data,null);
+            JSONObject result=client.read(op,data,null);
+            if("list".equals(op)&&"INBOX".equals(data.optString("folder"))&&!data.has("end")){
+                verifyOwner();
+                EmailAlerts.opened(host,owner,result);
+            }
+            return result;
         }
     }
 
@@ -261,5 +296,13 @@ final class EmailClient {
         else task.cancel();
         return true;
     }
-    void close(){closed=true;picker=null;worker.shutdownNow();}
+    void alertPermission(){
+        Request request=alertRequest;
+        alertRequest=null;
+        if(request==null||!local())return;
+        if(host.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED)
+            request.execute(null,null);
+        else request.answer(null,"Allow notifications for Ancestral in Android settings.");
+    }
+    void close(){closed=true;picker=null;alertRequest=null;worker.shutdownNow();}
 }

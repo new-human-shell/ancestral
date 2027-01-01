@@ -29,6 +29,11 @@ public final class WhatDelivery {
             incomplete.getJSONArray("pending").getJSONObject(0).remove(field);
             rejects(incomplete);
         }
+        JSONArray chats=new JSONArray()
+                .put(new JSONObject().put("sender",PEER).put("latest",17).put("unread",1))
+                .put(new JSONObject().put("sender",SELF).put("latest",18).put("unread",2))
+                .put(new JSONObject().put("sender",PEER).put("latest",19).put("unread",0));
+        if(WhatAlerts.latestIncoming(batch().put("threads",chats),SELF)!=17)throw new AssertionError();
         JSONObject own=batch();
         own.getJSONArray("pending").getJSONObject(0).put("sender",SELF);
         rejects(own);

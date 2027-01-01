@@ -249,18 +249,23 @@ final class CarrierSms {
         } finally { prefs.edit().remove(attempt).apply(); }
     }
 
-    static void notifyIncoming(Context c, String phone, String body) {
-        NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm == null) return;
-        Notification.Builder notice;
+    static boolean alertsAllowed(Context c) {
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Carrier texts",NotificationManager.IMPORTANCE_DEFAULT));
-            notice = new Notification.Builder(c, CHANNEL);
-        } else notice = new Notification.Builder(c).setPriority(Notification.PRIORITY_DEFAULT);
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            if (nm == null) return false;
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Carrier texts",NotificationManager.IMPORTANCE_HIGH));
+        }
+        return FamilyMailJob.allowed(c, CHANNEL);
+    }
+
+    static void notifyIncoming(Context c, String phone) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm == null || !alertsAllowed(c)) return;
+        Notification.Builder notice = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL)
+                : new Notification.Builder(c).setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH);
         Intent open = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto",phone,null), c, MainActivity.class);
-        notice.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(phone)
-                .setContentText(body).setCategory(Notification.CATEGORY_MESSAGE)
-                .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)
+        PixelNotice.style(c,notice,"sms","New text message")
+                .setCategory(Notification.CATEGORY_MESSAGE).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE));
         nm.notify(phone, 1, notice.build());
     }

@@ -31,6 +31,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         guard active else { return }
         deliverTap()
         Task { @MainActor in
+            if await WhatNotifications.reconcile() {
+                self.homestead?.whatChanged()
+            }
             if await FoosballNotifications.reconcile() {
                 self.homestead?.foosballChanged()
             }
@@ -72,6 +75,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         guard let home = homestead, home.viewIfLoaded?.window != nil,
               let tap = pending else { return }
         pending = nil
+        WhatNotifications.tap(tap.identifier)
         if tap.identifier.hasPrefix("bedtime.") { home.openBedtime() }
         if tap.identifier == MailNotifications.identifier { home.openMail() }
         if tap.identifier == FoosballNotifications.identifier, let invite = tap.invite {

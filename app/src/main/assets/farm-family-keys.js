@@ -77,7 +77,7 @@ window.FarmFamilyKeys=(()=>{
       return;
     }
     if(force)localStorage.setItem(blocked,'1');
-    window.AncestralMail?.whatConfigure?.('','');
+    window.AncestralMail?.whatConfigure?.('','',0);
     // Dismiss the previous player's activity before showing the sign-in screen.
     window.ABCHouse?.close();
     FarmGame.close();admitted=false;

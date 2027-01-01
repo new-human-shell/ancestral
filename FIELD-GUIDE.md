@@ -6,6 +6,15 @@ An offline-first family homestead for Android, iPhone, iPad and Linux. Keep note
 
 The Electron window and standalone C terminal client run the same native interface and use the same local family. All clients can open the same phone-number inbox.
 
+## Pixel notifications on your phone
+
+Open **What? → Notify my phone** on each receiving device. Allow notifications when asked. The green pixel phone opens Chats. Only viewing a message in the conversation marks it read. Use **What? → Settings** to turn alerts off.
+
+- **Android** checks periodically. Turn on **What? → Settings → Fast checks** to check about every 15 seconds outside the game. This uses more battery and data. Tap **Stop fast checks** on the quiet status notification to return to scheduled checks. Sleep and network conditions can delay delivery.
+- **SMS** uses your carrier. To receive blue pixel alerts on Android, choose **SMS → Main text app → Use Ancestral for texts** (or **Default SMS app → Make Ancestral my SMS app** with Grug off) and allow notifications. This changes the app that receives all your carrier texts. Keep your usual app if you rely on RCS or photo and group MMS.
+- **Email** connects directly to your account on Android. Tap **Notify my phone** in its inbox. Android checks periodically for new unread mail. Older messages stay quiet.
+- **iPhone** uses Background App Refresh for What? and the family postbox. iOS chooses when to check. Messages and your email app handle incoming carrier texts and external mail.
+
 ## A place for the family
 
 ### Joining Ancestral

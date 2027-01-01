@@ -85,11 +85,22 @@ public final class FamilyMailJob extends JobService {
             try{return WhatAlerts.enabled(host,view);}
             catch(RuntimeException unavailable){return false;}
         }
-        @JavascriptInterface public void whatConfigure(String view,String self){
+        @JavascriptInterface public void whatConfigure(String view,String self,long latest){
             host.runOnUiThread(()->{
                 if(!active())return;
-                try{WhatAlerts.configure(host,view,self);}
+                try{if(WhatAlerts.configure(host,view,self,latest))return;}
                 catch(RuntimeException unavailable){WhatAlerts.disable(host);}
+                whatChanged();
+            });
+        }
+        @JavascriptInterface public boolean whatFastEnabled(String view){
+            return whatEnabled(view)&&WhatListener.requested(host);
+        }
+        @JavascriptInterface public void whatFast(String view,boolean enable){
+            host.runOnUiThread(()->{
+                if(!active()||!whatEnabled(view))return;
+                if(enable)WhatListener.start(host);
+                else WhatListener.stop(host);
                 whatChanged();
             });
         }
@@ -101,11 +112,11 @@ public final class FamilyMailJob extends JobService {
         private void whatChanged(){
             if(active())web.evaluateJavascript("window.dispatchEvent(new Event('ancestral-what-alerts'))",null);
         }
-        @JavascriptInterface public void whatRefresh(String view,String self,long latest,boolean unread){
+        @JavascriptInterface public void whatRefresh(String view,String self,long latest,boolean unread,boolean inboxVisible){
             host.runOnUiThread(()->{
                 if(!active())return;
                 try{
-                    if(WhatAlerts.foreground(host,view,self,latest,unread))
+                    if(WhatAlerts.foreground(host,view,self,latest,unread,inboxVisible))
                         web.evaluateJavascript("window.FarmWhat?.openAlert("+JSONObject.quote(view)+")",null);
                 }catch(RuntimeException unavailable){WhatAlerts.disable(host);}
             });
@@ -235,8 +246,7 @@ public final class FamilyMailJob extends JobService {
         Intent intent=new Intent(this,MainActivity.class).setAction(OPEN);
         Notification.Builder notice=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL)
                 :new Notification.Builder(this).setDefaults(Notification.DEFAULT_ALL);
-        notice.setSmallIcon(android.R.drawable.stat_notify_chat)
-                .setContentTitle("Ancestral").setContentText("You have new mail.")
+        PixelNotice.style(this,notice,"family","You have new mail.")
                 .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_SECRET)
                 .setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(this,JOB,intent,PendingIntent.FLAG_IMMUTABLE));

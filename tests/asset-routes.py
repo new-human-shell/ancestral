@@ -27,7 +27,7 @@ android_ports = {
     'ChatAssistant': 'command',
     'DeviceTools': 'request',
     'EmailClient': 'request',
-    'FamilyMailJob': 'configure enabled whatConfigure whatEnabled whatRefresh',
+    'FamilyMailJob': 'configure enabled whatConfigure whatEnabled whatFast whatFastEnabled whatRefresh',
     'FolderStream': 'acknowledgeBatch cancel open pick pickForTool',
     'FoosballJob': 'configure enabled notify',
     'GPTBridge': 'chooseCover compose copy openEclipse openFaceLink openRecord playRecord recordFrame start stop stopRecord',
@@ -36,7 +36,7 @@ android_ports = {
     'PorchNative': 'checkout copy draft email request reviewSignIn share signInTexts signInTextsAsked signInTextsEnabled',
     'SnippetFiles': 'exportFile importFile',
 }
-ios_ports = 'agent appPermissions bedtime camera catHaptic clipPart contact contacts emailCompose export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openFaceLink openRecord people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchReview porchShare recordFrame release savePhotos sms speech stopRecord website wobot wobotRead wobotStop'
+ios_ports = 'agent appPermissions bedtime camera catHaptic clipPart contact contacts emailCompose export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openFaceLink openRecord people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchReview porchShare recordFrame release savePhotos sms speech stopRecord website whatConfigure whatRefresh wobot wobotRead wobotStop'
 
 
 def check_ports(java_files, swift):

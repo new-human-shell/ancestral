@@ -67,6 +67,15 @@
   })});
   Object.defineProperty(window,'AncestralMail',{value:Object.freeze({
     enabled:()=>disk('mailEnabled')===true,
+    whatEnabled:view=>typeof view==='string' && disk('whatEnabled',view)===true,
+    whatConfigure(view,player,latest=0){
+      if(typeof view==='string' && typeof player==='string' && Number.isSafeInteger(latest) && latest>=0)
+        send('whatConfigure',view,player,String(latest));
+    },
+    whatRefresh(view,player,latest,unread,inboxVisible=true){
+      if(typeof view==='string' && typeof player==='string' && Number.isSafeInteger(latest) && latest>=0)
+        send('whatRefresh',view,player,String(latest),unread===true?'1':'0',inboxVisible===false?'0':'1');
+    },
     configure(key,lastRead,enabled){
       if(enabled===true && typeof key==='string' && /^[a-f0-9]{64}$/.test(key)
           && Number.isSafeInteger(lastRead) && lastRead>=0)send('mailConfigure',key,String(lastRead),'1');

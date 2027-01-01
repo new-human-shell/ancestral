@@ -8,6 +8,21 @@ farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
 def run(browser):
     p,errors=farm['household'](browser,12,0)
+    p.add_init_script("""if(window===top){
+      window.alerts=[];
+      window.AncestralMail={
+        whatRefresh:(...args)=>alerts.push(['refresh',...args]),
+        whatEnabled:()=>!!window.enabled,
+        whatConfigure:(view,self,latest)=>{
+          alerts.push(['configure',view,self,latest]);window.enabled=!!view;
+          dispatchEvent(new Event('ancestral-what-alerts'));
+        },
+        whatFastEnabled:()=>!!window.fast,
+        whatFast:(view,on)=>{window.fast=on;alerts.push(['fast',view,on]);}
+      };
+    }""")
+    p.reload()
+    p.clock.run_for(250)
     p.context.set_offline(True)
     p.set_viewport_size({'width':320,'height':568})
     p.set_default_timeout(4000)
@@ -39,6 +54,10 @@ def run(browser):
     assert p.evaluate("actions.some(x=>x.op==='what-ack'&&!x.payload.read)&&!actions.some(x=>x.payload?.read)")
     assert p.evaluate("document.querySelector('#wt-new').getBoundingClientRect().bottom<=document.querySelector('#wt input').getBoundingClientRect().top")
     assert p.locator('.wt-row .wt-character img').count()==1
+    assert p.evaluate("JSON.stringify(alerts.at(-1))===JSON.stringify(['refresh','isolated-test','self',1,true,true])")
+    tap('#wt-notify')
+    assert p.evaluate("JSON.stringify(alerts.at(-1))===JSON.stringify(['configure','isolated-test','self',1])")
+    assert p.locator('#wt-notify').is_hidden()
     tap('#wt-settings')
     assert p.is_checked('#wt-grug')
     assert p.locator('.wt-self img').count()==1 and not p.locator('#wt input[type=file]').count()
@@ -47,6 +66,11 @@ def run(browser):
     tap('#wt-grug')
     assert 'Read receipts' in p.inner_text('#wt')
     assert not any(x in p.inner_text('#wt') for x in ('Cloudflare','encrypted','Android'))
+    assert p.is_checked('#wt-alert')
+    tap('#wt-fast')
+    assert p.evaluate("window.fast")
+    tap('#wt-alert')
+    assert p.is_disabled('#wt-fast') and not p.is_checked('#wt-alert')
     tap('.game-return')
     tap('.wt-row')
     tap('#wt-menu')

@@ -133,7 +133,7 @@ window.FarmEmail=(()=>{
     function external(){
       screen(null);
       if(ios){
-        node(box,'p','em-info',words('Write here. Read mail in Mail.','Use your Mail account to compose, attach files and send here. Your inbox stays in Mail.'));
+        node(box,'p','em-info',words('Write here. Mail shows letters and alerts.','Use your Mail account to compose, attach files and send here. Mail handles your inbox and notifications.'));
         const to=input(box,'To',shortcut,'Optional');
         const show=contacts(box,to),bar=line(box);
         button(bar,'Contacts',show);
@@ -202,11 +202,31 @@ window.FarmEmail=(()=>{
       screen(account.address?()=>inbox():null);
       box.classList.add('em-settings');
       node(box,'h3','',account.address||words('My email','Email account'));
+      if(typeof account.alerts==='boolean'){
+        node(box,'p','em-info',words('Check mail now and then. Hide names and words.',
+          'Check for new email periodically, even when the game is closed. Alerts hide names and message text.'));
+        alertButton(box,'em-wide');
+      }
       node(box,'p','em-info',words('Sign out? Phone forgets login and deletes draft. Mail stays with provider.',
         'Disconnecting removes your saved login and local draft from this phone. Your mailbox stays with your provider.'));
       button(box,words('Sign out','Disconnect'),e=>action('disconnect',{},()=>{
         account={};rows=[];folder='INBOX';filter=search='';setup();
       },words('Signing out…','Disconnecting…'),e.currentTarget),'em-danger');
+    }
+    function alertButton(parent,css){
+      const toggle=button(parent,'',e=>{
+        if(!e.isTrusted||!ready())return;
+        action('alerts',{enabled:!account.alerts},value=>{
+          account.alerts=value.alerts;
+          paint();
+          toast(account.alerts?words('Mail alerts on.','Email alerts on. Your phone checks periodically.'):words('Mail alerts off.','Email alerts off.'));
+        },account.alerts?'':'Checking inbox…',toggle);
+      },css);
+      function paint(){
+        toggle.textContent=account.alerts?'Turn off alerts':'Notify my phone';
+        toggle.setAttribute('aria-pressed',String(account.alerts));
+      }
+      paint();
     }
     function folders(previous,move){
       screen(previous);
@@ -247,6 +267,7 @@ window.FarmEmail=(()=>{
       button(tools,'Compose',()=>compose({},()=>inbox()),'em-main');
       const profile=line(box);
       button(profile,account.address,settings,'em-account');
+      if(typeof account.alerts==='boolean')alertButton(profile,'');
       if(account.draft)button(profile,'Draft',e=>action('draft',{},draft=>compose({...draft,saved:true},()=>inbox()),'',e.currentTarget));
       const query=input(box,'Search',search,'From, to or subject','search');
       const filters=line(box);
@@ -369,5 +390,17 @@ window.FarmEmail=(()=>{
     }
     start();
   }
-  return {open,receive,active,back};
+  function openAlert(){
+    if(!FarmFamilyKeys.authorized()||FarmLife.visiting||window.FarmNameless?.active)return;
+    if(modal.open&&modal.dataset.kind!=='life-phone'){
+      if(active()&&current.box.querySelector('.em-list'))return open();
+      const seat=owner(),key=session();
+      modal.addEventListener('close',()=>{
+        if(!modal.open&&seat===owner()&&key===session())openAlert();
+      },{once:true});
+      return;
+    }
+    open();
+  }
+  return {open,receive,active,back,openAlert};
 })();

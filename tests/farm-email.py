@@ -18,7 +18,7 @@ def run(browser):
         let data=JSON.parse(json);
         operations.push({owner,op,data});
         const row={from:'Untrusted <input>',to:'me@example.invalid',subject:'Project notes',uid:42,valid:10,date:Date.now(),star:false,seen:false};
-        const result={status:{address:''},google:{address:'me@example.invalid'},connect:{address:'me@example.invalid'},
+        const result={status:{address:''},google:{address:'me@example.invalid'},connect:{address:'me@example.invalid',alerts:false},alerts:{alerts:data.enabled},
           list:{rows:[row],end:0},message:{...row,seen:true,reply:'test@example.invalid',cc:'',body:'<img src=x onerror=alert(1)>',attachments:[]}};
         if(op==='send')window.finishEmail=()=>FarmEmail.receive(id,'',{});
         else queueMicrotask(()=>FarmEmail.receive(id,'',result[op]||{}));
@@ -36,6 +36,10 @@ def run(browser):
     click('Use a Google account on this phone')
     click('Connect')
     assert ev("operations.at(-2).op==='connect' && operations.at(-2).data.smtp==='smtp.gmail.com' && !('password' in operations.at(-2).data)")
+    click('Notify my phone')
+    assert ev("operations.at(-1).op==='alerts' && operations.at(-1).data.enabled===true")
+    click('Turn off alerts')
+    assert ev("operations.at(-1).op==='alerts' && operations.at(-1).data.enabled===false")
     page.locator('.em-message').click()
     assert 'onerror' in page.locator('.em-body').inner_text()
     assert page.locator('.em-app img').count()==0

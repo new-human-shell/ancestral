@@ -21,6 +21,7 @@ window.prompt = (title, input) => {
     voices:[{id:'test.voice',name:'Robin',lang:'en-US'}], interruptible:true});
   if (op === 'foosballEnabled') return JSON.stringify(window.foosballOptedIn===true);
   if (op === 'mailEnabled') return JSON.stringify(window.mailOptedIn===true);
+  if (op === 'whatEnabled') return JSON.stringify(!!args[0] && window.whatView===args[0]);
   if (op === 'spaceReceipt') return JSON.stringify(window.verifyReceipt?.(...args)===true);
   const current = localStorage.getItem('family') || '';
   if (op === 'playerRead') return JSON.stringify(sessionStorage[args[0]]||'');
@@ -59,6 +60,10 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
   if(op==='mailConfigure'){
     window.mailOptedIn=args[2]==='1'&&!window.rejectMail;
     window.dispatchEvent(new Event('ancestral-mail-change'));
+  }
+  if(op==='whatConfigure'){
+    window.whatView=args[0];
+    window.dispatchEvent(new Event('ancestral-what-alerts'));
   }
   if(op==='mail') {
     const [id,action]=args;
@@ -240,6 +245,31 @@ def check_foosball(page):
     assert not page.evaluate('AncestralFoosball.enabled()')
 
 
+def check_what(page):
+    native=ROOT/'ios/Ancestral'
+    assert 'WhatNotifications.swift in Sources' in (ROOT/'ios/Ancestral.xcodeproj/project.pbxproj').read_text()
+    assert 'WhatNotifications.tap(tap.identifier)' in (native/'AppDelegate.swift').read_text()
+    assert 'WhatNotifications.refresh()' in (native/'MailNotifications.swift').read_text()
+    source=(native/'WhatNotifications.swift').read_text()
+    assert '"what-list"' in source and '"what-ack"' not in source
+    assert 'UNNotificationAttachment(' in source
+    assert page.evaluate("""()=>{
+      const view='family.'+'a'.repeat(32)+'.jason.jason.'+'b'.repeat(64), player='c'.repeat(32);
+      const api=window.AncestralMail, start=calls.length;
+      api.whatConfigure(view,player,19);
+      if(!api.whatEnabled(view)||api.whatEnabled(view+'x')||api.enabled())return false;
+      api.whatRefresh(view,player,20,true,false);
+      api.whatRefresh(view,player,20,false);
+      for(const seq of [-1, 1.5, '20', Infinity, Number.MAX_SAFE_INTEGER + 1])
+        api.whatRefresh(view,player,seq,true,false);
+      api.whatConfigure('','');
+      const events=calls.slice(start).filter(c=>c.op.startsWith('what')).map(c=>[c.op,...c.args]);
+      return !api.whatEnabled(view) && JSON.stringify(events)===JSON.stringify([
+        ['whatConfigure',view,player,'19'],['whatRefresh',view,player,'20','1','0'],
+        ['whatRefresh',view,player,'20','0','1'],['whatConfigure','','','0']
+      ]);
+    }""")
+
 def check_mail(page):
     plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
     assert 'fetch' in plist['UIBackgroundModes']
@@ -341,6 +371,7 @@ def main():
         assert page.evaluate("calls.filter(c=>c.op==='wobot')")==[{'op':'wobot','args':['Find #3 & 門']}]
         page.tap('#modal .close')
         check_foosball(page)
+        check_what(page)
         check_mail(page)
         check_icons(page)
         farm.interact(page,'door','home')

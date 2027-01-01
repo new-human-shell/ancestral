@@ -84,6 +84,42 @@ final class InternetMail {
         store.connect(imap,993,address,password);
         return store;
     }
+
+    static final class InboxCheck {
+        final long valid,next,unread;
+        InboxCheck(long valid,long next,long unread){this.valid=valid;this.next=next;this.unread=unread;}
+    }
+
+    // Background checks never fetch envelopes or bodies. UIDNEXT from a fresh
+    // EXAMINE is the first possible future delivery, even in an empty inbox.
+    // On first use or UIDVALIDITY rollover, baseline without alerting on history.
+    InboxCheck checkInbox(long previousValid,long first) throws Exception {
+        authority.check();
+        try(IMAPStore store=incoming()){
+            authority.check();
+            IMAPFolder folder=(IMAPFolder)store.getFolder("INBOX");
+            folder.open(Folder.READ_ONLY);
+            try {
+                long valid=folder.getUIDValidity(),next=folder.getUIDNext(),unread=0;
+                if(valid<=0||next<=0)throw new Problem("This mailbox doesn’t support background checks.");
+                if(valid==previousValid&&first>0&&first<next){
+                    authority.check();
+                    Message[] arrivals=folder.getMessagesByUID(first,next-1);
+                    if(arrivals.length>0){
+                        FetchProfile flags=new FetchProfile();
+                        flags.add(FetchProfile.Item.FLAGS);
+                        folder.fetch(arrivals,flags);
+                        for(Message message:arrivals){
+                            if(message.isExpunged()||message.isSet(Flags.Flag.DELETED)||message.isSet(Flags.Flag.SEEN))continue;
+                            long uid=folder.getUID(message);
+                            if(uid>=first&&uid<next)unread=Math.max(unread,uid);
+                        }
+                    }
+                }
+                return new InboxCheck(valid,next,unread);
+            }finally{if(folder.isOpen())folder.close(false);}
+        }
+    }
     static String cleanName(String value) {
         String clean=value==null?"attachment":value.replaceAll("[\\\\/\\p{Cntrl}\\u202a-\\u202e]","_").trim();
         if(clean.isEmpty()||clean.startsWith("."))clean="attachment"+clean;
@@ -131,7 +167,8 @@ final class InternetMail {
             for(int i=list.length-1;i>=0;i--)if(!list[i].isExpunged()&&!list[i].isSet(Flags.Flag.DELETED))
                 rows.put(summary(folder,list[i]));
         }
-        return new JSONObject().put("rows",rows).put("count",count).put("end",first-1);
+        return new JSONObject().put("rows",rows).put("count",count).put("end",first-1)
+            .put("valid",folder.getUIDValidity()).put("next",folder.getUIDNext());
     }
 
     // Never insert a sender's HTML into the game. Read only bounded, decoded text.

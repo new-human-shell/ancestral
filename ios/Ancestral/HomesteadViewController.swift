@@ -397,6 +397,10 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         if documentReady { call("window.dispatchEvent(new Event('ancestral-mail-change'))",[:]) }
     }
 
+    func whatChanged() {
+        if documentReady { call("window.dispatchEvent(new Event('ancestral-what-alerts'))",[:]) }
+    }
+
     private func local(_ frame: WKFrameInfo) -> Bool {
         frame.isMainFrame && frame.request.url?.scheme == "ancestral" && frame.request.url?.host == "homestead"
     }
@@ -430,6 +434,10 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             completionHandler(MailNotifications.enabled ? "true" : "false")
             return
         }
+        if op == "whatEnabled", args.count == 2, webView === web {
+            completionHandler(WhatNotifications.matches(args[1]) ? "true" : "false")
+            return
+        }
         if op == "spaceReceipt", webView === web {
             completionHandler(SpaceTimeReceipt.verify(args) ? "true" : "false")
             return
@@ -457,6 +465,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                         else { completionHandler("false"); return }
                         try Secrets.set(name,record)
                     }
+                    if args[1] != "pending" { WhatNotifications.checkPlayer() }
                     completionHandler("true")
                 } else { completionHandler(nil) }
             } catch { completionHandler(nil) }
@@ -555,6 +564,16 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         case "foosballNotify" where args.count == 2 && message.webView === web:
             Task { @MainActor in
                 await FoosballNotifications.notify(id:args[0],kind:args[1])
+            }
+        case "whatConfigure" where args.count == 3 && message.webView === web:
+            Task { @MainActor in
+                await WhatNotifications.configure(view:args[0],player:args[1],latest:Int(args[2]) ?? -1)
+                self.whatChanged()
+            }
+        case "whatRefresh" where args.count == 5 && message.webView === web:
+            if WhatNotifications.foreground(view:args[0],player:args[1],latest:Int(args[2]) ?? -1,
+                                             unread:args[3]=="1",visible:args[4]=="1") {
+                call("window.FarmWhat?.openAlert?.(view)",["view":args[0]])
             }
         case "mailConfigure" where args.count == 3 && message.webView === web:
             Task { @MainActor in

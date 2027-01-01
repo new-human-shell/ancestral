@@ -223,6 +223,29 @@ class Probe{
             PorchNative.status=403;
             assert service.onStartJob(params);Handler.deliver();
             assert !bridge.enabled()&&!prefs.contains("key");
+
+            String self=key.substring(0,32),view="family."+self+".jason.jason."+key;
+            WhatAlerts.configure(host,view,self,40);
+            assert WhatAlerts.enabled(host,view);
+            int before=nm.count;
+            assert !WhatAlerts.foreground(host,view,self,40,true,false);
+            assert !WhatAlerts.foreground(host,view,self,41,true,true);
+            assert nm.count==before;
+            String token=prefs.getString("grant",null);
+            WhatAlerts.update(host,token,42,true,false);
+            WhatAlerts.foreground(host,view,self,42,true,false);
+            assert nm.posted&&nm.count==before+1;
+            WhatAlerts.tap(host,PendingIntent.last);
+            assert WhatAlerts.foreground(host,view,self,42,true,false);
+            assert !nm.posted&&!WhatAlerts.foreground(host,view,self,42,true,false);
+            WhatAlerts.update(host,token,43,true,false);
+            assert nm.posted&&nm.count==before+2;
+            WhatAlerts.foreground(host,view,self,0,false,false);
+            assert !nm.posted;
+            WhatAlerts.foreground(host,view+"x",self,44,true,false);
+            assert !WhatAlerts.enabled(host,view);
+            WhatAlerts.update(host,token,45,true,false);
+            assert !nm.posted&&scheduler.jobs.isEmpty();
         }
     }
 }'''}
@@ -236,7 +259,45 @@ if __name__=='__main__':
     assert 'web.addJavascriptInterface(mailAlerts,"AncestralMail")' in activity
     assert activity.count('FamilyMailJob.OPEN.equals(')==2 and 'window.FarmMail?.open()' in activity
     with TemporaryDirectory() as temp:
-        sources=[JAVA/'FamilyMailJob.java']
+        sources=[JAVA/'FamilyMailJob.java', JAVA/'WhatAlerts.java']
+        STUBS['android.app.job.JobParameters']='public class JobParameters{public int getJobId(){return 1939;}}'
+        STUBS['android.content.Intent']=STUBS['android.content.Intent'].replace(
+            'public String action;', 'public String action;public String getAction(){return action;}')
+        STUBS['android.app.NotificationManager']=STUBS['android.app.NotificationManager'].replace(
+            'IMPORTANCE_DEFAULT=3', 'IMPORTANCE_HIGH=4, IMPORTANCE_DEFAULT=3')
+        STUBS['android.app.Notification']=STUBS['android.app.Notification'].replace(
+            'public static class Builder{', 'public static final int PRIORITY_HIGH=1; public static class Builder{public Builder setPriority(int n){return this;}')
+        STUBS[PKG+'PixelNotice']='''import android.app.Notification;
+        class PixelNotice {
+            static Notification.Builder style(android.content.Context c,Notification.Builder b,String kind,String text){
+                if(kind.equals("what")){assert text.equals("New message in What?");return b;}
+                assert kind.equals("family");return b.setContentText(text);
+            }
+        }'''
+        STUBS[PKG+'WhatListener']='''import android.content.Context;
+        class WhatListener {
+            static boolean visible;static boolean listening(){return false;}
+            static boolean requested(Context c){return false;}
+            static void start(Context c){} static void stop(Context c){}
+        }'''
+        STUBS[PKG+'PorchNative']=STUBS[PKG+'PorchNative'].replace('static int status;', '''
+            static int status;
+            static String whatKey(android.content.Context c,String role,String hash){return "local";}
+        ''')
+        STUBS['org.json.JSONArray']='''public class JSONArray{
+            public int length(){return 0;}
+            public JSONObject getJSONObject(int i){throw new AssertionError();}
+            public void put(long id){throw new AssertionError();}
+        }'''
+        STUBS['org.json.JSONObject']=STUBS['org.json.JSONObject'].replace('public JSONObject(){}','''
+            public JSONObject(){}
+            public static String quote(String s){return s;}
+            public boolean optBoolean(String k){return false;}
+            public JSONArray getJSONArray(String k){throw new AssertionError();}
+            public String getString(String k){throw new AssertionError();}
+            public Object get(String k){throw new AssertionError();}
+            public double getDouble(String k){throw new AssertionError();}
+        ''')
         for cls,body in STUBS.items():
             package,name=cls.rsplit('.',1)
             file=Path(temp)/(name+'.java')

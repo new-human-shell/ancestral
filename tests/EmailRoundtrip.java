@@ -32,6 +32,12 @@ public class EmailRoundtrip {
             throw new AssertionError("Unexpected header accepted");
         }catch(InternetMail.Problem expected){}
         client.read("verify",new JSONObject(),null);
+        InternetMail.InboxCheck baseline=client.checkInbox(0,0);
+        if(baseline.valid!=10||baseline.next!=43||baseline.unread!=0)throw new AssertionError("Old mail alerted");
+        InternetMail.InboxCheck arrival=client.checkInbox(10,42);
+        if(arrival.unread!=42)throw new AssertionError("Missing new mail");
+        if(client.checkInbox(arrival.valid,arrival.next).unread!=0)throw new AssertionError("Duplicate alert");
+        if(client.checkInbox(9,42).unread!=0)throw new AssertionError("Mailbox reset alerted");
         int[] checks={0};
         try{
             new InternetMail(settings,()->{

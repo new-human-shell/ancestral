@@ -59,6 +59,7 @@ public final class MainActivity extends Activity {
     private SnippetFiles snippets;
     private VoiceMediaChooser mediaChooser;
     private EmailClient emailClient;
+    private String pendingEmail;
     private SharedPreferences prefs;
     // An Activity may be recreated while a previous WebView is finishing a call.
     // Serialize all family reads and writes across bridges in this process.
@@ -100,9 +101,11 @@ public final class MainActivity extends Activity {
             pendingSmsIntent.set(state.getString("smsIntent", "null"));
             pendingBedtime = state.getBoolean("pendingBedtime");
             pendingMail = state.getBoolean("pendingMail");
+            pendingEmail = state.getString("pendingEmail");
             pendingFoosball = state.getString("pendingFoosball");
         } else {
             captureSmsIntent(getIntent());
+            captureEmail(getIntent());
             pendingBedtime = BedtimeReceiver.OPEN.equals(getIntent().getAction());
             pendingMail = FamilyMailJob.OPEN.equals(getIntent().getAction());
             pendingFoosball = FoosballJob.openId(this,getIntent());
@@ -131,6 +134,7 @@ public final class MainActivity extends Activity {
             syncPorchVisibility();
             mailReady = true;
             openMailIfReady();
+            openEmailIfReady();
             openFoosballIfReady();
         }, index -> AngryBtsMusic.open(getApplicationContext(), index),
            index -> AngryBtsMusic.score(getApplicationContext(), index)));
@@ -172,6 +176,8 @@ public final class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         WhatAlerts.tap(this,intent);
+        captureEmail(intent);
+        openEmailIfReady();
         String invite = FoosballJob.openId(this,intent);
         if (invite != null) {
             pendingFoosball = invite;
@@ -195,6 +201,20 @@ public final class MainActivity extends Activity {
         pendingFoosball = null;
         if (FoosballJob.current(this,invite))
             web.evaluateJavascript("window.FarmFoosball?.openInvite("+JSONObject.quote(invite)+")",null);
+    }
+
+    private void captureEmail(Intent intent) {
+        String action=intent.getAction();
+        if(action!=null&&action.startsWith(EmailAlerts.OPEN)&&EmailAlerts.validTap(this,action))
+            pendingEmail=action;
+    }
+
+    private void openEmailIfReady() {
+        if(pendingEmail==null||!resumed||!mailReady||web==null||!LocalAssets.HOME.equals(web.getUrl()))return;
+        String action=pendingEmail;
+        pendingEmail=null;
+        if(EmailAlerts.validTap(this,action))
+            web.evaluateJavascript("window.FarmEmail?.openAlert?.()",null);
     }
 
     private void openMailIfReady() {
@@ -417,6 +437,7 @@ public final class MainActivity extends Activity {
             try {
                 result.put("roleHeld", CarrierSms.held(MainActivity.this));
                 result.put("roleAvailable", CarrierSms.available(MainActivity.this));
+                if (result.optBoolean("roleHeld")) result.put("alerts", CarrierSms.alertsAllowed(MainActivity.this));
                 result.put("read", checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED);
                 result.put("send", checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED);
             } catch (Exception ignored) {}
@@ -791,6 +812,7 @@ public final class MainActivity extends Activity {
         out.putString("smsIntent", pendingSmsIntent.get());
         out.putBoolean("pendingBedtime",pendingBedtime);
         out.putBoolean("pendingMail",pendingMail);
+        out.putString("pendingEmail",pendingEmail);
         out.putString("pendingFoosball",pendingFoosball);
     }
 
@@ -908,6 +930,7 @@ public final class MainActivity extends Activity {
             if (foosballAlerts != null) foosballAlerts.permissionResult();
             return;
         }
+        if(request==EmailAlerts.PERMISSION){if(emailClient!=null)emailClient.alertPermission();return;}
         if(request==WhatAlerts.PERMISSION){if(mailAlerts!=null)mailAlerts.whatPermission();return;}
         if (request == FamilyMailJob.PERMISSION) {
             if (mailAlerts != null) mailAlerts.permissionResult();
@@ -939,6 +962,9 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        WhatListener.visible=true;
+        if(WhatListener.requested(this))WhatListener.start(this);
+        openEmailIfReady();
         if(mediaChooser!=null)mediaChooser.resume();
         SignInTexts.resume(this,porch);
         if(gpt!=null)gpt.resume();
@@ -948,13 +974,14 @@ public final class MainActivity extends Activity {
         // Android notification settings can return without a WebView visibility event.
         if (bedtimeReady) bedtimeCommand("sync",null);
         if (web != null && LocalAssets.HOME.equals(web.getUrl()))
-            web.evaluateJavascript("window.FarmIcons?.refresh?.();window.FarmUpdates?.resume?.();window.FarmSystem?.refresh?.()", null);
+            web.evaluateJavascript("window.FarmIcons?.refresh?.();window.FarmUpdates?.resume?.();window.FarmSystem?.refresh?.();window.FarmWhat?.resume?.()", null);
         if(assistant!=null)assistant.onResume(this);
         refreshSms();
     }
     @Override protected void onPause() {
         closeReader();
         resumed=false;
+        WhatListener.visible=false;
         if(mediaChooser!=null)mediaChooser.pause();
         closeZooVoice();
         if(gpt!=null)gpt.pause();

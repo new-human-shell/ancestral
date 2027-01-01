@@ -43,7 +43,7 @@ public final class SmsReceiver extends BroadcastReceiver {
             if (context.getContentResolver().insert(Telephony.Sms.Inbox.CONTENT_URI, values) == null)
                 throw new IllegalStateException("SMS insert failed");
             setResultCode(Activity.RESULT_OK);
-            try { CarrierSms.notifyIncoming(context,address,text); }
+            try { CarrierSms.notifyIncoming(context,address); }
             catch (RuntimeException unavailable) { /* Text is already in the device inbox. */ }
         } catch (RuntimeException error) {
             setResultCode(Telephony.Sms.Intents.RESULT_SMS_GENERIC_ERROR);

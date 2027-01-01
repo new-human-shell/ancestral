@@ -68,12 +68,16 @@ window.FarmWhat=(()=>{
     mark.className='message-badge';mark.textContent=String(count);
     button.append(mark);
   }
+  const latestIncoming=list=>list.threads.reduce((n,t)=>
+    t.unread>0&&t.sender!==list.self?Math.max(n,t.latest):n,0);
   async function delivered(list){
     const id=key();
     owner=id;unread=list.threads.reduce((n,t)=>n+t.unread,0);
     badge(document.querySelector('.pocket-main [data-app=what]'));
+    // The message has arrived even if returning its receipt needs a retry.
+    notify?.whatRefresh?.(id,list.self,latestIncoming(list),unread>0,
+      !!(modal.open&&document.querySelector('#wt .wt-list'))&&!document.hidden);
     if(list.pending.length)await api('ack',{ids:list.pending.map(m=>m.id)});
-    if(id===key())notify?.whatRefresh?.(id,list.self,Math.max(0,...list.threads.map(t=>t.latest)),unread>0);
   }
   async function sync(){
     const id=key();
@@ -86,13 +90,37 @@ window.FarmWhat=(()=>{
     }catch{/* The inbox reports errors when opened. */}
     finally{pending=false;}
   }
+  const apple=()=>window.AncestralNative?.platform==='ios';
+  function refreshAlerts(){
+    const a=document.querySelector('#wt-alert'),quick=document.querySelector('#wt-notify');
+    if(!a&&!quick)return;
+    const enabled=notify.whatEnabled(key());
+    if(quick)quick.hidden=enabled;
+    if(a)a.checked=enabled;
+    const fast=document.querySelector('#wt-fast');
+    if(fast){
+      fast.disabled=!enabled;
+      fast.checked=enabled&&notify.whatFastEnabled(key());
+    }
+  }
+  function configureAlerts(on,data){
+    if(!data||!key())return;
+    notify.whatConfigure(on?key():'',on?data.self:'',on?latestIncoming(data):0);
+  }
   window.addEventListener('ancestral-what-alerts',()=>{
-    const control=document.querySelector('#wt-alert');
-    if(control)control.checked=notify.whatEnabled(key());
+    refreshAlerts();
+    if(document.querySelector('#wt-alert,#wt-notify')&&!notify.whatEnabled(key())&&asking){
+      toast(apple()?words('Allow alerts and background checks in Settings.','Allow notifications and Background App Refresh for Ancestral in Settings.'):
+        words('Allow What? alerts in Settings.','Check the notification permission for Ancestral and What? in Settings.'));
+    }
+    asking=false;
   });
+  let asking=false;
   function open(person){
     if(!key()||FarmLife.visiting||window.FarmNameless?.active)return FarmPage.show('What?',FarmPage.text('Sign in to your Ancestral account to start chatting.'),[['Sign in',()=>FarmFamilyKeys.open()]]);
-    const {$,warn,alive,poll}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats"><div class="wt-list">Connecting…</div>');
+    const {$,warn,alive,poll}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats">'+
+      (notify?.whatConfigure?'<button type="button" id="wt-notify" hidden>Notify my phone</button>':'')+
+      '<div class="wt-list">Connecting…</div>');
     let data,selected=person;
     const picture=pictures();
     const box=$('.wt-list'),search=$('input');
@@ -113,32 +141,52 @@ window.FarmWhat=(()=>{
     search.oninput=paint;
     $('#wt-new').onclick=()=>data&&picker(data);
     $('#wt-settings').onclick=()=>data&&settings(data);
+    const bell=$('#wt-notify');
+    if(bell)bell.onclick=e=>{
+      if(!alive()||!e.isTrusted||!data||asking)return;
+      asking=true;configureAlerts(true,data);
+    };
     poll(async()=>{
       const list=await api('list');
       if(!alive())return;
-      warn('');data=list;paint();
+      warn('');if(!data)refreshAlerts();data=list;paint();
       await delivered(list);
       if(!alive())return;
       if(selected){const p=selected;selected=null;await match(data,p,alive,warn);}
     },2600);
   }
   function settings(data){
-    const {$,warn}=page('What? settings','<section class="wt-options">'+
+    const {$,warn,alive}=page('What? settings','<section class="wt-options">'+
       '<div class="wt-self">'+character(data,data.self)+'<strong>'+esc(FarmLife.profile?.name||'You')+'</strong></div>'+
       '<label><input type="checkbox" id="wt-grug"><span>Grug<small></small></span></label>'+
       '<label><input type="checkbox" id="wt-read"><span></span></label>'+
-      (notify?.whatConfigure?'<label><input type="checkbox" id="wt-alert"><span></span></label>':'')+'</section>');
+      (notify?.whatConfigure?'<label><input type="checkbox" id="wt-alert"><span></span></label>' :'')+
+      (notify?.whatFast?'<label><input type="checkbox" id="wt-fast"><span></span></label>':'')+'</section>');
     function labels(){
       $('.wt-options small').textContent=words('Few words. Whole game.','Use simple wording throughout Ancestral.');
       $('#wt-read + span').textContent=words('Blue checks when I read','Read receipts for direct chats');
       const alert=$('#wt-alert + span');
       if(alert)alert.textContent=words('Tell me about new messages','Background notifications');
+      const fast=$('#wt-fast + span');
+      if(fast){
+        fast.textContent=words('Fast checks','Check messages more often');
+        const detail=document.createElement('small');
+        detail.textContent=words('Every 15 seconds. Uses more battery and data.',
+          'Check about every 15 seconds outside the game. Uses more battery and data. You can stop from the notification.');
+        fast.append(detail);
+      }
     }
     FarmGrug.bind($('#wt-grug'),labels);labels();
     const b=$('#wt-read');b.checked=data.receipts;
     b.onchange=async()=>{b.disabled=true;try{await api('settings',{receipts:b.checked});data.receipts=b.checked;}catch(e){b.checked=!b.checked;warn(e);}finally{b.disabled=false;}};
     const a=$('#wt-alert');
-    if(a){a.checked=notify.whatEnabled(key());a.onchange=()=>notify.whatConfigure(a.checked?key():'',a.checked?data.self:'');}
+    refreshAlerts();
+    if(a)a.onchange=e=>{
+      if(!e.isTrusted||!alive())return;
+      asking=a.checked;configureAlerts(a.checked,data);
+    };
+    const fast=$('#wt-fast');
+    if(fast)fast.onchange=e=>{if(e.isTrusted&&alive())notify.whatFast(key(),fast.checked);};
   }
   async function match(data,p,alive,warn){
     try{
@@ -470,5 +518,17 @@ window.FarmWhat=(()=>{
     };
     poll(async()=>{await refresh();await seen();},1600);
   }
-  return {open,badge,sync,openAlert:id=>{if(id===key()&&!modal.open)open();}};
+  function openAlert(id){
+    if(!id||id!==key()||FarmLife.visiting||window.FarmNameless?.active)return;
+    if(modal.open&&modal.dataset.kind!=='life-phone'){
+      if(document.querySelector('#wt'))return;
+      // Preserve a draft or another activity until the player closes it.
+      modal.addEventListener('close',()=>{if(!modal.open&&id===key())openAlert(id);},{once:true});
+      return;
+    }
+    open();
+  }
+  function resume(){refreshAlerts();next=0;sync();}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
+  return {open,badge,sync,openAlert,resume};
 })();

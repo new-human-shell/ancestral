@@ -22,8 +22,10 @@ import UserNotifications
         BGTaskScheduler.shared.register(forTaskWithIdentifier:taskID,using:.main) { task in
             let work = Task { @MainActor in
                 schedule()
+                async let whatRefresh = WhatNotifications.refresh()
                 let games = await FoosballNotifications.refresh()
-                let success = await refresh() && games
+                let what = await whatRefresh
+                let success = await refresh() && games && what
                 task.setTaskCompleted(success:success && !Task.isCancelled)
             }
             task.expirationHandler = { work.cancel() }
@@ -31,7 +33,7 @@ import UserNotifications
     }
 
     @discardableResult static func schedule() -> Bool {
-        guard (enabled || FoosballNotifications.enabled),
+        guard (enabled || FoosballNotifications.enabled || WhatNotifications.enabled),
               UIApplication.shared.backgroundRefreshStatus == .available else { return false }
         let request = BGAppRefreshTaskRequest(identifier:taskID)
         request.earliestBeginDate = Date(timeIntervalSinceNow:15*60)
@@ -42,7 +44,7 @@ import UserNotifications
     }
 
     static func cancelIfUnused() {
-        if !enabled && !FoosballNotifications.enabled {
+        if !enabled && !FoosballNotifications.enabled && !WhatNotifications.enabled {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier:taskID)
         }
     }
@@ -62,7 +64,7 @@ import UserNotifications
         clearAlert()
     }
 
-    private static func permitted() async -> Bool {
+    static func permitted() async -> Bool {
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {
         case .authorized, .provisional, .ephemeral: return true
@@ -130,12 +132,8 @@ import UserNotifications
               seq >= 0, (0...32).contains(unread) else { return false }
         if unread == 0 || seq <= defaults.integer(forKey:read) { clearAlert(); return true }
         guard seq > defaults.integer(forKey:notified), UIApplication.shared.applicationState == .background else { return true }
-        let content = UNMutableNotificationContent()
-        content.title = "Ancestral"
-        content.body = "You have new mail."
-        content.sound = .default
         do {
-            try await center.add(UNNotificationRequest(identifier:identifier,content:content,trigger:nil))
+            try await PixelLetter.mail.post(identifier)
             if ticket == revision && seq > defaults.integer(forKey:read) {
                 defaults.set(seq,forKey:notified)
             } else { clearAlert() }

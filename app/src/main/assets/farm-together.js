@@ -442,7 +442,7 @@ window.FarmTogether=(()=>{
     return api(op,fields);
   }
   function familyLeave(send=true){
-    window.AncestralMail?.whatConfigure?.('','');
+    window.AncestralMail?.whatConfigure?.('','',0);
     FarmFollow.end('',false);
     if(!state?.family)return;
     window.FarmFoosball?.reset();
@@ -463,7 +463,7 @@ window.FarmTogether=(()=>{
     window.FarmDirectory?.refresh();
   }
   function forgetFamily(){
-    window.AncestralMail?.whatConfigure?.('','');
+    window.AncestralMail?.whatConfigure?.('','',0);
     const id=state?.family?state.cacheId:savedView();
     if(state?.family)familyLeave(false);
     if(!id)return;

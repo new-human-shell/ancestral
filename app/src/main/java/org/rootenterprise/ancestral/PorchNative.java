@@ -63,7 +63,7 @@ final class PorchNative {
         return readPlayer(host,name);
     }
 
-    private static String readPlayer(Context context,String name) {
+    static String readPlayer(Context context,String name) {
         try {
             String raw=context.getSharedPreferences(LOGIN,Context.MODE_PRIVATE).getString(name,null);
             if(raw==null)return "";
@@ -79,15 +79,23 @@ final class PorchNative {
         if((!"pending".equals(name)&&!"session".equals(name)&&!"legacy".equals(name))||raw==null||raw.length()>8192)return false;
         try {
             android.content.SharedPreferences.Editor edit=host.getSharedPreferences(LOGIN,Context.MODE_PRIVATE).edit();
-            if(raw.isEmpty())return edit.remove(name).commit();
+            if(raw.isEmpty())return savedIdentity(name,edit.remove(name).commit());
             if(!new JSONObject(raw).optString("key").matches("[a-f0-9]{64}"))return false;
             Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
             c.init(Cipher.ENCRYPT_MODE,loginKey(true));
             c.updateAAD(name.getBytes(StandardCharsets.UTF_8));
             String saved=Base64.encodeToString(c.getIV(),Base64.NO_WRAP)+"."+
                 Base64.encodeToString(c.doFinal(raw.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
-            return edit.putString(name,saved).commit();
+            return savedIdentity(name,edit.putString(name,saved).commit());
         } catch(Exception unavailable) { return false; }
+    }
+
+    private boolean savedIdentity(String slot,boolean saved){
+        if(saved&&!"pending".equals(slot))host.runOnUiThread(()->{
+            WhatAlerts.identityChanged(host);
+            EmailAlerts.identityChanged(host);
+        });
+        return saved;
     }
 
     // The text sender remembers a vault slot, never a second copy of a login.
@@ -99,11 +107,11 @@ final class PorchNative {
             JSONObject person=new JSONObject(raw);
             String key=person.getString("key");
             if(!role.equals(person.optString("session".equals(name)?"role":"as"))||
-                    person.optBoolean("paused")||!key.matches("[a-f0-9]{64}"))continue;
+                    person.optBoolean("paused")||!key.matches("[a-f0-9]{64}"))return null;
             byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex=new StringBuilder();
             for(byte b:digest)hex.append(Character.forDigit((b>>4)&15,16)).append(Character.forDigit(b&15,16));
-            if(fingerprint.contentEquals(hex))return key;
+            return fingerprint.contentEquals(hex)?key:null;
         }catch(Exception unavailable){return null;}
         return null;
     }

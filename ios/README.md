@@ -28,11 +28,11 @@ In the native app, open **Settings → App icon** and tap **Use on Home Screen**
 
 ## Messages and character voices
 
-Optional family mail alerts use Background App Refresh and local notifications. Allow both for Ancestral in iOS Settings. iOS chooses when to check, so opening the in-game inbox is the quickest way to see new letters. A notification opens that inbox and keeps names and messages off the lock screen.
+For optional chat alerts, open **What? → Settings** and turn on notifications. Family mail has a separate switch in the postbox. Allow notifications and Background App Refresh for Ancestral in iOS Settings. While the game is closed, iOS chooses when to check, so alerts can be delayed. The green pixel phone opens What? and the pixel envelope opens the postbox. Alerts keep names and message text off the lock screen. Tapping a What? alert leaves chats unread until you view them.
 
-While alerts are on, Ancestral keeps a copy of the installation key in this device’s Keychain to request unread counts in the background. Turning off mail alerts removes that copy, cancels future checks and clears mail notifications. Bedtime reminders have a separate switch.
+While alerts are on, Ancestral keeps a separate copy of the relevant sign-in key in this device’s Keychain for each background check. Turning off either switch removes that copy and clears those notifications. Signing out of What? also clears its alerts. Bedtime reminders have a separate switch.
 
-The Ancestral inbox uses the same phone number and recovery key across platforms. For carrier texts, the native app opens the iOS Messages composer with the recipient, message and optional footnote filled in. You confirm sending in the composer.
+The Ancestral inbox uses the same phone number and recovery key across platforms. For carrier texts, the native app opens the iOS Messages composer with the recipient, message and optional footnote filled in. You confirm sending in the composer. Incoming carrier texts and external email use the notifications from Messages and your mail app.
 
 In Settings or **Teach their voice**, open **Connect agent**. **Continue with ChatGPT** authorizes direct requests against an eligible ChatGPT plan in Safari. The app keeps the account in Keychain and uses its discovered models for workshop edits and new greetings. **Paste a ChatGPT reply** and **Use an OpenAI API key** remain available. After a valid reply, **Teach their voice** saves that person's sentences in the family backup and uses them offline on the farm.
 
