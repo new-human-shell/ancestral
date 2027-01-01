@@ -47,3 +47,27 @@
 @media(max-width:360px),(max-height:480px){
   #modal[data-kind=life-seoul-show] .seoul-controls button{font-size:14px}
 }
+
+/* A full-height reader over the booth, the personal phone or family Ideas. */
+#bts-ideas-reader{
+  width:min(100vw,1130px);max-width:none;height:100vh;height:100dvh;
+  max-height:none;border:0;padding:0;margin:auto;box-shadow:none;overflow:hidden;
+  color:#fff9e5;background:#201237;overscroll-behavior:contain;
+}
+#bts-ideas-reader[open]{display:flex;flex-direction:column}
+#bts-ideas-reader::backdrop{background:#150925e0}
+#bts-ideas-reader .bi-tools{
+  display:flex;flex:none;justify-content:space-between;align-items:center;gap:8px;
+  padding:calc(5px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));
+  font:700 16px/1.2 system-ui,sans-serif;border-bottom:1px solid #ffffff36;
+}
+#bts-ideas-reader .bi-tools button{
+  display:flex;align-items:center;gap:6px;padding:7px 10px;min-height:42px;font:600 14px/1.2 system-ui,sans-serif;
+  background:#3d235f;color:white;border:1px solid #9365c8;border-radius:14px;touch-action:manipulation;
+}
+#bts-ideas-reader .bi-tools [data-ideas=real]{background:#dcfa97;color:#201237;border-color:transparent}
+#bts-ideas-root{
+  min-height:0;flex:1;display:block;overflow:auto;overscroll-behavior:contain;
+  background:#f9f7f2;user-select:text;-webkit-user-select:text;
+  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}

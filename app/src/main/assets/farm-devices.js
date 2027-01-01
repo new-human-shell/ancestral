@@ -4,7 +4,7 @@
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
-    historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],
+    historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],btsIdeas:['BTS Ideas','#462576'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
@@ -103,7 +103,7 @@ window.FarmDevices=(()=>{
     cog(0,metal);d.restore();
   }
   function appIcon(el,id,star){
-    const fine=id==='system'||id==='spacetime'||id==='come';
+    const fine=id==='system'||id==='spacetime'||id==='come'||id==='btsIdeas';
     if(fine&&el.width!==72)el.width=el.height=72;
     const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
     const scale=el.width/18;d.setTransform(scale,0,0,scale,0,0);
@@ -168,6 +168,14 @@ window.FarmDevices=(()=>{
         if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
       }));
       d.restore();
+    }else if(id==='btsIdeas'){
+      // The standalone icon's speech bubble and spark, at phone scale.
+      d.save();d.scale(18/128,18/128);
+      d.fillStyle='#a275f1';d.fill(new Path2D('M12 64a31 31 0 0 1 31-31h40a31 31 0 0 1 0 62H64l-18 13 1-13q-35-4-35-31'));
+      d.fillStyle='#f0e2ff';d.fill(new Path2D('M12 58a31 31 0 0 1 31-31h40a31 31 0 0 1 0 62H64l-18 13 1-13q-35-4-35-31'));
+      d.fillStyle='#2b1346';d.textAlign='center';d.textBaseline='middle';d.font='900 37px system-ui,sans-serif';d.fillText('BTS',62,60,78);
+      const spark=new Path2D('M94 12Q96 29 111 31Q96 34 94 50Q91 34 77 31Q91 29 94 12Z');
+      d.lineWidth=5;d.strokeStyle='#392058';d.stroke(spark);d.fillStyle='#ddff87';d.fill(spark);d.restore();
     }else if(id==='btsHouse'){
       for(let i=0;i<7;i++)r(2+i,8-i,14-2*i,2,'#ffe0ff');
       r(4,9,10,6,'#fffbdb');r(8,11,3,4,'#653883');
@@ -536,7 +544,12 @@ window.FarmDevices=(()=>{
     },true);
   }
   function quick(root,ids){
-    const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    if(FarmBtsIdeas.installed())ids.push('btsIdeas');
+    else root.closest('form').addEventListener('farm-resume',()=>{
+      // The family Ideas page can add the app while this launcher is suspended.
+      if(FarmBtsIdeas.installed()){FarmNavigation.replace();home();}
+    });
+    const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),come:()=>FarmCome.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,

@@ -124,6 +124,7 @@ window.FarmAdmin=(()=>{
     const group=(label,records)=>records.length?'<section class="region">'+
       heading('seed',label)+records.map(ideaCard).join('')+'</section>':'';
     return pageHead('Projects','Shared work and open tasks',btn('+ New project','add-project','','green'))+
+      FarmFamilyIdeas.panel()+
       '<section class="region" id="open-tasks">'+FamilyAgent.taskList(openTasks)+'</section>'+
       group('In progress',state.projects.filter(p=>p.stage==='Building'||p.stage==='Launched'))+
       group('On the shelf',state.projects.filter(p=>p.stage==='Idea'||p.stage==='Paused'))+

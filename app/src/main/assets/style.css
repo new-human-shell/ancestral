@@ -234,3 +234,10 @@ body.farm-active #modal[data-kind=farm-kit] .dialog-head{
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap
   }
 }
+
+#family-ideas:empty{display:none}
+#family-ideas .pair-idea strong{font-size:14px;color:var(--muted)}
+#family-ideas .pair-idea h3{margin:3px 0 0}
+#family-ideas .pair-guide{background:#f5e6fe;border-color:#532e70;box-shadow:0 3px #895b99,inset 0 0 0 2px #d4afe9;color:#381844}
+#family-ideas .pair-guide strong{color:#754783}
+#family-ideas .pair-guide .btn{background:#633690;border-color:#381844;color:white;margin:12px 0 2px;width:100%;box-shadow:0 3px #381844,inset 0 2px #ab79d8}

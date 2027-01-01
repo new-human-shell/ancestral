@@ -94,7 +94,7 @@ window.FarmSeoulStadium=(()=>{
     for(let x=0;x<w;x+=8)r(x,197,4,1,violet);
   }
 
-  const labels={dog:'HOT DOGS',beer:'BEER',wc:'RESTROOMS',booth:'BTS HOUSE',stage:'ENCORE',pair:'ARMY BOMB'};
+  const labels={dog:'HOT DOGS',beer:'BEER',wc:'RESTROOMS',booth:'BTS APPS',stage:'ENCORE',pair:'ARMY BOMB'};
   const paint={dog:['#b52f4e',gold],beer:['#995224','#ffe398'],wc:['#12536e',mint],
     booth:['#7d3cd0',pink],stage:['#40318c',sky],pair:['#842961',violet]};
   function shop(a,x,y,type){
@@ -150,7 +150,7 @@ window.FarmSeoulStadium=(()=>{
     }
     function stand(id,type,x,y){
       shop(a,x,y,type);
-      const name={booth:'BTS House',stage:'Play the encore',wc:'Restrooms',dog:'Hot dogs',beer:'Beer stand',pair:'Pair an ARMY Bomb'};
+      const name={booth:'BTS gift booth',stage:'Play the encore',wc:'Restrooms',dog:'Hot dogs',beer:'Beer stand',pair:'Pair an ARMY Bomb'};
       look(id,type,name[type],x,Math.max(202,y+5),76,y===190?68:61);
       blocks.push({key:id,x:x-35,y:y-54,w:70,h:55});
     }

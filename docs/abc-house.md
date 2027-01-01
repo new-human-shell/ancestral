@@ -30,13 +30,23 @@ The show starts with **IDOL** and uses the same six tracks as BTS House. Arrivin
 
 Walk east or west to pair a different light color. Each concourse has restrooms, hot dogs and a beer stand with cold water. The center exits lead to the Han River, town and the airport. Copy the lights at **Encore** to play together. The gift booth on the right opens the same BTS House as your phone.
 
-The booth’s **Get the real app** option opens [BTS House](https://ld0.org/bts-house/) for a grown-up. Add it to your device’s home screen. After the initial download, the games work offline. Each standalone house has its own save.
+The booth’s **Get the real BTS House app** option opens [BTS House](https://ld0.org/bts-house/) for a grown-up. Add it to your device’s home screen. After the initial download, the games work offline. Each standalone house has its own save.
 
 Tap a member’s photo or choose Ramya for help. Try switching roles after each stroke. In **Hangul**, pick **Vowels**, **Consonants** or **Syllables**. Trace ㅏ and tap **ㅇ + ㅏ = 아** to hear the syllable. Initial ㅇ is silent. **Syllables** contains the 16 distinct blocks in the seven members’ Korean family and given names. Both ages get the same cards, alphabetized by English spelling. Look under J for 정 (Jung) and K for 국 (Kook). Tap the yellow example to hear each full name that uses the block. The card picker also has **Blocks** (아, 가, 간) and **Words**. Age 4 adds more vowels, consonants, blocks and vocabulary. For spoken Korean, use a Korean voice installed on the device. New spoken English directions use a local English voice.
 
 The games share the seven cutouts from **Angry BTS**. Try the fan chant in **OT7 Studio**, find a name in **Fan Chant**, or turn up two copies of the same member in **Photo Pairs**. **Count In** uses photocards. Tap the 22nd square of a multiplication grid for the bunny joke. In **Stage Looks**, try cat ears on SUGA or put Jin in the astronaut suit. Collect the other six members in RM’s photo shop with your tickets.
 
 **Cutie Sort** keeps the mystery cats hidden until you uncover them. **Cat Sudoku** uses seven solo portraits and two pairs. SUGA and j-hope share black. Jimin and V share white. The nine colors stay distinct even when you change the cat style.
+
+### BTS Ideas
+
+At the **BTS gift booth** on the right in Seoul’s stadium, tap **BTS Ideas**. Choose **Install on my in-game phone** to add the purple speech bubble to the current character’s phone and open the guide. The 18 ideas, business notes and Hangul puzzle are included with Ancestral and work offline. You can star or pin the app like any other phone icon. The original BTS House games and saves are separate.
+
+Choose **Get on Android or iPhone** at the booth or in the reader to open [BTS Ideas](https://ld0.org/bts-ideas/) in your browser. The real app installs separately. Installing it and opening source links need an internet connection.
+
+Full household admins can also go to Phone → Ideas or Projects → Jason + Ramya and install BTS Ideas in one tap. The four starter projects are bundled. The family shelf reads two-person project summaries from Jason’s registered phones using the existing family key and the private family-ideas endpoint. The original Ideas editor keeps its own records. Only the project ID, title, stage, partner’s first name and up to 512 characters of description are shared. Free-text fields should contain only what those admins can read. Tasks, funding, notes and address book fields stay out of this sync. Opening the shelf refreshes it, and the last successful list stays in memory for the session. An empty new phone leaves other shelves intact.
+
+Run tests/farm-family-ideas.py for install, return navigation, filters, identity gates and the summary payload. Run tests/farm-seoul.py for the concert and per-character phone install.
 
 ### Angry BTS
 

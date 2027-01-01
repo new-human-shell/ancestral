@@ -459,11 +459,27 @@ public final class MainActivity extends Activity {
                 catch (RuntimeException unavailable) { toast("Could not open Camera. Check that your camera app is enabled."); }
             });
         }
+        // This separate JSON array stays in the signed assets on both platforms.
+        // Only literal research links may leave the WebView via the browser.
+        private boolean btsIdeasSource(String url) {
+            if (!url.startsWith("https://") || url.length() > 1024) return false;
+            try (InputStream input = getAssets().open("farm-bts-ideas-sources.js")) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                for (int n; (n = input.read(buffer)) != -1;) bytes.write(buffer, 0, n);
+                org.json.JSONArray links = new org.json.JSONArray(bytes.toString("UTF-8"));
+                for (int i = 0; i < links.length(); i++) if (url.equals(links.getString(i))) return true;
+            } catch (java.io.IOException | org.json.JSONException unavailable) {
+                return false;
+            }
+            return false;
+        }
         @JavascriptInterface public void openBook(String url) {
             if (url == null || (!url.matches("https://www\\.amazon\\.com/dp/(?:B0HNQ23QKT|B0HNTRXTLP|B0HNR3B4MB|B0HVR5ZZS4|B0HVQT2XPZ|0465053734)")
                     && !url.equals("https://history.dog/") && !url.equals("https://history.dog/history-dog.pdf")
                     && !url.matches("https://history\\.dog/order\\?cover=(?:original|charles|mickey|garden|jack|archie)")
-                    && !url.equals("https://ld0.org/bts-house/") && !url.equals("https://ld0.org/order?book=samuel"))) return;
+                    && !url.equals("https://ld0.org/bts-house/") && !url.equals("https://ld0.org/order?book=samuel")
+                    && !url.equals("https://ld0.org/bts-ideas/") && !btsIdeasSource(url))) return;
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
                 catch (RuntimeException e) { toast("Could not open the book in a browser."); }

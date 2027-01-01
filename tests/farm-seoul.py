@@ -1,6 +1,6 @@
-"""Play BTS House offline from the phone and visit the same game in Seoul."""
+"""Play BTS House and install BTS Ideas from the gift booth in Seoul."""
 from pathlib import Path
-import os, runpy
+import json, os, runpy
 from playwright.sync_api import sync_playwright
 from ways import reveal
 farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
@@ -29,6 +29,7 @@ def run(browser):
     step()
     ev("FarmLife.open('phone')")
     assert p.locator('[data-app=btsHouse]').count()==1
+    assert not p.locator('[data-app=btsIdeas]').count()
     p.tap('[data-app=btsHouse]')
     assert ev('ABCHouse.bts()')
     p.tap('[data-age="4"]')
@@ -115,6 +116,50 @@ def run(browser):
     assert ev('window.bookURL')=='https://ld0.org/bts-house/'
     tap('booth')
     assert not p.locator('[data-choice=bts-install]').count()
+    tap('bts-ideas')
+    shot('ideas-shelf')
+    tap('ideas-real')
+    assert ev("window.bookURL==='https://ld0.org/bts-ideas/' && !FarmBtsIdeas.installed()")
+    tap('ideas-open')
+    reader=p.locator('#bts-ideas-reader[open]')
+    assert reader.is_visible() and ev('FarmBtsIdeas.installed()')
+    cards=reader.locator('.pick')
+    assert cards.count()==18
+    shot('ideas')
+    for dot in reader.locator('.sq').all():
+        dot.tap()
+    assert '사랑' in reader.locator('#answer').inner_text()
+    reader.locator('#browse').tap()
+    reader.locator('#q').press_sequentially('white whale')
+    step()
+    assert reader.locator('#q').input_value()=='white whale'
+    assert 0<reader.locator('.pick:visible').count()<18
+    assert ev('handleBack()')
+    step()
+    assert reader.locator('.pick:visible').count()==18
+    cards.first.locator('summary').first.tap()
+    step()
+    cards.first.locator('[data-save]').tap()
+    assert 'Saved' in cards.first.locator('[data-save]').inner_text()
+    shot('idea-open')
+    source=cards.first.locator('a[href^="https:"]').first
+    source.tap()
+    assert ev('window.bookURL')==source.get_attribute('href')
+    links=reader.locator('a[href^="https:"]').evaluate_all('as=>as.map(a=>a.href)')
+    native=Path(__file__).resolve().parents[1]/'app/src/main/assets/farm-bts-ideas-sources.js'
+    assert set(links)==set(json.loads(native.read_text()))
+    p.tap('[data-ideas=real]')
+    assert ev('window.bookURL')=='https://ld0.org/bts-ideas/'
+    assert ev('handleBack()')
+    step()
+    assert reader.is_visible() and not reader.locator('.pick[open]').count()
+    assert ev('handleBack()')
+    step()
+    assert not reader.count() and p.inner_text('[data-choice=ideas-open]')=='Open BTS Ideas'
+    tap('ideas-open')
+    p.tap('[data-ideas=back]')
+    step()
+    tap('ideas-booth')
     tap('bts-open')
     step()
     shot('bts-yard')
@@ -148,10 +193,19 @@ def run(browser):
     shot('square')
     # Upgrading a save that traded a star must not add a duplicate icon.
     ev("FarmLife.set('btsHouseInstalled',true)")
-    p.reload()
+    p.reload(timeout=30000)
     step(600)
     ev("FarmLife.open('phone')")
     shot('seoul-phone')
+    assert p.locator('[data-app=btsIdeas]').count()==1
+    p.tap('[data-app=btsIdeas]')
+    step()
+    assert reader.is_visible()
+    assert cards.first.locator('[data-save]').get_attribute('aria-pressed')=='true'
+    p.keyboard.press('Escape')
+    step()
+    assert ev("modal.open && document.activeElement.dataset.app==='btsIdeas'")
+    assert not reader.count()
     assert p.locator('[data-app=btsHouse]').count()==1
     p.tap('[data-app=btsHouse]')
     assert ev('ABCHouse.bts()&&ABCHouse.age()===4')
@@ -164,6 +218,7 @@ def run(browser):
     ev("closeModal(); FarmKin.start('luna')")
     step()
     p.tap('#farm-telephone')
+    assert not p.locator('[data-app=btsIdeas]').count()
     p.tap('[data-app=btsHouse]')
     assert ev('ABCHouse.bts()&&ABCHouse.age()===3')
     assert not errors,errors
@@ -172,4 +227,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS ICN arrivals, show, booth, phone, reload, separate saves and profiles')
+    print('PASS ICN arrivals, show, booth, BTS Ideas, phone, reload, separate saves and profiles')

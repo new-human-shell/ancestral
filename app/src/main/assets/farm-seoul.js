@@ -21,10 +21,11 @@ window.FarmSeoul=(()=>{
   }
   function booth(){
     const {show,text,fine}=FarmPage;
-    show('BTS House',text('Play here or tap the purple BTS House icon on your phone anytime.')+
-      fine('Hangul, counting, music and games for two · Ages 3 and 4'),[
+    show('BTS gift booth',text('Play BTS House or take BTS Ideas home.')+
+      fine('Both apps are free. You can keep them on your in-game phone.'),[
       ['Play BTS House',play,'bts-open'],
-      ['Get the real app',outside,'bts-real','For grown-ups · Free'],
+      ['Get the real BTS House app',outside,'bts-real','For grown-ups · Free'],
+      ['BTS Ideas',FarmBtsIdeas.shelf,'bts-ideas','18 app ideas · In game, Android and iPhone'],
       ['Back to the show',handleBack,'leave']]);
   }
 
@@ -48,7 +49,7 @@ window.FarmSeoul=(()=>{
       fine('Tap Play. Copy the lights in order.')+
       '<div class="seoul-keys">'+['Mint','Pink','Blue'].map((c,i)=>
         '<button class="life-option" data-note="'+i+'">'+['★','♥','●'][i]+' '+c+'</button>').join('')+'</div>',[
-        ['Play',demo,'seoul-play'],['BTS House gift booth',booth,'booth'],['Leave stage',closeModal,'leave']]);
+        ['Play',demo,'seoul-play'],['BTS gift booth',booth,'booth'],['Leave stage',closeModal,'leave']]);
     const keys=root.querySelectorAll('[data-note]'),label=root.querySelector('.life-note');
     const draw=FarmPlacesArt.kit(root.querySelector('canvas'));
     const phrases=[[0,1],[2,0],[0,2,1],[1,1,2],[2,0,2,1],[1,0,2,0],[0,1,2,1,0]];

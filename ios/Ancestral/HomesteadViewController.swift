@@ -400,6 +400,11 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private func local(_ frame: WKFrameInfo) -> Bool {
         frame.isMainFrame && frame.request.url?.scheme == "ancestral" && frame.request.url?.host == "homestead"
     }
+    private static let btsIdeasSources: Set<String> = {
+        guard let path = Bundle.main.resourceURL?.appendingPathComponent("Homestead/farm-bts-ideas-sources.js"),
+              let data = try? Data(contentsOf:path) else { return [] }
+        return (try? JSONDecoder().decode(Set<String>.self,from:data)) ?? []
+    }()
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy)->Void) {
         let url = navigationAction.request.url
@@ -779,11 +784,13 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             present(composer,animated:true)
         case "sms" where args.count == 2: compose(to:args[0],body:args[1])
         case "openBook" where args.count == 1 && message.webView === web:
+            // Match the same signed research allowlist used on Android.
+            let ideaSource = args[0].hasPrefix("https://") && Self.btsIdeasSources.contains(args[0])
             let editions = ["B0HNQ23QKT","B0HNTRXTLP","B0HNR3B4MB","B0HVR5ZZS4","B0HVQT2XPZ","0465053734"]
             let portraits = ["original","charles","mickey","garden","jack","archie"]
             let archive = args[0] == "https://history.dog/" || args[0] == "https://history.dog/history-dog.pdf"
                 || portraits.contains(where: { "https://history.dog/order?cover=" + $0 == args[0] })
-            if (archive || args[0] == "https://ld0.org/bts-house/" || args[0] == "https://ld0.org/order?book=samuel" || editions.contains(where: { "https://www.amazon.com/dp/" + $0 == args[0] })),
+            if (archive || ideaSource || args[0] == "https://ld0.org/bts-ideas/" || args[0] == "https://ld0.org/bts-house/" || args[0] == "https://ld0.org/order?book=samuel" || editions.contains(where: { "https://www.amazon.com/dp/" + $0 == args[0] })),
                let url = URL(string:args[0]) { UIApplication.shared.open(url) }
         case "maury" where args.isEmpty && message.webView === web:
             UIApplication.shared.open(URL(string:"https://titansoftalk.com/maury/")!)

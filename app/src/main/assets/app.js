@@ -161,6 +161,7 @@ function render(){
  else if(tab==='settings')main.innerHTML=FarmAdmin.settings();
  else main.innerHTML=about();
  FarmAdmin.decorate();
+ if($('#family-ideas')){FarmFamilyIdeas.refresh();FarmFamilyIdeas.queue()}
  if(tab==='messages')Inbox.refresh();
  Workshop.refresh();
 }
@@ -181,9 +182,9 @@ function home(){
 }
 function ideas(){
  const list=state.projects.filter(p=>(stageFilter==='All'||stageFilter===p.stage)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(query.toLowerCase()));
- if(!state.projects.length)return pageHead('Ideas','')+'<div data-workshop="ideas"></div>'+
+ if(!state.projects.length&&!FarmFamilyIdeas.allowed())return pageHead('Ideas','')+'<div data-workshop="ideas"></div>'+
   empty('seed','What could you make together?','Start with a name. You can add the details later.',btn('+ New idea','add-project','','green'));
- return pageHead('Ideas','',btn('+ New idea','add-project','','green'))+`<div data-workshop="ideas"></div><div class="search-row"><input id="idea-search" aria-label="Search ideas" placeholder="Find an idea…" value="${escAttr(query)}"><select id="stage-filter" aria-label="Filter idea stage" class="compact-select">${['All',...stages].map(s=>`<option ${s===stageFilter?'selected':''}>${s}</option>`).join('')}</select></div><div id="idea-list">${list.length?list.map(ideaCard).join(''):empty('seed','No matching ideas','Try a different name or stage.')}</div>`;
+ return pageHead('Ideas','',btn('+ New idea','add-project','','green'))+`<div data-workshop="ideas"></div><div class="search-row"><input id="idea-search" aria-label="Search ideas" placeholder="Find an idea…" value="${escAttr(query)}"><select id="stage-filter" aria-label="Filter idea stage" class="compact-select">${['All',...stages].map(s=>`<option ${s===stageFilter?'selected':''}>${s}</option>`).join('')}</select></div>${FarmFamilyIdeas.panel()}${state.projects.length&&FarmFamilyIdeas.allowed()?heading('seed','On this device'):''}<div id="idea-list">${list.length?list.map(ideaCard).join(''):empty('seed','No matching ideas','Try a different name or stage.')}</div>`;
 }
 function projectView(id){
  const p=project(id);if(!p){detail=null;return ideas()}const [done,total]=taskSummary(p);
@@ -616,7 +617,7 @@ function projectEditor(id='',withId='',funding=false){
  const title=f.get('title').trim();if(!title)return toast('Enter a name first');
  const memberIds=f.getAll('members').filter(i=>getPerson(i)), next={id:id||uid(),title,description:f.get('description'),stage:f.get('stage'),members:memberIds,target:f.get('target'),pledged:f.get('pledged'),notes:f.get('notes'),tasks:p.tasks,resources:p.resources||[]};
  if(id)state.projects[state.projects.findIndex(x=>x.id===id)]=next;else state.projects.unshift(next);
- save();closeModal();navigate('ideas',next.id,{projects:view.projects});toast(projectMode?'Project saved':'Idea saved')});
+ save();FarmFamilyIdeas.queue();closeModal();navigate('ideas',next.id,{projects:view.projects});toast(projectMode?'Project saved':'Idea saved')});
  const members=modal.querySelector('.members-check');
  function who(){
   const names=[...members.querySelectorAll(':checked')].map(b=>b.value==='self'?'You':getPerson(b.value)?.name).filter(Boolean);
@@ -734,6 +735,8 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'invite-person':invitePerson(id);break;case 'heart-roadmap':heartRoadmap(id);break;case 'revenue-settings':revenueSettings();break;
  case 'add-private-note':privateNoteEditor(id);break;case 'edit-private-note':privateNoteEditor(detail,id);break;case 'delete-private-note':removePrivateNote(b.dataset.person,id);break;
  case 'add-github':githubEditor(id);break;case 'open-resource':openResource(b.dataset.project,id);break;case 'delete-resource':removeResource(b.dataset.project,id);break;case 'integration-roadmap':FarmConnections.open(id);break;
+ case 'family-guide':FarmFamilyIdeas.open(b);break;
+ case 'family-ideas-refresh':FarmFamilyIdeas.sync();break;
  case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'edit-funding':projectEditor(id,'',true);break;case 'open-project':navigate('ideas',id,{projects:view.projects});break;case 'delete-project':deleteProject(id);break;
  case 'add-task':taskEditor(id);break;case 'edit-task':taskEditor(b.dataset.project,id);break;case 'delete-task':deleteTask(b.dataset.project,id);break;
  case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;
@@ -752,7 +755,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.matches('[data-task]')){const p=project(t.dataset.project),task=p?.tasks.find(x=>x.id===t.dataset.task);if(task){task.done=t.checked;save();const y=main.scrollTop;render();main.scrollTop=y;toast(task.done?'One step closer!':'Task reopened')}}
  if(t.id==='stage-filter'){stageFilter=t.value;render()}
 });
-document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.target.value;const lis=state.projects.filter(p=>(stageFilter==='All'||p.stage===stageFilter)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(query.toLowerCase()));$('#idea-list').innerHTML=lis.length?lis.map(ideaCard).join(''):empty('seed','No matching ideas','Try a different search.')}
+document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.target.value;const lis=state.projects.filter(p=>(stageFilter==='All'||p.stage===stageFilter)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(query.toLowerCase()));$('#idea-list').innerHTML=lis.length?lis.map(ideaCard).join(''):empty('seed','No matching ideas','Try a different search.');FarmFamilyIdeas.refresh()}
  if(e.target.id==='sms-body')Inbox.updateDraft(e.target.value);
 });
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
@@ -761,6 +764,7 @@ window.handleBack=()=>{
  // An alarm or browser reply sheet can be on top of another dialog.
  const top=document.querySelector('dialog.yh-alert[open],#ancestral-handoff[open]');
  if(top){top.dispatchEvent(new Event('cancel',{cancelable:true}));return true}
+ if(window.FarmBtsIdeas?.back())return true;
  if(window.Workshop?.back()||window.FarmConnections?.back()||window.ABCHouse?.back())return true;
  if(cancelFamilyMove){cancelFamilyMove();return true}
  if(modal.open){

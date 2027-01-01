@@ -13,6 +13,7 @@ window.FarmFamilyKeys=(()=>{
   const restoring=()=>restoreTimer!==undefined;
   function unlock(){
     admitted=true;
+    FarmFamilyIdeas.queue();
     localStorage.removeItem(blocked);
     document.body.removeAttribute('data-invite-only');
     if(!initialized){initialized=true;FamilyAgent.setup();}
@@ -80,6 +81,7 @@ window.FarmFamilyKeys=(()=>{
     // Dismiss the previous player's activity before showing the sign-in screen.
     window.ABCHouse?.close();
     FarmGame.close();admitted=false;
+    FarmFamilyIdeas.reset();
     document.body.setAttribute('data-invite-only','');
     signIn();
   }
