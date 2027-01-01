@@ -8,7 +8,7 @@ window.FarmDevices=(()=>{
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
-    fish:['Fish','#177eac'],trees:['Trees','#a5dcf6'],rocks:['Rocks','#dc9d58'],
+    nature:['Nature','#78d9e1'],fish:['Fish','#177eac'],trees:['Trees','#a5dcf6'],rocks:['Rocks','#dc9d58'],
     cloudflare:['Cloudflare','#183957'],
     updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
@@ -183,7 +183,7 @@ window.FarmDevices=(()=>{
       d.restore();
     }else if(id==='historyDog'){
       FarmHistoryArt.icon(d);
-    }else if(['fish','trees','rocks'].includes(id)){
+    }else if(id==='nature'||FarmFieldGuides.ids.includes(id)){
       FarmFieldIcons.draw(id,d,el.width);
     }else if(id==='cloudflare'){
       // Sun over a two-tone cloud and a short terminal prompt.
@@ -377,7 +377,10 @@ window.FarmDevices=(()=>{
       matchMedia('(pointer: fine)').matches?'Hold or press F to star an app':'Hold an app to star it';
     root.querySelector('.pocket-status').after(grid,hint);
     const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);
-    if(slot==='phone'&&stars.delete('projects'))stars.add('ideas');
+    if(slot==='phone'){
+      if(stars.delete('projects'))stars.add('ideas');
+      for(const id of FarmFieldGuides.ids)if(stars.delete(id))stars.add('nature');
+    }
     if(slot==='drawer.ramya'&&stars.delete('news'))stars.add('reading');
     let byColor=slot==='phone'&&sortByColor();
     const icons=entries.map(({id,click,choice,note,alert})=>{
@@ -388,7 +391,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=slot==='phone'?()=>launch(id,click,grid,b):click;
-      icon.width=icon.height=['gpt','what','score','abcHouse','switch','telepathy','fish','trees','rocks'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=['gpt','what','score','abcHouse','switch','telepathy','nature'].includes(id)?36:18;icon.setAttribute('aria-hidden','true');
       const caption=document.createTextNode('');
       b.append(icon,caption);
       function draw(){
@@ -453,6 +456,12 @@ window.FarmDevices=(()=>{
     if(slots.includes('inbox'))slots[slots.indexOf('inbox')]=slots.includes('messages')?null:'messages';
     // Prefer a separately pinned Ideas tile when upgrading a phone with both.
     if(slots.includes('projects'))slots[slots.indexOf('projects')]=slots.includes('ideas')?null:'ideas';
+    // Keep an existing Nature pin or reuse the first guide's slot. Other
+    // guide slots become empty without moving the player's remaining pins.
+    if(!slots.includes('nature')){
+      const guide=slots.findIndex(id=>FarmFieldGuides.ids.includes(id));
+      if(guide!==-1)slots[guide]='nature';
+    }
     const pins=slots.map((id,i)=>buttons.has(id)&&slots.indexOf(id)===i?id:null);
     let filling=-1;
     function chooseSlot(index){
@@ -605,7 +614,7 @@ window.FarmDevices=(()=>{
       switch:()=>open('switch'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
-    for(const id of ['fish','trees','rocks'])actions[id]=()=>FarmFieldGuides.open(id);
+    actions.nature=()=>FarmFieldGuides.open();
     // Only offer Wobot the apps present on this phone. Opening one still uses
     // its normal screen, permissions and Back stack. No borrowed phones.
     actions.wobot=()=>FarmWobot.open(ids.filter(id=>id!=='wobot').map(id=>({id,name:apps[id][0],open:actions[id]})));
@@ -637,8 +646,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','fish','trees','rocks','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
-    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','fish','trees','rocks',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
+    if(window.FarmNameless?.active)return quick(root,['abcHouse','btsHouse','historyDog','system','updates','wobot','cloudflare','nature','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
+    quick(root,['abcHouse','btsHouse','historyDog','invite','system','gpt','wobot','cloudflare','nature',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','sms','what','email','contacts','messages','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){

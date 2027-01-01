@@ -1,7 +1,8 @@
 // Three local reading apps share a reader and use the same specimens as play.
 'use strict';
 window.FarmFieldGuides=(()=>{
-  const titles={fish:'Fish',trees:'Trees',rocks:'Rocks'};
+  const titles={fish:'Fish',rocks:'Rocks',trees:'Trees'};
+  const ids=Object.keys(titles);
   const examples={fish:'Bluegill, Thames…',trees:'Redwood, oak…',rocks:'Chalk, granite…'};
   const places={
     austin:'Austin & Pflugerville, TX',santabarbara:'Santa Barbara & Isla Vista, CA',
@@ -56,7 +57,29 @@ window.FarmFieldGuides=(()=>{
     }
     return refs;
   }
-  function open(app){
+  function icon(app){
+    const canvas=el('canvas');
+    canvas.width=canvas.height=36;canvas.setAttribute('aria-hidden','true');
+    FarmDevices.appIcon(canvas,app);
+    return canvas;
+  }
+  function open(){
+    showModal('Nature','farm-guide','<div id="nature-guides"></div>',()=>{});
+    modal.querySelector('#modal-title').prepend(icon('nature'));
+    const grid=modal.querySelector('#nature-guides');
+    for(const id of ids){
+      const tile=el('button');
+      tile.type='button';tile.dataset.app=id;
+      tile.append(icon(id),titles[id]);
+      tile.onclick=()=>{
+        // Touch browsers may leave focus on the page instead of the button.
+        tile.focus({preventScroll:true});
+        openGuide(id);
+      };
+      grid.append(tile);
+    }
+  }
+  function openGuide(app){
     const notes=FarmFieldReading[app],links=FarmFieldSources[app];
     const ids=Object.keys(notes).filter(id=>id!=='intro');
     const current=local(),home=ids.includes(current)?current:'austin';
@@ -82,9 +105,7 @@ window.FarmFieldGuides=(()=>{
     toggle.innerHTML='<input type="checkbox" id="field-grug"> Grug';
     const grug=toggle.firstElementChild;
     title.after(toggle);
-    const icon=el('canvas');
-    icon.width=icon.height=36;icon.setAttribute('aria-hidden','true');
-    FarmDevices.appIcon(icon,app);title.prepend(icon);
+    title.prepend(icon(app));
     const short={...Object.fromEntries(FarmTowns.all.map(t=>[t.id,t.name])),pyongyang:'Pyongyang',
       'alumni-gw':'Washington, DC','alumni-miami':'Coral Gables','alumni-hopkins':'Baltimore'};
     for(const id of ids)place.add(new Option(short[id]||labels[id].split(' · ')[0],id));
@@ -173,5 +194,5 @@ window.FarmFieldGuides=(()=>{
     });
     render();
   }
-  return {open};
+  return {open,ids};
 })();

@@ -16,8 +16,8 @@ def run(browser):
     ev = p.evaluate
 
     def phone(role):
-        if ev('FarmLife.role') != role:
-            ev('role=>FarmKin.start(role)', role)
+        # Reload the same household profile, even if a story actor shares the role.
+        ev("id=>FarmGame.refresh({profile:id==='jason'?state.profile:state.members.find(m=>m.id===id)})", role)
         p.clock.run_for(200)
         assert ev('FarmLife.role') == role
         p.tap('#farm-telephone')
@@ -34,20 +34,22 @@ def run(browser):
           const pixel=c.getContext('2d').getImageData(i,i,1,1).data;
           return [b.textContent.replace(' •','').toLowerCase(),b.hasAttribute('data-starred'),[...pixel].slice(0,3)];
         })""")
-        assert tiles
+        names = [tile[0] for tile in tiles]
+        assert names.count('nature') == 1 and not {'fish', 'rocks', 'trees'}.intersection(names)
         def key(tile):
             name, starred, rgb = tile
             hue = (rgb_to_hsv(*rgb)[0] * 360 + 30) % 360 if max(rgb) - min(rgb) >= 16 else 360
             return (not starred, hue if color else 0, name)
         assert tiles == sorted(tiles, key=key), [(t[0], key(t)) for t in tiles]
         if color:
-            assert tiles[-1][0] == 'gpt'
+            # Both white tiles sort after the colored ones, in name order.
+            assert names[-2:] == ['gpt', 'tubes']
         assert not errors, errors
 
     def change(enabled):
         p.tap('[data-shortcut=system]')
         p.clock.run_for(100)
-        switch = p.get_by_role('switch', name='Sort by color')
+        switch = p.get_by_role('switch', name='by color')
         assert switch.is_checked() != enabled
         assert ev('modal.scrollWidth<=modal.clientWidth+1')
         switch.tap()

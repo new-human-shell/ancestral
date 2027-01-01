@@ -2,6 +2,39 @@
 'use strict';
 window.FarmFieldIcons=(()=>{
   const ink='#20223b',cream='#fff6ce';
+  const nature={
+    colors:{x:ink,y:'#ffcf49',o:'#ff943d',w:cream,h:'#fff',i:'#bdeafa',
+      m:'#7189af',s:'#40567d',d:'#164139',g:'#278450',l:'#87d451',
+      t:'#cf7d3c',a:'#41cace',b:'#2685b1',f:'#17618c'},
+    rows:[
+      '............................',
+      '....wwww...........xx.......',
+      '...wyyyyw.........xhhx......',
+      '..wyyyyyyw.......xhhihx.....',
+      '..wyyyyyyw......xhhhiihx....',
+      '..wyyyyyyw.....xhhhhiihhx...',
+      '...oyyyyo.....xhhmhiisiihx..',
+      '....oooo.....xhmmsmmissmihx.',
+      '......x.....xmmmsmmmsssssmhx',
+      '.....xlx...xmmmsmmmsmssssssx',
+      '....xlgdx.xmmmsmmmssmmsssssx',
+      '...xlggddxmmmsmmmssssmsssssx',
+      '..xllggdddxmmmmmssssssmssssx',
+      '....xggdxmmmssmsssssssssdddx',
+      '...xlggddxmsmssssssdddddgggx',
+      '..xllggdddxssssddddggggglllx',
+      '.xllgggddddxdddggglllllldddx',
+      '...xlggddxggllllldddddddaaax',
+      '..xlgggdddxdddddaiiiiaaabbax',
+      '.xllgggddddxaaaaaaabbbbbbwwx',
+      'xllgggddddddxbbwwbbbbbiiibbx',
+      'xxxxxxtxxxxxbbbbbbbfbbbbbbfx',
+      'xllllxtxlllggdffbbbbbbfffffx',
+      'xgggggggllllllgddfffiiiffffx',
+      'xdddddddgggggggggddffffffffx',
+      '.xxxxxxxxxxxxxxxxxxxxxxxxxx.'
+    ]
+  };
   const fish={
     colors:{x:ink,d:'#9d3440',r:'#ee5031',o:'#ff8a2e',y:'#ffcc51',w:cream,
       b:'#8ae6fd',a:'#245a89',h:'#fff'},
@@ -99,7 +132,7 @@ window.FarmFieldIcons=(()=>{
       '..xxxxx......xxxx...........'
     ]
   };
-  const guides={fish,trees,rocks};
+  const guides={nature,fish,trees,rocks};
   function draw(id,d,size=d.canvas.width){
     const {rows,colors}=guides[id];
     d.save();

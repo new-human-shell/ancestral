@@ -140,6 +140,16 @@ def run(browser):
     p.locator('[data-app=ideas]').press('Alt+1')
     step()
     assert ev("FarmLife.get('phonePins')") == ['ideas', 'camera', 'spacetime', None, 'globe']
+    # All the old guide stars collapse into one. Keep a chosen Nature slot.
+    assert ev("FarmLife.set('appStars.phone',['fish','camera','trees','rocks'])")
+    open_phone(['nature', 'camera', 'spacetime', None, None],
+               ['trees', 'camera', 'spacetime', 'fish', 'rocks'])
+    assert p.locator('.pocket-pins [data-app=nature][data-starred]').count() == 1
+    open_phone([None, 'camera', 'spacetime', 'nature', 'globe'],
+               ['rocks', 'camera', 'spacetime', 'nature', 'globe'])
+    p.locator('[data-app=nature]').press('f')
+    step()
+    assert ev("FarmLife.get('appStars.phone')") == ['camera']
     old = ['camera', 'videos', 'system', 'contacts']
     open_phone(old[:2]+['spacetime']+old[2:], old)
     placed = ['spacetime', 'camera', 'messages', 'globe']

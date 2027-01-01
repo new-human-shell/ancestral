@@ -1,4 +1,4 @@
-"""Exercise all three field guides offline against the playable catalogs."""
+"""Open Nature and exercise all three guides offline against the playable catalogs."""
 import os
 from pathlib import Path
 import runpy
@@ -20,7 +20,7 @@ def exercise(browser):
         assert not errors, errors
 
     def fit():
-        assert ev("""[modal, ...modal.querySelectorAll('#field-reader,.field-scroll')].every(
+        assert ev("""[modal, ...modal.querySelectorAll('#nature-guides,#field-reader,.field-scroll')].every(
             el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().bottom<=innerHeight+1)""")
 
     def back_to(place):
@@ -30,21 +30,39 @@ def exercise(browser):
         assert page.locator('.field-specimen').first.is_visible()
         assert not errors, errors
 
-    tap('#farm-telephone')
-    guides = {'fish': 'Spanish mackerel', 'trees': 'Bald cypress', 'rocks': 'Coquina'}
-    icons = set()
-    for app in guides:
+    def icon_image(app):
         icon = page.locator('[data-app='+app+'] canvas')
         assert icon.evaluate("""c=>new Set(new Uint32Array(
             c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer)).size>6""")
-        icons.add(icon.evaluate('c=>c.toDataURL()'))
-    assert len(icons) == 3
+        return icon.evaluate('c=>c.toDataURL()')
+
+    guides = {'fish': 'Spanish mackerel', 'rocks': 'Coquina', 'trees': 'Bald cypress'}
+    tap('#farm-telephone')
+    assert page.locator('[data-app=nature]').count() == 1
+    assert page.locator('[data-app=nature]').inner_text().strip() == 'Nature'
+    assert not page.locator('[data-app=fish],[data-app=rocks],[data-app=trees]').count()
+    nature_icon = icon_image('nature')
+    tap('[data-app=nature]')
+    assert page.locator('.dialog-head h2').inner_text().strip() == 'Nature'
+    assert len({nature_icon} | {icon_image(app) for app in guides}) == 4
+
+    tiles = page.locator('#nature-guides button')
+    assert tiles.evaluate_all('buttons=>buttons.map(b=>b.dataset.app)') == list(guides)
+    assert [label.strip() for label in tiles.all_inner_texts()] == ['Fish', 'Rocks', 'Trees']
+    for w, h, columns in [(320, 568, 2), (740, 360, 3), (390, 844, 3)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        fit()
+        boxes = tiles.evaluate_all('buttons=>buttons.map(b=>b.getBoundingClientRect().toJSON())')
+        assert sum(b['top'] == boxes[0]['top'] for b in boxes) == columns, (w, boxes)
+        assert all(0 <= b['left'] < b['right'] <= w and 0 <= b['top'] < b['bottom'] <= h
+                   and min(b['width'], b['height']) >= 80 for b in boxes), (w, boxes)
 
     places = ev("FarmTowns.all.map(c=>c.id)") + [
         'bodega', 'alumni-ilam', 'alumni-gw', 'alumni-hopkins', 'alumni-miami', 'alumni-sonoma']
     assert len(set(places)) == 36
     for app, specimen in guides.items():
         tap('[data-app='+app+']')
+        assert page.locator('#field-reader').get_attribute('data-guide') == app
         # Fish starts with a clean preference. Each subsequent guide inherits the opt-out.
         assert page.is_checked('#field-grug') == (app == 'fish')
         if app != 'fish':
@@ -114,14 +132,19 @@ def exercise(browser):
             page.set_viewport_size(dict(width=w, height=h))
             fit()
         tap('.game-return')
+        assert tiles.first.is_visible()
         assert ev('document.activeElement.dataset.app') == app
+    tap('.game-return')
+    assert ev('document.activeElement.dataset.app') == 'nature'
 
     page.reload()
     page.clock.run_for(250)
     tap('#farm-telephone')
+    tap('[data-app=nature]')
     tap('[data-app=fish]')
     assert not page.is_checked('#field-grug')
     tap('#field-grug')
+    tap('.game-return')
     tap('.game-return')
     tap('[data-app=cloudflare]')
     assert page.is_checked('#cf-grug')
@@ -131,4 +154,4 @@ def exercise(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         exercise(browser)
-    print('PASS Fish, Trees and Rocks on 36 maps, sources, Grug, search, mobile layout and Back')
+    print('PASS Nature tiles, Fish, Rocks and Trees on 36 maps, sources, Grug, search, mobile layout and Back')

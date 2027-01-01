@@ -144,6 +144,7 @@ Walk up to a door and press **A** to enter. Read the sign beside it to see who l
 | Talking | Tap the text or press **A** or **Enter** to finish a line. The triangle points at your reply. Use **↑** and **↓**, then **A** or **Enter**. Tap a reply directly at any time. **Back** or **Esc** steps out of a folder. |
 | Gear or **Start** | **Settings** changes dialogue speed and the tool belt. **Bag** shows supplies and saves. **Discoveries** records who you met. **Degrees** shows campus visits and Jason’s degrees for the year you’re in. |
 | **Map** | Search for a place, pin it with **★** or choose **Here**. At home you can also search for people. A map trip keeps the current date. |
+| **Phone → Nature** | Tap **Fish**, **Rocks** or **Trees** to see what you can find nearby. Choose another place or tap **Find** to search across locations. |
 | Clock | **Walk to…** lists nearby people, doors and objects. **Wait until…** moves forward to the next occurrence of an hour. |
 
 **Profile & family** also opens the idea boards, workshop, backup controls and real Messages inbox. A resident’s farm greeting plays locally. **Read message** shows incoming Ancestral mail. The landline opens conversations with people in other houses.
