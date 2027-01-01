@@ -90,7 +90,7 @@ In ABC, a gold dot shows a bit of the line that's still gray. Trace it yourself 
 
 The first row is **ABC** and **House**. The next row is **Numbers** and **Family**. Swipe up on the tiles for the other games, including **Puppies**, **Dress up** and **Together**. Use the back arrow to return to the yard.
 
-In **Family**, tap everyone who’s home and press **Play**. Choose any of Daddy, Mommy, Ramya, Luna and Solomon. **Skip** includes all five. Take turns through ten spoken games per person or pet. You might give Daddy a high five or ask Ramya to count to three in her language. Back takes you to the pictures to change your choices. Leaving Family clears the checkmarks. The game saves only the turn number.
+In **Family**, tap everyone who’s home and press **Play**. The same full-length pictures of Luna, Mommy, Ramya, Daddy and Solomon appear here and on their turns. **Skip** includes all five. Take turns through ten spoken games per person or pet. Try writing “moon” in Chinese with Mommy or draw your pink elephant and show Daddy. Use **Next** to skip a game if you don’t have paper handy. Back takes you to the pictures to change your choices. Leaving Family clears the checkmarks. The game saves only the turn number.
 
 - **Dress up** starts with Luna’s Ancestral look. Try a hairstyle, hair color, skin tone, clothes and accessories. Tap **Mix** for a surprise. **Undo** brings back the outfit you had before mixing or resetting. Each player keeps a separate look on this device. Dressing up leaves the character outside ABC House unchanged.
 - **Picnic** is a five-part story with Everly and Poopsie. Find the cat, pack fruit, finish a pattern, share the food and play with hats. Grandma Susie and Grandpa Mark visit too.

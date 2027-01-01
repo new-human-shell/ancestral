@@ -1,5 +1,6 @@
 """Play House and Family offline with an existing Ideas save."""
 import os
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -35,8 +36,11 @@ def run(browser):
           const next=el.querySelector('[aria-label="Next idea"]');
           return Array.from({length:n},(_,i)=>{
             if(i)next.click();
-            return [el.querySelector('.ah-friend').dataset.who,
-                    el.querySelector('.ah-bubble').textContent,lines.at(-1)];
+            const friend=el.querySelector('.ah-friend'), who=friend.dataset.who;
+            if(who!=='pig' && (!friend.querySelector('svg[viewBox]') ||
+                              friend.querySelector('img,image,canvas')))
+              throw Error('Expected a vector portrait for '+who);
+            return [who,el.querySelector('.ah-bubble').textContent,lines.at(-1)];
           });
         }""", n)
 
@@ -70,13 +74,17 @@ def run(browser):
         return book
 
     before = book_without_turn()
-    names = {'jason': 'Daddy', 'mei': 'Mommy', 'ramya': 'Ramya', 'luna': 'Luna', 'solomon': 'Solomon'}
+    names = {'luna': 'Luna', 'mei': 'Mommy', 'ramya': 'Ramya', 'jason': 'Daddy', 'solomon': 'Solomon'}
     play = p.locator('[data-home=play]')
     for picked in (['ramya', 'mei'], ['luna'], ['solomon'], []):
         p.tap('[data-visit=family]')
         expect(play).to_be_disabled()
         expect(p.locator('.ah-people [aria-pressed=true]')).to_have_count(0)
-        assert set(p.locator('.ah-people b').all_text_contents()) == set(names.values())
+        people = p.locator('.ah-people [data-person]')
+        assert people.evaluate_all('tiles=>tiles.map(t=>t.dataset.person)') == list(names)
+        expect(people.locator('b')).to_have_text(list(names.values()))
+        assert people.evaluate_all("""tiles=>tiles.every(tile=>
+            tile.querySelector('span svg[viewBox]') && !tile.querySelector('img,image,canvas'))""")
         for person in picked:
             p.tap(f'.ah-people [data-person={person}]')
         if picked:
@@ -91,6 +99,13 @@ def run(browser):
         order = [who for who, _, _ in turns]
         first = order[:len(members)]
         assert set(first) == members and order == first * rounds
+        if not picked:
+            # Inspect a full rotation, independent of the saved first turn.
+            prompts = [line.lower() for _, line, _ in turns]
+            for line in prompts:
+                if 'chinese' in line or 'mandarin' in line:
+                    assert not re.search(r'\b(count|say)\b', line), line
+            assert sum(bool(re.search(r'\b(draw|write|trace|paint)\b', line)) for line in prompts) >= 2
         for who, line, spoken in turns:
             assert spoken == line and names[who] in line
             assert not any(names[person] in line for person in names.keys() - members)

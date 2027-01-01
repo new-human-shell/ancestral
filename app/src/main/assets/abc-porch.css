@@ -366,6 +366,7 @@
 }
 .ah-friend{width:100%;height:0;min-height:0;flex:1;max-height:min(50cqh,425px);margin-top:1em;position:relative}
 .ah-friend>*{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 0 #fffde8) drop-shadow(2px -2px 0 #fffde8) drop-shadow(-2px 0 0 #fffde8) drop-shadow(0 4px 6px #522c1877)}
+#abc-house[data-activity=family] .ah-friend>*{filter:drop-shadow(0 4px 5px #522c1866)}
 .ah-play-actions{display:flex;justify-content:center;align-items:stretch;gap:clamp(8px,2.7vmin,25px)}
 #abc-house .ah-play-actions button,#abc-house .ah-question{
   padding:.55em .8em;min-height:48px;border:3px solid #fffdf1;color:#245461;
@@ -393,10 +394,10 @@
 .ah-people span{flex:1;width:100%;min-height:0;height:0}
 .ah-people span>*{display:block;width:100%;height:100%;object-fit:contain}
 .ah-people i{
-  position:absolute;top:5%;right:5%;display:grid;width:clamp(24px,6.6vmin,40px);aspect-ratio:1;
+  position:absolute;top:5%;right:5%;display:grid;width:clamp(24px,6.6vmin,40px);aspect-ratio:1;line-height:0;
   background:#fff;color:transparent;box-shadow:inset 0 0 0 2px #9a886d;border-radius:50%
 }
-.ah-people i svg{display:block;width:100%;height:100%}
+.ah-people i svg{position:absolute;inset:0;display:block;width:100%;height:100%}
 #abc-house .ah-people [aria-pressed=true]{background:#beffdd;border-color:#1b8775;color:#115447;box-shadow:0 5px #115447}
 .ah-people [aria-pressed=true] i{color:white;background:#117065;box-shadow:none}
 @container (min-aspect-ratio: 6/5){

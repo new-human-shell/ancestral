@@ -127,15 +127,81 @@ window.ABCFamilyArt=(()=>{
       line('M177 81L180 73M186 91L193 86','#fff4a4',5);
     return arm+animate('hand',palm)+animate('spark',gesture);
   }
+  // In Family the figures share Luna's 168:216 frame, enlarged by 1.4
+  // for these paths. Faces occupy about 55% of the width, including the cat.
+  function outfit({id,skin:s,shirt:c}){
+    const pants=id==='ramya'?'#543c63':id==='mei'?'#366a80':'#465479';
+    const shoes=id==='ramya'?'#be526a':id==='mei'?'#dd5e3b':'#454457';
+    const jeans=p('M54 207H136L139 267Q122 277 103 269L95 239L87 269Q68 277 51 267Z',pants)
+      +fill('M54 211Q93 222 136 211L136 227Q88 238 54 224Z','#2c163942')
+      +pair(line('M59 229L58 250','#ffffff36',4)
+        +p('M49 257L89 261L87 273L48 269Z','#ffffff46',ink,3));
+    const sneakers=pair(p('M46 289C38 279 50 266 65 266Q77 266 87 271L88 288Q69 296 46 289Z',shoes)
+      +p('M43 283Q64 287 88 282L89 291Q65 298 43 291Z',cream,ink,3)
+      +line('M58 270L62 275M67 269L71 274',cream,3));
+    const arm=p('M39 165L58 176L37 207C30 218 14 211 16 199Q17 191 25 186Z',s)
+      +line('M28 190Q32 190 34 195','#963c4966',2.7);
+    const shirt=p('M72 139Q44 142 25 177L48 192L56 180L49 216Q95 227 141 216L134 181L143 190L158 168Q143 141 118 139Z',c)
+      +fill('M56 183L60 203Q105 216 131 186L138 214Q96 224 51 214Z','#56203730')
+      +line('M37 175L47 182M56 211Q96 220 134 211','#ffffff50',3)
+      +p('M73 134V148Q95 167 117 148V134Z',s);
+    const collar=id==='ramya'?pair(p('M61 146L73 141L95 158L84 171L63 158Z','#f9c8b9','#79424d',2.5))
+      +line('M95 160V220','#965764',3)+p('M92 166H98L100 177H90Z',silver,ink,2):
+      line('M66 148Q95 181 124 148','#fff6',4)+(id==='mei'?at(115,180,.84,flower(cream)):'');
+    return jeans+sneakers+(id==='mei'?flip(arm+shirt):arm+shirt)+collar;
+  }
+
+  function solomon(){
+    const orange='#ff9944',stripe='#d95c26',light='#ffdda0';
+    const tail=p('M157 198C186 174 163 127 178 94C187 74 209 81 201 101C186 137 216 191 170 220Z',orange)
+      +fill('M174 112L197 117L197 128L174 122ZM175 142L198 149L197 161L175 153ZM173 171L193 179L187 189L170 181Z',stripe)
+      +fill('M179 98C185 74 209 83 198 104Z',light);
+    const paw=fill('M1 0Q14 6 30 2L29 14Q23 19 2 15Q-2 9 1 0',cream)
+      +line('M8 16V10M16 17V11','#c18965',2.5);
+    const far=p('M70 226H99L96 280Q86 287 66 281Q60 275 67 265ZM125 226H151L152 278Q140 284 120 279Q115 271 124 262Z','#df712e')
+      +at(65,265,1,paw)+at(119,263,1,paw);
+    const body=p('M31 192Q58 174 104 171C167 163 196 191 183 238L180 287Q169 295 147 289Q141 281 150 270L150 254Q105 247 86 250Q73 252 67 259L64 289Q51 297 32 291Q26 283 34 272L34 235Q23 217 31 192Z',orange)
+      +fill('M115 172Q121 217 134 173Q124 171 115 172M146 175Q140 227 162 183Q156 178 146 175M172 190Q160 224 182 204Q178 196 172 190',stripe)
+      +fill('M37 200Q33 225 45 243Q73 252 95 201Z',light)
+      +line('M151 256Q133 234 151 220M67 260L69 239',ink,3)
+      +at(31,275,1,paw)+at(146,273,1,paw);
+    // Mirror the markings around the face, offset from the body.
+    const ears=p('M34 135Q27 79 39 75Q48 70 74 95Q95 89 116 95Q143 70 151 75Q163 79 156 135C176 169 146 208 95 208C44 208 14 169 34 135Z',orange)
+      +pair(fill('M41 122Q37 88 43 87Q49 86 64 102Q52 106 41 122','#f66454')
+        +fill('M32 145Q65 157 30 157L32 165Q68 167 37 178Q28 163 32 145',stripe))
+      +fill('M72 98Q80 128 86 95L90 94Q96 136 101 94L105 95Q112 128 118 98Q96 91 72 98',stripe);
+    const eyes=pair(oval(66,145,14,17,ink)+oval(66,152,10,7,'#925440')
+      +oval(66,142,10,12,'#321e30')+oval(61,137,5,5,cream)+oval(72,148,2.6,2.6,cream)
+      +line('M53 121Q64 115 72 119',stripe,4));
+    const muzzle=oval(95,174,27,18,light)
+      +p('M87 162Q95 159 103 162Q102 167 95 171Q88 168 87 162Z','#ee8172',ink,3)
+      +pair(line('M95 171Q89 184 80 175M61 167L22 161M62 174L26 181',ink,3));
+    return tail+far+body+group('translate(-30 0)',ears+eyes+muzzle);
+  }
+
+  function standing(id){
+    let art;
+    if(id==='solomon')art=solomon();
+    else{
+      const person=details(id,'wave');
+      art=hairBack(person)+outfit(person)+animate('face',face(person))
+        +(id==='mei'?flip(hand(person)):hand(person));
+    }
+    return `<svg class="abcf-art abcf-wave" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="-22.6 -3 235.2 302.4" width="100%" height="100%" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`;
+  }
+  function details(id,pose){
+    const [skin,hair,eyes,frames,shirt]=family[id];
+    return {id,pose,skin,hair,eyes,frames,shirt};
+  }
   function portrait(who,pose='wave',headOnly=false){
     const id=typeof who==='string'&&Object.hasOwn(family,who)?who:'jason';
     if(!['wave','cheer','hint'].includes(pose))pose='wave';
-    const [skin,hair,eyes,frames,shirt]=family[id],person={id,pose,skin,hair,eyes,frames,shirt};
+    const person=details(id,pose);
     if(headOnly)return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 -12 186 186" width="256" height="256" stroke-linecap="round" stroke-linejoin="round">${hairBack(person)+face(person)}</svg>`;
     // Mei lifts the opposite hand, leaving her low ponytail visible.
     const bust=hairBack(person)+body(person)+animate('face',face(person));
     const art=id==='mei'?group('translate(10 0)',bust+flip(hand(person))):bust+hand(person);
     return `<svg class="abcf-art abcf-${pose}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 200 200" width="100%" height="100%" stroke-linecap="round" stroke-linejoin="round">${art}</svg>`;
   }
-  return {portrait};
+  return {portrait,standing};
 })();

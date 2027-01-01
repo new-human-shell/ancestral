@@ -223,42 +223,6 @@ window.ABCPorch=(()=>{
   // Presence is local to the open picker. The book remembers only a turn
   // number, never who was in the house.
   const family={
-    jason:['Daddy',[
-      'Give Daddy a high five!',
-      'Ask Daddy to make an elephant sound.',
-      'Show Daddy something pink.',
-      'Ask Daddy what his favourite toy was.',
-      'Can you make Daddy laugh?',
-      'Ask Daddy to sing a silly song.',
-      'Give Daddy a tiny toy.',
-      'Can you copy Daddy’s dance?',
-      'Ask Daddy where he hides his tickles.',
-      'Tell Daddy a story about your elephant.'
-    ]],
-    mei:['Mommy',[
-      'Show Mommy your favourite toy.',
-      'Ask Mommy how to say “cat” in Chinese.',
-      'Can you make a funny face with Mommy?',
-      'Ask Mommy for a butterfly kiss.',
-      'Bring Mommy a book you love.',
-      'Ask Mommy what colour she likes best.',
-      'Can you sing Mommy a song?',
-      'Ask Mommy to count to three in Chinese.',
-      'Can you copy Mommy’s smile?',
-      'Pretend to be a sleepy kitten with Mommy.'
-    ]],
-    ramya:['Ramya',[
-      'Ask Ramya to count to three in her language.',
-      'Give Ramya a big wave!',
-      'Can you make Ramya giggle?',
-      'Ask Ramya what sound a duck makes.',
-      'Show Ramya your best dance move.',
-      'Ask Ramya how to say “elephant” in her language.',
-      'Bring Ramya something soft.',
-      'Ask Ramya to clap with you.',
-      'Can you copy Ramya’s silliest face?',
-      'Ask Ramya about a game she played as a little girl.'
-    ]],
     luna:['Luna',[
       'Luna, show us your biggest smile!',
       'Luna, can you do your elephant walk?',
@@ -270,6 +234,42 @@ window.ABCPorch=(()=>{
       'Luna, show us how a bunny hops.',
       'Luna, can you sing your name?',
       'Luna, tell us about your favourite toy.'
+    ]],
+    mei:['Mommy',[
+      'Show Mommy your favourite toy.',
+      'Can you make a funny face with Mommy?',
+      'Ask Mommy to write your name in Chinese.',
+      'Ask Mommy for a butterfly kiss.',
+      'Bring Mommy a book you love.',
+      'Ask Mommy what colour she likes best.',
+      'Can you sing Mommy a song?',
+      'Write “moon” in Chinese with Mommy.',
+      'Can you copy Mommy’s smile?',
+      'Pretend to be a sleepy kitten with Mommy.'
+    ]],
+    ramya:['Ramya',[
+      'Ask Ramya to count to three in her language.',
+      'Give Ramya a big wave!',
+      'Can you make Ramya giggle?',
+      'Ask Ramya to wiggle her ears.',
+      'Show Ramya your best dance move.',
+      'Ask Ramya what sound a duck makes.',
+      'Bring Ramya something soft.',
+      'Ask Ramya to clap with you.',
+      'Can you copy Ramya’s silliest face?',
+      'Ask Ramya about a game she played as a little girl.'
+    ]],
+    jason:['Daddy',[
+      'Give Daddy a high five!',
+      'Ask Daddy to make an elephant sound.',
+      'Show Daddy something pink.',
+      'Draw a funny face for Daddy.',
+      'Can you make Daddy laugh?',
+      'Ask Daddy to sing a silly song.',
+      'Draw your pink elephant and show Daddy.',
+      'Can you copy Daddy’s dance?',
+      'Give Daddy a tiny toy.',
+      'Tell Daddy a story about your elephant.'
     ]],
     solomon:['Solomon',[
       'Can you meow like Solomon?',
@@ -285,9 +285,8 @@ window.ABCPorch=(()=>{
     ]]
   };
   function portrait(id,small=false){
-    if(id==='solomon')return '<img alt="" src="'+ABCCatArt.head(false,5)+'">';
     if(id==='luna')return small?ABCDressing.lunaHead():ABCDressing.portrait('luna');
-    return ABCFamilyArt.portrait(id,'wave',small);
+    return small?ABCFamilyArt.portrait(id,'wave',true):ABCFamilyArt.standing(id);
   }
   function familyIcon(){
     return ['jason','ramya','mei','luna'].map(id=>portrait(id,true)).join('');
