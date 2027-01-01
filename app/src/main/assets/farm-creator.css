@@ -51,6 +51,13 @@
 #modal .creator-title small{font-size:clamp(14px,4.6cqw,18px)}
 #modal .creator-cut:is(:active,[aria-current=true]) small{color:inherit}
 .creator-work.creator-solo{--caption:clamp(42px,5.8dvh,54px)}
+/* A lone premiere gets the first row, with room for its full title. */
+.creator-solo:first-child:nth-last-child(odd){grid-column:1/-1}
+#modal .creator-solo:first-child:nth-last-child(odd) .creator-cut{
+  display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr)
+}
+#modal .creator-solo:first-child:nth-last-child(odd) .creator-still img{height:100%;max-height:min(9.5dvh,105px)}
+#modal .creator-solo:first-child:nth-last-child(odd) .creator-save{height:calc(100% - 2px);border-radius:0 2px 2px 0}
 #modal .creator-work h3::after{content:'';height:1px;background:#3e354e;flex:auto;align-self:center}
 .creator-tile{min-width:0;position:relative}
 #modal .creator-tile .creator-save{
@@ -89,7 +96,7 @@
 @media(hover:hover){#modal .creator-work .creator-cut:hover{border-color:var(--c-gold)}}
 @media(orientation:portrait){
  .creator-banner canvas{max-height:max(48px,min(12dvh,22dvh - 73px));object-fit:cover}
- .creator-still img{max-height:max(43px,15dvh - 42px)}
+ .creator-still img{max-height:max(40px,13dvh - 43px)}
 }
 @media(max-height:730px){
  #modal[data-kind=life-creator] .dialog-inner{padding:4px 7px 6px;gap:4px}
@@ -97,6 +104,11 @@
  .creator-premieres{gap:6px}
  .creator-work{row-gap:4px}
  .creator-work{--caption:34px}
+}
+@media(orientation:portrait) and (max-height:620px){
+ .creator-work.creator-solo{--caption:38px}
+ .creator-shelf{gap:5px;padding-block:2px 4px}
+ .creator-banner canvas{max-height:8dvh}
 }
 @media(orientation:landscape) and (min-width:530px){
  #modal[data-kind=life-creator]{width:min(100% - 8px,1180px)}
@@ -121,8 +133,8 @@
  .creator-featured .creator-shelf .creator-archive{
    grid-area:1/2/3/3;display:grid;gap:10px;max-height:100%;overflow:auto;padding:2px 2px 5px
  }
- .creator-featured .creator-premieres{max-height:min(71dvh,435px);overflow:auto;padding:0 2px 4px}
- .creator-featured .creator-premieres .creator-still img{max-height:max(44px,min(27dvh - 40px,156px))}
+ .creator-featured .creator-premieres{max-height:min(74dvh,435px);overflow:auto;padding:0 2px 4px}
+ .creator-featured .creator-premieres .creator-still img{max-height:max(36px,min(28dvh - 52px,97px))}
  #modal .creator-title{font-size:19px}
  #modal .creator-title small{font-size:15px}
  #modal .creator-work small,#modal .creator-still :is(time,.creator-version){font-size:16px}

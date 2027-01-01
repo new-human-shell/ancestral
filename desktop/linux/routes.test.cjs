@@ -13,12 +13,12 @@ assert.equal(route(game.href + 'api/together','POST'), 'network');
 assert.equal(route(game.origin + '/api/ancestral/v1/inbox','POST'), 'network');
 assert.equal(route(game.href + 'app.js','POST'), null);
 for (const film of ['v6/Bound-2-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v7/100-Years-Yahweh.mp4',
-                    'v8/Elastic-Heart-Yahweh.mp4']) {
+                    'v8/Elastic-Heart-Yahweh.mp4', 'v9/From-Gods-Perspective-YHWH.mp4']) {
   const premiere = game.origin + '/ancestral/tubes/' + film;
   for (const method of ['GET', 'HEAD']) assert.equal(route(premiere, method), 'network');
   assert.equal(route(premiere, 'POST'), null);
   assert.equal(route(premiere + '?preview', 'GET'), null);
-  assert.equal(route(premiere.replace(/v[678]\//, 'v5/'), 'GET'), null);
+  assert.equal(route(premiere.replace(/v[6-9]\//, 'v5/'), 'GET'), null);
 }
 assert.ok(external('https://ld0.org/ancestral/download'));
 assert.ok(!external('file:///tmp/no'));

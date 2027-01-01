@@ -26,7 +26,9 @@ enum TubeFilm {
     HUNDRED_YEARS("pixel-100-years", "YHWH_SHORT2", "v7", "100-Years-Yahweh.mp4", 59380169,
             "271e9c185f939a71f6ad4255e06dc9fcc1f6003c79a36ccd46bba650eca70eda"),
     ELASTIC_HEART("pixel-elastic-heart", "KWZGAExj-es", "v8", "Elastic-Heart-Yahweh.mp4", 178990560,
-            "2823d38c0352be579f74c58742383ac59e7edca73b83212b04b0b5a0bc800c79");
+            "2823d38c0352be579f74c58742383ac59e7edca73b83212b04b0b5a0bc800c79"),
+    GODS_PERSPECTIVE("pixel-gods-perspective", "YHWH_PIANO1", "v9", "From-Gods-Perspective-YHWH.mp4", 204210610,
+            "e850a0b6d4f049ebd0b8bb839623a686b58c84e4eb895016dcb96f8ecf743bbe");
 
     private static final Pattern DUPLICATE = Pattern.compile("\\s*\\([0-9]+\\)(?=\\.[^.]+$)");
     final String source, recording, filename, ext;

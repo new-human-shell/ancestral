@@ -3,6 +3,8 @@
 'use strict';
 window.FarmCreator=(()=>{
   const works=[
+    {id:'gods-perspective',title:'From God’s Perspective',artist:'Bo Burnham',length:'4:02',source:'YHWH_PIANO1',
+      cuts:['https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4']},
     {id:'elastic-heart',title:'Elastic Heart',artist:'Sia',length:'5:07',source:'KWZGAExj-es',
       cuts:['https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4']},
     {id:'100-years',title:'100 Years',artist:'YHWH & Abraham',length:'1:42',source:'YHWH_SHORT2',

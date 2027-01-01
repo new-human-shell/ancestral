@@ -38,7 +38,8 @@ final class LocalAssets extends WebViewClient {
             + "https://ld0.org/ancestral/tubes/v6/Bound-2-Yahweh.mp4 "
             + "https://ld0.org/ancestral/tubes/v7/Milk-and-Honey-Yahweh.mp4 "
             + "https://ld0.org/ancestral/tubes/v7/100-Years-Yahweh.mp4 "
-            + "https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4";
+            + "https://ld0.org/ancestral/tubes/v8/Elastic-Heart-Yahweh.mp4 "
+            + "https://ld0.org/ancestral/tubes/v9/From-Gods-Perspective-YHWH.mp4";
     private final AssetManager assets;
     private final Runnable onHomeReady;
     interface TrackSource { InputStream open(int index) throws IOException; }

@@ -11,11 +11,11 @@ from playwright.sync_api import expect, sync_playwright
 assets = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 origin = 'https://appassets.androidplatform.net'
 films = ['https://ld0.org/ancestral/tubes/' + path for path in (
-    'v8/Elastic-Heart-Yahweh.mp4',
+    'v9/From-Gods-Perspective-YHWH.mp4', 'v8/Elastic-Heart-Yahweh.mp4',
     'v7/100-Years-Yahweh.mp4', 'v7/Milk-and-Honey-Yahweh.mp4', 'v6/Bound-2-Yahweh.mp4',
     'v4/Chandelier-Yahweh.mp4', 'v5/Chandelier-Yahweh-V2.mp4',
     'v4/Take-Me-to-Church-Yahweh.mp4', 'v5/Take-Me-to-Church-Yahweh-V2.mp4')]
-sources = ['pixel-elastic-heart', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
+sources = ['pixel-gods-perspective', 'pixel-elastic-heart', 'pixel-100-years', 'pixel-milk-honey', 'pixel-bound-2', 'pixel-chandelier', 'pixel-chandelier-v2', 'pixel-church', 'pixel-church-v2']
 
 
 def run(browser, clip):
@@ -99,23 +99,23 @@ def run(browser, clip):
           return !v.paused && v.currentTime>0 && v.videoWidth>0;
         }''')
 
-    for i, title in enumerate(('Elastic Heart', '100 Years', 'Milk & Honey', 'Bound 2')):
+    for i, title in enumerate(('From God’s Perspective', 'Elastic Heart', '100 Years', 'Milk & Honey', 'Bound 2')):
         expect(cuts.nth(i)).to_have_attribute('aria-label', title+' · Version 1')
         expect(links.nth(i)).to_have_attribute('aria-label', 'Download '+title+' · Version 1')
-        expect(cuts.nth(i).locator('time')).to_have_text(['5:07', '1:42', '1:33', '4:13'][i])
+        expect(cuts.nth(i).locator('time')).to_have_text(['4:02', '5:07', '1:42', '1:33', '4:13'][i])
         cuts.nth(i).tap()
         playing(films[i])
         expect(p.locator('.creator-bar span')).to_have_text(title)
         expect(p.locator('.creator-bar button')).to_have_count(0)
         expect(cuts.nth(i)).to_have_attribute('aria-current', 'true')
-    cuts.nth(4).tap()
-    playing(films[4])
+    cuts.nth(5).tap()
+    playing(films[5])
     p.tap('[data-movie=toggle]')
     p.tap('[data-movie=forward]')
     time = video.evaluate('v=>v.currentTime')
     assert 5 <= time < 10
     p.tap('.creator-bar button:last-child')
-    expect(video).to_have_attribute('src', films[5])
+    expect(video).to_have_attribute('src', films[6])
     p.wait_for_function('''time => {
         const v=document.querySelector('.creator-slot video');
         return v.paused && Math.abs(v.currentTime-time)<.1;
@@ -127,14 +127,14 @@ def run(browser, clip):
     }''')
     p.tap('[data-movie=back]')
     expect(p.locator('.reel-theater')).to_have_count(0)
-    cuts.nth(6).tap()
-    playing(films[6])
-    fail = True
     cuts.nth(7).tap()
+    playing(films[7])
+    fail = True
+    cuts.nth(8).tap()
     expect(p.locator('.creator-error')).to_be_visible()
     fail = False
     p.tap('.creator-error button')
-    playing(films[7])
+    playing(films[8])
     p.tap('.game-return')
     expect(p.locator('.creator-banner')).to_be_visible()
     p.tap('.game-return')
