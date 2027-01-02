@@ -77,10 +77,14 @@ probe() {
     grep -Fq 'lutube=passed' "$out/result"
 }
 adb install "$out/standalone.apk"
-probe "$a" save k2wIVJf-21g
+probe "$a" ten k2wIVJf-21g
 adb install "$out/game.apk"
 probe "$b" read k2wIVJf-21g
-probe "$b" save VU9mRmveEMA
+probe "$b" ten VU9mRmveEMA
+probe "$a" cleanup dciLg3Zm1hI
+probe "$a" verify k2wIVJf-21g
+probe "$b" verify VU9mRmveEMA
+probe "$b" read k2wIVJf-21g
 probe "$a" read VU9mRmveEMA
 probe "$b" remove VU9mRmveEMA
 probe "$a" absent VU9mRmveEMA
@@ -93,4 +97,4 @@ probe "$b" save VU9mRmveEMA
 probe "$a" absent VU9mRmveEMA
 adb uninstall "$a"
 adb uninstall "$b"
-echo 'PASS bidirectional offline playback, legacy entries, deduplication, removal and signer checks'
+echo 'PASS 20 legacy renames, repeat cleanup, duplicate title, unchanged bytes, bidirectional playback, removal and signer checks'

@@ -37,6 +37,8 @@ public final class LuTubeActivity extends Activity {
     private boolean voiceReady;
     private int resumeAt;
     private final Runnable refresh = this::sendState;
+    private final Runnable refreshNames = () -> names(false);
+    private boolean cleaning;
     private final ExecutorService validation = Executors.newSingleThreadExecutor();
     private boolean visible, observing, watchingPackages;
     private int generation;
@@ -50,6 +52,7 @@ public final class LuTubeActivity extends Activity {
             LuTubeService.replacePeer(c, Collections.emptySet());
             observePeer();
             reconcile();
+            names(false);
         }
     };
 
@@ -130,6 +133,7 @@ public final class LuTubeActivity extends Activity {
         String id = payload.optString("id");
         switch (action) {
             case "state": sendState(); return;
+            case "cleanNames": names(true); return;
             case "close": finish(); return;
             case "speak": speak(payload.optString("text")); return;
             case "folder":
@@ -276,7 +280,7 @@ public final class LuTubeActivity extends Activity {
     private void missing(String id, Uri uri) {
         if (LuTubeProvider.isLibrary(uri)) {
             LuTubeService.forgetPeer(id);
-        } else if (uri.equals(LuTubeService.own(this, id))) {
+        } else if (!LuTubeNames.moving(uri) && uri.equals(LuTubeService.own(this, id))) {
             LuTubeService.prefs(this).edit().remove("saved:" + id).apply();
             LuTubeProvider.notifyPeer(this);
             LuTubeService.fail(id, "Can’t open the saved file. Check its folder or save it again.");
@@ -290,6 +294,33 @@ public final class LuTubeActivity extends Activity {
             getContentResolver().registerContentObserver(LuTubeProvider.peerVideos(this), true, peerChanges);
             observing = true;
         } catch (RuntimeException absent) { /* Older or missing companion app. */ }
+    }
+
+    // New downloads already have clean names. Count only on entry, package
+    // changes or remote cleanup, never on progress or other state updates.
+    private void names(boolean clean) {
+        if (!visible || cleaning || (clean && LuTubeService.legacyNames <= 0)) return;
+        cleaning = clean;
+        LuTubeService.legacyNames = -1;
+        if (clean) sendState();
+        validation.execute(() -> {
+            Bundle result = LuTubeNames.run(this, clean);
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (clean) cleaning = false;
+                int failures = result.getInt("failed");
+                LuTubeService.legacyNames = clean ? failures : result.getInt("matched");
+                if (!visible) return;
+                sendState();
+                if (clean) {
+                    int count = result.getInt("renamed");
+                    String summary = "Renamed " + count + (count == 1 ? " video" : " videos")
+                        + (result.getBoolean("localOnly") ? " in this app." : ".");
+                    if (failures > 0) summary += " Couldn’t rename " + failures + ". Check folder access.";
+                    message(summary);
+                }
+            });
+        });
     }
 
     private void reconcile() {
@@ -386,6 +417,8 @@ public final class LuTubeActivity extends Activity {
         super.onResume();
         visible = true;
         LuTubeService.observer = refresh;
+        LuTubeService.namesObserver = refreshNames;
+        LuTubeService.legacyNames = -1;
         LuTubeService.replacePeer(this, Collections.emptySet());
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_PACKAGE_ADDED);
@@ -400,6 +433,7 @@ public final class LuTubeActivity extends Activity {
         LuTubeService.resume(this);
         sendState();
         validate();
+        names(false);
         if (shelf != null) shelf.onResume();
         if (stream != null) stream.onResume();
     }
@@ -411,6 +445,7 @@ public final class LuTubeActivity extends Activity {
         if (observing) getContentResolver().unregisterContentObserver(peerChanges);
         observing = watchingPackages = false;
         if (LuTubeService.observer == refresh) LuTubeService.observer = null;
+        if (LuTubeService.namesObserver == refreshNames) LuTubeService.namesObserver = null;
         if (shelf != null) shelf.onPause();
         if (stream != null) {
             stream.evaluateJavascript("if (window.YT && player && player.pauseVideo) player.pauseVideo()", null);

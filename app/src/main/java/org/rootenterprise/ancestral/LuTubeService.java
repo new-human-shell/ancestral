@@ -12,7 +12,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -27,6 +26,13 @@ public final class LuTubeService extends Service {
     private static final Set<String> peerReady = new HashSet<>();
     private static final Map<String,JSONObject> transientState = new HashMap<>();
     static Runnable observer; // main-thread only, detached with the activity
+    static Runnable namesObserver;
+    static int legacyNames = -1;
+    static void namesChanged() {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (namesObserver != null) namesObserver.run();
+        });
+    }
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService workers = Executors.newFixedThreadPool(3);
     private final Map<String,LuTubeEngine> jobs = new LinkedHashMap<>();
@@ -117,6 +123,7 @@ public final class LuTubeService extends Service {
         Map<String,Object> result = new HashMap<>();
         result.put("folder", p.getString("folderName", "Movies/LuTube"));
         result.put("embedded", !"org.ld0.lutube".equals(c.getPackageName()));
+        result.put("legacyNames", legacyNames);
         result.put("items", new JSONObject(rows));
         return new JSONObject(result);
     }
@@ -301,11 +308,7 @@ public final class LuTubeService extends Service {
 
     private Uri publish(String id, File media, LuTubeEngine engine, String folder) throws Exception {
         ContentResolver r = getContentResolver();
-        String title = catalog(this).get(id).replaceAll("[\\p{Cntrl}/\\\\:*?\"<>|]", " ").trim();
-        while (!title.isEmpty() && (title.getBytes(StandardCharsets.UTF_8).length > 145 ||
-                Character.isHighSurrogate(title.charAt(title.length()-1))))
-            title = title.substring(0, title.length()-1);
-        String name = title + " [" + id + "].mp4";
+        String name = LuTubeNames.fileName(catalog(this).get(id));
         ContentValues values = new ContentValues();
         Uri uri;
         if (folder.isEmpty()) {
@@ -315,9 +318,7 @@ public final class LuTubeService extends Service {
             values.put(MediaStore.Video.Media.IS_PENDING, 1);
             uri = r.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
         } else {
-            Uri tree = Uri.parse(folder);
-            Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
-            uri = DocumentsContract.createDocument(r, parent, "video/mp4", name);
+            uri = LuTubeNames.create(r, Uri.parse(folder), name);
         }
         if (uri == null) throw new IOException("Could not create file");
         boolean committed = false;

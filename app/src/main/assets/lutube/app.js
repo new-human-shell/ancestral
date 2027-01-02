@@ -82,8 +82,23 @@
     append(root,'button','Done',hide,'action');
     speak(line);
   }
+  function updateCleanup(){
+    const button=$('#clean-names');
+    if(!button)return;
+    const count=state.legacyNames;
+    button.hidden=!(count>0);
+    button.textContent='Clean up filenames ('+count+')';
+  }
   function pickFolder(){
     const root=dialog('Grown-ups');
+    const clean=append(root,'button','',()=>{
+      if(!(state.legacyNames>0))return;
+      hide();
+      notify('Cleaning up video filenames…');
+      send('cleanNames');
+    },'action');
+    clean.id='clean-names';
+    updateCleanup();
     append(root,'button','Add an MP4',importList,'action');
     append(root,'p', 'New videos go to');
     append(root,'strong', state.folder);
@@ -227,6 +242,7 @@
   }
   window.luState=data=>{
     Object.assign(state,data);
+    updateCleanup();
     if(loading&&offline()&&videos.some(ready))tab='ready';
     if(!offline()||videos.some(ready))loading=false;
     render();

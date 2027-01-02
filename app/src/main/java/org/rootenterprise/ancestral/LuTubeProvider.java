@@ -10,6 +10,7 @@ import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 
 import java.io.FileNotFoundException;
@@ -20,8 +21,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Only catalog IDs cross the boundary. MediaStore and SAF grants stay
- * with the writer, which returns an already-open read-only descriptor. */
+/** Only catalog IDs, filename cleanup counts and read-only descriptors
+ * cross the boundary. MediaStore and SAF grants stay with the writer. */
 public final class LuTubeProvider extends ContentProvider {
     private static final String STANDALONE = "org.ld0.lutube";
     private static final String ANCESTRAL = "org.rootenterprise.ancestral";
@@ -81,6 +82,25 @@ public final class LuTubeProvider extends ContentProvider {
     }
 
     @Override public boolean onCreate() { return true; }
+
+    @Override public Bundle call(String method, String arg, Bundle extras) {
+        requirePeer();
+        if (arg != null || extras != null || !("countNames".equals(method) || "cleanNames".equals(method)))
+            throw new IllegalArgumentException("Unsupported library operation");
+        long identity = Binder.clearCallingIdentity();
+        try {
+            Bundle result = LuTubeNames.local(getContext(), "cleanNames".equals(method));
+            if (result.getInt("renamed") > 0) LuTubeService.namesChanged();
+            return result;
+        } finally { Binder.restoreCallingIdentity(identity); }
+    }
+
+    static Bundle names(Context c, boolean clean) {
+        if (!trusted(c, -1)) return null;
+        try {
+            return c.getContentResolver().call(peerVideos(c), clean ? "cleanNames" : "countNames", null, null);
+        } catch (RuntimeException unavailable) { return null; }
+    }
 
     private ParcelFileDescriptor openOwn(String id) throws FileNotFoundException {
         Context c = getContext();

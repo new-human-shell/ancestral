@@ -7,6 +7,7 @@ on:
       - .github/workflows/lutube-library.yml
       - tests/lutube-device.sh
       - tests/LuTubeLibraryTest.java
+      - app/src/main/java/org/rootenterprise/ancestral/LuTubeNames.java
       - app/src/main/java/org/rootenterprise/ancestral/LuTubeProvider.java
       - app/src/main/java/org/rootenterprise/ancestral/LuTubeService.java
 permissions:
