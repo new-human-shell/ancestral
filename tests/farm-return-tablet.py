@@ -38,8 +38,11 @@ def run(browser):
     def check(app, line):
         assert screen.is_visible() and screen.get_attribute('data-travel-tablet') == app
         dialogue = p.locator('#modal').inner_text()
-        name = 'LooTube' if app == 'lutube' else 'ABC House'
-        assert name in screen.inner_text() or name in (screen.get_attribute('aria-label') or ''), dialogue
+        name = 'LuTube' if app == 'lutube' else 'ABC House'
+        assert screen.get_attribute('aria-label') == name, dialogue
+        brand = screen.locator('.lt-brand' if app == 'lutube' else '.lt-abc')
+        assert brand.is_visible() and brand.text_content() == name, dialogue
+        assert switch.inner_text() == ('Play ABC House' if app == 'lutube' else 'Watch LuTube'), dialogue
         assert line in dialogue, dialogue
         assert screen.evaluate('el => el.getBoundingClientRect().right <= innerWidth && el.getBoundingClientRect().left >= 0')
 
@@ -50,7 +53,7 @@ def run(browser):
         ('21:50-06:00', 'return-explorer', 'ramya', 'Ramya'),
     ]:
         before = tap_luna(stamp, area, role)
-        check('lutube', parent + ', I love LooTube')
+        check('lutube', parent + ', I love LuTube')
         if os.getenv('SNAPS'):
             p.screenshot(path=Path(os.environ['SNAPS'])/(area+'-movie.png'))
         if role=='jason':
@@ -70,7 +73,7 @@ def run(browser):
         p.locator('[data-friend='+role+']').tap()
         assert 'You found '+parent in p.locator('.lt-question').inner_text()
         switch.tap()
-        check('lutube', parent + ', I love LooTube')
+        check('lutube', parent + ', I love LuTube')
         p.locator('#modal .close').tap()
         p.clock.run_for(120)
         after = farm['data'](p)

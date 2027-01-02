@@ -1,7 +1,11 @@
 {
-  "version": "0.322.0",
-  "summary": "Save LuTube videos with just their titles. Under Grown-ups, tap Clean up filenames to tidy existing downloads.",
+  "version": "0.322.1",
+  "summary": "Luna’s tablet, buttons and dialogue now use the correct spelling, LuTube.",
   "history": [
+    {
+      "version": "0.322.0",
+      "summary": "Save LuTube videos with just their titles. Under Grown-ups, tap Clean up filenames to tidy existing downloads."
+    },
     {
       "version": "0.321.0",
       "summary": "Play your LuTube downloads in both apps. Android finds them automatically. On iPhone and iPad, choose the same folder in Files."

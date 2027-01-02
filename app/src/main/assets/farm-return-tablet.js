@@ -1,4 +1,4 @@
-/* The passenger's tablet is a local toy. Each ride starts on LooTube.
+/* The passenger's tablet is a local toy. Each ride starts on LuTube.
    It never launches a phone app, starts a download or changes a saved game. */
 'use strict';
 window.FarmReturnTablet=(()=>{
@@ -36,7 +36,7 @@ window.FarmReturnTablet=(()=>{
     const root=show('Luna’s Pixel Tablet',
       '<div class="lt-device" role="group" aria-label="White Google Pixel Tablet">'+
         '<div class="lt-display" role="group" data-travel-tablet="">'+
-          '<div class="lt-bar"><div class="lt-brand"><img src="lutube/icon.png" alt=""><span>Loo<b>Tube</b></span></div>'+
+          '<div class="lt-bar"><div class="lt-brand"><img src="lutube/icon.png" alt=""><span>Lu<b>Tube</b></span></div>'+
             '<div class="lt-abc"><b>A</b><b>B</b><b>C</b> House</div><span>Hi, Luna!</span></div>'+
           '<div class="lt-video"><button type="button" class="lt-picture">'+
             canvas(160,90,'Luna’s movie')+'<span class="lt-progress"></span></button>'+
@@ -52,10 +52,10 @@ window.FarmReturnTablet=(()=>{
     function update(){
       const abc=state.app==='abc';
       display.dataset.travelTablet=state.app;
-      display.setAttribute('aria-label',abc?'ABC House':'LooTube');
-      toggle.textContent=abc?'Watch LooTube':'Play ABC House';
+      display.setAttribute('aria-label',abc?'ABC House':'LuTube');
+      toggle.textContent=abc?'Watch LuTube':'Play ABC House';
       get('.life-speaker p').textContent=(speaker==='luna'?'':names[speaker]+', ')+
-        (abc?'Luna, game time!':'I love LooTube!');
+        (abc?'Luna, game time!':'I love LuTube!');
       if(abc)ask();else title();
     }
     function swap(){
