@@ -1,0 +1,15 @@
+<resources>
+    <!-- Tablet launchers at 600 dp and above use the full adaptive icon. -->
+    <item type="mipmap" name="launcher_0">@mipmap/adaptive_launcher_0</item>
+    <item type="mipmap" name="launcher_1">@mipmap/adaptive_launcher_1</item>
+    <item type="mipmap" name="launcher_10">@mipmap/adaptive_launcher_10</item>
+    <item type="mipmap" name="launcher_11">@mipmap/adaptive_launcher_11</item>
+    <item type="mipmap" name="launcher_2">@mipmap/adaptive_launcher_2</item>
+    <item type="mipmap" name="launcher_3">@mipmap/adaptive_launcher_3</item>
+    <item type="mipmap" name="launcher_4">@mipmap/adaptive_launcher_4</item>
+    <item type="mipmap" name="launcher_5">@mipmap/adaptive_launcher_5</item>
+    <item type="mipmap" name="launcher_6">@mipmap/adaptive_launcher_6</item>
+    <item type="mipmap" name="launcher_7">@mipmap/adaptive_launcher_7</item>
+    <item type="mipmap" name="launcher_8">@mipmap/adaptive_launcher_8</item>
+    <item type="mipmap" name="launcher_9">@mipmap/adaptive_launcher_9</item>
+</resources>

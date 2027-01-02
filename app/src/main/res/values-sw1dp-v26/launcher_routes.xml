@@ -1,0 +1,15 @@
+<resources>
+    <!-- A reported phone width keeps the original bitmap. Tablet widths override this below. -->
+    <item type="mipmap" name="launcher_0">@mipmap/ic_launcher</item>
+    <item type="mipmap" name="launcher_1">@mipmap/ic_launch_1</item>
+    <item type="mipmap" name="launcher_10">@mipmap/ic_launch_10</item>
+    <item type="mipmap" name="launcher_11">@mipmap/ic_launch_11</item>
+    <item type="mipmap" name="launcher_2">@mipmap/ic_launch_2</item>
+    <item type="mipmap" name="launcher_3">@mipmap/ic_launch_3</item>
+    <item type="mipmap" name="launcher_4">@mipmap/ic_launch_4</item>
+    <item type="mipmap" name="launcher_5">@mipmap/ic_launch_5</item>
+    <item type="mipmap" name="launcher_6">@mipmap/ic_launch_6</item>
+    <item type="mipmap" name="launcher_7">@mipmap/ic_launch_7</item>
+    <item type="mipmap" name="launcher_8">@mipmap/ic_launch_8</item>
+    <item type="mipmap" name="launcher_9">@mipmap/ic_launch_9</item>
+</resources>

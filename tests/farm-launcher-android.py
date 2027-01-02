@@ -11,6 +11,7 @@ A='{http://schemas.android.com/apk/res/android}'
 def manifest():
     app=ElementTree.parse(MAIN/'AndroidManifest.xml').find('application')
     assert app.get(A+'icon')=='@mipmap/launcher_0'
+    assert app.get(A+'roundIcon')==app.get(A+'icon')
     resources=ElementTree.parse(MAIN/'res/values/launcher_icons.xml')
     phones={e.get('name'):e.text for e in resources.findall('item[@type="mipmap"]')}
     inset=resources.find('fraction[@name="launcher_inset"]').text
@@ -35,8 +36,13 @@ def manifest():
         name='ic_launcher' if i==0 else f'ic_launch_{i}'
         icon=f'launcher_{i}'
         assert alias.get(A+'icon')=='@mipmap/'+icon
+        assert alias.get(A+'roundIcon')==alias.get(A+'icon')
         assert phones[icon]=='@mipmap/'+name
-        tablet=ElementTree.parse(MAIN/'res/mipmap-sw600dp-anydpi-v26'/(icon+'.xml')).getroot()
+        for config in ['v26', 'sw1dp-v26', 'sw480dp-large-v26', 'sw600dp-v26']:
+            routes=ElementTree.parse(MAIN/'res'/('values-'+config)/'launcher_routes.xml')
+            value=routes.find(f'item[@name="{icon}"]').text
+            assert value==(phones[icon] if config=='sw1dp-v26' else '@mipmap/adaptive_'+icon)
+        tablet=ElementTree.parse(MAIN/'res/mipmap-anydpi-v26'/('adaptive_'+icon+'.xml')).getroot()
         assert tablet.tag=='adaptive-icon'
         assert tablet.find('background').get(A+'drawable')==f'@color/launcher_backdrop_{i}'
         art=tablet.find('foreground/inset')
