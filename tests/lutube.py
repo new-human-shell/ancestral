@@ -304,10 +304,10 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert p.locator('#clean-names').is_hidden()
     assert p.evaluate("calls.filter(c=>c.action==='cleanNames').length") == 1
     p.click('#dismiss')
-    p.evaluate("luState({platform:'android',appVersion:'1.6.0',searchAvailable:true})")
+    p.evaluate("luState({platform:'android',appVersion:'1.7.0',searchAvailable:true})")
     p.set_viewport_size({'width':320,'height':320})
     settings()
-    assert 'v1.6.0' in p.inner_text('.app-update')
+    assert 'v1.7.0' in p.inner_text('.app-update')
     assert p.evaluate("document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth")
     button('Update LuTube').click()
     assert p.evaluate("calls.at(-1)") == dict(action='update', id='', text='')

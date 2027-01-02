@@ -181,7 +181,11 @@ window.AngryBTS=(()=>{
       b.dataset.member=ids[i];
       b.innerHTML='<span>'+targetArt(i)+'</span><b>'+name+'</b>';
       b.firstChild.prepend(images[i]);
-      b.onclick=()=>{if(!stage.ball){choose(i);foley.play('pick');}};
+      b.onclick=()=>{
+        if(stage.ball)return;
+        choose(i);foley.play('pick');
+        if(sound&&!band&&i<6)ABCHouse.familyLine(ids[i],name);
+      };
       team.append(b);
     }
     function photo(i,src){
@@ -403,7 +407,7 @@ window.AngryBTS=(()=>{
         case 'levels':pickLevel();break;
         case 'music':show('music','');break;
         case 'photos':show('photos','');break;
-        case 'sound':sound=!sound;soundButton();foley.play('pick');persist();break;
+        case 'sound':sound=!sound;if(!band&&!sound)ABCHouse.stop();soundButton();foley.play('pick');persist();break;
         case 'close':if(won)begin(level);else hide();break;
       }
     };

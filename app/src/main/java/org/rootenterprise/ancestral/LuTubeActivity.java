@@ -5,10 +5,12 @@ import android.content.*;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.*;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.speech.tts.TextToSpeech;
 import android.view.*;
 import android.webkit.*;
@@ -28,7 +30,9 @@ import java.util.concurrent.Executors;
  * The bridge exists only in the network-disabled, packaged shelf WebView. */
 public final class LuTubeActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/lutube/index.html";
-    private static final int FOLDER = 92, IMPORT = 93;
+    private static final int FOLDER = 92, IMPORT = 93, PICK_VOICES = 94;
+    private static final String JSON = "application/json";
+    private ValueCallback<Uri[]> voicePicker;
     private PackageInfo installed;
     private String importID;
     private FrameLayout root;
@@ -37,6 +41,7 @@ public final class LuTubeActivity extends Activity {
     private FrameLayout cinema;
     private TextToSpeech speech;
     private String utterance;
+    private LuTubeFamilyVoice speaker;
     private boolean voiceReady;
     private int resumeAt;
     private final ExecutorService audioWorker = Executors.newSingleThreadExecutor();
@@ -80,6 +85,35 @@ public final class LuTubeActivity extends Activity {
         shelf = view();
         root.addView(shelf);
         shelf.getSettings().setDomStorageEnabled(true);
+        // Only the packaged shelf can pick a file. The online player keeps its default client.
+        shelf.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> result,
+                                                       FileChooserParams params) {
+                if (view != shelf || !localShelf() || voicePicker != null || params.isCaptureEnabled()
+                        || params.getMode() != FileChooserParams.MODE_OPEN) return false;
+                String[] types = params.getAcceptTypes();
+                if (types == null || types.length == 0) return false;
+                for (String type : types) {
+                    if (!(JSON.equals(type) || ".json".equals(type) || "application/json,.json".equals(type)))
+                        return false;
+                }
+                voicePicker = result;
+                view.evaluateJavascript("!!document.querySelector('input[type=file][data-family-pack]')", allowed -> {
+                    if (voicePicker != result) return;
+                    if (!localShelf() || !"true".equals(allowed)) { finishVoicePicker(null); return; }
+                    try {
+                        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE).setType(JSON)
+                                .putExtra(Intent.EXTRA_LOCAL_ONLY, true).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), PICK_VOICES);
+                    } catch (ActivityNotFoundException | SecurityException missing) {
+                        finishVoicePicker(null);
+                        message("File picker unavailable.");
+                    }
+                });
+                return true;
+            }
+        });
         // Requests for the local HTTPS origin go through the interceptor,
         // including in airplane mode. Deny every request outside the bundle.
         shelf.setBackgroundColor(Color.rgb(39,32,82));
@@ -124,6 +158,8 @@ public final class LuTubeActivity extends Activity {
                 if (HOME.equals(url)) { sendState(); openQueue(); }
             }
         });
+        // The offline shelf also plays a friend prompt automatically after a video.
+        shelf.getSettings().setMediaPlaybackRequiresUserGesture(false);
         shelf.addJavascriptInterface(new Bridge(), "LuTubeNative");
         shelf.loadUrl(HOME);
     }
@@ -330,7 +366,16 @@ public final class LuTubeActivity extends Activity {
                 if (preference.length()<300) LuTubeService.prefs(this).edit().putString("uiPreferences",preference).apply();
                 return;
             case "close": finish(); return;
-            case "speak": speak(payload.optString("text")); return;
+            case "stopSpeech":
+                utterance = null;
+                if (speech != null) speech.stop();
+                return;
+            case "speak":
+                String person = payload.optString("speaker");
+                speaker = person.isEmpty() ? null : LuTubeFamilyVoice.forTag("abc"
+                        + Character.toUpperCase(person.charAt(0)) + person.substring(1));
+                speak(payload.optString("text"));
+                return;
             case "folder":
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
@@ -430,8 +475,58 @@ public final class LuTubeActivity extends Activity {
         else Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
     }
 
+    private boolean localShelf() {
+        return !isDestroyed() && !isFinishing() && cinema == null && shelf != null && HOME.equals(shelf.getUrl());
+    }
+
+    private void finishVoicePicker(Uri[] files) {
+        ValueCallback<Uri[]> callback = voicePicker;
+        voicePicker = null;
+        if (callback != null) callback.onReceiveValue(files);
+    }
+
+    private Uri[] voicePack(Intent data) {
+        try {
+            Uri uri = data.getData();
+            ClipData clip = data.getClipData();
+            if (clip != null) {
+                if (clip.getItemCount() != 1) return null;
+                Uri only = clip.getItemAt(0).getUri();
+                if (uri != null && !uri.equals(only)) return null;
+                uri = only;
+            }
+            if (uri == null || !"content".equals(uri.getScheme()) || uri.getAuthority() == null
+                    || checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION) != PackageManager.PERMISSION_GRANTED
+                    || !JSON.equalsIgnoreCase(getContentResolver().getType(uri))) return null;
+            try (Cursor row = getContentResolver().query(uri, new String[]{OpenableColumns.SIZE}, null, null, null)) {
+                if (row == null || !row.moveToFirst() || row.isNull(0)) return null;
+                long bytes = row.getLong(0);
+                return bytes > 0 && bytes <= 3 * 1024 * 1024 ? new Uri[]{uri} : null;
+            }
+        } catch (RuntimeException unavailable) { return null; }
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request, result, intent);
+        if (request == PICK_VOICES) {
+            ValueCallback<Uri[]> callback = voicePicker;
+            if (callback == null) return;
+            if (result != RESULT_OK || intent == null || !localShelf()) {
+                finishVoicePicker(null);
+                return;
+            }
+            validation.execute(() -> {
+                Uri[] files = voicePack(intent);
+                runOnUiThread(() -> {
+                    if (voicePicker != callback) return;
+                    boolean local = localShelf();
+                    finishVoicePicker(local ? files : null);
+                    if (local && files == null) message("Choose one local JSON voice pack up to 3 MiB.");
+                });
+            });
+            return;
+        }
         if (request == IMPORT) {
             String id = importID;
             importID = null;
@@ -466,6 +561,12 @@ public final class LuTubeActivity extends Activity {
                 if (utterance != null) speak(utterance);
             }));
         } else if (voiceReady) {
+            boolean selected = false;
+            try { selected = speaker != null && speaker.select(speech); }
+            catch (RuntimeException ignored) { /* Some TTS engines cannot list voices. */ }
+            if (!selected) speech.setLanguage(Locale.US);
+            speech.setPitch(speaker == null ? 1f : speaker.pitch);
+            speech.setSpeechRate(speaker == null ? 1f : speaker.rate);
             Bundle params = new Bundle();
             params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volumeGain(percent));
             speech.speak(text, TextToSpeech.QUEUE_FLUSH, params, "LuTube");
@@ -737,6 +838,7 @@ public final class LuTubeActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        finishVoicePicker(null);
         if(searchEngine!=null) searchEngine.cancel();
         searchWorker.shutdownNow();
         validation.shutdownNow();

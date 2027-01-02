@@ -186,7 +186,9 @@ The local practice font is an outline subset of Noto Sans CJK SC. See [the font 
 
 The Listen recordings in English and Mandarin, the ticket request, the family game prompts, Everly’s greeting, the room directions, the play ideas, the puppy questions and answers, ticket cheer and kitten sound were synthesized with OpenAI Sound. English tracing vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin tracing audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
 
-Family and new House prompts use an English voice installed on the device. The cards stay visible even if the device has no local voice.
+Open **Settings** in the yard. **Experimental Daddy and Mommy voices** starts on for both ages. Tap **Import voices**, choose your local Family-Voices.json file and try the Daddy, Mommy and Ramya buttons. LuTube has a separate switch and import button in **Grown-ups**. Each standalone app stores its own copy. The two games inside Ancestral on Android share one copy.
+
+The voice pack stays on this device, separate from game saves. Daddy and Mommy use matching clips for Family cards and hints. Other family members use distinct local speech settings. Turn the switch off for the original shared helper recordings and narrator. Turning it back on reuses your clips. **Remove voices** deletes the imported copy.
 
 ## Implementation
 

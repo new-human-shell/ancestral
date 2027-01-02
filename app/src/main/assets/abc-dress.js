@@ -9,12 +9,13 @@ window.ABCDressing=(()=>{
   const original=id=>window.AvatarMaker?.namedPresets?.find(p=>p.id===id)?.look||{};
   const luna=original('luna'),susie=original('susie-older'),mark=original('mark');
   const skins=[luna.skin||'#f3be98','#ffe1c8','#f7d19f','#dca16e','#bf7d54','#9d5f45','#774533','#533434'];
-  const dyes=[luna.hairColor||'#352630','#7e4335','#d76733','#f3c455','#e5dee2','#de4e84','#7c51b9','#257899'];
+  // Keep the old blond swatch's index so saved outfits pick up dark brown too.
+  const dyes=[luna.hairColor||'#352630','#7e4335','#d76733','#49312b','#e5dee2','#de4e84','#7c51b9','#257899'];
   const swatches={
     clothes:['Strawberries','Overalls','Rainbow','Astronaut','Bumblebee','Ballerina','Dinosaur','Sailor'],
     extra:['No extras','Bow','Cat ears','Glasses','Daisy','Crown','Sprout','Stars'],
     style:['Pigtails','Bob','Buns','Curls','Long hair','Short hair','Braids','No hair'],
-    dye:['Black','Brown','Orange','Blond','Silver','Pink','Purple','Blue'],
+    dye:['Black','Brown','Orange','Dark brown','Silver','Pink','Purple','Blue'],
     skin:skins.map((_,i)=>'Skin tone '+(i+1))
   };
   const tabs=Object.keys(swatches);

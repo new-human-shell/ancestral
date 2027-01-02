@@ -331,7 +331,7 @@ window.ABCPorch=(()=>{
         else selected.add(id);
         tile.setAttribute('aria-pressed',String(selected.has(id)));
         play.disabled=!selected.size;
-        tools.speak(selected.has(id)?family[id][0]+' is home.':family[id][0]+' is away.');
+        tools.familyLine(id,selected.has(id)?family[id][0]+' is home.':family[id][0]+' is away.');
       };
       play.onclick=()=>show(familyCards(all.filter(id=>selected.has(id))));
       stage.querySelector('[data-home=skip]').onclick=()=>{
@@ -365,7 +365,7 @@ window.ABCPorch=(()=>{
         // the ones now in the upper half. Unrecorded lines use local speech.
         say.onclick=again.onclick=()=>{
           if(visitIdeas)tools.speak(line,true);
-          else if(!isHouse)tools.speak(line);
+          else if(!isHouse)tools.familyLine(id,line);
           else tools.say([line===movie?'directions':'pig-3',line]);
         };
         if(!visitIdeas){

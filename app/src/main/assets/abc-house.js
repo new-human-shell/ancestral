@@ -47,17 +47,18 @@ window.ABCHouse=(()=>{
     ['Hi! I’m Everly. Let’s play!','play']
   ]);
   // Fixed greetings are packaged, variable prompts use an installed local voice.
-  function speak(text,preferBritish=false){
+  function speak(text,preferBritish=false,person){
     stop();
     if(!dialog?.open||document.hidden||!text)return;
     const line=String(text).slice(0,500);
     music?.duck(Math.min(9500,500+line.length*70));
-    if(line==='How many carrots did you add?')return say(['family-voice','added']);
+    if(!person&&line==='How many carrots did you add?')return familyLine(ABCFamily.speaker(),line,'added');
     if(everly.has(line))return say(['everly',everly.get(line)]);
     try{
       if(window.AncestralNative?.speakQuest){
         nativeSpeech=true;
-        AncestralNative.speakQuest(preferBritish?'abcPig':'abc',line);
+        const part=person?'abc'+person[0].toUpperCase()+person.slice(1):preferBritish?'abcPig':'abc';
+        AncestralNative.speakQuest(part,line);
         return;
       }
       const synth=window.speechSynthesis;
@@ -66,10 +67,22 @@ window.ABCHouse=(()=>{
       if(!v)return;
       const u=spoken=new SpeechSynthesisUtterance(line);
       u.voice=v;u.lang=v.lang;u.rate=.87;u.pitch=1.09;
+      if(person)window.FamilyVoices?.local(u,person,local);
       u.onend=u.onerror=()=>{if(spoken===u)spoken=null;};
       window.FarmScore?.duck(Math.min(9500,500+line.length*70));
       synth.speak(u);
     }catch{spoken=null;}
+  }
+  // The same idea may be spoken by either parent. Match the actual words
+  // so edited cards never play a recording of a previous prompt.
+  function familyLine(person,line,idea){
+    if(!dialog?.open||document.hidden||!line)return;
+    if(!bts()&&$('parent-voices').checked&&person){
+      if(window.FamilyVoices?.clip('abc',person,line))return say(['parents',line,person,idea]);
+      if(!idea||window.AncestralNative?.speakQuest||window.speechSynthesis?.getVoices().some(v=>v.localService&&/^en[-_]/i.test(v.lang)))
+        return speak(line,false,person);
+    }
+    return idea?say(['family-voice',idea]):speak(line);
   }
   function stop(){
     turn++;
@@ -100,7 +113,7 @@ window.ABCHouse=(()=>{
       await audio.resume();
       if(id!==turn)return;
       let previous;
-      for(const [language,word] of list){
+      for(const [language,word,person] of list){
         // Leave a whole second after the last clip ends. A fresh tap or
         // leaving the room cancels the rest of the old phrase.
         if(previous&&previous!==language){
@@ -118,24 +131,27 @@ window.ABCHouse=(()=>{
             $('message').textContent=ABCKorean.notice(locale);
           continue;
         }
-        const clips=await load(language);
+        const clips=language==='parents'?null:await load(language);
         if(id!==turn)return;
         if(language.startsWith('pig-')&&!clips[word])return speak(word,true);
-        const bytes=Uint8Array.from(atob(clips[word]),c=>c.charCodeAt(0));
+        const clip=language==='parents'?FamilyVoices.clip('abc',person,word):clips[word];
+        if(!clip)throw Error('Missing audio clip');
+        const bytes=Uint8Array.from(atob(clip),c=>c.charCodeAt(0));
         const buffer=await audio.decodeAudioData(bytes.buffer);
         if(id!==turn)return;
         music?.duck(buffer.duration*1000+300);
         window.FarmScore?.duck(buffer.duration*1000+300);
-        const src=voice=audio.createBufferSource();
+        const src=audio.createBufferSource();
         src.buffer=buffer;src.connect(audio.destination);
-        await new Promise(resolve=>{src.onended=resolve;src.start();});
+        await new Promise(resolve=>{src.onended=resolve;src.start();voice=src;});
         if(id!==turn)return;
         voice=null;
       }
     }catch{
       if(id!==turn)return;
       // A first visit can lose the network before the offline pack arrives.
-      const [pack,caption]=list[0]||[];
+      const [pack,caption,,idea]=list[0]||[];
+      if(pack==='parents')return idea?say(['family-voice',idea]):speak(caption);
       if(pack?.startsWith('pig-'))speak(caption,true);
       else $('message').textContent='Tap a word to hear it again.';
     }
@@ -665,6 +681,7 @@ window.ABCHouse=(()=>{
   function back(){
     if(suspended)return false;
     if(dialog?.open&&owner!==player()){close();return true;}
+    if(dialog?.open&&$('settings-panel').open){$('settings-panel').close();return true;}
     if(window.ABCDuel?.back()||shop?.back())return true;
     // BTS activities may open over another lesson or directly over the yard.
     // Leave them together, keeping the current shelf and the player's book.
@@ -686,6 +703,7 @@ window.ABCHouse=(()=>{
   function close(){
     window.ABCDuel?.close();
     if(!dialog?.open&&!suspended)return;
+    if($('settings-panel').open)$('settings-panel').close();
     cancelStroke();
     if(suspended)modal.removeEventListener('close',abandon);
     suspended=false;
@@ -726,6 +744,12 @@ window.ABCHouse=(()=>{
         <div id="abc-ages" role="group" aria-label="Choose an age">
           <button data-age="3">Age 3</button><button data-age="4">Age 4</button>
         </div>
+        <button id="abc-settings" aria-label="Settings" aria-haspopup="dialog" title="Settings">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="12" cy="12" r="6.5" stroke-width="3.5"/>
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" stroke-width="3.7" stroke-linecap="round"/>
+          </svg>
+        </button>
         <button id="abc-host"></button>
         <div id="abc-hangul" role="group" aria-label="Hangul practice" hidden>
           <button>Vowels</button><button>Consonants</button><button>Syllables</button>
@@ -737,6 +761,19 @@ window.ABCHouse=(()=>{
         <div class="abc-bank"><i></i><span id="abc-total"></span>
           <button id="abc-shop-open" aria-haspopup="dialog" aria-label="Ticket Shop">Shop</button></div>
       </div>
+      <dialog id="abc-settings-panel" aria-labelledby="abc-settings-heading">
+        <h2 id="abc-settings-heading">Settings</h2>
+        <label><input id="abc-parent-voices" type="checkbox" aria-describedby="abc-parent-detail">
+          Experimental Daddy and Mommy voices</label>
+        <p id="abc-parent-detail">Use your saved clips for Daddy and Mommy and different device voices for the rest of the family. Turn off for original voices.</p>
+        <div id="abc-voice-files"></div>
+        <div id="abc-voice-samples" role="group" aria-label="Try a voice">
+          <button data-voice-person="jason">Daddy</button>
+          <button data-voice-person="mei">Mommy</button>
+          <button data-voice-person="ramya">Ramya</button>
+        </div>
+        <button id="abc-settings-done">Done</button>
+      </dialog>
       <div id="abc-yard"></div>
       <div id="abc-studio" hidden></div>
       <div id="abc-caption" role="status" hidden></div>
@@ -776,7 +813,7 @@ window.ABCHouse=(()=>{
       </div>
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
-    ABCFamily.attach(dialog,{say,speak,stop,traceHint(){
+    ABCFamily.attach(dialog,{familyLine,speak,stop,traceHint(){
       if(!$('library').hidden){rememberTrace();hideShelf();}
       traceHint();
     }});
@@ -784,7 +821,7 @@ window.ABCHouse=(()=>{
     function award(words,cheer){
       book.tickets+=3;save();celebrate(words,cheer);
     }
-    porch=ABCPorch.attach(dialog,{save,say,speak,stop,numbers(){
+    porch=ABCPorch.attach(dialog,{save,say,speak,stop,familyLine,numbers(){
       ABCPlay.numberRoom(bts()?'write':'quiz',1,book,save,award,say);
     },sudoku(){
       stop();cancelStroke();
@@ -836,6 +873,19 @@ window.ABCHouse=(()=>{
     dialog.oncontextmenu=e=>e.preventDefault();
     dialog.oncancel=e=>{e.preventDefault();back();};
     $('exit').onclick=back;
+    const settings=$('settings-panel');
+    const refreshVoices=window.FamilyVoices?.controls($('voice-files'),stop);
+    $('settings').onclick=()=>{stop();refreshVoices?.();settings.showModal();};
+    settings.onclose=stop;
+    for(const b of $('voice-samples').children){
+      b.onclick=()=>familyLine(b.dataset.voicePerson,b.textContent+' is home.');
+      b.insertAdjacentHTML('afterbegin',speaker);
+    }
+    $('settings-done').onclick=()=>settings.close();
+    $('parent-voices').onchange=()=>{
+      stop();
+      if(!bts()&&owner===player())FarmLife.set('abcHouseParentVoices',$('parent-voices').checked);
+    };
     for(const b of $('ages').children)b.onclick=()=>{
       if(level===Number(b.dataset.age)||dialog.dataset.page!=='yard')return;
       porch.leave();
@@ -894,6 +944,7 @@ window.ABCHouse=(()=>{
     meaning=bts()?ABCKorean.decks(level):level===4?nextDecks:chineseDecks;
     dialog.dataset.edition=edition;
     dialog.dataset.age=level;
+    $('parent-voices').checked=!bts()&&FarmLife.get('abcHouseParentVoices',true)!==false;
     dialog.setAttribute('aria-label',title());
     $('rooms').setAttribute('aria-label',title()+' games');
     $('meaning-tab').textContent=bts()?'Hangul':'Meaning';
@@ -1191,5 +1242,5 @@ window.ABCHouse=(()=>{
     };
     return dispose;
   }
-  return {open,back,close,alerts,shortcut,say,stop,speak,writeNumber,age:()=>level,bts,music:()=>music,traditional:()=>!!book?.traditional};
+  return {open,back,close,alerts,shortcut,say,stop,speak,familyLine,writeNumber,age:()=>level,bts,music:()=>music,traditional:()=>!!book?.traditional};
 })();

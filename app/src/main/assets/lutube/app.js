@@ -38,7 +38,7 @@
   const pretty = s=>s.replace(/ - (?:Official Channel|Kids Songs|English Songs For Kids|Toddler Learning Videos)$/,'');
   const state = {items:{},folder:'Movies/LuTube',maxVolume:100};
   let tab='all', group='', toastTimeout, nextFriend=3, currentView='', loading=true;
-  const preferences={order:[3,0,1,2,4,5],proof:'letters',format:'choice',count:5,lookalikes:false,normalizeVolume:false};
+  const preferences={order:[3,0,1,2,4,5],proof:'letters',format:'choice',count:5,lookalikes:false,normalizeVolume:false,parentVoices:true};
   let loadedPreferences=false;
   function readPreferences(raw){
     try{
@@ -49,6 +49,7 @@
       if(Number.isInteger(p.count)&&p.count>=2&&p.count<=10)preferences.count=p.count;
       if(typeof p.lookalikes==='boolean')preferences.lookalikes=p.lookalikes;
       if(typeof p.normalizeVolume==='boolean')preferences.normalizeVolume=p.normalizeVolume;
+      if(typeof p.parentVoices==='boolean')preferences.parentVoices=p.parentVoices;
       if(!native&&Number.isInteger(p.volume)&&p.volume>=0&&p.volume<=100)state.maxVolume=p.volume;
     }catch{}
   }
@@ -75,18 +76,64 @@
     findVideo.value='';
     render();
   }
-  function send(action,id='',text=''){
+  function send(action,id='',text='',speaker){
     if(id&&!ids.has(id)&&action!=='approve')return;
-    native?.postMessage(JSON.stringify({action,id,text}));
+    native?.postMessage(JSON.stringify({action,id,text,speaker}));
   }
-  function speak(text){
-    if(native)send('speak','',text);
+  // Keep a single prompt active, even when an old MP3 finishes decoding
+  // after the next tap. Parent recordings stay in the local voice library.
+  let audio, playing, usingSpeech=false, voiceId=0, volumeReady=!native;
+  function stopVoice(){
+    voiceId++;
+    if(playing){playing.stop();playing=null;}
+    if(usingSpeech){
+      if(native)send('stopSpeech');
+      else window.speechSynthesis?.cancel();
+      usingSpeech=false;
+    }
+  }
+  async function speak(text,friend){
+    stopVoice();
+    if(document.hidden||!state.maxVolume)return;
+    const person=preferences.parentVoices?['jason','mei','ramya','luna'][friend]:undefined;
+    const id=voiceId, packed=FamilyVoices.clip('lutube',person,text);
+    // Until the first native volume snapshot only the host knows its cap.
+    if(preferences.parentVoices&&packed&&volumeReady&&window.AudioContext){
+      let timeout;
+      try{
+        audio??=new AudioContext();
+        const buffer=audio.decodeAudioData(
+          Uint8Array.from(atob(packed),c=>c.charCodeAt(0)).buffer);
+        // A WebView can leave resume() pending after a movie ends.
+        const [clip]=await Promise.race([
+          Promise.all([buffer,audio.resume()]),
+          new Promise((_,reject)=>{timeout=setTimeout(reject,1500);})
+        ]);
+        if(id!==voiceId||document.hidden||!state.maxVolume)return;
+        const source=audio.createBufferSource(), gain=audio.createGain();
+        source.buffer=clip;
+        gain.gain.value=state.maxVolume/100;
+        source.connect(gain).connect(audio.destination);
+        source.onended=()=>{
+          source.disconnect();gain.disconnect();
+          if(playing===source)playing=null;
+        };
+        source.start();
+        playing=source;
+        return;
+      }catch{
+        // A missing or unreadable recording keeps the usual spoken prompt.
+      }finally{clearTimeout(timeout);}
+    }
+    if(id!==voiceId||document.hidden||!state.maxVolume)return;
+    usingSpeech=true;
+    if(native)send('speak','',text,person);
     else if(window.speechSynthesis){
-      speechSynthesis.cancel();
-      if(!state.maxVolume)return;
       const voice=new SpeechSynthesisUtterance(text);
       voice.volume=state.maxVolume/100;
-      voice.lang='en-US';voice.rate=.93;speechSynthesis.speak(voice);
+      voice.lang='en-US';voice.rate=.93;
+      if(person)FamilyVoices.local(voice,person,speechSynthesis.getVoices?.()||[]);
+      speechSynthesis.speak(voice);
     }
   }
   function notify(text){
@@ -106,17 +153,17 @@
     el.className=style;el.textContent=label;if(action)el.onclick=action;
     root.append(el);return el;
   }
-  function hide(){$('#sheet').close();}
+  function hide(){stopVoice();$('#sheet').close();}
   function playTogether(i){
     nextFriend=(i+1)%labels.length;
     const line=prompts[i][said[i]++%prompts[i].length];
     const root=dialog(line);
     const art=document.createElement('div');art.innerHTML=face(i);
     root.prepend(art);
-    append(root,'button','Hear it again',()=>speak(line));
+    append(root,'button','Hear it again',()=>speak(line,i));
     append(root,'button','Another idea',()=>playTogether(nextFriend));
     append(root,'button','Done',hide,'action');
-    speak(line);
+    speak(line,i);
   }
   function updateCleanup(){
     const button=$('#clean-names');
@@ -145,19 +192,29 @@
         'LuTube plays at up to '+value.value+' of device volume.';
     };
     slider.onchange=()=>{
+      stopVoice();
       state.maxVolume=slider.valueAsNumber;
       if(native)send('maxVolume','',slider.value);
-      else{window.speechSynthesis?.cancel();savePreferences();}
+      else savePreferences();
     };
     slider.oninput();
-    if(!native)return;
-    const row=append(box,'label','',null,'setting-line normalize-option');
-    const text=append(row,'span','Normalize volume');
-    append(text,'small','Turn down louder saved videos so they sound more alike. Max volume still applies.');
-    const normalize=append(row,'input','');
-    normalize.type='checkbox';normalize.id='normalize-volume';
-    normalize.checked=preferences.normalizeVolume;
-    normalize.onchange=()=>{preferences.normalizeVolume=normalize.checked;savePreferences();};
+    function option(key,id,label,detail){
+      const row=append(box,'label','',null,'setting-line volume-option');
+      const text=append(row,'span',label);
+      append(text,'small',detail);
+      const input=append(row,'input','');
+      input.type='checkbox';input.id=id;input.checked=preferences[key];
+      input.onchange=()=>{
+        if(key==='parentVoices')stopVoice();
+        preferences[key]=input.checked;
+        savePreferences();
+      };
+    }
+    if(native)option('normalizeVolume','normalize-volume','Normalize volume',
+      'Turn down louder saved videos so they sound more alike. Max volume still applies.');
+    option('parentVoices','parent-voices','Experimental Daddy and Mommy voices',
+      'Use saved parent clips and distinct voices for Ramya and Luna. Turn off for original voices.');
+    FamilyVoices.controls(append(box,'div','',null,'family-files'),stopVoice);
   }
   function proofSettings(root){
     const box=append(root,'section','',null,'proof-settings');
@@ -420,6 +477,7 @@
     });
   }
   function watch(v){
+    stopVoice();
     if(ready(v)){send('play',v.id);return;}
     if(offline()){notify('This one needs internet. Tap Offline for saved videos.');return;}
     if(native){send('stream',v.id);return;}
@@ -521,11 +579,17 @@
     if(native)send('state');
   }
   window.luState=data=>{
+    if(Number.isInteger(data.maxVolume)){
+      if(volumeReady&&data.maxVolume<state.maxVolume)stopVoice();
+      volumeReady=true;
+    }
     Object.assign(state,data);
     updateCleanup();
     if(!loadedPreferences&&Object.hasOwn(data,'uiPreferences')){
       loadedPreferences=true;
+      const previous=preferences.parentVoices;
       if(data.uiPreferences)readPreferences(data.uiPreferences);
+      if(voiceId&&previous!==preferences.parentVoices)stopVoice();
       renderFaces();
     }
     if(Array.isArray(data.additions)){
@@ -567,6 +631,7 @@
   $('#pack').insertAdjacentHTML('afterbegin',icon('plane'));
   $('#back').onclick=()=>native?send('close'):parent.postMessage('lu-close',location.origin);
   $('#dismiss').onclick=hide;
+  $('#sheet').oncancel=stopVoice;
   $('#sheet').onclick=e=>{if(e.target===$('#sheet'))hide();};
   $('#clear-search').innerHTML=icon('close');
   $('#clear-search').onclick=clearSearch;
@@ -621,7 +686,11 @@
   renderFaces();
   window.addEventListener('online',render);
   window.addEventListener('offline',()=>{if(videos.some(ready))select('ready');else render();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&native)send('state');});
+  window.addEventListener('pagehide',stopVoice);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)stopVoice();
+    else if(native)send('state');
+  });
   render();
-  if(native){send('state');setTimeout(()=>speak('Hi Luna!'),450);}
+  if(native){send('state');setTimeout(()=>{if(!voiceId)speak('Hi Luna!');},450);}
 })();

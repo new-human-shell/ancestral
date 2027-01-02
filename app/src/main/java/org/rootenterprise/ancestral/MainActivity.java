@@ -303,9 +303,17 @@ public final class MainActivity extends Activity {
                     // Even a synchronous initialization failure must run after assignment.
                     engine = new TextToSpeech(getApplicationContext(), status -> handler.post(() -> init(status)));
                 } else if (ready) {
-                    if (!selectVoice()) { unavailable(); return; }
-                    engine.setPitch("court".equals(part) ? .88f : part.startsWith("abc") ? 1.08f : 1f);
-                    engine.setSpeechRate("court".equals(part) ? 3.1f : part.startsWith("abc") ? .88f : 1f);
+                    LuTubeFamilyVoice family = LuTubeFamilyVoice.forTag(part);
+                    if (family != null) {
+                        selected = null; // The next nonfamily line must reselect its own voice.
+                        if (!family.select(engine)) { unavailable(); return; }
+                        engine.setPitch(family.pitch);
+                        engine.setSpeechRate(family.rate);
+                    } else {
+                        if (!selectVoice()) { unavailable(); return; }
+                        engine.setPitch("court".equals(part) ? .88f : part.startsWith("abc") ? 1.08f : 1f);
+                        engine.setSpeechRate("court".equals(part) ? 3.1f : part.startsWith("abc") ? .88f : 1f);
+                    }
                     if (engine.speak(line, TextToSpeech.QUEUE_FLUSH, null,
                             Integer.toString(++request)) != TextToSpeech.SUCCESS) unavailable();
                 }
@@ -385,6 +393,7 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void speakQuest(String part, String text) {
             if (part == null || (!"court".equals(part) && !"abc".equals(part) && !"abcPig".equals(part)
+                    && LuTubeFamilyVoice.forTag(part) == null
                     && !part.matches("abc-(?:ko|en)-[1-9][0-9]{0,9}"))) return;
             if (part.startsWith("abc") && (text == null || text.length() > 500)) return;
             if (text == null || text.length() > 3000

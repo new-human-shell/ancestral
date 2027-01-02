@@ -32,7 +32,7 @@ window.ABCFamily=(()=>{
   const cycles={abcHouse:0,btsHouse:0};
   const panel=()=>house.querySelector('#abc-play [data-game="'+key+'"]');
   const studio=()=>house.querySelector('#abc-studio');
-  const prompt=id=>line(id)!==ideas[id]?api.speak(line(id)):api.say(['family-voice',id]);
+  const prompt=id=>line(id)!==ideas[id]?api.speak(line(id)):api.familyLine(adult,ideas[id],id);
   const speaker='<i aria-hidden="true" class="abc-speaker"></i>';
   function attach(root,tools){
     house=root;api=tools;
@@ -127,7 +127,7 @@ window.ABCFamily=(()=>{
     for(const id of adults){
       const b=document.createElement('button');
       b.dataset.adult=id;b.innerHTML=portrait(id)+'<span>'+people[id]+'</span>';
-      b.onclick=()=>{select(id);api.speak(people[id]);};
+      b.onclick=()=>{select(id);api.familyLine(id,people[id]);};
       friends.append(b);
     }
     select(adult);
@@ -183,7 +183,7 @@ window.ABCFamily=(()=>{
       showTurn();
     }
   }
-  return {attach,enter,pass,back,leave,cheer,match,point,newCard};
+  return {attach,enter,pass,back,leave,cheer,match,point,newCard,speaker:()=>key&&adult};
 })();
 
 /* The ticket balance and purchases share a single save. A time request is

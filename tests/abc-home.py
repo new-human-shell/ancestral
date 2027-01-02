@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from family_voice_fixture import SAVED, import_voices, remove_voices
 
 URL = (Path(__file__).resolve().parents[1] / 'app/src/main/assets/index.html').as_uri()
 
@@ -16,9 +17,10 @@ def run(browser):
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.add_init_script("""localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
         localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
-        window.lines=[];
+        window.lines=[];window.speakers=[];
         Object.defineProperty(window,'speechSynthesis',{value:{
-          getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>lines.push(u.text),cancel:()=>{}
+          getVoices:()=>['A','B','C'].map(name=>({lang:'en-US',name,localService:true})),
+          speak:u=>{lines.push(u.text);speakers.push([u.voice?.name,u.pitch,u.rate]);},cancel:()=>{}
         }});
         window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};""")
     p.context.set_offline(True)
@@ -29,19 +31,86 @@ def run(browser):
     p.tap('#abc-shortcut')
     bubble = p.locator('.ah-bubble')
     back = p.locator('#abc-exit')
+    settings = p.locator('#abc-settings')
+    voices = p.get_by_role('checkbox', name='Experimental Daddy and Mommy voices')
+    samples = [('jason', 'Daddy'), ('mei', 'Mommy'), ('ramya', 'Ramya')]
+
+    def reopen():
+        p.reload(timeout=90000)
+        p.evaluate('FamilyVoices.ready')
+        if not p.locator('#abc-shortcut').is_visible():
+            p.tap('[data-tablet=luna]')
+            p.tap('[data-choice=luna-play]')
+        p.tap('#abc-shortcut')
+        settings.tap()
+
+    settings.tap()
+    expect(voices).to_be_checked()
+    # Before importing, all three should have distinct local voices.
+    profiles = {}
+    for who, name in samples:
+        p.tap(f'[data-voice-person={who}]')
+        assert p.evaluate('lines.at(-1)') == name + ' is home.'
+        profiles[who] = p.evaluate('speakers.at(-1)')
+    assert len({v[0] for v in profiles.values()}) == 3
+    import_voices(p)
+    reopen()
+    expect(p.get_by_text(SAVED, exact=True)).to_be_visible()
+    expect(voices).to_be_checked()
+    # Observe the bytes that actually start playing, including replay after
+    # a fast Next tap. Other people's cards still use ordinary speech.
+    p.evaluate("""() => {
+        const buffers=new WeakMap(), decode=AudioContext.prototype.decodeAudioData;
+        const start=AudioBufferSourceNode.prototype.start;
+        AudioContext.prototype.decodeAudioData=async function(bytes,...args){
+            const copy=bytes.slice(0), buffer=await decode.call(this,bytes,...args);
+            buffers.set(buffer,copy);
+            return buffer;
+        };
+        AudioBufferSourceNode.prototype.start=function(...args){
+            start.apply(this,args);
+            const bytes=buffers.get(this.buffer);
+            if(bytes)window.lastClip=btoa(Array.from(new Uint8Array(bytes),n=>String.fromCharCode(n)).join(''));
+        };
+        window.hearClip=async ([who,line])=>{
+            const end=performance.now()+4000;
+            while(performance.now()<end){
+                const clip=who?FamilyVoices.clip('abc',who,line):ABCSounds['family-voice']?.[line];
+                if(clip&&window.lastClip===clip)return;
+                await new Promise(resolve=>setTimeout(resolve,10));
+            }
+            throw Error('Wrong or missing clip for '+who+': '+line);
+        };
+    }""")
+    for who, name in samples:
+        p.tap(f'[data-voice-person={who}]')
+        if who == 'ramya':
+            assert p.evaluate('speakers.at(-1)') == profiles[who]
+            assert p.evaluate('lines.at(-1)') == 'Ramya is home.'
+        else:
+            p.evaluate('args=>hearClip(args)', [who, name + ' is home.'])
+    p.tap('#abc-settings-done')
 
     def cards(n):
         # Exercise the actual Next control without waiting a frame for every card.
-        return p.locator('.ah-outing').evaluate("""(el,n)=>{
+        return p.locator('.ah-outing').evaluate("""async (el,n)=>{
           const next=el.querySelector('[aria-label="Next idea"]');
-          return Array.from({length:n},(_,i)=>{
-            if(i)next.click();
+          const turns=[];
+          for(let i=0;i<n;i++){
+            if(i){window.lastClip=null;next.click();}
             const friend=el.querySelector('.ah-friend'), who=friend.dataset.who;
             if(who!=='pig' && (!friend.querySelector('svg[viewBox]') ||
                               friend.querySelector('img,image,canvas')))
               throw Error('Expected a vector portrait for '+who);
-            return [who,el.querySelector('.ah-bubble').textContent,lines.at(-1)];
-          });
+            const line=el.querySelector('.ah-bubble').textContent;
+            let spoken=lines.at(-1);
+            if(who==='jason'||who==='mei'){
+              await hearClip([who,line]);
+              spoken=line;
+            }
+            turns.push([who,line,spoken]);
+          }
+          return turns;
         }""", n)
 
     decks = []
@@ -87,6 +156,10 @@ def run(browser):
             tile.querySelector('span svg[viewBox]') && !tile.querySelector('img,image,canvas'))""")
         for person in picked:
             p.tap(f'.ah-people [data-person={person}]')
+            if person == 'mei':
+                p.evaluate('args=>hearClip(args)', [person, 'Mommy is home.'])
+            if person == 'ramya':
+                assert p.evaluate('speakers.at(-1)') == profiles[person]
         if picked:
             play.tap()
         else:
@@ -116,6 +189,52 @@ def run(browser):
         back.tap()
         expect(p.locator('#abc-yard')).to_be_visible()
     assert book_without_turn() == before and before['tickets'] == 9
+
+    # One preference for both age levels. When disabled, the old local
+    # speech and shared helper recording must work even if the pack is loaded.
+    settings.tap()
+    expect(voices).to_be_checked()
+    voices.uncheck()
+    assert not p.evaluate('FarmLife.get("abcHouseParentVoices",true)')
+    p.evaluate('ABCHouse.back()')
+    expect(p.locator('#abc-settings-panel')).to_be_hidden()
+    p.tap('#abc-ages [data-age="4"]')
+    settings.tap()
+    expect(voices).not_to_be_checked()
+    p.tap('#abc-settings-done')
+    p.tap('[data-visit=family]')
+    p.tap('[data-person=jason]')
+    assert p.evaluate('lines.at(-1)') == 'Daddy is home.'
+    assert p.evaluate('speakers.at(-1)') != profiles['jason']
+    play.tap()
+    assert p.evaluate('lines.at(-1)') == bubble.inner_text()
+    back.tap()
+    back.tap()
+    p.tap('[data-visit=trace]')
+    p.tap('#abc-helper')
+    p.evaluate("hearClip([null,'trace'])")
+    p.tap('.af-close')
+    back.tap()
+    settings.tap()
+    voices.check()
+    p.tap('#abc-settings-done')
+    p.tap('[data-visit=trace]')
+    p.tap('#abc-helper')
+    for person, label in [('jason', 'Daddy'), ('mei', 'Mommy')]:
+        p.tap(f'[data-adult={person}]')
+        p.evaluate("args=>hearClip(args)", [person, label])
+        p.tap('.af-words')
+        line = p.locator('.af-words').inner_text().strip()
+        p.evaluate("args=>hearClip(args)", [person, line])
+    p.tap('.af-close')
+    back.tap()
+    settings.tap()
+    remove_voices(p)
+    reopen()
+    expect(p.get_by_role('button', name='Import voices')).to_be_visible()
+    p.tap('[data-voice-person=jason]')
+    assert p.evaluate('lines.at(-1)') == 'Daddy is home.'
+    assert p.evaluate('speakers.at(-1)') == profiles['jason']
     assert not errors, errors
     p.close()
 
@@ -123,4 +242,4 @@ def run(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS House deck order, age saves, Family picker, spoken turns and Back')
+    print('PASS House deck order, age saves, Family picker, parent recordings, voice setting and Back')

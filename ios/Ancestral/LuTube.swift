@@ -748,6 +748,8 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
         super.viewDidLoad()
         view.backgroundColor = .black
         let config = WKWebViewConfiguration()
+        // The offline shelf also plays a friend prompt automatically after a video.
+        config.mediaTypesRequiringUserActionForPlayback = []
         let messages = LuMessages()
         messages.target = self
         config.userContentController.add(messages,name:"LuTubeNative")
@@ -849,12 +851,21 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
             if percent < maxVolume { voice.stopSpeaking(at:.immediate) }
             UserDefaults.standard.set(percent,forKey:Self.volumeKey)
             downloads.emit()
+        case "stopSpeech":
+            voice.stopSpeaking(at:.immediate)
         case "speak":
             guard let text = request["text"] as? String, text.count <= 240, maxVolume > 0 else { return }
             voice.stopSpeaking(at:.immediate)
             let line = AVSpeechUtterance(string:text)
             line.voice = AVSpeechSynthesisVoice(language:"en-US")
             line.rate = 0.46
+            switch request["speaker"] as? String {
+            case "jason": line.pitchMultiplier = 0.87
+            case "mei": line.pitchMultiplier = 1.06; line.rate = 0.45
+            case "ramya": line.pitchMultiplier = 0.98; line.rate = 0.48
+            case "luna": line.pitchMultiplier = 1.24; line.rate = 0.49
+            default: break
+            }
             line.volume = Float(maxVolume) / 100
             voice.speak(line)
         case "import" where downloads.canSave(id):
