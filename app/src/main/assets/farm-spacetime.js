@@ -240,10 +240,11 @@ window.FarmSpaceTime=(()=>{
       <div class="st-tabs" role="group" aria-label="Space Time"></div>
       <div class="st-tools">
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
-        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
+        <div class="st-at"><button type="button" id="st-jump" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @</button>
           <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
           <button type="button" data-st="bookmarks" title="Name and revisit places and times" aria-label="Named bookmarks">★</button>
-          <button type="button" data-st="reset-at" title="Reset @ and go home now" hidden>Reset @</button></div>
+          <button type="button" data-st="reset-at" title="Reset @ and go home now" hidden>Reset @</button>
+          <label id="st-mark" for="st-jump"><span></span><time></time></label></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(initialClock)}">
         <input type="time" aria-label="Travel time" value="${hm(initialClock.minutes)}">
         <button type="button" data-st="now">Now</button></div>

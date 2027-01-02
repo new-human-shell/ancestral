@@ -1,7 +1,11 @@
 {
-  "version": "0.319.0",
-  "summary": "Open LuTube on your phone. Pick from 104 family-approved videos, save ten at a time for a flight and play a game with Daddy, Mommy, Ramya or Luna between videos.",
+  "version": "0.319.1",
+  "summary": "Space Time now puts the place and time below the @ buttons, giving long names the full width of your phone.",
   "history": [
+    {
+      "version": "0.319.0",
+      "summary": "Open LuTube on your phone. Pick from 104 family-approved videos, save ten at a time for a flight and play a game with Daddy, Mommy, Ramya or Luna between videos."
+    },
     {
       "version": "0.318.1",
       "summary": "Loading a game or a combined family backup now keeps the saved age, place and time even when a different player has a trip today. Undo restores the previous journey."

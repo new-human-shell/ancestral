@@ -173,6 +173,20 @@ def holiday(browser):
         assert ev("FarmTowns.vacation(FarmDay.time())&&!!FarmFlights.family()"),role
         assert ev("FarmKin.roster().filter(c=>['jason','mei','ramya','luna'].includes(c.id)).every(c=>c.city==='wilmington')"),role
         assert ev("['jason','mei','ramya','luna'].every(k=>FarmTowns.cityFor(FarmGame.routineFor(k).place)==='wilmington')"),role
+    # Even at 320px, the destination and status get full lines below the buttons.
+    ev("FarmWorld.clock(Date.parse('2027-01-02T14:48:00Z'));FarmSpaceTime.open()")
+    assert p.locator('#st-mark span').inner_text()=='Susie and Mark’s house'
+    assert p.locator('#st-mark time').inner_text()=='Travel day · Now'
+    assert p.locator('.st-at').evaluate('''group=>{
+        const mark=group.querySelector('#st-mark'), box=mark.getBoundingClientRect();
+        const buttons=[...group.querySelectorAll('button')].map(b=>b.getBoundingClientRect()).filter(b=>b.width);
+        const range=document.createRange();
+        return buttons.length===4 && buttons.every(b=>b.top===buttons[0].top && b.bottom<=box.top)
+            && box.width>=group.clientWidth*.95 && group.scrollWidth<=group.clientWidth
+            && [...mark.children].every(el=>{range.selectNodeContents(el);return range.getClientRects().length===1});
+    }''')
+    shot('travel-day-at')
+    ev('closeModal()')
     # All devices at the shared house display Chicago time. Departure is
     # one hour later on the Wilmington clock than on that clock.
     ev("FarmWorld.clock(Date.parse('2027-01-02T21:10:00Z'))")
