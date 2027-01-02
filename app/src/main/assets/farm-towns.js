@@ -189,15 +189,17 @@ window.FarmTowns=(()=>{
   paths('escondido-house','escondido-low');
   const routable=k=>k==='nhrmc'||k==='wrightsville'||k==='teeter'||k==='neighbor-street'||parent.has(k)||window.FarmSchoolDays?.ids.includes(k)||
     all.some(c=>c.left===k||c.right===k)||k==='parents';
-  let guiding='',stop='',steps=[];
-  function guide(id,place='',title=''){
+  let guiding='',stop='',steps=[],target='',routeName='';
+  function guide(id,place='',title='',goal=''){
     if(modal.open)closeModal();
     const c=city(id);
     guiding=c?.id||'';stop=has(place)||routable(place)&&cityFor(place)===id?place:'';
+    target=stop&&goal;
     steps=[];
     for(let k=stop;k;k=parent.get(k))steps.unshift(k);
     const first=route(here().id,guiding)[0];
     const destination=stop&&title||c?.name;
+    routeName=destination;
     const message=here().id==='pyongyang'?(first?'압록강을 건너 장춘으로':destination+' 방면'):
       first?'Walk '+first.abbr+' to '+first.to.name:'On foot to '+destination;
     FarmGame.note(c?message:'Map folded.',3);
@@ -207,6 +209,7 @@ window.FarmTowns=(()=>{
     k=k||'outside';
     const local=here().id===guiding;
     if(local&&(stop?k===stop:k==='crossroads')){
+      if(target)return targets.find(t=>t.kind==='look'&&t.id===target);
       guiding='';stop='';steps=[];return null;
     }
     const byId=id=>targets.find(t=>t.id===id);
@@ -222,7 +225,7 @@ window.FarmTowns=(()=>{
       if(direct)return direct;
     }
     if(k.startsWith('nhrmc-'))return byId('nhrmc-elevator');
-    if(k==='airport')return byId('exit');
+    if(k==='airport')return (local&&toward(stop))||byId('exit');
     if(k==='town-walk')return byId(local&&stop==='airport'?'exit':'town');
     if(k==='crossroads'){
       if(local&&has(stop))return byId('airport');
@@ -358,5 +361,7 @@ window.FarmTowns=(()=>{
     ];
   }
   return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,coach,guide,compass,gate,addRoad,use,make,locals:()=>[],holiday,vacation,sitters,
+    reached:(place,t)=>{if(target&&stop===place&&t.id===target){guiding=stop=target='';steps=[];}},
+    routeName:()=>guiding&&routeName,
     scheduledHoliday,liveHoliday,flightDay,get guiding(){return guiding;},get key(){return here().id;}};
 })();

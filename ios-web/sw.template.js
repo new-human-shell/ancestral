@@ -193,11 +193,13 @@ self.addEventListener('notificationclick',event=>{
     const home=list.find(c=>c.url.startsWith(scope));
     if(event.notification.tag.startsWith('what:')){
       const {token}=event.notification.data||{};
+      const value=Number(event.notification.tag.split(':')[2]);
+      const number=Number.isSafeInteger(value)&&value>0?value:0;
       const marker=await (await whatCache()).match(whatMarker);
       const open=inviteId(token)&&marker&&(await marker.json()).token===token;
-      if(!home)return self.clients.openWindow(scope+(open?'#what='+token:''));
+      if(!home)return self.clients.openWindow(scope+(open?'#what='+token+(number?'.'+number:''):''));
       await home.focus();
-      if(open)home.postMessage({type:'what-open',token});
+      if(open)home.postMessage({type:'what-open',token,number});
       return;
     }
     if(event.notification.tag==='foosball'){

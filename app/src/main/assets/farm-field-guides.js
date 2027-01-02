@@ -108,7 +108,16 @@ window.FarmFieldGuides=(()=>{
     title.prepend(icon(app));
     const short={...Object.fromEntries(FarmTowns.all.map(t=>[t.id,t.name])),pyongyang:'Pyongyang',
       'alumni-gw':'Washington, DC','alumni-miami':'Coral Gables','alumni-hopkins':'Baltimore'};
-    for(const id of ids)place.add(new Option(short[id]||labels[id].split(' · ')[0],id));
+    const {townFinds={},finds={}}=FarmLife.get('yard',{});
+    // Earlier fish records included the town, but earlier wood and rock
+    // records have no location. Never award one of those to every town.
+    const found=(id,name)=>!!townFinds[id+'/'+app+'/'+name]||app==='fish'&&
+      Object.keys(waters).some(k=>finds[(FarmTowns.all.find(c=>c.id===id)?.name||labels[id])+' · '+k+' · '+name]>0);
+    for(const {id,rows} of entries){
+      const species=[...new Set(rows.flatMap(([,items])=>items.map(i=>i.name)))];
+      const tally=species.filter(name=>found(id,name)).length;
+      place.add(new Option((short[id]||labels[id].split(' · ')[0])+' · '+tally+'/'+species.length,id));
+    }
     place.value=home;query.placeholder=examples[app];
     const read=pair=>grug.checked?pair[1].split('|').join('\n\n'):pair[0];
     const prose=pair=>el('p','field-prose',read(pair));
@@ -122,6 +131,10 @@ window.FarmFieldGuides=(()=>{
         for(const item of items){
           const row=el('li','field-specimen',item.name);
           row.dataset.name=item.name;
+          if(found(place.value,item.name)){
+            row.dataset.found='true';
+            row.append(el('b','field-found','✓ Found'));
+          }
           if(item.color)row.style.setProperty('--swatch',item.color);
           if(item.mohs){
             const n=el('span','field-rank',String(item.mohs));

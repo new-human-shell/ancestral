@@ -456,8 +456,10 @@ window.FarmDay=(()=>{
     const times=[[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(!t.weekday?[[630,'10:30 AM']]:[]),[690,'11:30 AM'],
       ...(t.weekday?[[750,'12:30 PM']]:[]),[840,'2 PM'],...(t.weekday?[[900,'3 PM']]:[]),[960,'4 PM'],[1050,'5:30 PM'],
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
+    const clocks=FarmWorld.travelClock(t);
     showModal('Farm clock','farm-clock',
-      '<div class="clock-line"><strong>'+t.label+(' · '+(t.year+FarmYears.age()-3))+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
+      (clocks?clocks.lines.map(s=>'<div class="clock-line"><strong>'+esc(s)+'</strong></div>').join(''):
+      '<div class="clock-line"><strong>'+t.label+(' · '+(t.year+FarmYears.age()-3))+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>')+
       (inbox?'<details class="clock-bedtime"'+(fromPhone||notes.unread.length?' open':'')+'><summary>'+
         (messages.length===1?'Bedtime note':'Bedtime notes')+'</summary>'+
         '<p>The game writes these reminders each night. No reply needed.</p>'+inbox+settings+'</details>':

@@ -6,6 +6,8 @@
 .zoo-play{display:block;width:100%;max-width:430px;margin:auto;background:transparent;padding:0;border:0}
 .zoo-play:active{transform:translateY(2px)}
 .zoo-play .life-pixel{margin:4px auto}
+.zoo-name{padding:6px 14px;min-height:42px;border:2px solid #195142;border-radius:4px;background:#e2f4ce;color:#19433d;font:21px/1.1 var(--farm-pixel)}
+.zoo-name [lang]{font:17px/1.1 system-ui,sans-serif}
 #modal[data-kind=life-zoo]:has(.zoo-alias) #modal-title{font-style:italic;font-synthesis:style}
 .zoo-alias,.zoo-alias + .zoo-line{text-wrap:balance}
 .zoo-line{font-weight:bold;min-height:2.76em}

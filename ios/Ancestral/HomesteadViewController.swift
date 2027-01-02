@@ -618,9 +618,20 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 } catch let error as URLError where error.code == .resourceUnavailable {
                     step = "family"
                 } catch { step = "failed" }
+                // Only display notes matching this signed family offer. The
+                // public descriptions never supply an installer or credentials.
+                var notes = ""
+                if step == "ready", action == "check",
+                   let url = URL(string:"https://ld0.org/yhwh/ios/ancestral/ancestral-checkpoint.json") {
+                    var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:4)
+                    request.httpShouldHandleCookies = false
+                    if let (data,response) = try? await URLSession.shared.data(for:request),
+                       (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 98304,
+                       let text = String(data:data,encoding:.utf8) { notes = text }
+                }
                 if sender === web {
-                    call("window.FarmUpdates?.reply(step,current,version)",
-                         ["step":step,"current":current,"version":version])
+                    call("window.FarmUpdates?.reply(step,current,version,0,-1,notes)",
+                         ["step":step,"current":current,"version":version,"notes":notes])
                 }
             }
         case "foosballConfigure" where args.count == 3 && message.webView === web:
@@ -641,7 +652,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             if WhatNotifications.foreground(view:args[0],player:args[1],latest:Int(args[2]) ?? -1,
                                              unread:args[3]=="1",visible:args[4]=="1",
                                              ids:args.count == 6 ? args[5] : nil) {
-                call("window.FarmWhat?.openAlert?.(view)",["view":args[0]])
+                call("window.FarmWhat?.openAlert?.(view,number)",["view":args[0],"number":WhatNotifications.openedMessage])
             }
         case "mailConfigure" where args.count == 3 && message.webView === web:
             Task { @MainActor in

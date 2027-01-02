@@ -15,8 +15,8 @@ window.FarmFollow=(()=>{
     if(!chip)return;
     chip.hidden=!active;
     const who=name(active);
-    chip.textContent=active?'Following '+who+'  ×':'';
-    chip.setAttribute('aria-label','Stop following '+who);
+    chip.textContent=active?'Following '+who+(zombie?' · Offline':'')+'  ×':'';
+    chip.setAttribute('aria-label','Stop following '+who+(zombie?' · Offline game character':''));
   }
   function end(reason='',release=true){
     if(!active&&!request)return false;
@@ -84,7 +84,7 @@ window.FarmFollow=(()=>{
     }
     // A reconnect must pass the same room, access and cycle checks as a
     // first tap. Let the next walking frame move us, never dismiss a dialog.
-    if(sent?.resume)zombie=false;
+    if(sent?.resume){zombie=false;label();}
     if(sent?.resolve){
       if(!FarmLife.household&&!FarmSpaceTime.at())FarmSpaceTime.setAt();
       if(!FarmGame.joinTrail(pose))return end('No safe landing here. Try again outside.');

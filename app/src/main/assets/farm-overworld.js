@@ -89,7 +89,8 @@ window.FarmOverworld=(()=>{
       home&&make('parents-loft','Loft','attic',parentsName+' · loft','guest bedroom',wing(true,'loft')),
       home&&make('parents-yard','Patio','garden',parentsName+' · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
-      make('nhrmc','Hospital','hospital','New Hanover Regional Medical Center','Wilmington Novant Health NHRMC New Hanover County hospital 2131 South 17th Street neurology stroke'),
+      make('nhrmc','Hospital','hospital','New Hanover Regional Medical Center','Wilmington Novant Health NHRMC New Hanover County hospital 2131 South 17th Street neurology'),
+      {...make('nhrmc-head','Stroke','hospital','Stroke · Anita’s desk','Go Stroke Yourself Wilmington hospital NHRMC neurology Head Anita Handy',undefined,'Take the elevator to 2 · Head, then turn right'),target:'nhrmc-stroke'},
       make('wrightsville','Wrightsville','port','Wrightsville Beach','Wilmington ocean sea sand pier beach'),
       time.year+age-3>=2023&&make('food-gi','Dr. Judy','hospital','Judy · Gastroenterology','Wilmington downtown private practice doctor clinic GI MD'),
       make('food-downtown','Downtown','street','Downtown Wilmington · Market Street','North Carolina Cotton Exchange Thalian Hall theatre books'),
@@ -329,7 +330,7 @@ window.FarmOverworld=(()=>{
       make('changchun-park','Jingyue','terrace','Jingyuetan National Forest Park','净月潭 lake forest')
     ]);
     area('roads','yunnan','Yunnan','terrace','Yunnan · 云南','town',[
-      make('yunnan-city','Kunming','citygate','Kunming · Green Lake','昆明 KMG Dali Lijiang railway'),
+      make('yunnan-city','Kunming','citygate','Kunming · Green Lake','昆明 KMG railway'),
       make('yunnan-stone','Shilin','terrace','Shilin · Stone Forest','石林 rock'),
       make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 林静 Hani village')
     ]);
@@ -344,7 +345,7 @@ window.FarmOverworld=(()=>{
       make('pyongyang-dmz','판문점','citygate','판문점 · 비무장지대','DMZ Panmunjom demilitarized zone')
     ],'Pyongyang North Korea DPRK FNJ 북한');
     area('roads','seoul','Seoul','stadium','Seoul · 서울','town',[
-      make('seoul-concert','BTS concert','stadium','BTS concert · BTS House','Korea Seoul ICN music Hangul ARMY stadium'),
+      {...make('seoul-concert','BTS concert','stadium','BTS concert · Telepathy gift booth','Korea Seoul ICN music Hangul ARMY stadium BTS House Telepathy',undefined,'At the stadium, follow the arrow to the BTS gift booth'),target:'booth'},
       make('seoul-river','Han River','port','Han River · Seoul','Korea Hangang bridge')
     ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
@@ -451,6 +452,12 @@ window.FarmOverworld=(()=>{
     const byId=new Map();
     for(const district of districts)for(const p of district.places){
       if(!p.visit&&!town.includes(p.id)&&!FarmElsewhere.isArea(p.id))continue;
+      const trip=window.FarmGeography?.discovered(p.id);
+      const train=p.id==='yunnan-city'&&['Dali · 大理','Lijiang · 丽江'].filter(name=>get('yunnanCards',[])?.includes?.(name));
+      if(trip||train?.length){
+        p.discovery=trip?trip.title+' → '+trip.to:'Postcard train → '+train.join(' / ');
+        p.terms=(p.terms||'')+' ticket postcard secret '+p.discovery;
+      }
       if(!byId.has(p.id)||district.id==='court'||district.id==='reach')byId.set(p.id,{...p,district});
     }
     return {age,time,game,here,districts,byId,current:byId.get(here),atHome};
@@ -543,7 +550,7 @@ window.FarmOverworld=(()=>{
     const district=w.current&&!FarmTowns.cityFor(w.here)&&!FarmTowns.has(w.here)
       ?w.current.district:null;
     for(const p of w.byId.values()){
-      if(!destination(p)||p.id==='london-city')continue;
+      if(!destination(p)||p.id==='london-city'||p.id==='nhrmc-head')continue;
       const city=FarmTowns.cityFor(p.id);
       if(district?(city||p.district!==district):city!==town.id)continue;
       const title=p.title||p.label;
@@ -568,10 +575,18 @@ window.FarmOverworld=(()=>{
     const city=FarmTowns.cityFor(p.id);
     if(!city||!FarmTowns.routable(p.id))return visit(p);
     if(city!==FarmTowns.key)return FarmGlobe.usa(city,p);
-    if((FarmGame.inspect().area||'outside')===p.id)return closeModal();
-    FarmPage.show(p.title,'',[
-      ['Walk with directions',()=>FarmTowns.guide(city,p.id,p.title),'directions'],
-      ['Visit nearby',()=>{if(FarmTowns.guiding)FarmTowns.guide('');visit(p);},'local-visit']
+    if((FarmGame.inspect().area||'outside')===p.id){
+      closeModal();
+      if(p.target)FarmGame.walkTo({kind:'look',id:p.target});
+      return;
+    }
+    FarmPage.show(p.title,p.target?FarmPage.fine(p.note):'',[
+      ['Walk with directions',()=>FarmTowns.guide(city,p.id,p.title,p.target),'directions'],
+      ['Visit nearby',()=>{
+        if(FarmTowns.guiding)FarmTowns.guide('');
+        if(p.target)FarmTowns.guide(city,p.id,p.title,p.target);
+        visit(p.id==='nhrmc-head'?{id:'nhrmc'}:p);
+      },'local-visit']
     ],'directions');
   }
   function visit(p){
@@ -669,7 +684,7 @@ window.FarmOverworld=(()=>{
       const label=person?person.title:p.title;
       const visit=button('',person?person.visit:()=>enter(p),'ow-destination');
       visit.dataset[person?'person':'place']=person?person.title:p.id;
-      const sub=(p.district.sketch?'On paper · ':'')+(person?person.note:(p.note||p.district.title)+(w.here===p.id?' · Here':''));
+      const sub=(p.district.sketch?'On paper · ':'')+(person?person.note:(p.discovery?'✓ '+p.discovery:p.note||p.district.title)+(w.here===p.id?' · Here':''));
       visit.append(node('b',null,label),node('small',null,sub));row.append(visit);
       const zoom=button('Map',()=>locate(p),'ow-point');zoom.setAttribute('aria-label','Show '+p.title+' on the map');
       row.append(zoom);
@@ -820,7 +835,7 @@ window.FarmOverworld=(()=>{
         const {x,y}=points[i],b=button('',()=>district?enter(p):pickDistrict(p,b.style.left+' '+b.style.top),'ow-door');
         b.style.left=(100*x/width)+'%';b.style.top=(100*y/height)+'%';
         b.dataset[district?'place':'district']=p.id;
-        const label=node('span',null,p.label);
+        const label=node('span',null,(p.discovery?'✓ ':'')+p.label);
         b.append(label);
         if(p.note)b.classList.add('ow-approach');
         if(p.id===here)b.setAttribute('aria-current','location');

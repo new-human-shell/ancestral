@@ -8,10 +8,10 @@
 #modal[data-kind=farm-cloudflare] .dialog-inner{padding:0}
 #modal[data-kind=farm-cloudflare] .dialog-head{margin:0;padding:6px 10px;gap:8px;align-items:center;background:#183957}
 #modal[data-kind=farm-cloudflare] .dialog-head h2{
-  margin:0;flex:1;color:#ffca71;letter-spacing:.5px;text-shadow:0 2px #132236;
-  font:400 clamp(22px,7.3vw,34px)/1 var(--farm-pixel);white-space:nowrap
+  margin:0;flex:1;min-width:max-content;color:#ffca71;letter-spacing:.5px;text-shadow:0 2px #132236;
+  font:400 clamp(21px,6.5vw,34px)/1 var(--farm-pixel);white-space:nowrap
 }
-.cf-mode{display:flex;align-items:center;gap:5px;font:400 22px var(--farm-pixel);min-height:40px;cursor:pointer}
+.cf-mode{display:flex;align-items:center;gap:5px;font:400 clamp(17px,4.7vw,22px)/1 var(--farm-pixel);min-height:40px;cursor:pointer;text-wrap:balance}
 #modal .cf-mode input{margin:0;width:20px;height:20px;accent-color:#ffae47}
 #cf-reader{
   height:clamp(155px,calc(100dvh - 130px),730px);display:flex;flex-direction:column;

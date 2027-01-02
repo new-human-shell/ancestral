@@ -144,3 +144,9 @@
   #modal .gift-actions button{padding:2px 5px;min-height:44px;font-size:18px}
   #modal .phone-gift canvas{width:40px}
 }
+
+.letter-media :is(img,audio){display:block;max-width:100%;margin:8px auto}
+.letter-media img{max-height:34dvh;border:3px solid #fff5cb}
+.letter-tools{display:flex;gap:6px;flex-wrap:wrap}
+.letter-tools button{min-height:42px;flex:1;color:#fff6d0;background:#345e51;border:2px solid #1c392f;font:inherit}
+.letter-tools button[data-recording]{background:#973422}

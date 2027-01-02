@@ -40,3 +40,5 @@
   #modal[data-kind=life-cabin] .life-pixel {max-width:40dvh;margin-bottom:6px}
   #modal[data-kind=life-cabin] .life-actions {margin-top:6px}
 }
+.flight-plan label{display:grid;gap:3px;margin:9px 0;font:21px/1.1 var(--farm-pixel)}
+.flight-plan input,.flight-plan select{padding:9px;min-width:0;max-width:100%;border:2px solid #6c4d37;background:#fff4cf;color:#2d344b;font:20px/1.1 var(--farm-pixel)}

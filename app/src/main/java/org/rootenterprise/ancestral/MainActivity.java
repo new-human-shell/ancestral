@@ -262,10 +262,12 @@ public final class MainActivity extends Activity {
         private String pending;
         private boolean ready;
         private String part = "zoo";
+        private String mandarin;
         private Locale selected;
         private int request;
 
         private boolean selectVoice() {
+            if ("zoo-zh".equals(part)) return selectLocalVoice(Locale.SIMPLIFIED_CHINESE);
             if (part.startsWith("abc-ko-")) return selectLocalVoice(Locale.KOREA);
             if ("abcPig".equals(part) && selectLocalVoice(Locale.UK)) return true;
             return selectLocalVoice(Locale.US);
@@ -274,7 +276,11 @@ public final class MainActivity extends Activity {
         private boolean selectLocalVoice(Locale desired) {
             if (desired.equals(selected)) return true;
             for (Voice voice : engine.getVoices()) {
-                if (!desired.equals(voice.getLocale()) || voice.isNetworkConnectionRequired()
+                Locale lang = voice.getLocale();
+                boolean chinese = Locale.SIMPLIFIED_CHINESE.equals(desired) && lang != null
+                        && ("zh".equals(lang.getLanguage()) || "cmn".equals(lang.getLanguage()))
+                        && ("CN".equals(lang.getCountry()) || "Hans".equals(lang.getScript()));
+                if ((!desired.equals(lang) && !chinese) || voice.isNetworkConnectionRequired()
                         || voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
                 if (engine.setVoice(voice) != TextToSpeech.SUCCESS) continue;
                 selected = desired;
@@ -321,7 +327,13 @@ public final class MainActivity extends Activity {
         @Override public void onStart(String id) {}
         @Override public void onDone(String id) {
             handler.post(() -> {
-                if (zooVoice == this && Integer.toString(request).equals(id)) finishLesson(true);
+                if (zooVoice != this || !Integer.toString(request).equals(id)) return;
+                if ("zoo".equals(part) && mandarin != null && resumed) {
+                    part = "zoo-zh";
+                    String next = mandarin;
+                    mandarin = null;
+                    say(next);
+                } else finishLesson(true);
             });
         }
         @Override public void onError(String id) {
@@ -332,6 +344,7 @@ public final class MainActivity extends Activity {
             finishLesson(false);
             closeZooVoice();
             if (resumed && "zoo".equals(part)) toast("Check your offline US English voice to hear the animals.");
+            if (resumed && "zoo-zh".equals(part)) toast("Install an offline Mandarin voice to hear the Chinese name.");
         }
     }
 
@@ -384,7 +397,7 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void stopQuestVoice() {
             runOnUiThread(() -> {
-                if (zooVoice == null || "zoo".equals(zooVoice.part)) return;
+                if (zooVoice == null || zooVoice.part.startsWith("zoo")) return;
                 zooVoice.pending = null;
                 ++zooVoice.request;
                 if (zooVoice.ready) zooVoice.engine.stop();
@@ -397,7 +410,10 @@ public final class MainActivity extends Activity {
                 if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
                 if (zooVoice == null) zooVoice = new ZooVoice();
                 zooVoice.part = "zoo";
-                zooVoice.say(text);
+                String[] pair = text.split(" · ", 2);
+                boolean bilingual = pair.length == 2 && pair[1].matches("[\\p{IsHan}]{1,8}");
+                zooVoice.mandarin = bilingual ? pair[1] : null;
+                zooVoice.say(bilingual ? pair[0] : text);
             });
         }
         @JavascriptInterface public void physical(String id,String kind,String data) {

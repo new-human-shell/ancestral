@@ -121,7 +121,7 @@ window.FarmGlobe=(()=>{
     const city=FarmTowns.here(),target=pick(id);
     const s={globe,target,lon:target.lon,lat:target.lat,radius};
     const selected=()=>id===s.target.id?place:null;
-    const navigate=()=>FarmTowns.guide(s.target.id,selected()?.id,selected()?.title);
+    const navigate=()=>FarmTowns.guide(s.target.id,selected()?.id,selected()?.title,selected()?.target);
     const root=show(globe?'Earth':'Map',
       '<div class="geo"><nav><button type="button" data-geo="local">Pocket map · Search</button>'+
       '<button type="button" data-geo="switch">'+(globe?'US map':'Earth')+'</button></nav>'+
@@ -306,10 +306,14 @@ window.FarmGlobe=(()=>{
       const dest=FarmTowns.key===town.id&&FarmOverworld.localRides().stops.find(s=>s.id===stop().id);
       closeModal();
       if(!dest)return toast('This stop is no longer available.');
-      if(FarmTowns.guiding)FarmTowns.guide('');
       dest.go();
       // A ticket can get you to the gate. Boarding still needs your tap there.
-      if(toGate&&FarmGame.inspect().area==='airport')FarmGame.walkTo({kind:'look',id:'board'});
+      const next=()=>{if(toGate&&FarmGame.inspect().area==='airport')FarmGame.walkTo({kind:'look',id:'board'});};
+      if(!FarmTowns.guiding||modal.open)return next();
+      FarmPage.show('Keep walking directions?',FarmPage.fine('From '+dest.name+' to '+FarmTowns.routeName()),[
+        ['Keep the route',()=>{closeModal();next();},'keep-route'],
+        ['Stop directions',()=>{FarmTowns.guide('');next();},'stop-route']
+      ],'directions');
     }
     function depart(){
       if(moving||still)return arrive();

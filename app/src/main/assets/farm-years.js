@@ -159,36 +159,111 @@ window.FarmYears=(()=>{
       for(let i=0;i<4;i++)r(15+32*i+Math.cos(n*.1+i)*5,(n+i*7)%45,1,1,'#ffe6a0');
     },180);
   }
-  function write(location='shelf',draft='',to=28){
+  // Only the two formats we create here can be played from an imported letter.
+  function attachments(value){
+    const result={};
+    if(typeof value?.picture==='string'&&value.picture.length<=200000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(value.picture))result.picture=value.picture;
+    if(typeof value?.voice==='string'&&value.voice.length<=160000&&/^data:audio\/(?:mp4|webm);base64,[a-zA-Z0-9+/]+={0,2}$/.test(value.voice))result.voice=value.voice;
+    return result;
+  }
+  function showMedia(root,letter){
+    const box=root.querySelector('.letter-media');
+    if(!box)return;
+    const {picture,voice}=attachments(letter);
+    box.replaceChildren();
+    if(picture){
+      const img=new Image();img.alt='Photo tucked in the letter';img.src=picture;box.append(img);
+    }
+    if(voice){
+      const clip=document.createElement('audio');
+      clip.controls=true;clip.preload='metadata';
+      clip.setAttribute('aria-label','Voice note for Luna');
+      const [mime,data]=voice.slice(5).split(';base64,');
+      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+      const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+      clip.src=url;box.append(clip);
+      const watch=new MutationObserver(()=>{
+        if(clip.isConnected&&modal.open)return;
+        clip.pause();URL.revokeObjectURL(url);watch.disconnect();
+      });
+      watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    }
+  }
+  function write(location='shelf',draft='',to=28,items={}){
     if(!FarmLife.household||future())return capsule();
     if(!Object.hasOwn(places,location))location='shelf';
+    const media=attachments(items);
+    let loading=false;
     const root=show('While you were asleep',fine('Pick a hiding place and the age when Luna can open your letter.')+
       '<textarea maxlength="6000" rows="7" placeholder="Dear Luna," aria-label="Letter to Luna">'+esc(draft)+'</textarea>'+
+      '<div class="letter-media"></div><div class="letter-tools"><input type="file" accept="image/*" hidden>'+
+      '<button type="button" data-letter="image">Add a photo</button><button type="button" data-letter="mic">Record a note</button>'+
+      '<button type="button" data-letter="clear" hidden>Remove voice note</button></div>'+
+      fine('You can add one picture and up to 25 seconds of your voice. Anyone with the save file can open them.')+
       '<label>Open at age <select aria-label="Open at age">'+ages.filter(n=>n>age()).map(n=>'<option '+(n===to?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
       '<label>Leave it <select aria-label="Hiding place">'+Object.entries(places).map(([k,v])=>'<option value="'+k+'" '+(k===location?'selected':'')+'>'+v+'</option>').join('')+'</select></label>',[
         ['Fold it once',()=>{
+          if(loading||mic.dataset.recording||FarmWhatVoice.waiting())return toast('Finish the photo or recording first.');
           const body=root.querySelector('textarea').value.trim();if(!body)return toast('There’s still a blank page.');
           const [dest,loc]=root.querySelectorAll('select');
           const who={jason:'Daddy',mei:'Mei',ramya:'Ramya',luna:'Luna'}[FarmLife.role]||'Home';
-          const l={body,author:who,date:today(),from:age(),to:+dest.value,location:loc.value};
-          show('For Luna at '+l.to,'<div class="life-paper">'+text(body)+'</div>'+fine(places[l.location]),[
+          const l={...media,body,author:who,date:today(),from:age(),to:+dest.value,location:loc.value};
+          const preview=show('For Luna at '+l.to,'<div class="life-paper">'+text(body)+'<div class="letter-media"></div></div>'+fine(places[l.location]),[
             ['Seal it and leave it here',()=>{if(!set('letters',[...get('letters',[]),l]))return;
               event('letter-written','While she slept, you left a letter in the house.');
               scene('For Luna at '+l.to,'You put everything back just as it was.',[close,['Take a ticket to the diner',()=>FarmVoid.ticket(l.to),'visit']]);},'seal'],
             window.FarmLater?.foldChoice?.(l,letters().length),
-            ['Another draft',()=>write(l.location,l.body,l.to),'edit']]);
+            ['Another draft',()=>write(l.location,l.body,l.to,l),'edit']]);
+          showMedia(preview,l);
+          preview.closest('form').addEventListener('farm-resume',()=>showMedia(preview,l));
         },'fold']]);
+    const file=root.querySelector('input[type=file]'),photo=root.querySelector('[data-letter=image]');
+    const mic=root.querySelector('[data-letter=mic]'),clear=root.querySelector('[data-letter=clear]');
+    const live=()=>modal.open&&root.isConnected;
+    function repaint(){
+      showMedia(root,media);
+      photo.textContent=media.picture?'Remove photo':'Add a photo';
+      clear.hidden=!media.voice;
+    }
+    repaint();
+    root.closest('form').addEventListener('farm-resume',repaint);
+    clear.onclick=()=>{delete media.voice;repaint();};
+    mic.onclick=()=>FarmWhatVoice.record({button:mic,valid:live,ready:voice=>{media.voice=voice;repaint();},warn:toast});
+    photo.onclick=()=>{if(media.picture){delete media.picture;repaint();}else file.click();};
+    file.onchange=async()=>{
+      const item=file.files[0];file.value='';
+      if(!item)return;
+      if(item.size>24000000||!item.type.startsWith('image/'))return toast('Choose a picture under 24 MB.');
+      loading=photo.disabled=true;
+      const url=URL.createObjectURL(item);
+      try{
+        const image=new Image();image.src=url;await image.decode();
+        if(!live())return;
+        const c=document.createElement('canvas');
+        for(const size of [920,680,480,320]){
+          const scale=Math.min(1,size/Math.max(image.width,image.height));
+          c.width=Math.max(1,Math.round(scale*image.width));c.height=Math.max(1,Math.round(scale*image.height));
+          c.getContext('2d').drawImage(image,0,0,c.width,c.height);
+          const picture=c.toDataURL('image/jpeg',.78);
+          if(picture.length<=200000){media.picture=picture;repaint();return;}
+        }
+        throw Error();
+      }catch{if(live())toast('Couldn’t add that photo. Try another.');}
+      finally{loading=photo.disabled=false;URL.revokeObjectURL(url);}
+    };
     root.querySelectorAll('label,select').forEach(el=>el.style.cssText='display:block;width:100%;font:inherit;color:inherit;padding:6px 0;');
   }
   function read(i){
     const letter=letters()[i];if(!letter||!canRead(letter))return capsule();
     if(window.FarmLater?.sealed?.(i,letter,()=>read(i)))return;
     event('read.'+i,'An envelope addressed to you, in '+letter.author+'’s handwriting.');
-    const root=show('For Luna','<div data-score="letter" class="life-paper">'+fine(letter.date+' · Written when you were '+letter.from)+text(letter.body)+'</div>'+
+    const root=show('For Luna','<div data-score="letter" class="life-paper">'+fine(letter.date+' · Written when you were '+letter.from)+text(letter.body)+'<div class="letter-media"></div></div>'+
       (future()?text('A crease through the same word on both sides. You fold it the other way.'):''),[
        ['Put it back',closeModal,'back'],['Sit with it a little longer',()=>{root.querySelector('.life-actions').replaceChildren();},'sit'],
        window.FarmLater?.answerChoice?.(i,letter),
        future()&&['What else was on the computer?','old-home','computer']]);
+    showMedia(root,letter);
+    root.closest('form').addEventListener('farm-resume',()=>showMedia(root,letter));
   }
   function relic(id){
     const paths={
@@ -256,5 +331,5 @@ window.FarmYears=(()=>{
     }
   }
   FarmLife.register({era,growing,capsule,'write-letter':write});
-  return {age,future,schedule,visual,player,talk,look,decorate,growing,years};
+  return {attachments,age,future,schedule,visual,player,talk,look,decorate,growing,years};
 })();

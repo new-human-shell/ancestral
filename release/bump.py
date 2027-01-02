@@ -80,6 +80,13 @@ def main():
             path.write_text(build[-1])
         if args.note:
             info={'version':android[1],'summary':args.note.strip()}
+            # Carry the previous summaries into the next signed package.
+            # Keep each row flat so repeated releases cannot grow recursively.
+            if (root/checkpoint).is_file():
+                prior=json.loads((root/checkpoint).read_text())
+                if prior.get('version')==android[0] and prior.get('summary'):
+                    info['history']=[{'version':android[0],'summary':prior['summary']},
+                                     *prior.get('history',[])[:63]]
             (root/checkpoint).write_text(
                 json.dumps(info,ensure_ascii=False,indent=2)+'\n')
         else:

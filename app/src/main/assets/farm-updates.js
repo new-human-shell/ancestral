@@ -54,6 +54,30 @@ window.FarmUpdates=(()=>{
     failed:'Couldn’t verify an update. You can keep playing this version.',
     local:'This version can’t check for updates.'
   };
+  let downloadLine='',notes=[];
+  function compare(a,b){
+    const parts=b.split('.').map(Number);
+    return a.split('.').map((v,i)=>Number(v)-parts[i]).find(n=>n!==0)||0;
+  }
+  function describe(raw){
+    try{
+      const data=typeof raw==='string'?JSON.parse(raw):raw;
+      const rows=[data,...(Array.isArray(data.history)?data.history:[])];
+      const version=v=>typeof v==='string'&&/^\d+\.\d+\.\d+$/.test(v);
+      if(!version(current)||!version(data.version))return;
+      const target=next||data.version;
+      if(!version(target)||!rows.some(r=>r?.version===target))return;
+      notes=rows.filter(r=>version(r?.version)&&typeof r.summary==='string'&&r.summary.trim()&&
+        compare(r.version,current)>0&&compare(r.version,target)<=0).slice(0,65);
+    }catch{/* A missing release description never blocks installation. */}
+  }
+  function detail(){
+    if(!notes.length)return '';
+    const {text,fine}=FarmPage;
+    const lines=notes.map(n=>text(n.version+' · '+n.summary.slice(0,280)));
+    return fine('What changed since '+current)+lines[0]+(lines.length>1?
+      '<details><summary>Earlier changes ('+(lines.length-1)+')</summary>'+lines.slice(1).join('')+'</details>':'');
+  }
   function render(){
     const {show,text,fine}=FarmPage;
     const edition=guest?'Ancestral · Nameless':linux?'Linux':web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
@@ -61,12 +85,12 @@ window.FarmUpdates=(()=>{
       linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
       ios?'Ancestral checks automatically. Update in place to keep your sign-in and saved game.':
       android?'New updates download as you play. You choose when to install.':'';
-    show(guest?'Update All':'Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
-      '<div role="status">'+text(status[step])+'</div>'+fine(info),[
+    show('Update All',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
+      '<div role="status">'+text(status[step])+'<span data-update-progress>'+downloadLine+'</span></div>'+detail()+fine(info),[
         step==='linux'&&['Linux downloads',()=>window.open('https://github.com/new-human-shell/ancestral/releases','_blank','noopener'),'linux-downloads'],
-        (step==='web'||step==='refresh')&&[guest?'Update now':'Refresh now',apply,'apply-update'],
+        (step==='web'||step==='refresh')&&['Update All',apply,'apply-update'],
         step==='permission'&&['Allow installs',install,'allow-update'],
-        step==='ready'&&['Install update',install,'install-update'],
+        step==='ready'&&['Update All',install,'install-update'],
         step==='requested'&&['Try again',install,'install-update'],
         (step==='requested'||step==='family')&&['Open family installs',familyInstalls,'family-update'],
         step==='metered'&&['Download now',()=>check(true),'download-update'],
@@ -79,16 +103,28 @@ window.FarmUpdates=(()=>{
     button.toggleAttribute('data-update-ready',shortcut());
     button.setAttribute('aria-label',shortcut()?'Settings · Update ready':'Settings');
   }
-  function reply(value,before=current,after=''){
+  function reply(value,before=current,after='',received=0,total=-1,description=''){
     clearTimeout(watchdog);
     const heartbeat=value==='downloading'&&step===value&&current===before&&next===after;
     if(!Object.hasOwn(status,value))value='failed';
+    if(after!==next||before!==current)notes=[];
     step=value;current=before;next=after;
+    if(description)describe(description);
+    downloadLine='';
+    if(step==='downloading'&&Number.isFinite(received)&&received>0){
+      downloadLine=Number.isFinite(total)&&total>=received?
+        Math.floor(100*received/total)+'% · '+((total-received)/1000000).toFixed(1)+' MB left':
+        (received/1000000).toFixed(1)+' MB downloaded';
+    }
     if(busy())watchdog=setTimeout(()=>{
       applying=false;
       reply('failed');
     },value==='downloading'?180000:45000);
-    if(heartbeat)return;
+    if(heartbeat){
+      const line=modal.querySelector('[data-update-progress]');
+      if(line)line.textContent=downloadLine;
+      return;
+    }
     if(value==='publishing'&&rollouts<6)watchdog=setTimeout(()=>{
       if(!document.hidden)check(false,true);
     },10000);
@@ -98,7 +134,7 @@ window.FarmUpdates=(()=>{
     if(visible())render();
     else if(web&&ready()&&noticed!==(next||step)){
       noticed=next||step;
-      toast(guest?'New version available. Open Update All on your phone.':'An update is available. Open Updates on your in-game phone.');
+      toast(guest?'New version available. Open Update All on your phone.':'An update is available. Open Update All on your in-game phone.');
     }
   }
   function familyInstalls(){
@@ -117,7 +153,15 @@ window.FarmUpdates=(()=>{
   }
   function staged(worker,refreshNow){
     if(!worker)return reply('current');
-    if(!canSwitch()&&!(refreshNow&&visible()&&!document.hidden))return reply('web');
+    if(!canSwitch()&&!(refreshNow&&visible()&&!document.hidden)){
+      reply('web');
+      fetch('./ancestral-checkpoint.json?latest',{cache:'no-store',credentials:'omit',redirect:'error'})
+        .then(r=>r.ok?r.json():null).then(data=>{
+          if(step!=='web'||!data)return;
+          describe(data);if(visible())render();
+        }).catch(()=>{});
+      return;
+    }
     applying=true;reply('applying');
     worker.postMessage('ancestral-apply');
   }
@@ -126,11 +170,11 @@ window.FarmUpdates=(()=>{
     const response=await fetch('./ancestral-checkpoint.json?latest',{
       cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw Error();
-    const {version}=await response.json();
+    const data=await response.json(),{version}=data;
     if(!/^\d+\.\d+\.\d+$/.test(version))throw Error();
     const installed=current.split('.').map(Number);
     const diff=version.split('.').map((v,i)=>Number(v)-installed[i]).find(d=>d!==0);
-    if(diff>0)reply(guest?'web':'linux',current,version);
+    if(diff>0)reply(guest?'web':'linux',current,version,0,-1,data);
     else reply('current');
   }
   async function browserCheck(request){
@@ -305,7 +349,7 @@ window.FarmUpdates=(()=>{
     render();
     if(step==='web'||step==='refresh')apply();
     else if(step==='family')familyInstalls();
-    else if(installable())install();
+    else if(installable()&&!notes.length)install();
   }
   return {open,reply,resume,ready,quick,restore,badge,shortcut,
     get wifiOnly(){return wifiOnly;},
@@ -318,5 +362,5 @@ window.FarmUpdates=(()=>{
     get version(){return current||((android||ios)&&window.AncestralBundleVersion)||'';},
     get offered(){return next;},
     action:()=>({requested:'Try again',family:'Open family installs',metered:'Download update',permission:'Allow installs'})[step]||
-      (ready()?(ios||android?'Install update':'Update now'):'Check for updates')};
+      ('Update All')};
 })();

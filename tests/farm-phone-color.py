@@ -48,6 +48,8 @@ def run(browser):
 
     def change(enabled):
         p.tap('[data-shortcut=system]')
+        assert p.evaluate("modal.dataset.kind==='farm-kit' && document.querySelector('#kit-panel').dataset.page==='settings'")
+        p.tap('[data-kit-action=device]')
         p.clock.run_for(100)
         option = p.locator('[data-system=sort]' if enabled else '[data-system=name]')
         assert option.get_attribute('aria-pressed') == 'false'

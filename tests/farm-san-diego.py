@@ -86,6 +86,10 @@ def run(browser):
                 tap(selector)
                 assert f'{beat} / 3' in p.locator('[data-choice=play]').inner_text()
             assert 'Three' in p.locator('.zoo-line').inner_text()
+            tap('[data-choice=listen]')
+            assert p.evaluate('greetings.pop()') == p.locator('.zoo-line').inner_text()
+            tap('.zoo-name')
+            assert p.evaluate('greetings.pop()') == 'Rabbit · 兔子'
         if key == 'elephant':
             assert 'Xiangs' in line and 'Xiang' in p.locator('#modal-title').inner_text()
             tap('[data-choice=listen]')

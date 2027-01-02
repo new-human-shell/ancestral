@@ -106,6 +106,12 @@ window.FarmCep=(()=>{
     if(id==='door'){
       if(!locked(t))return open('cep-room');
       return scene('The door',t.year<2011?'The brass plate is missing.':'The handle goes down. The door doesn’t open.',[
+        ['Visit a Wednesday lab meeting',()=>{
+          if(!FarmSpaceTime.allowed())return FarmVoid.lab();
+          const result=FarmVoid.warp('2016-05-04 12:05 santabarbara');
+          if(result===true&&meeting())open('cep-room');
+          else if(typeof result==='string')toast(result);
+        },'lab-wednesday','May 4, 2016 · 12:05 PM'],
         ['Read the notice',()=>use({id:'notice'},t),'notice'],leave]);
     }
     if(id==='notice'){

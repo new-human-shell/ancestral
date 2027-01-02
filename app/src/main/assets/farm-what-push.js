@@ -15,7 +15,7 @@ window.FarmWhatPush=(()=>{
   const changed=()=>window.dispatchEvent(new Event('ancestral-what-alerts'));
   const publicKey=sub=>btoa(String.fromCharCode(...new Uint8Array(sub?.options?.applicationServerKey)))
     .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-  let generation=0,checked='',tap='';
+  let generation=0,checked='',tap='',message=0;
   async function detach(token){
     const reg=await navigator.serviceWorker.getRegistration();
     if(!reg)return;
@@ -86,7 +86,7 @@ window.FarmWhatPush=(()=>{
     if(old.view!==view||Notification.permission!=='granted'){clear(old.view);changed();return;}
     if(tap===old.token){
       tap='';
-      window.FarmWhat?.openAlert(view);
+      window.FarmWhat?.openAlert(view,message);
     }
     if(checked===old.token)return;
     checked=old.token;
@@ -99,18 +99,18 @@ window.FarmWhatPush=(()=>{
       if(item?.token!==old.token||!sub){await clear(view);changed();}
     })().catch(()=>{checked='';});
   }
-  function open(token){
-    if(token&&saved().token===token){tap=token;sync(current());}
+  function open(token,number=0){
+    if(token&&saved().token===token){tap=token;message=Number.isSafeInteger(number)&&number>0?number:0;sync(current());}
   }
   function link(){
-    const match=/^#what=([a-f0-9]{32})$/.exec(location.hash);
+    const match=/^#what=([a-f0-9]{32})(?:[.]([1-9][0-9]{0,15}))?$/.exec(location.hash);
     if(!match)return;
     history.replaceState(null,'',location.pathname+location.search);
-    open(match[1]);
+    open(match[1],Number(match[2]));
   }
   if(supported()){
     navigator.serviceWorker.addEventListener('message',e=>{
-      if(e.data?.type==='what-open')open(e.data.token);
+      if(e.data?.type==='what-open')open(e.data.token,e.data.number);
       if(e.data?.type==='what-revoked'&&e.data.token&&e.data.token===saved().token){
         localStorage.removeItem(slot);tap=checked='';changed();
       }

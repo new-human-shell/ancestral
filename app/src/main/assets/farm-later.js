@@ -796,7 +796,7 @@ window.FarmLater=(()=>{
           ['Show the waitress the envelope',()=>FarmVoid.ticket(l.to),'visit'],
           ['Look where you left it',()=>open('capsule',l.location),'here'],['Leave it there',closeModal,'done']]);
       },'seal'],
-      ['Change the letter',()=>open('write-letter',l.location,l.body,l.to),'edit']
+      ['Change the letter',()=>open('write-letter',l.location,l.body,l.to,l),'edit']
     ]);
     function choose(i){
       mark=i;buttons(root,'.later-folds',stamps.map((s,j)=>[s,()=>choose(j),'stamp'+j]),mark);

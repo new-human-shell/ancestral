@@ -204,7 +204,13 @@ window.FarmTubes=(()=>{
           if(attempt!==token)return;
           clearTimeout(timer);
           if(active())onLocal?.(animated?film.source:track.source,!film||animated||file.name.toLowerCase().endsWith('.mp4'));
-        },()=>{if(attempt===token)next();});
+        },()=>{if(attempt===token)next();},animated?film.source:track.source);
+        if(animated){
+          const original=document.createElement('button');
+          original.type='button';original.dataset.version='original';original.textContent='Original';
+          original.onclick=()=>{if(active()&&attempt===token){clear();animated=false;lookup(true);}};
+          player.panel.querySelector('.movie-tools').append(original);
+        }
         player.video.dataset.tubeCopy=copyId(animated?film.source:track.source,file.name);
       }catch{if(attempt===token)next();}
     }
@@ -236,12 +242,7 @@ window.FarmTubes=(()=>{
           stage.querySelector('[data-version=repair]').onclick=()=>stage.closest('.mix-record').querySelector('.tube-animated').click();
           return;
         }
-        if(forceOriginal||!special||animated){play(animated);return;}
-        // Wait for a choice before opening either decoder or contacting YouTube.
-        stage.innerHTML='<div class="tube-versions"><b>Which video?</b><div>'+
-          '<button type="button" data-version="original">Original</button>'+
-          '<button type="button" data-version="animated">16-bit V'+film.version+'</button></div></div>';
-        for(const b of stage.querySelectorAll('[data-version]'))b.onclick=()=>play(b.dataset.version==='animated');
+        play(!forceOriginal&&(animated||!!special));
       }).catch(()=>{if(token===attempt)remote();});
     }
     lookup();

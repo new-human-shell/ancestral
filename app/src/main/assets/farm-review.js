@@ -11,20 +11,21 @@ window.FarmReview=(()=>{
       throw Error('Paste a list of questions. Up to 100 fit here in total.');
     const ids=new Set(existing.map(q=>q.id));
     return rows.map((row,i)=>{
-      const {id,area,q,options}=row||{};
+      const {id,area,q,grug,why,options}=row||{};
       if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)||ids.has(id))
         throw Error('Question '+(i+1)+' needs a new ID. Use lowercase letters, numbers and dashes.');
-      if(!valid(area,40)||!valid(q,180)||!Array.isArray(options)||options.length<2||options.length>5||
+      if(!valid(area,40)||!valid(q,180)||(grug!==undefined&&!valid(grug,180))||
+        (why!==undefined&&!valid(why,180))||!Array.isArray(options)||options.length<2||options.length>5||
         !options.every(o=>valid(o,120))||new Set(options.map(o=>o.trim())).size!==options.length)
         throw Error('Check the area, question and 2 to 5 different choices for question '+(i+1)+'.');
       ids.add(id);
-      return {id,area,q,options};
+      return {id,area,q,grug,why,options};
     });
   }
 
   function open(){
     if(!allowed())return;
-    const owner=FarmFamilyKeys.seat(),key='ancestral.admin-questions.v1.'+owner;
+    const owner=FarmFamilyKeys.seat(),key='ancestral.admin-questions.v2.'+owner;
     const questions=FarmAdminQuestions.slice();
     let raw,data;
     try{
@@ -33,6 +34,23 @@ window.FarmReview=(()=>{
       if(data.extra.length)questions.push(...validate(data.extra,questions));
       if(!data.answers||typeof data.answers!=='object')throw Error();
     }catch{return toast('Could not read your Admin answers. Your saved copy is untouched.');}
+
+    // Leave the first round intact on this device. Only answered items appear
+    // in history, and none of them count toward or enter the new email draft.
+    const previous=[];
+    let archiveError=false;
+    try{
+      const old=JSON.parse(localStorage.getItem('ancestral.admin-questions.v1.'+owner));
+      if(old){
+        const rows=FarmAdminPreviousQuestions.slice();
+        if(old.extra?.length)rows.push(...validate(old.extra,rows));
+        for(const row of rows){
+          const a=old.answers[row.id];
+          if(Number.isInteger(a?.choice)&&row.options[a.choice]!==undefined)
+            previous.push({...row,answer:row.options[a.choice],note:a.note});
+        }
+      }
+    }catch{archiveError=true;}
 
     const root=FarmPage.show('Admin','<div id="aq"></div>',[],'admin-questions');
     const box=root.querySelector('#aq'),form=root.closest('form');
@@ -45,6 +63,17 @@ window.FarmReview=(()=>{
     email.id='aq-email';email.setAttribute('aria-label','Email my answers');
     const content=node(box,'div','aq-content'),history=[];
     let index=next(-1),view='question',filter='All';
+    const mode=node(box,'label','aq-mode'),toggle=node(mode,'input');
+    toggle.id='aq-grug';toggle.type='checkbox';
+    node(mode,'span','','Grug · Talk simple');
+    const wording=q=>FarmGrug.words(q.grug||q.q,q.q);
+    function reword(){
+      if(!active())return;
+      const title=content.querySelector('#aq-question');
+      if(title)title.textContent=wording(questions[index]);
+      for(const b of content.querySelectorAll('[data-aq-index]'))
+        b.querySelector('.aq-prompt').textContent=wording(questions[b.dataset.aqIndex]);
+    }
 
     function active(){
       if(!box.isConnected||!modal.open)return false;
@@ -85,10 +114,12 @@ window.FarmReview=(()=>{
       const subject='Ancestral Admin · '+totals();
       const lines=[subject,'Admin account: '+owner,'First choice predicted correctly on '+hits+' of '+answered.length+' questions.',
         'These are review decisions, including requests to keep things as they are. Notes belong to the person answering.'];
-      questions.forEach(({id,area,q,options},i)=>{
+      questions.forEach(({id,area,q,grug,why,options},i)=>{
         const a=data.answers[id];
         if(!done(questions[i]))return;
-        lines.push('',(i+1)+'. '+area+' ['+id+']',q,'Answer '+(a.choice+1)+': '+options[a.choice],
+        lines.push('',(i+1)+'. '+area+' ['+id+']',a.grug&&grug?grug:q);
+        if(why)lines.push(why);
+        lines.push('Answer '+(a.choice+1)+': '+options[a.choice],
           'Prediction (1): '+options[0]);
         if(a.note?.trim())lines.push('Note: '+a.note.trim());
       });
@@ -96,11 +127,12 @@ window.FarmReview=(()=>{
     }
     function page(name){
       view=name;
+      mode.remove();
       content.replaceChildren();
       content.scrollTop=0;
       count.textContent=totals();
       const n=questions.filter(done).length;
-      email.disabled=!n;
+      email.disabled=!n||name==='previous';
       meter.style.width=100*n/questions.length+'%';
     }
     function go(i){
@@ -126,11 +158,13 @@ window.FarmReview=(()=>{
       const section=node(content,'div','aq-area');
       node(section,'span','',String(index+1).padStart(2,'0')+' / '+questions.length);
       node(section,'strong','',q.area);
-      node(content,'h2','',q.q).id='aq-question';
+      section.append(mode);
+      node(content,'h2','',wording(q)).id='aq-question';
+      if(q.why)node(content,'div','aq-why',q.why);
       const choices=node(content,'div','aq-choices');
       q.options.forEach((option,i)=>{
         const b=button(choices,'',()=>{
-          data.answers[q.id]={choice:i,note:note.value};
+          data.answers[q.id]={choice:i,note:note.value,grug:toggle.checked};
           if(save())go(next(index));
         });
         b.dataset.aqOption=i;
@@ -145,7 +179,7 @@ window.FarmReview=(()=>{
       note.setAttribute('aria-label','Optional note');
       note.value=answer.note||'';
       note.oninput=()=>{
-        data.answers[q.id]={choice:answer.choice,note:note.value};
+        data.answers[q.id]={...answer,note:note.value};
         if(!save())note.value=data.answers[q.id]?.note||'';
       };
       const foot=node(content,'div','aq-row');
@@ -161,6 +195,10 @@ window.FarmReview=(()=>{
       const head=node(content,'div','aq-row');
       button(head,'Back',show);
       button(head,'Add questions',add,'aq-dark').id='aq-add';
+      const settings=node(content,'div','aq-row aq-settings');
+      if(previous.length)button(settings,'Past answers ('+previous.length+')',archive).id='aq-past';
+      if(archiveError)node(settings,'span','aq-error','Could not open past answers.');
+      settings.append(mode);
       const tabs=node(content,'div','aq-row aq-tabs');
       for(const label of ['All','Remaining','Answered']){
         button(tabs,label,()=>{filter=label;list();}).setAttribute('aria-pressed',String(filter===label));
@@ -174,16 +212,30 @@ window.FarmReview=(()=>{
         node(b,'span','aq-num',i+1);
         const text=node(b,'span','aq-label');
         node(text,'strong','',q.area+(answered?' · Answered':''));
-        node(text,'span','',q.q);
+        node(text,'span','aq-prompt',wording(q));
       });
       if(!rows.childElementCount)node(rows,'div','aq-hint',filter==='Answered'?'No answers yet.':'All caught up.');
+    }
+    function archive(){
+      if(!active())return;
+      page('previous');
+      button(content,'Back',list);
+      node(content,'h2','','Past answers');
+      node(content,'div','aq-hint','These stay on this phone. Your next email includes only the new round.');
+      for(const row of previous){
+        const entry=node(content,'article','aq-past');
+        node(entry,'strong','',row.area);
+        node(entry,'div','',row.q);
+        node(entry,'b','',row.answer);
+        if(row.note)node(entry,'div','aq-hint',row.note);
+      }
     }
     function add(){
       page('add');
       button(content,'Back',list);
       node(content,'h2','','Questions from an agent');
       node(content,'div','aq-hint','Paste a JSON list. Put the best guess first in each set of 2 to 5 choices. New questions stay on this phone.');
-      node(content,'pre','',JSON.stringify([{id:'map-rain',area:'Map',q:'Show rain on the map?',options:['Yes','No']}],null,2));
+      node(content,'pre','',JSON.stringify([{id:'map-rain',area:'Map',q:'Should the map show current rainfall?',grug:'Show rain on the map?',why:'Rain waters your crops.',options:['Yes','No']}],null,2));
       const input=node(content,'textarea');
       input.id='aq-json';input.rows=4;input.maxLength=100000;input.placeholder='Paste questions here';input.spellcheck=false;
       input.setAttribute('aria-label','JSON questions');
@@ -203,10 +255,11 @@ window.FarmReview=(()=>{
     }
     FarmNavigation.onBack(()=>{
       if(view==='question')return false;
-      if(view==='add')list();else show();
+      if(view==='add'||view==='previous')list();else show();
       return true;
     },box);
     form.addEventListener('farm-resume',active);
+    FarmGrug.bind(toggle,reword);
     show();
   }
   return {allowed,open};

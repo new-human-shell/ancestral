@@ -40,7 +40,7 @@ window.FarmLetterbox=(()=>{
     const date=string(x.date,48);
     if(kind==='letters'){
       requireThat(x.from<x.to);
-      return {author:string(x.author,35),date,from:year(x.from),to:year(x.to),location:one(x.location,['book','fridge','shelf','car']),body:string(x.body,6000)};
+      return {...FarmYears.attachments(x),author:string(x.author,35),date,from:year(x.from),to:year(x.to),location:one(x.location,['book','fridge','shelf','car']),body:string(x.body,6000)};
     }
     const age=year(x.age),caption=string(x.caption,140);
     if(kind==='drawings'){
@@ -74,7 +74,7 @@ window.FarmLetterbox=(()=>{
       all[k].forEach((v,i)=>rows.push('<label class="keepsake-row"><input type="checkbox" data-list="'+k+'" value="'+i+'"><span>'+esc(label(k,v))+'</span></label>'));
     }
     const notice=all.atlasPages.length?fine('Places include the person, their words, object, details and ritual. The original description, notes and visits stay here.'):'';
-    const root=show('For another day',notice+fine('Choose the pieces to keep. The file is readable by anyone with a copy, including sealed letters. Your real mailbox, contacts and device photos stay out of it.')+
+    const root=show('For another day',notice+fine('Choose the pieces to keep. The file is readable by anyone with a copy, including sealed letters. Selected letters include any photo and voice note inside. Your mailbox and contacts stay private.')+
       (rows.join('')||text('Your first letters, drawings and photographs will appear here.')),[
       rows.length&&['Save selected pieces as a file',()=>{
         const data={ancestralKeepsakes:1};let count=0;

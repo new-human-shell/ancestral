@@ -4,7 +4,7 @@
 'use strict';
 window.FarmNavigation=(()=>{
   let stack=[],current=null,mode=null;
-  const handlers=new WeakMap();
+  const handlers=new WeakMap(),destinations=new WeakMap();
   const owner=()=>window.FarmGame?.isOpen()&&FarmLife.profile&&
     (window.FarmNameless?.active||FarmFamilyKeys.authorized())&&
     FarmLife.keyFor(FarmLife.profile,FarmLife.visiting)+'/'+FarmFamilyKeys.seat();
@@ -63,12 +63,31 @@ window.FarmNavigation=(()=>{
     b.title=stack.at(-1)?.page.launcher?'Back to my phone':'Back';
     b.setAttribute('aria-label',b.title);
     b.innerHTML='<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="currentColor"><path d="M9 2h4v3h-3v3h12v4H10v3h3v3H9v-3H6v-3H3V8h3V5h3z"/></svg>';
-    b.onclick=()=>{if(b.isConnected&&modal.open)handleBack();};
+    // Leave the arrow unlabelled visually until the player holds it.
+    let timer,held=false;
+    const stop=()=>clearTimeout(timer);
+    b.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      held=false;
+      timer=setTimeout(()=>{
+        if(!b.isConnected||!modal.open)return;
+        held=true;
+        const prior=stack.at(-1)?.page,destination=destinations.get(current?.form)?.();
+        const hint=document.createElement('span');
+        hint.className='back-hint';hint.setAttribute('role','status');
+        hint.textContent=destination?'Back to '+destination:prior?.launcher?'Back to my phone':prior?.title?'Back to '+prior.title:'Back to the game';
+        b.after(hint);setTimeout(()=>hint.remove(),2000);
+      },520);
+    };
+    b.onpointerleave=b.onpointerup=b.onpointercancel=stop;
+    b.oncontextmenu=e=>e.preventDefault();
+    b.onclick=e=>{stop();if(held&&e.detail){held=false;return;}if(b.isConnected&&modal.open)handleBack();};
     modalContent.querySelector('.dialog-head').prepend(b);
   }
   function onBack(callback,root){
     const form=root.closest('#editor');
     if(!form)return;
+    destinations.delete(form);
     handlers.set(form,()=>root.isConnected&&callback());
     const b=modalContent.querySelector('.game-return');
     if(b){b.title='Back';b.setAttribute('aria-label','Back');}
@@ -77,9 +96,14 @@ window.FarmNavigation=(()=>{
     const steps=[];
     onBack(()=>{
       if(!steps.length)return false;
-      steps.pop()();return true;
+      steps.pop().undo();return true;
     },root);
-    return undo=>{steps.push(undo);if(steps.length>64)steps.shift();};
+    const form=root.closest('#editor');
+    if(form)destinations.set(form,()=>root.isConnected&&steps.at(-1)?.name);
+    return undo=>{
+      const name=modalContent.querySelector('#modal-title')?.textContent.trim();
+      steps.push({undo,name});if(steps.length>64)steps.shift();
+    };
   }
   function back(){
     if(!active()){

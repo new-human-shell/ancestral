@@ -51,5 +51,23 @@ window.FarmInbox=(()=>{
     b.setAttribute('aria-pressed',String(!!on));
     return b;
   }
-  return {node,button,when,tabs,star};
+  // Drafts and pending messages belong only to this installation. Keep
+  // them outside localStorage, exported saves and the shared family record.
+  let database;
+  async function privateStore(slot,value){
+    if(!database)database=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('ancestral-private-inbox',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('private');
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>resolve(req.result);
+    });
+    const db=await database,write=arguments.length===2;
+    return new Promise((resolve,reject)=>{
+      const t=db.transaction('private',write?'readwrite':'readonly'),store=t.objectStore('private');
+      const r=write?(value===null?store.delete(slot):store.put(value,slot)):store.get(slot);
+      t.oncomplete=()=>resolve(r.result);
+      t.onabort=()=>reject(t.error);
+    });
+  }
+  return {node,button,when,tabs,star,privateStore};
 })();

@@ -15,6 +15,7 @@ import UserNotifications
     private static let safe = 0...9_007_199_254_740_991
     private static var revision = 0
     private static var pendingTap: String?
+    private(set) static var openedMessage = 0
     private static var posting: Task<Bool,Never>?
     private static var identifier: String? { defaults.string(forKey:grant) }
     static var enabled: Bool { identifier != nil }
@@ -70,6 +71,7 @@ import UserNotifications
     private static func disable() {
         revision += 1
         pendingTap = nil
+        openedMessage = 0
         posting?.cancel()
         posting = nil
         if let id = identifier { dismiss([id] + activeIDs.map { "\(id).\($0)" }) }
@@ -114,7 +116,12 @@ import UserNotifications
     static func tap(_ request: String) {
         guard let id = identifier else { return }
         // Accept a per-message tap as well as an older single notification.
-        if request == id || request.hasPrefix(id + ".") { pendingTap = id }
+        if request == id { pendingTap = id; openedMessage = 0; return }
+        guard request.hasPrefix(id + "."),
+              let number = Int(request.dropFirst(id.count + 1)),
+              safe.contains(number), number > 0 else { return }
+        pendingTap = id
+        openedMessage = number
     }
 
     private static func validated(_ ids: [Int]) -> [Int]? {

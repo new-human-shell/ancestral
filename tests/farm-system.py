@@ -30,6 +30,8 @@ def run(browser):
     p.set_viewport_size({'width':320,'height':568})
     ev("FarmLife.open('phone')")
     p.locator('button[data-shortcut=system]').tap()
+    assert p.evaluate("modal.dataset.kind==='farm-kit' && document.querySelector('#kit-panel').dataset.page==='settings'")
+    p.tap('[data-kit-action=device]')
     step()
     assert p.locator('#modal-title').inner_text()=='System'
     snap('home')

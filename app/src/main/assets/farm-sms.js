@@ -1,5 +1,5 @@
-/* The real phone's text messages stay in its SMS provider. Drafts live only
-   for this visit to the app. Neither messages nor drafts enter a game save. */
+/* SMS history stays with the carrier provider. A private local draft per
+   player and phone number survives a restart and never enters a game save. */
 'use strict';
 window.FarmSMS=(()=>{
   const phoneKey=phone=>FarmPhoneNumbers.normalize(phone);
@@ -273,7 +273,11 @@ window.FarmSMS=(()=>{
     if(person.name)node(label,'small','',phone);
     if(!dialable(phone))root.querySelector('.carrier-composer').hidden=true;
     draft.value=drafts.get(key)??initial;
-    draft.oninput=()=>{drafts.set(key,draft.value);status.textContent='';updateButton();};
+    draft.oninput=()=>{
+      if(!root.current())return;
+      if(draft.value)drafts.set(key,draft.value);else drafts.delete(key);
+      status.textContent='';drafts.save();updateButton();
+    };
     function updateButton(){
       const direct=android(),grant=access();
       send.disabled=!draft.value.trim()||(!direct&&!native?.openSms);
@@ -341,7 +345,7 @@ window.FarmSMS=(()=>{
       if(!dialable(phone))status.textContent='This sender doesn’t accept replies.';
     }
     function clear(){
-      draft.value='';drafts.delete(key);updateButton();
+      draft.value='';drafts.delete(key);drafts.save();updateButton();
     }
     send.onclick=e=>{
       if(!e.isTrusted||!root.current()||!dialable(phone)||document.hidden)return;
@@ -371,12 +375,31 @@ window.FarmSMS=(()=>{
     };
     root.update();
   }
-  function open(person,initial=''){
+  let opening=0;
+  const localDrafts=new Map();
+  async function open(person,initial=''){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(!allowed())return toast('Open SMS from your own phone.');
+    const ticket=++opening,book=FarmCards.bookKey(),seat=FarmFamilyKeys.seat();
+    const slot=book&&['sms',book],previous=modal.querySelector('#editor'),wasOpen=modal.open;
+    let drafts=localDrafts.get(book);
+    if(!drafts||!book){
+      try{drafts=new Map(slot?await FarmInbox.privateStore(slot):[]);}
+      catch{drafts=new Map();}
+      if(ticket!==opening||!allowed()||seat!==FarmFamilyKeys.seat()||book!==FarmCards.bookKey()||
+         previous!==modal.querySelector('#editor')||wasOpen!==modal.open)return;
+      if(book)localDrafts.set(book,drafts);
+      let warned=false;
+      drafts.save=()=>{
+        if(!slot||book!==FarmCards.bookKey())return;
+        FarmInbox.privateStore(slot,drafts.size?[...drafts]:null).catch(()=>{
+          if(!warned&&book===FarmCards.bookKey())toast('Drafts are only safe until you close Ancestral.');
+          warned=true;
+        });
+      };
+    }
     if(active())FarmNavigation.push();
     if(typeof person==='string')person={phone:person};
-    const drafts=new Map();
     if(!person?.phone)return inbox(drafts,initial);
     const match=people().find(p=>phoneKey(p.phone)===phoneKey(person.phone));
     thread(match||person,drafts,initial);

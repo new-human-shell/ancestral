@@ -534,7 +534,7 @@ window.FarmYard=(()=>{
     return FarmAngling.cast({townId,habitat,label},name=>{
       const q=read();
       supply(q,'fish',1);
-      FarmForage.record(q,town+' · '+habitat,name,1);
+      FarmForage.record(q,town+' · '+habitat,name,1,townId,'fish');
       return commit(q,1,'+1 '+name);
     });
   }

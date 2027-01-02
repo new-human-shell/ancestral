@@ -49,9 +49,12 @@ window.FarmFlights=(()=>{
   function current(){
     const ticket=FarmLife.get('boardingPass',null);
     if(ticket?.from===origin().id&&city(ticket.to)&&ticket.to!==ticket.from&&ticket.date===day())return ticket;
-    return null;
+    return plans().find(ready)||null;
   }
-  const ready=t=>t.from===origin().id&&t.date===day();
+  // A real boarding day belongs to the departure airport. A replay
+  // still uses the date explicitly chosen in Space Time.
+  const gateDay=t=>t?.calendar&&!FarmDay.time().preview?flightDate({begin:FarmWorld.instant()},t.from):day();
+  const ready=t=>t.from===origin().id&&t.date===gateDay(t);
   const ground=t=>city(t.from).code===city(t.to).code;
   const service=t=>t.to==='boone'?'Mountain coach':'Coastal shuttle';
   function route(t){
@@ -66,15 +69,125 @@ window.FarmFlights=(()=>{
     return open(source);
   }
   const returned=(source,list)=>[source==='phone'?'Back to Flights':'Back to departures',()=>departures(source,list),'departures'];
+  // Only a confirmed airport pair and day enter the game save. The actual
+  // calendar rows and imported file never leave this screen or this device.
+  const canPlan=()=>!FarmLife.visiting&&!window.FarmNameless?.active;
+  const validPlan=t=>t?.calendar===true&&city(t.from)&&city(t.to)&&t.from!==t.to&&
+    typeof t.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(t.date)&&!!FarmVoid.plan(t.date);
+  const plans=()=>{
+    const saved=FarmLife.get('flightPlans');
+    return canPlan()&&Array.isArray(saved)?saved.filter(validPlan):[];
+  };
+  const same=(t,s)=>t.from===s.from&&t.to===s.to&&t.date===s.date;
+  const without=t=>plans().filter(s=>!same(t,s));
+  function calendar(){
+    if(!canPlan())return;
+    const saved=plans(),native=window.NativeCapabilities?.request;
+    const root=FarmPage.show('Calendar flights',FarmPage.fine('Pick an event. Check the two airports and the day. Only the trip you save goes into the game.')+
+      '<input type="file" hidden accept=".ics,text/calendar"><small role="status" class="life-note"></small>',[
+      native&&['Read phone calendar',readPhone,'phone-calendar','Next 100 events within 12 months'],
+      ['Open a calendar file',()=>root.querySelector('input').click(),'calendar-file','.ics'],
+      ...saved.map((t,i)=>[route(t),()=>view(t,'phone',null),'planned-'+i,t.date+' · '+city(t.to).name])
+    ]);
+    const status=root.querySelector('[role=status]'),owner=FarmLife.profile;
+    const visible=()=>root.isConnected&&modal.open&&owner===FarmLife.profile&&canPlan();
+    function pick(events,truncated=false){
+      if(!visible())return;
+      const flights=events.filter(e=>e.title&&e.begin&&(/\b(?:flight|flying|fly|airlines?|airways?|airport|boarding|[A-Z]{2}\s?\d{2,4})\b|✈|航班/i.test(e.title)||airports(e).length>=2));
+      if(!flights.length){status.textContent=truncated?'No flights found in the first 100 events. Try a calendar file.':'No flights found. Try a calendar event with two airport codes or the word “flight”.';return;}
+      FarmPage.show('Pick a flight',FarmPage.fine('Check each leg separately. You can change the game airports.'),flights.slice(0,100).map((e,i)=>
+        [e.title.slice(0,160),()=>review(e),'choose-flight-'+i,flightDate(e,airports(e)[0]||origin().id)]));
+    }
+    function readPhone(){
+      const button=root.querySelector('[data-choice=phone-calendar]');
+      button.disabled=true;status.textContent='Reading the phone calendar…';
+      const token='flight_'+crypto.getRandomValues(new Uint32Array(2)).join('_');
+      const end=()=>{clearTimeout(timer);window.removeEventListener('native-capability',receive);button.disabled=false;};
+      const fail=()=>{end();if(visible())status.textContent='Couldn’t read the calendar. Try a calendar file.';};
+      function receive({detail}){
+        if(detail?.token!==token)return;
+        if(!Array.isArray(detail.value?.rows))return fail();
+        end();status.textContent='';
+        pick(detail.value.rows.map(([title,location,begin])=>({title,location,begin:Number(begin)})),detail.value.truncated);
+      }
+      const timer=setTimeout(fail,120000),now=Date.now();
+      window.addEventListener('native-capability',receive);
+      try{
+        NativeCapabilities.request(token,JSON.stringify({op:'query',uri:'content://com.android.calendar/instances/when/'+now+'/'+(now+366*86400000),
+          projection:['title','eventLocation','begin'],orderBy:{column:'begin'},limit:100}));
+      }catch{fail();}
+    }
+    root.querySelector('input').onchange=async e=>{
+      const file=e.target.files?.[0];e.target.value='';
+      if(!file)return;
+      if(file.size>5000000){status.textContent='Choose a calendar file smaller than 5 MB.';return;}
+      try{
+        const events=[];
+        for(const block of (await file.text()).replace(/\r?\n[ \t]/g,'').split(/BEGIN:VEVENT/i).slice(1)){
+          const fields=block.split(/END:VEVENT/i)[0];
+          const value=key=>fields.match(new RegExp('^'+key+'(?:;[^:\\r\\n]*)?:(.*)$','im'))?.[1]?.trim()||'';
+          const date=value('DTSTART').match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/);
+          if(!date||value('STATUS')==='CANCELLED')continue;
+          const civil=date[1]+'-'+date[2]+'-'+date[3];
+          const begin=date[7]?Date.parse(civil+'T'+date[4]+':'+date[5]+':00Z'):civil;
+          events.push({title:value('SUMMARY'),location:value('LOCATION'),begin});
+        }
+        pick(events);
+      }catch{if(visible())status.textContent='Couldn’t read this file. Choose an .ics calendar.';}
+    };
+  }
+  function airports(e){
+    const words=(e.title+' '+(e.location||'')).toLowerCase().replace(/[^a-z]+/g,' ').trim().split(' ');
+    const ids=[];
+    for(let i=0;i<words.length;i++){
+      const hit=FarmTowns.all.find(c=>c.name.toLowerCase()===words.slice(i,i+c.name.split(' ').length).join(' '))||
+        FarmTowns.all.find(c=>c.code.toLowerCase()===words[i]&&!['carlsbad','lajolla','escondido','boone'].includes(c.id));
+      if(hit&&!ids.includes(hit.id))ids.push(hit.id);
+    }
+    return ids;
+  }
+  function flightDate(e,id){
+    if(typeof e.begin==='string')return e.begin;
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:FarmWorld.zone(id),year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(e.begin);
+    return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
+  }
+  function review(e){
+    if(!canPlan())return;
+    const [start,finish]=airports(e),owner=FarmLife.profile;
+    const root=FarmPage.show('Check this flight',FarmPage.text(e.title.slice(0,160))+
+      '<div class="flight-plan"><label>From<select></select></label><label>To<select></select></label>'+
+      '<label>Departure day<input type="date" min="1900-01-01" max="2199-12-31"></label></div>'+
+      '<small role="status" class="life-note">Pick the closest game city for any missing airport.</small>',[
+        ['Save flight',save,'save-plan'],['Cancel',()=>FarmNavigation.pop(),'cancel']
+      ]);
+    const [from,to]=root.querySelectorAll('select'),date=root.querySelector('input');
+    for(const input of [from,to]){
+      input.add(new Option('Choose a city',''));
+      for(const c of [...FarmTowns.all].sort((a,b)=>a.name.localeCompare(b.name)))
+        if(c.id!=='boone')input.add(new Option(c.code+' · '+c.name,c.id));
+    }
+    from.value=finish?start:origin().id;
+    to.value=finish||(start!==from.value?start:'')||'';
+    from.onchange=()=>{date.value=flightDate(e,from.value||origin().id);};
+    from.onchange();
+    function save(){
+      if(!canPlan()||owner!==FarmLife.profile)return;
+      const t={calendar:true,from:from.value,to:to.value,date:date.value};
+      if(!validPlan(t)){root.querySelector('[role=status]').textContent='Pick two different cities and a date.';return;}
+      const flightPlans=[...without(t),t].sort((a,b)=>a.date.localeCompare(b.date));
+      if(FarmLife.merge({flightPlans})){FarmNavigation.replace();calendar();}
+    }
+  }
   function open(source='phone'){
     if(resume())return;
     const at=origin(),pass=current(),home=family(),{show,fine}=FarmPage;
     const saved=FarmLife.get('usedPasses',[]).filter(t=>city(t?.to)&&city(t?.from)&&t.date<=day());
     const last=saved[0],note=source==='phone'?'Board at '+at.code+' airport · Gate 1':'Gate 1 · beside the big window';
-    const list=show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+day())+fine(note),[
+    const list=show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+gateDay(pass))+fine(note),[
       pass&&[route(pass),()=>view(pass,source,list),'my-pass',city(pass.to).name],
       home&&[home.to==='austin'?'Austin connection':'Family trip · Jan 2',()=>view(home,source,list),'family-pass',route(home)],
       [pass?'Change my flight':'Book a flight',()=>choose(source,list),'book-flight',pass?'Replaces today’s ticket':'Free one-way ticket'],
+      source==='phone'&&canPlan()&&['Calendar flights',calendar,'calendar-flights','Pick a flight or see saved trips'],
       !pass&&last&&['Ticket stubs',()=>stubs(saved,source,list),'stubs',route(last)],
       !window.FarmNameless?.active&&source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>departures(source,list)),'air-wallet','Recover an upgrade or check a receipt']
     ],'flights');
@@ -123,7 +236,7 @@ window.FarmFlights=(()=>{
         if(FarmLife.merge({boardingPass:t}))view(t,source,departures(source,list,true));
       },'buy-ticket',current()?'Replaces the ticket in your phone':''];
     }else if(!ready(t)){
-      action=['Keep ticket',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
+      action=['Keep ticket',closeModal,'not-yet',(t.date>gateDay(t)?'Board '+(t.family?'Jan 2':t.date)+' in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
     }else if(source==='board'){
       action=['Board for '+to.name,()=>depart(t),'board-flight'];
     }else{
@@ -138,7 +251,9 @@ window.FarmFlights=(()=>{
     const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info)+itinerary(t),[
       gate,action,
       buy?['Choose another city',()=>FarmNavigation.pop()||choose(source,list),'choose']:returned(source,list),
-      !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))departures(source,list,true);},'cancel-pass']
+      !buy&&!t.family&&['Cancel ticket',()=>{
+        if(FarmLife.merge(t.calendar?{flightPlans:without(t)}:{boardingPass:null}))departures(source,list,true);
+      },'cancel-pass']
     ],'flights');
     print(root,t,false);
   }
@@ -177,14 +292,14 @@ window.FarmFlights=(()=>{
       (plan.via?' · Via '+plan.via:' · Direct'));
   }
   function valid(t){
-    const held=t.family?family():current();
+    const held=t.family?family():t.calendar?plans().find(s=>same(t,s)):current();
     return held?.from===t.from&&held.to===t.to&&ready(t)&&FarmGame.inspect().area==='airport';
   }
   const matches=t=>active()?.flightId===t.flightId;
   function land(t){
     if(t.flightId?!matches(t):!valid(t))return false;
     const usedPasses=[t,...FarmLife.get('usedPasses',[])].slice(0,32);
-    const finished=t.family?{familyFlightLeg:t.to==='charlotte'?1:2}:{boardingPass:null};
+    const finished=t.family?{familyFlightLeg:t.to==='charlotte'?1:2}:t.calendar?{flightPlans:without(t)}:{boardingPass:null};
     if(!FarmLife.merge({...finished,activeFlight:null,usedPasses}))return false;
     closeModal();
     if(t.family&&t.to==='austin')FarmGame.goHome();
@@ -464,5 +579,5 @@ window.FarmFlights=(()=>{
         for(let i=0;i<3;i++)p.rect(109+10*i,72,2,1,i===Math.floor(clock*3)%3?cream:orange);
       }};
   }
-  return {map,open,use,has,resume,family,schedule};
+  return {map,open,use,has,resume,family,schedule,calendar};
 })();

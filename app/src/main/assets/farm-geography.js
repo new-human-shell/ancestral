@@ -92,9 +92,18 @@ window.FarmGeography=(()=>{
     };
     return map;
   }
+  function discovered(id){
+    const note=ends.get(id);
+    const seen=FarmLife.get('keepsakeTrips',[]);
+    return note&&Array.isArray(seen)&&seen.includes(note.reverse?note.dest:id)?note:null;
+  }
   function use(target){
     const note=ends.get(target.geography);
     if(!note)return;
+    if(!discovered(target.geography)){
+      const seen=FarmLife.get('keepsakeTrips',[]);
+      FarmLife.set('keepsakeTrips',[...Array.isArray(seen)?seen:[],note.reverse?note.dest:target.geography]);
+    }
     const {show,text,fine}=FarmPage;
     const visit=note.action||(()=>FarmLife.open(note.dest));
     const label=note.dest==='rivercity-ford'?'Open We the Nameless':note.dest==='winter-yard'?'Open the December calendar':note.to;
@@ -102,5 +111,5 @@ window.FarmGeography=(()=>{
       [label,visit,'follow'],['Put it back',()=>closeModal(),'leave']
     ]);
   }
-  return {has:()=>false,attach,use,page};
+  return {has:()=>false,attach,use,page,discovered};
 })();

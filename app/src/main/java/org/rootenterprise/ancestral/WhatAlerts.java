@@ -42,6 +42,8 @@ final class WhatAlerts {
     private final FamilyMailJob service;
     private volatile JobParameters running;
     private static String pendingTap;
+    private static long pendingMessage;
+    static long openedMessage(){return pendingMessage;}
     WhatAlerts(FamilyMailJob host){service=host;}
 
     static SharedPreferences prefs(Context c){return c.getSharedPreferences(CHANNEL,Context.MODE_PRIVATE);}
@@ -54,7 +56,7 @@ final class WhatAlerts {
         return false;
     }
     static void disable(Context c){
-        pendingTap=null;
+        pendingTap=null;pendingMessage=0;
         WhatListener.stop(c);
         for(String tag:prefs(c).getStringSet("active",Collections.emptySet()))notices(c).cancel(tag,JOB);
         prefs(c).edit().clear().apply();
@@ -87,10 +89,18 @@ final class WhatAlerts {
     }
 
     // A tap waits for the same account to complete a foreground list request,
-    // including after a cold start. It opens the inbox, never a read receipt.
+    // including after a cold start. Message lookup requires the signed-in player.
     static void tap(Context c,Intent intent){
         String grant=prefs(c).getString("grant",null);
-        if(grant!=null&&intent!=null&&(OPEN+grant).equals(intent.getAction()))pendingTap=grant;
+        String action=intent==null?null:intent.getAction();
+        if(grant==null||action==null)return;
+        String prefix=OPEN+grant;
+        if(action.equals(prefix)){pendingTap=grant;pendingMessage=0;return;}
+        if(!action.startsWith(prefix+"."))return;
+        String value=action.substring(prefix.length()+1);
+        if(!value.matches("[1-9][0-9]{0,15}"))return;
+        long id=Long.parseLong(value);
+        if(id<=9007199254740991L){pendingTap=grant;pendingMessage=id;}
     }
     static boolean foreground(Context c,String view,String self,long latest,boolean unread,boolean inboxVisible,String raw){
         SharedPreferences p=prefs(c);
@@ -131,9 +141,9 @@ final class WhatAlerts {
         return result;
     }
 
-    private static Notification card(Context c,String grant,int count){
+    private static Notification card(Context c,String grant,int count,long id){
         boolean summary=count>0;
-        Intent intent=new Intent(c,MainActivity.class).setAction(OPEN+grant);
+        Intent intent=new Intent(c,MainActivity.class).setAction(OPEN+grant+(id==0?"":"."+id));
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL)
                 :new Notification.Builder(c).setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH);
         PixelNotice.style(c,b,"what",count>1?count+" unread messages":"New message in What?")
@@ -168,11 +178,11 @@ final class WhatAlerts {
         }
         for(String tag:before)if(!active.contains(tag))notices(c).cancel(tag,JOB);
         if(Build.VERSION.SDK_INT>=26&&!active.isEmpty())
-            notices(c).notify(CHANNEL,JOB,card(c,grant,ids.size()));
+            notices(c).notify(CHANNEL,JOB,card(c,grant,ids.size(),0));
         else notices(c).cancel(CHANNEL,JOB);
         for(long id:ids.tailSet(cursor,false)){
             String tag=CHANNEL+"."+id;
-            if(active.contains(tag))notices(c).notify(tag,JOB,card(c,grant,0));
+            if(active.contains(tag))notices(c).notify(tag,JOB,card(c,grant,0,id));
         }
         p.edit().putStringSet("active",active)
                 .putLong("noticed",ids.isEmpty()?cursor:Math.max(cursor,ids.last())).apply();

@@ -56,7 +56,8 @@ def source(browser, path):
         Homestead.open();
         FarmLife.set('age',8);
         FarmLife.set('londonAccount',178);
-        FarmLife.set('yard',{stuff:{stone:4,fish:2},water:2,energy:6,plots:{'soil:10:181':{crop:'bean'}}});
+        // Already watered on the visit day, so a rain tick cannot change the yard during comparison.
+        FarmLife.set('yard',{stuff:{stone:4,fish:2},water:2,energy:6,plots:{'soil:10:181':{crop:'bean',wet:Date.UTC(2027,2,12,21,5),day:Date.UTC(2027,2,12)/86400000}}});
         FarmLife.event('paper-moon','A paper moon 🌙');
         FarmDay.previewMoment(Date.UTC(2027,2,12,21,5)/60000);
         FarmNight.remember(FarmDay.time(),{profile:FarmLife.profile},false);

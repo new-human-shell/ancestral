@@ -122,3 +122,9 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
 }
 
 #modal .dialog-head:has(.close[hidden]) .game-return{display:none}
+
+#modal .pocket-dock [data-folder]{overflow:hidden;text-overflow:ellipsis}
+#modal .pocket-dock :is(.pin-target,[data-folder][aria-expanded=true]){outline:2px solid #ffda7a;background:#fff2}
+#modal .pocket-folder-edit{display:flex;grid-column:1/-1;background:#162639;align-items:center;padding:5px;gap:8px}
+#modal .pocket-folder-edit input{flex:1;min-width:0;height:38px;font:20px var(--farm-pixel)}
+#modal .pocket-folder-edit button{min-width:72px;height:38px}

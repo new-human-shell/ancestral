@@ -32,7 +32,7 @@ window.FarmHomeMovies=(()=>{
       (audio?'<audio preload="auto"></audio><canvas class="tube-art" aria-hidden="true"></canvas>':
         '<video playsinline preload="metadata"></video>')+
       '<output hidden></output></div>'+
-      '<div class="movie-tools">'+
+      '<div class="movie-tools">'+button('restart','Start over','Start over')+
         '<div class="movie-corners">'+button('back','Back')+
           '<bdi class="movie-title"></bdi>'+button('prev','Previous video')+button('next','Next video')+
           button('speed','Playback speed','1×')+button('volume','Video volume',icon('sound'))+'</div>'+
@@ -94,7 +94,21 @@ window.FarmHomeMovies=(()=>{
         loaded();show('Tap Play to start.');
       });
     }
+    // Persist a position per player and edition, never a temporary provider URL.
+    const restart=at('restart');
+    let resumeKey='',lastSaved=-1,positioned=false;
+    const forget=()=>{try{if(resumeKey)localStorage.removeItem(resumeKey);}catch{}};
+    function remember(force=false){
+      if(!resumeKey||!positioned||!url||!Number.isFinite(video.duration))return;
+      const t=video.currentTime;
+      if(!force&&Math.abs(t-lastSaved)<2)return;
+      lastSaved=t;
+      if(t<1||video.ended||t>=video.duration-.5)return forget();
+      try{localStorage.setItem(resumeKey,String(t));}catch{}
+    }
+    restart.onclick=()=>{forget();video.currentTime=0;restart.hidden=true;play();};
     function release(){
+      remember(true);positioned=false;
       clearTimeout(tap);tap=null;clearTimeout(fade);clearTimeout(hideTimer);hint.hidden=true;
       if(!url)return;
       soundtrack?.dispose();soundtrack=null;
@@ -102,9 +116,11 @@ window.FarmHomeMovies=(()=>{
       if(url.startsWith('blob:'))URL.revokeObjectURL(url);
       url='';
     }
-    function load(name,src,handle=src){
+    function load(name,src,handle=src,identity=name){
       if(!FarmMediaDock.owns(movie))FarmMediaDock.stop();
       release();
+      resumeKey=audio?'':'ancestral.video-position.'+JSON.stringify([owner,identity]);
+      lastSaved=-1;restart.hidden=true;
       find('.movie-title').textContent=name;
       video.setAttribute('aria-label',name);
       seek.max=0;seek.disabled=true;find('.movie-clock span').textContent='0:00';
@@ -120,7 +136,12 @@ window.FarmHomeMovies=(()=>{
       // A WebView can expose duration before the first decoded frame has
       // dimensions. Let the video resize event correct the layout.
       dimensions();
-      if(track?.start>0&&track.start<video.duration)video.currentTime=track.start;
+      let saved=0;
+      try{if(resumeKey)saved=Number(localStorage.getItem(resumeKey));}catch{}
+      if(saved>=1&&saved<video.duration-.5){
+        video.currentTime=saved;restart.hidden=false;
+      }else if(track?.start>0&&track.start<video.duration)video.currentTime=track.start;
+      positioned=true;
       video.playbackRate=rates[speed];loaded();
     };
     video.ondurationchange=()=>{
@@ -134,9 +155,9 @@ window.FarmHomeMovies=(()=>{
       dimensions();loaded();controls(true);transport();
     };
     video.onplay=()=>{player.dataset.score='mute';};
-    video.ontimeupdate=video.onvolumechange=transport;
-    video.onpause=()=>{delete player.dataset.score;controls(true);transport();};
-    video.onended=()=>step?.(1,true);
+    video.onvolumechange=transport;video.ontimeupdate=()=>{remember();transport();};
+    video.onpause=()=>{remember(true);delete player.dataset.score;controls(true);transport();};
+    video.onended=()=>{forget();positioned=false;step?.(1,true);};
     video.onerror=()=>{if(url)failed();};
     at('back').onclick=()=>handleBack();
     function jump(direction){
@@ -261,9 +282,9 @@ window.FarmHomeMovies=(()=>{
       get disposed(){return disposed;}};
     return movie;
   }
-  function inline(stage,track,url,ready,failed){
+  function inline(stage,track,url,ready,failed,identity=track.source){
     const movie=create(stage,{audio:url.endsWith('.mp3'),track,ready,failed});
-    movie.load(track.title,url);
+    movie.load(track.title,url,url,identity);
     return movie;
   }
   return {create,inline,stamp};

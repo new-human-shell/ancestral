@@ -115,6 +115,10 @@ def run(browser):
         step(530)
         assert ev('modal.open')
         step(1300)
+        if ride<2:
+            assert ev("FarmTowns.guiding==='edmonton'&&modal.open")
+            click('[data-choice=keep-route]' if ride==0 else '[data-choice=stop-route]')
+            assert ev('FarmTowns.guiding')==('edmonton' if ride==0 else '')
         assert ev("!modal.open && FarmGame.inspect().area==='airport' && FarmTowns.key==='austin'")
     ev("FarmTowns.walk('boone')")
     step(300)

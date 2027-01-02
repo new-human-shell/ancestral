@@ -301,3 +301,11 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
 #farm-self-return canvas{width:36px;height:24px;image-rendering:pixelated;pointer-events:none}
 #farm-self-return[hidden],.cartridge #farm-self-return{display:none!important}
 #farm-self-return:active{transform:translateY(2px)}
+
+/* The two grids share their real button and hit-box size. Keep the centre keys clear. */
+.farm-deck[data-size=small]{--key:clamp(33px,9vw,42px)}
+.farm-deck[data-size=large]{--key:min(calc((100vw - 84px) / 6),clamp(48px,13vw,60px))}
+@media(max-height:510px) and (orientation:landscape){
+  .farm-deck[data-size=small]{--key:clamp(31px,9vh,38px)}
+  .farm-deck[data-size=large]{--key:clamp(40px,13vh,53px)}
+}

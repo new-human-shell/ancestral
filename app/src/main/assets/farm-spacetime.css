@@ -17,6 +17,10 @@
 #st [data-st=at] {display:flex;align-items:center;justify-content:center;gap:6px;background:#88e5ce;color:#212448;box-shadow:inset 0 3px #c6ffdf,inset 0 -4px #498b92;font-size:18px;line-height:1;padding:2px 5px}
 #st [data-st=at]:disabled {opacity:.5;cursor:default}
 #st [data-st=set-at] {padding-inline:9px}
+#st [data-st=bookmarks] {color:#ffd166;min-width:36px}
+.st-names {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:6px 0}
+.st-names input,.st-names button {min-width:0;overflow-wrap:anywhere;font:20px/1.12 var(--farm-pixel)}
+.st-names input {background:#fff5de;border:2px solid #a2673b;padding:7px}
 #st [data-st=reset-at] {color:#a7e9df}
 @media(max-width:380px){
   #st [data-st=set-at],#st [data-st=reset-at]{font-size:18px;padding-inline:4px}

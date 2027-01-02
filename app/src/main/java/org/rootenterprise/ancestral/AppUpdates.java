@@ -68,11 +68,16 @@ final class AppUpdates {
     }
 
     private void report(String step, String current, String next) {
+        report(step, current, next, 0, -1, "");
+    }
+
+    private void report(String step, String current, String next, int received, int total, String notes) {
         host.runOnUiThread(() -> {
             if (!"downloading".equals(step)) busy = false;
             if (!active()) return;
             view.evaluateJavascript("window.FarmUpdates?.reply(" + JSONObject.quote(step) + ","
-                + JSONObject.quote(current) + "," + JSONObject.quote(next) + ")", null);
+                + JSONObject.quote(current) + "," + JSONObject.quote(next) + "," + received + "," + total
+                + "," + JSONObject.quote(notes) + ")", null);
         });
     }
 
@@ -148,7 +153,7 @@ final class AppUpdates {
             if (confirmed) {
                 String before = current, after = version;
                 host.runOnUiThread(() -> launch(permission, before, after));
-            } else report(permission ? "ready" : "permission", current, version);
+            } else report(permission ? "ready" : "permission", current, version, 0, -1, releaseNotes(file));
         } catch (Publishing pending) {
             report("publishing", current, "");
         } catch (Exception e) {
@@ -156,6 +161,25 @@ final class AppUpdates {
         } finally {
             if (localHash != null) localHash.cancel(true);
         }
+    }
+
+    // Only read the description inside a verified package. Old packages may
+    // lack this optional entry. Its absence must never prevent an install.
+    private String releaseNotes(File apk) {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apk)) {
+            java.util.zip.ZipEntry entry = zip.getEntry("assets/ancestral-checkpoint.json");
+            if (entry == null || entry.getSize() < 1 || entry.getSize() > 98304) return "";
+            try (InputStream in = zip.getInputStream(entry)) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                byte[] chunk = new byte[4096];
+                int n;
+                while ((n = in.read(chunk)) != -1) {
+                    if (bytes.size() + n > 98304) return "";
+                    bytes.write(chunk, 0, n);
+                }
+                return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+            }
+        } catch (IOException ignored) { return ""; }
     }
 
     private JSONObject download(PackageInfo me, JSONObject item, File file) throws Exception {
@@ -166,7 +190,7 @@ final class AppUpdates {
             String version = item.getString("versionName");
             try (FileOutputStream out = new FileOutputStream(temp)) {
                 fetch(APK, new DigestOutputStream(out, sha), MAX_APK,
-                    () -> report("downloading", me.versionName, version));
+                    (done, total) -> report("downloading", me.versionName, version, done, total, ""));
                 out.getFD().sync();
             }
             // The APK and catalog can change between requests. Refresh
@@ -316,7 +340,9 @@ final class AppUpdates {
         }
     }
 
-    private void fetch(String url, OutputStream out, int limit, Runnable progress) throws IOException {
+    private interface Progress { void bytes(int received, int total); }
+
+    private void fetch(String url, OutputStream out, int limit, Progress progress) throws IOException {
         HttpsURLConnection c = connect(url, APK.equals(url));
         try {
             int status = c.getResponseCode();
@@ -324,16 +350,17 @@ final class AppUpdates {
             try (InputStream in = c.getInputStream()) {
                 byte[] buffer = new byte[32768];
                 long last = SystemClock.elapsedRealtime();
-                int n;
+                int n, received = 0, total = c.getContentLength();
                 while ((n = in.read(buffer)) != -1) {
                     if (worker.isShutdown() || (limit -= n) < 0) throw new IOException();
                     out.write(buffer, 0, n);
                     // A healthy slow download can outlast the WebView watchdog.
                     // Extend it only when new bytes have actually arrived.
                     long now = SystemClock.elapsedRealtime();
-                    if (progress != null && now - last >= 60_000) {
+                    received += n;
+                    if (progress != null && (now - last >= 400 || received == total)) {
                         last = now;
-                        progress.run();
+                        progress.bytes(received, total);
                     }
                 }
             }

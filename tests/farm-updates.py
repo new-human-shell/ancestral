@@ -287,7 +287,7 @@ def native(browser, ios):
         assert page.evaluate('!modal.open && FarmUpdates.ready()')
         page.locator('#farm-settings').click()
         quick=page.locator('[data-kit-action=install-update]')
-        expect(quick).to_have_text('Install update · 1.0.1')
+        expect(quick).to_have_text('Update All · 1.0.1')
         assert page.evaluate('traces') == ['metered']
         quick.click()
         assert page.evaluate('traces') == ['metered','install']
@@ -331,7 +331,7 @@ def native(browser, ios):
         messages('check')
         page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1');FarmUpdates.resume()")
         expect(status).to_contain_text('iOS will ask you to confirm')
-        expect(install).to_have_text('Install update')
+        expect(install).to_have_text('Update All')
         expect(page.locator('#modal')).not_to_contain_text('Android')
         expect(page.locator('#modal')).not_to_contain_text('IPA')
         messages()  # A verified release never opens the installer on its own.

@@ -1891,7 +1891,7 @@ function makeDialog(){
   document.body.append(dialog);
   window.FarmConnections?.addMic($('ask'));
   if(typeof window.NativeCapabilities?.openSuiteUpdates==='function'){
-    const updates=B('App updates',()=>window.NativeCapabilities.openSuiteUpdates(),'ws-link');
+    const updates=B('Update All',()=>window.NativeCapabilities.openSuiteUpdates(),'ws-link');
     updates.id='ws-app-updates';
     $('source').before(updates);
   }

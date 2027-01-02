@@ -635,6 +635,23 @@ window.FarmFaces=(()=>{
           };
         }
         if(id==='jason')FarmSunrise.current(profilePage);
+        // Only a roster role or its assigned cast ID can link Faces to a chat.
+        // A matching name or look-alike must never choose the recipient.
+        if(canConnect()&&window.FarmWhat){
+          const role=FarmTogether.members().find(r=>r!==FarmFamilyKeys.seat()&&(r===id||FarmJoin.castId(r)===id));
+          if(role){
+            const chat=document.createElement('button');
+            chat.type='button';chat.textContent='What?';chat.dataset.faceChat=role;
+            chat.setAttribute('aria-label','Chat with '+titleFor(id)+' in What?');
+            chat.onclick=()=>{
+              if(!canConnect()||!FarmTogether.members().includes(role)||
+                 (role!==id&&FarmJoin.castId(role)!==id))return;
+              FarmNavigation.push();
+              FarmWhat.open({role,name:titleFor(id)});
+            };
+            profilePage.querySelector('.faces-banner').after(chat);
+          }
+        }
         if(record)offerEdit(id,record);
         else if(canConnect())read(id,profilePage);
         if(FarmSixChurch.admin()&&ids.includes(id)){

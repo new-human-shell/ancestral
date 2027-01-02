@@ -72,10 +72,13 @@ def run(browser):
     back('.pocket-main')
 
     tap('[data-app=system]')
+    assert p.evaluate("modal.dataset.kind==='farm-kit' && document.querySelector('#kit-panel').dataset.page==='settings'")
+    p.tap('[data-kit-action=device]')
     tap('[data-system=game]')
     tap('[data-system=guide]')
     back('[data-option=pad]', 'device')
     back('[data-system=game]', 'escape')
+    back('[data-kit-action=device]')
     back('.pocket-main')
     tap('[data-app=spacetime]')
     tap('[data-st=folders]')

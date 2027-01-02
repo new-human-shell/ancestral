@@ -158,7 +158,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         # Upon disconnect, the follower should find only the local Ramya at home.
         r.evaluate("FarmDay.previewMoment(Date.UTC(2026,11,14,12,10)/60000);FarmGame.visitPlace('panera');FarmTogether.flush()")
         until(a,"FarmGame.presence().place==='panera'&&FarmDay.time().minutes===730")
-        # The same name stays on the picker and trail through both transitions.
+        # Keep the name on the picker. Only mark the trail while following the local character.
         a.evaluate("""()=>{
           window.trailNotes=[];
           const note=FarmGame.note;
@@ -177,7 +177,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         assert row.inner_text()=='Follow Ramya'
         r.evaluate("FarmTogether.background()")
         until(a,"FarmFollow.zombie&&FarmFollow.target==='ramya'&&!FarmTogether.pose('ramya')")
-        assert chip.inner_text()=='Following Ramya ×'
+        assert chip.inner_text()=='Following Ramya · Offline ×'
         assert not a.evaluate('trailNotes'),a.evaluate('trailNotes')
         assert a.evaluate("FarmGame.presence().place==='rabbit'&&FarmGame.inspect().actors.filter(x=>x.role==='ramya'&&!x.id.startsWith('porch:')).length===1")
         assert row.inner_text()=='Follow Ramya'

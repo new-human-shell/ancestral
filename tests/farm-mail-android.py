@@ -248,7 +248,9 @@ class Probe{
             java.util.TreeSet<Long> same=new java.util.TreeSet<>(java.util.Arrays.asList(41L,43L));
             WhatAlerts.update(host,token,same);
             assert nm.count==before+2;
+            assert PendingIntent.last.getAction().endsWith(".43");
             WhatAlerts.tap(host,PendingIntent.last);
+            assert WhatAlerts.openedMessage()==43;
             assert WhatAlerts.foreground(host,view,self,43,true,false,"[43]");
             assert !nm.tags.contains("what-alerts.41")&&nm.tags.contains("what-alerts.43");
             assert !WhatAlerts.foreground(host,view,self,43,true,false,"[43]");
@@ -257,6 +259,8 @@ class Probe{
             WhatAlerts.update(host,token,new java.util.TreeSet<>(java.util.Arrays.asList(43L,4294967339L)));
             assert nm.tags.contains("what-alerts.4294967339")&&nm.tags.contains("what-alerts.43");
             assert nm.count==before+3;
+            WhatAlerts.tap(host,PendingIntent.last);
+            assert WhatAlerts.openedMessage()==4294967339L;
             WhatAlerts.foreground(host,view,self,0,false,false,"[]");
             assert !nm.posted;
             WhatAlerts.foreground(host,view,self,4294967340L,true,false,"[4294967340]");

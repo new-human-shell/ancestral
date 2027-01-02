@@ -52,9 +52,44 @@ def run(browser):
         p.clock.run_for(200)
         assert ev('FarmLife.role') == role
 
+    # A device can already have round one, including typed notes on skipped questions.
+    old_key = 'ancestral.admin-questions.v1.jason'
+    legacy = ev("""key=>{
+      const answers=Object.fromEntries(FarmAdminPreviousQuestions.slice(0,36).map(
+        (row,i)=>[row.id,{choice:1,note:'Past note '+i}]));
+      answers[FarmAdminPreviousQuestions[36].id]={note:'Private skipped note'};
+      const raw=JSON.stringify({answers,extra:[]});
+      localStorage.setItem(key,raw);
+      return raw;
+    }""",old_key)
+    assert ev("""()=>{
+      const current=FarmAdminQuestions, past=FarmAdminPreviousQuestions;
+      return current.length===50&&new Set([...current,...past].map(q=>q.id)).size===100&&
+        current.every(q=>q.why&&q.grug&&q.grug!==q.q&&q.q.endsWith('?')&&q.grug.endsWith('?')&&
+          q.options.length>=2&&new Set(q.options).size===q.options.length);
+    }""")
     phone()
     check(0)
     original = question.inner_text()
+    assert p.is_checked('#aq-grug') and original == ev('FarmAdminQuestions[0].grug')
+    assert p.inner_text('.aq-why') == ev('FarmAdminQuestions[0].why')
+    note.fill('In progress')
+    choices = p.locator('[data-aq-option]').all_inner_texts()
+    p.tap('#aq-grug')
+    assert question.inner_text() == ev('FarmAdminQuestions[0].q')
+    assert note.input_value() == 'In progress'
+    assert p.locator('[data-aq-option]').all_inner_texts() == choices
+    p.tap('#aq-list')
+    assert p.locator('.aq-prompt').all_inner_texts() == ev('FarmAdminQuestions.map(q=>q.q)')
+    p.tap('#aq-grug')
+    assert p.locator('.aq-prompt').all_inner_texts() == ev('FarmAdminQuestions.map(q=>q.grug)')
+    p.tap('#aq-past')
+    assert p.locator('.aq-past').count() == 36
+    assert p.locator('.aq-past b').first.inner_text() == ev('FarmAdminPreviousQuestions[0].options[1]')
+    assert 'Past note 0' in p.inner_text('#aq') and 'Private skipped note' not in p.inner_text('#aq')
+    ev('window.handleBack()')
+    p.tap('[data-aq-index="0"]')
+    note.fill('')
     prediction, choice = (button.locator('.aq-label').inner_text() for button in (first, second))
     assert original and prediction and choice and prediction != choice
     p.tap('#aq-skip')
@@ -86,7 +121,7 @@ def run(browser):
     answer(31)
     check(32)
 
-    p.reload()
+    p.reload(wait_until='domcontentloaded', timeout=30000)
     p.clock.run_for(250)
     ev("""() => {
       window.drafts=[];
@@ -103,6 +138,8 @@ def run(browser):
     draft, = ev('drafts')
     assert draft['subject']
     body = draft['body']
+    assert 'Past note' not in body and '[what-alert]' not in body and 'Private skipped note' not in body
+    assert ev('key=>localStorage.getItem(key)', old_key) == legacy
     for part in ('32 answered', '18 remaining', original, 'Prediction (1): '+prediction,
                  'Answer 2: '+choice, comment):
         assert part in body, (part, body[:800])
@@ -117,6 +154,9 @@ def run(browser):
     phone()
     check(0)
     assert note.input_value() == ''
+    p.tap('#aq-list')
+    assert not p.locator('#aq-past').count()
+    ev('window.handleBack()')
     first.tap()
     check(1)
     switch('ramya', 'ramya')

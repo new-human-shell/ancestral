@@ -102,16 +102,30 @@ window.FarmSanDiego=(()=>{
       b.onclick=()=>find(key,from);
     }
   }
-  function speak(line,root){
+  const animals={
+    bunny:['Rabbit','兔子'],puppy:['Puppy','小狗'],kitty:['Kitten','小猫'],piglet:['Piglet','小猪'],
+    elephant:['Elephant','大象'],panda:['Red panda','小熊猫'],giraffe:['Giraffe','长颈鹿'],
+    rhino:['Rhinoceros','犀牛'],fox:['Fox','狐狸']
+  };
+  const species={peppa:'piglet',george:'piglet',bluey:'puppy',bingo:'puppy',judy:'bunny',nick:'fox'};
+  function speak(line,root,mandarin=''){
     const spoken=line.replace(' (象)','').replaceAll('Xiang','Shyahng');
-    const quiet=()=>{root.querySelector('.zoo-voice').textContent='No English voice is available on this device.';};
-    if(window.AncestralNative?.speakZoo)return AncestralNative.speakZoo(spoken);
-    const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^en\b/i.test(v.lang));
-    if(!voice||!window.SpeechSynthesisUtterance)return quiet();
-    const msg=new SpeechSynthesisUtterance(spoken);
-    msg.voice=voice;msg.lang=voice.lang;msg.rate=.88;
-    msg.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))quiet();};
-    speechSynthesis.cancel();speechSynthesis.speak(msg);
+    const status=root.querySelector('.zoo-voice');
+    status.textContent='';
+    if(window.AncestralNative?.speakZoo)return AncestralNative.speakZoo(spoken+(mandarin?' · '+mandarin:''));
+    const voices=window.speechSynthesis?.getVoices()||[];
+    window.speechSynthesis?.cancel();
+    function say(words,lang,pattern){
+      const voice=voices.find(v=>v.localService&&pattern.test(v.lang));
+      const quiet=()=>{status.textContent='No offline '+lang+' voice is available on this device.';};
+      if(!voice||!window.SpeechSynthesisUtterance)return quiet();
+      const msg=new SpeechSynthesisUtterance(words);
+      msg.voice=voice;msg.lang=voice.lang;msg.rate=.88;
+      msg.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))quiet();};
+      speechSynthesis.speak(msg);
+    }
+    say(spoken,'English',/^en\b/i);
+    if(mandarin)say(mandarin,'Mandarin',/^(?:zh(?:[-_]Hans)?[-_]CN|cmn|zh[-_]Hans|zh$)/i);
   }
   function use(o){
     if(o.id==='book')return book(o.sanDiego);
@@ -119,6 +133,7 @@ window.FarmSanDiego=(()=>{
     const entry=o.sanDiego===park?safari[key]:null;
     const alias=entry?'Also known in some circles as a '+entry.alias+'.':'';
     const hello=entry?entry.hello:greeting;
+    const [english,mandarin]=animals[species[key]||key];
     if(!seen.includes(key)){
       seen.push(key);set('zooStamps',seen);
       if(seen.length===keys.length)FarmLife.event('san-diego-stamps','Luna’s stamp book is full. Fifteen friends at the zoo!');
@@ -134,12 +149,14 @@ window.FarmSanDiego=(()=>{
     // Warm up the list on browsers that enumerate installed voices asynchronously.
     if(!window.AncestralNative?.speakZoo)window.speechSynthesis?.getVoices();
     const root=show(o.label,'<button type="button" class="zoo-play" aria-label="'+escAttr(action)+'">'+canvas(158,79,o.label)+'</button>'+
+      '<button type="button" class="zoo-name" aria-label="Hear '+english+' in English and Mandarin">▶ '+english+' · <span lang="zh-CN">'+mandarin+'</span></button>'+
       (entry?'<p class="zoo-alias">'+esc(alias)+'</p>':'')+
       '<p class="zoo-line" aria-live="polite">'+esc(hello)+'</p><small class="zoo-voice" role="status"></small>',[
-        [action,play,'play'],['Listen',()=>speak(entry?alias+' '+hello:hello,root),'listen'],
+        [action,play,'play'],['Listen',()=>speak((!beat&&entry?alias+' ':'')+root.querySelector('.zoo-line').textContent,root),'listen'],
         ['★ Stamps '+seen.length+'/'+keys.length,()=>book(o.sanDiego),'book'],['Back to the trail',closeModal,'leave']
       ],'zoo');
     root.querySelector('.zoo-play').onclick=play;
+    root.querySelector('.zoo-name').onclick=()=>speak(english,root,mandarin);
     const draw=FarmSanDiegoArt.portrait(key,o.sanDiego);
     animate(root,(brush,n,d)=>{frame=n;draw(d,brush,n,beat,n-start);},75);
   }

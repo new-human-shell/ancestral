@@ -115,3 +115,10 @@
 @media(orientation:portrait){
  .video-slot:has(.movie-tall),.mix-live .mix-record .mix-stage:has(.movie-tall){height:min(60dvh,calc(100dvh - 260px))}
 }
+
+.reel .movie-tools :is(button[data-movie=restart],button[data-version=original]){
+  position:absolute;top:50%;transform:translateY(-50%);left:6px;width:auto;min-height:34px;
+  padding:4px 9px;border-radius:5px;font:600 13px/1.1 system-ui;background:#111b;pointer-events:auto
+}
+.reel .movie-tools button[data-version=original]{left:auto;right:6px}
+.reel .movie-tools button[data-movie=restart][hidden]{display:none}

@@ -4,7 +4,7 @@
 window.FarmKit=(()=>{
   const {words}=FarmGrug;
   const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Discoveries',degrees:'Degrees',audio:'Sound',system:'System'};
-  const choices={text:['quick','slow','instant'],belt:['full','small'],beltRows:['1','2','3'],pad:['right','left'],glasses:FarmGlasses.modes,angryGuide:['off','on']};
+  const choices={text:['quick','slow','instant'],belt:['full','small'],beltRows:['1','2','3'],pad:['right','left'],size:['regular','small','large'],glasses:FarmGlasses.modes,angryGuide:['off','on']};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const schools=[
     {id:'boone',award:'Bachelor’s degree',where:'Appalachian State University',place:'Boone',at:20090531,date:'May 2009',color:'#bb7430'},
@@ -27,7 +27,10 @@ window.FarmKit=(()=>{
   // degree eligibility, but does not erase a stamp from another visit.
   function applyPad(){
     const controls=document.querySelector('.farm-deck');
-    if(controls)controls.classList.toggle('kit-left',option('pad')==='left');
+    if(controls){
+      controls.classList.toggle('kit-left',option('pad')==='left');
+      if(controls.dataset.size!==option('size'))controls.dataset.size=option('size');
+    }
   }
   function record(area,t){
     applyPad();
@@ -240,7 +243,7 @@ window.FarmKit=(()=>{
         if(current()===v)return;
         change(v);refresh();
         if(k==='belt')FarmYard.preference();
-        if(k==='pad')applyPad();
+        if(k==='pad'||k==='size')applyPad();
       },labels[v]||v[0].toUpperCase()+v.slice(1));
       if(k==='glasses')btn.prepend(FarmGlasses.preview(v));
       btn.dataset.option=k;btn.dataset.value=v;group.append(btn);
@@ -296,6 +299,7 @@ window.FarmKit=(()=>{
   function controlRows(panel){
     switcher(panel,'text',words('How fast words appear','Dialogue speed'),'speech',['slow','quick','instant']);
     beltRows(panel);
+    switcher(panel,'size','D-pad & buttons','pad',['small','regular','large']);
     if(canGuide())switcher(panel,'angryGuide',words('Show aim in fling games','Angry BTS & Family Fling · Aim guide'),'aim',choices.angryGuide);
     switcher(panel,'glasses',words('Spot robots','They Live glasses'),'glasses',choices.glasses);
     const glasses=panel.lastElementChild;
@@ -315,7 +319,7 @@ window.FarmKit=(()=>{
     update.refresh=showUpdate;
     showUpdate();panel.append(update);
     const mode=el('label','kit-grug');
-    mode.innerHTML='<input id="kit-grug" type="checkbox"> Grug <small></small>';
+    mode.innerHTML='<input id="kit-grug" type="checkbox"> Grug · Talk simple <small></small>';
     mode.lastChild.textContent=words('Simple words everywhere','Use plain language across Ancestral');
     panel.append(mode);
     FarmGrug.bind(mode.firstChild,()=>{
@@ -323,6 +327,7 @@ window.FarmKit=(()=>{
       settings(panel,t);
       panel.querySelector('#kit-grug').focus({preventScroll:true});
     });
+    panel.append(action('Device settings',()=>FarmSystem.open(),'device','system'));
     if(!FarmLife.visiting)postcard(panel,t);
     actions(panel,action(words('How to play','Controls'),()=>Homestead.controls(),'guide','pad'),
       !window.FarmNameless?.active&&action(words('Old messages','Message history'),()=>FarmMail.open(),'mail','mail'));
@@ -412,8 +417,8 @@ window.FarmKit=(()=>{
         action('Update All',()=>FarmUpdates.open(),'updates','star'));
       return;
     }
-    panel.append(action(words('System','System settings'),()=>FarmSystem.open(),'system','system'));
-    actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),
+    panel.append(action('Device settings',()=>FarmSystem.open(),'system','system'));
+    actions(panel,action('Update All',()=>FarmUpdates.open(),'updates','star'),
       !FarmLife.visiting&&action(words('Save or open','Save / load'),()=>FarmSave.menu(),'save-file','journal'));
     updateWifiRow(panel);
     if(!FarmLife.visiting)panel.append(action('Home & projects',()=>FarmAdmin.open('home'),'admin','family'));

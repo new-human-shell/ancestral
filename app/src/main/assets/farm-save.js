@@ -1,5 +1,5 @@
 // A portable checkpoint of the game, never a dump of device storage.
-// Keys are computed here, not taken from the file. Keep family backups separate.
+// Keys are computed here, not taken from the file. The combined export is an explicit choice.
 'use strict';
 window.FarmSave=(()=>{
   const {show,text,fine}=FarmPage, limit=2000000, fields=['story','coins','pantry','refill'];
@@ -11,7 +11,8 @@ window.FarmSave=(()=>{
   function menu(){
     if(!canUse())return toast('Return to your farm to save or load a game.');
     show('Save / load game',text(FarmGame.inspect().place+' · '+FarmPocket.date()),[
-      ['Save to a file',write,'export-game','Includes your journal and pictures. Keep the file private.'],
+      ['Back up game & family',()=>write(true),'export-both','One private file with your world, family profiles, notes, ideas and tasks.'],
+      ['Save game only',()=>write(),'export-game','Includes your journal and pictures. Keep the file private.'],
       ['Load from a file',()=>native?.importBackup?native.importBackup():$('#backup-file').click(),'import-game','Choose a file to preview first.'],
       undo&&['Undo last load',()=>confirmUndo(),'undo-load','Available until you close the game.'],
       ['Save on this device','save-world','shelves','Keep up to three copies of your story.']],'transfer');
@@ -53,13 +54,14 @@ window.FarmSave=(()=>{
     for(let i=0;i<s.length;i++)n=(Math.imul(n,31)+s.charCodeAt(i))>>>0;
     return n;
   }
-  function write(){
+  function write(both=false){
     if(!canUse())return;
     try{
       const p=FarmLife.profile,k=keys(p),book=portableBook();
       const get=id=>JSON.parse(localStorage.getItem(k[id])||'null');
       const data={at:new Date().toISOString(),role:FarmLife.role,story:!!p.story,point:point(),
         book,friends:get('friends'),career:get('career'),mail:get('mail'),bed:FarmNight.bedState(),farm:supplies(state.farm)};
+      if(both)data.family=state;
       const json=JSON.stringify({ancestralGame:1,data,check:check(data)});
       if(!fits(json))return toast('This game exceeds the 2 MB file limit. Use a local shelf for now.');
       if(native?.exportBackup)return native.exportBackup(json);
@@ -91,9 +93,14 @@ window.FarmSave=(()=>{
   function receive(file){
     if(!canUse()||!valid(file))return toast('Choose an intact Ancestral game file. Nothing was changed.');
     const d=file.data,name=FarmLife.names[d.role]||'Your farm';
-    show('Load this game?',text(name+' · '+new Date(d.at).toLocaleString()+'\n'+(d.book.journal||[]).length+' journal entries · Luna at '+(d.book.age||3))+
+    let family;
+    if(Object.hasOwn(d,'family')){
+      try{family=normalize(d.family);}catch{return toast('Invalid family data. Nothing was changed.');}
+    }
+    show(family?'Restore game & family?':'Load this game?',text(name+' · '+new Date(d.at).toLocaleString()+'\n'+(d.book.journal||[]).length+' journal entries · Luna at '+(d.book.age||3))+
+      (family?text('Also replaces family profiles, private notes, ideas and tasks with the copy for '+family.profile.name+' ('+family.members.length+' family members).'):'')+
       fine('This replaces your saved game on this device. You can undo it until you close the game. Only load files you trust.'),[
-      ['Load game',()=>load(d),'confirm-load'],['Cancel',cancel,'cancel-load']],'transfer-confirm');
+      ['Load game',()=>load(d,family),'confirm-load'],['Cancel',cancel,'cancel-load']],'transfer-confirm');
   }
   function place(p){
     FarmDay.restoreClock(p);
@@ -111,7 +118,10 @@ window.FarmSave=(()=>{
     for(const [key,raw] of snapshot.entries)localStorage.removeItem(key);
     for(const [key,raw] of snapshot.entries)if(raw!==null)localStorage.setItem(key,raw);
     FarmNight.resumeBed(snapshot.bed);
-    updateFarm(snapshot.farm);
+    if(snapshot.family){
+      state=snapshot.family;
+      if(!save())throw Error('Family storage unavailable');
+    }else updateFarm(snapshot.farm);
     place(snapshot.point);
   }
   function updateFarm(next){
@@ -125,21 +135,24 @@ window.FarmSave=(()=>{
     return {entries:keyList.map(k=>[k,localStorage.getItem(k)]),farm:supplies(state.farm),
       point:FarmDay.position(),bed:FarmNight.bedState()};
   }
-  function transaction(keyList,run,success){
+  function transaction(keyList,run,success,both=false){
     if(!canUse())return;
     let prior;
     try{
-      prior=capture(keyList);run();success(prior);
+      prior=capture(keyList);
+      if(both)prior.family=structuredClone(state);
+      run();success(prior);
     }catch{
       try{if(prior)restore(prior);}
       catch{return toast('Storage is full. Check device storage before loading again.');}
       toast('Couldn’t load that game. Kept the previous journey.');
     }
   }
-  function load(d){
+  function load(d,family){
     // A fresh install can play a named role without creating a real contact.
-    const role=d.role&&(d.story||FarmDay.role(state.profile)!==d.role)?d.role:'';
-    const k=keys(role?Homestead.actor(role):state.profile);
+    const profile=family?.profile||state.profile;
+    const role=d.role&&(d.story||FarmDay.role(profile)!==d.role)?d.role:'';
+    const k=keys(role?Homestead.actor(role):profile);
     transaction([...Object.values(k),Homestead.storyKey],()=>{
       for(const [id,key] of Object.entries(k)){
         if(d[id]===null)localStorage.removeItem(key);
@@ -148,15 +161,19 @@ window.FarmSave=(()=>{
       if(role)localStorage.setItem(Homestead.storyKey,'file:'+role);
       else localStorage.removeItem(Homestead.storyKey);
       FarmNight.resumeBed(d.bed);
+      if(family){
+        state=family;
+        if(!save())throw Error('Family storage unavailable');
+      }
       updateFarm(supplies({version:1,...d.farm}));
       place(d.point);
-    },prior=>{undo=prior;toast('Game loaded. Undo is on the save page.');});
+    },prior=>{undo=prior;toast('Game loaded. Undo is on the save page.');},!!family);
   }
   function confirmUndo(){
     show('Undo the last load?',text('You’ll lose any progress since you loaded this game.'),[
-      ['Undo load',()=>transaction(undo.entries.map(([k])=>k),()=>restore(undo),()=>{undo=null;toast('Previous game restored.');}),'confirm-undo'],
+      ['Undo load',()=>transaction(undo.entries.map(([k])=>k),()=>restore(undo),()=>{undo=null;toast('Previous game restored.');},!!undo.family),'confirm-undo'],
       ['Cancel',cancel,'cancel']],'transfer-confirm');
   }
   FarmLife.register({transfer:menu});
-  return {menu,receive};
+  return {menu,receive,combined:()=>write(true)};
 })();

@@ -22,6 +22,7 @@ class MediaChooser extends WebChromeClient {
     private static final int PICK_MEDIA = 19;
     private static final String PHOTO_FOLDER = "application/vnd.ancestral.photo-folder";
     private static final String DOCUMENT = "*/*";
+    private static final String CALENDAR = "text/calendar";
     private static final String WHAT_PICKER =
         "!!document.querySelector('#modal[open] #wt .wt-compose input[type=file][accept=\"*/*\"]')";
     private static final String ATTACHMENT = "image/*,video/mp4,video/webm,video/quicktime";
@@ -48,6 +49,9 @@ class MediaChooser extends WebChromeClient {
         int mode = params.getMode();
         boolean attachment = mode == FileChooserParams.MODE_OPEN && types != null
             && (Arrays.equals(types, ATTACHMENT.split(",")) || (types.length == 1 && ATTACHMENT.equals(types[0])));
+        boolean calendar = mode == FileChooserParams.MODE_OPEN && types != null &&
+            (Arrays.equals(types, new String[]{".ics", CALENDAR}) || types.length == 1 &&
+                (CALENDAR.equals(types[0]) || ".ics".equals(types[0]) || ".ics,text/calendar".equals(types[0])));
         // WebView versions can reduce a wildcard accept list to an empty list.
         // Require the open What? composer that received the server's upload grant.
         boolean document = mode == FileChooserParams.MODE_OPEN && types != null &&
@@ -56,11 +60,11 @@ class MediaChooser extends WebChromeClient {
             ("video/*".equals(types[0]) || "image/*".equals(types[0]) || "audio/*".equals(types[0])
                 || (PHOTO_FOLDER.equals(types[0]) && mode == FileChooserParams.MODE_OPEN_MULTIPLE));
         if (view != web || !atHome() || pending != null || params.isCaptureEnabled()
-                || (!attachment && !media && !document)
+                || (!attachment && !media && !document && !calendar)
                 || (mode != FileChooserParams.MODE_OPEN && mode != FileChooserParams.MODE_OPEN_MULTIPLE))
             return false;
         pending = callback;
-        mime = document ? DOCUMENT : attachment ? ATTACHMENT : types[0];
+        mime = document ? DOCUMENT : attachment ? ATTACHMENT : calendar ? CALENDAR : types[0];
         multiple = mode == FileChooserParams.MODE_OPEN_MULTIPLE;
         if (document) {
             web.evaluateJavascript(WHAT_PICKER, allowed -> {
@@ -96,6 +100,14 @@ class MediaChooser extends WebChromeClient {
                     != PackageManager.PERMISSION_GRANTED) return false;
             if (DOCUMENT.equals(prefix)) return true;
             String type = host.getContentResolver().getType(uri);
+            if (CALENDAR.equals(prefix)) {
+                if (!CALENDAR.equalsIgnoreCase(type)) return false;
+                try (Cursor row = host.getContentResolver().query(uri, new String[]{Document.COLUMN_SIZE}, null, null, null)) {
+                    if (row == null || !row.moveToNext() || row.isNull(0)) return false;
+                    long bytes = row.getLong(0);
+                    return bytes > 0 && bytes <= 5_000_000;
+                }
+            }
             if (ATTACHMENT.equals(prefix))
                 return type != null && (type.startsWith("image/") || "video/mp4".equals(type)
                     || "video/webm".equals(type) || "video/quicktime".equals(type));
@@ -161,7 +173,7 @@ class MediaChooser extends WebChromeClient {
         ValueCallback<Uri[]> callback = pending;
         boolean many = multiple;
         boolean folder = PHOTO_FOLDER.equals(mime);
-        String prefix = folder ? null : (ATTACHMENT.equals(mime) || DOCUMENT.equals(mime))
+        String prefix = folder ? null : (ATTACHMENT.equals(mime) || DOCUMENT.equals(mime) || CALENDAR.equals(mime))
             ? mime : mime.substring(0, mime.length() - 1);
         new Thread(() -> {
             Uri[] files = folder ? inFolder(data) : selected(data, prefix, many);
@@ -174,6 +186,8 @@ class MediaChooser extends WebChromeClient {
                 callback.onReceiveValue(active ? files : null);
                 if (active && folder && files == null)
                     Toast.makeText(host, "No readable photos in this folder.", Toast.LENGTH_SHORT).show();
+                if (active && CALENDAR.equals(prefix) && files == null)
+                    Toast.makeText(host, "Choose a readable .ics file up to 5 MB.", Toast.LENGTH_SHORT).show();
             };
             host.runOnUiThread(() -> {
                 if (pending == callback && batch != null && atHome()) batch.deliver(deliver);

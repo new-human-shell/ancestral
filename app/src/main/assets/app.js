@@ -419,8 +419,8 @@ function settingsPanels(){
 function familyBackup(){
  const {words}=FarmGrug;
  return `<p class="muted details">${words('Save your family, private notes, ideas and tasks in one file. Keep it somewhere safe.','Export your profiles, private notes, ideas and tasks. Store the backup in a safe place.')}</p>
- <div class="actions">${btn(words('Save a copy','Export backup'),'export-backup','','green')}${btn('Restore backup','import-backup')}</div>
- <details class="project-fold"><summary>${words('Moving to a new phone?','Transferring to a new device')}</summary><p class="muted details">${words('For your game, use Game saves. For your inbox, open Messages and tap Show recovery key. Keep that key private.','Transfer your world separately with Game saves. Before switching devices, open Messages and choose Show recovery key to keep access to your inbox. Keep the key private.')}</p></details>`
+ <div class="actions">${FarmGame.isOpen()&&!FarmLife.visiting?btn('Back up game & family','export-combined','','green'):''}${btn(words('Save just my family','Export family only'),'export-backup','','green')}${btn('Restore backup','import-backup')}</div>
+ <details class="project-fold"><summary>${words('Moving to a new phone?','Transferring to a new device')}</summary><p class="muted details">${words('To move both, tap Back up game & family in Game saves. For your inbox, open Messages and tap Show recovery key. Keep that key private.','Game saves can export your world and family together. Before switching devices, open Messages and choose Show recovery key to keep access to your inbox. Keep the key private.')}</p></details>`
 }
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
@@ -719,7 +719,7 @@ function deletePerson(id){const p=getPerson(id);if(!p||id==='self')return;confir
 function deleteProject(id){const p=project(id);if(p)confirmBox('Delete idea?',p.title+' and its tasks will be removed.',()=>{state.projects=state.projects.filter(p=>p.id!==id);save();FarmFamilyIdeas.queue();navigate('ideas');toast('Idea removed')},'Delete')}
 function deleteTask(pId,tId){const p=project(pId);if(p)confirmBox('Delete task?','This next step will be removed.',()=>{p.tasks=p.tasks.filter(t=>t.id!==tId);save();render();toast('Task removed')},'Delete')}
 function exportBackup(){const data=JSON.stringify(state,null,2);if(native?.exportBackup)native.exportBackup(data);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='ancestral-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded')}}
-window.receiveBackup=json=>{let restored;try{const parsed=JSON.parse(json);if(parsed?.ancestralContacts||modal.open&&modal.dataset.kind==='life-cards')return FarmCards.receive(parsed);if(modal.open&&modal.dataset.kind==='life-transfer')return FarmSave.receive(parsed);if(parsed?.ancestralGame)return toast('Open Save / load game from the farm clock.');if(parsed?.ancestralKeepsakes===1)return FarmLetterbox.receive(parsed);if(modal.open&&modal.dataset.kind==='life-letterbox')return toast('Choose a keepsake file. Open a family backup from Settings.');restored=normalize(parsed);}catch(e){toast('This file is not a valid Ancestral backup.');return}
+window.receiveBackup=json=>{let restored;try{const parsed=JSON.parse(json);if(parsed?.ancestralGame===1&&parsed.data?.family&&FarmGame.isOpen())return FarmSave.receive(parsed);if(parsed?.ancestralContacts||modal.open&&modal.dataset.kind==='life-cards')return FarmCards.receive(parsed);if(modal.open&&modal.dataset.kind==='life-transfer')return FarmSave.receive(parsed);if(parsed?.ancestralGame)return toast('Open Save / load game from the farm clock.');if(parsed?.ancestralKeepsakes===1)return FarmLetterbox.receive(parsed);if(modal.open&&modal.dataset.kind==='life-letterbox')return toast('Choose a keepsake file. Open a family backup from Settings.');restored=normalize(parsed);}catch(e){toast('This file is not a valid Ancestral backup.');return}
  confirmBox('Restore this homestead?','Replace local data with '+restored.members.length+' family members and '+restored.projects.length+' ideas? Game money stays on this device. Export your current data first if you want to keep it.',()=>restoreFamily(restored),'Restore');
 };
 function restoreFamily(restored){
@@ -768,7 +768,7 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
   if(b?.closest('.form-foot')&&(b.closest('#editor')?.parentForm?.()||FarmNavigation.pop()||FarmAdmin.backToSettings()))break;
   if(!window.FarmDevices?.inviteBack())closeModal();
   break;
- case 'export-backup':exportBackup();break;case 'import-backup':native?.importBackup?native.importBackup():$('#backup-file').click();break;
+ case 'export-combined':FarmSave.combined();break;case 'export-backup':exportBackup();break;case 'import-backup':native?.importBackup?native.importBackup():$('#backup-file').click();break;
  case 'pick-contact':native?native.pickContact():toast('Contact picker unavailable here');break;
  case 'open-chat':navigate('messages',id);break;
  default:Inbox.action(act,id);

@@ -14,9 +14,9 @@ window.FarmSpaceTime=(()=>{
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=t=>t.year+'-'+pad(t.month+1)+'-'+pad(t.day);
   const hm=n=>pad(Math.floor(n/60))+':'+pad(n%60);
-  // Keep one working bookmark alongside the household's other saved visits.
+  // The one-tap @ and named bookmarks use the same save and travel checks.
   // The source is the player on the ground, never a destination in the picker.
-  function setAt(){
+  function setAt(name=''){
     if(!allowed()||!FarmGame.isOpen())return false;
     const t=FarmDay.time();
     const point={...FarmDay.position(),townId:FarmTowns.key,age:FarmYears.age(),
@@ -27,14 +27,14 @@ window.FarmSpaceTime=(()=>{
       const district=FarmLondon.here();
       point.label=FarmLondon.nodes.find(s=>s.id===district)?.name||point.label;
     }
-    const saved=FarmLife.set('visitsByAge',{...FarmLife.get('visitsByAge',{}),'@':point});
+    const saved=FarmLife.merge({visitsByAge:{...FarmLife.get('visitsByAge',{}),[name?'@:'+name:'@']:point}});
     if(saved)FarmGame.releaseTravelStage();
     return saved;
   }
-  function at(){
+  function at(name=''){
     if(!allowed()||!FarmGame.isOpen())return;
-    const p=FarmLife.get('visitsByAge')?.['@'];
-    if(p===undefined&&FarmLife.household){
+    const p=FarmLife.get('visitsByAge')?.[name?'@:'+name:'@'];
+    if(!name&&p===undefined&&FarmLife.household){
       const stage=FarmReturnTrip.live();
       if(stage)return {...stage,home:true,age:3,travel:true};
       const away=FarmTowns.scheduledHoliday()||FarmWilmingtonVisit.liveStay();
@@ -59,8 +59,8 @@ window.FarmSpaceTime=(()=>{
     }
     return goAt();
   }
-  function goAt(){
-    const point=at();
+  function goAt(name=''){
+    const point=at(name);
     if(!point)return false;
     FarmFollow.end();
     const before=FarmDay.position(),age=FarmYears.age();
@@ -90,6 +90,43 @@ window.FarmSpaceTime=(()=>{
     if(FarmTowns.guiding)FarmTowns.guide('');
     FarmGame.note('@ · '+point.label+' · '+hm(point.preview),4);
     return true;
+  }
+  function bookmarks(){
+    if(!allowed()||!FarmGame.isOpen())return;
+    const names=Object.keys(FarmLife.get('visitsByAge',{})).filter(key=>key.startsWith('@:')&&key.length>2).map(key=>key.slice(2));
+    const root=FarmPage.show('Saved places and times',
+      '<div class="st-names"><input maxlength="48" placeholder="Name this spot" aria-label="Bookmark name">'+
+      '<button class="life-option" type="button">Save here</button></div><small role="status" class="life-note"></small><div class="st-saved"></div>',[],'bookmarks');
+    const input=root.querySelector('input'),message=root.querySelector('small'),list=root.querySelector('.st-saved');
+    const save=()=>{
+      const name=input.value.trim();
+      if(!name){message.textContent='Give this spot a name.';return input.focus();}
+      if(Object.hasOwn(FarmLife.get('visitsByAge',{}),'@:'+name)){message.textContent='That name is taken. Try a different one.';return;}
+      if(!setAt(name)){message.textContent='Couldn’t save this spot.';return;}
+      FarmNavigation.replace();bookmarks();
+    };
+    root.querySelector('button').onclick=save;
+    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save();}};
+    message.textContent=names.length?'Tap a name to go back.':'Save today’s place and time. Reset @ leaves these bookmarks alone.';
+    for(const name of names.reverse()){
+      const point=at(name),row=document.createElement('div');
+      row.className='st-names';
+      const visit=document.createElement('button'),caption=document.createElement('small'),remove=document.createElement('button');
+      visit.type=remove.type='button';visit.className=remove.className='life-option';
+      caption.textContent=point?point.label+' · '+point.previewDate+' · '+hm(point.preview):'Unavailable';
+      visit.append(name,caption);visit.disabled=!point;
+      visit.onclick=()=>{if(!goAt(name))message.textContent='That spot is unavailable.';};
+      remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+name);
+      remove.onclick=()=>FarmPage.show('Remove bookmark?',FarmPage.text(name),[
+        ['Remove',()=>{
+          const marks={...FarmLife.get('visitsByAge',{})};
+          delete marks['@:'+name];
+          if(FarmLife.merge({visitsByAge:marks})){row.remove();FarmNavigation.pop();}
+        },'remove-bookmark'],
+        ['Cancel',()=>FarmNavigation.pop(),'cancel']
+      ]);
+      row.append(visit,remove);list.append(row);
+    }
   }
   const globe=[
     ['North America','United States','austin boone carlsbad chapel charlotte escondido greenville lajolla losangeles newyork pasadena rockyriver saltlake sandiego santabarbara seattle wilmington woodstock','USA US America'],
@@ -205,6 +242,7 @@ window.FarmSpaceTime=(()=>{
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
           <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
+          <button type="button" data-st="bookmarks" title="Name and revisit places and times" aria-label="Named bookmarks">★</button>
           <button type="button" data-st="reset-at" title="Reset @ and go home now" hidden>Reset @</button></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(initialClock)}">
         <input type="time" aria-label="Travel time" value="${hm(initialClock.minutes)}">
@@ -243,6 +281,7 @@ window.FarmSpaceTime=(()=>{
       FarmGame.summonYahweh();
     };
     const jump=get('[data-st=at]'),reset=get('[data-st=reset-at]');
+    get('[data-st=bookmarks]').onclick=bookmarks;
     function showAt(){
       const p=at();
       jump.disabled=!p;
@@ -257,7 +296,7 @@ window.FarmSpaceTime=(()=>{
     get('[data-st=set-at]').onclick=()=>{
       const saved=setAt();
       showAt();
-      msg.textContent=saved?'Saved your current place and time.':'Couldn’t save @ on this device.';
+      msg.textContent=saved?'Saved @. Tap ★ to name more spots.':'Couldn’t save @ on this device.';
     };
     jump.onclick=()=>{if(!goAt())msg.textContent='That spot is unavailable. Try setting @ again.';};
     showAt();
@@ -649,6 +688,7 @@ window.FarmSpaceTime=(()=>{
         callCloud,
         {id:'follow',name:FarmFollow.target?'Stop following':'Follow someone',hint:'Travel together.',icon:'people',visit:()=>follow.click()},
         {id:'mark',name:'Save @',hint:'Remember this place and time.',icon:'bookmark',visit:()=>get('[data-st=set-at]').click()},
+        {id:'bookmarks',name:'Named bookmarks',hint:'Save and revisit several places and times.',icon:'bookmark',visit:bookmarks},
         {id:'return',name:'Go to @',hint:'Return to your saved spot.',icon:'home',visit:()=>{if(jump.disabled)msg.textContent='Save a spot first.';else jump.click();}},
         ...(FarmLife.household?[{id:'reset-at',name:'Reset @',hint:'Clear your saved spot and go home now.',icon:'home',visit:()=>reset.click()}]:[]),
         {id:'live',name:'Return to the present',icon:'clock',visit:()=>when({stamp:'home'})},

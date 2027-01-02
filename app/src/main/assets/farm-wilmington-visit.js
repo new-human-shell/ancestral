@@ -23,7 +23,7 @@ window.FarmWilmingtonVisit=(()=>{
     return t.wilmington?{...t,...t.wilmington}:t;
   }
   const activeStay=(saved,now)=>!!(saved&&saved.profile===FarmLife.profile?.id&&
-    now>=saved.start&&now<saved.until&&!FarmLife.visiting);
+    now>=saved.start&&(saved.until==null||now<saved.until)&&!FarmLife.visiting);
   function liveStay(){
     return window.FarmTogether?.familyActive()?FarmTogether.staying():activeStay(FarmLife.get(laterKey),FarmWorld.instant());
   }
@@ -64,7 +64,7 @@ window.FarmWilmingtonVisit=(()=>{
     const t=FarmDay.time(),area=FarmGame.inspect().area;
     if(!canStay(area,t))return;
     const start=t.preview?Date.UTC(t.year,t.month,t.day,0,t.minutes):FarmWorld.instant();
-    const stay=t.wilmingtonStay?null:{profile:FarmLife.profile.id,start,until:start+36*3600000};
+    const stay=t.wilmingtonStay?null:{profile:FarmLife.profile.id,start};
     if(t.preview)rehearsal=stay;
     else if(FarmTogether.familyActive())FarmTogether.setStay(!!stay);
     else if(!FarmLife.set(laterKey,stay))return;
@@ -72,15 +72,21 @@ window.FarmWilmingtonVisit=(()=>{
     FarmGame.note(stay?'The four of you are staying at Susie and Mark’s.':'The family stay has ended.',4);
   }
   function travel(area,t){
-    if(!t.wilmingtonStay||!party.includes(FarmLife.role)||!area)return;
+    // Launch briefly builds the home lane before restoring the actual stay.
+    if(!area||!t.wilmingtonStay||!party.includes(FarmLife.role))return;
     const city=FarmTowns.has(area)?FarmTowns.key:FarmTowns.cityFor(area);
     const away=area==='rabbit'||area==='upstairs'||city&&city!=='wilmington';
-    if(!t.preview&&FarmTogether.familyActive())return;
+    if(!t.preview&&FarmTogether.familyActive()){
+      if(!away||!adults.includes(FarmLife.role))return;
+      FarmTogether.setStay(false);
+      return true;
+    }
     const stay=t.preview?rehearsal:FarmLife.get(laterKey);
     if(!stay)return;
-    const now=t.preview?Date.UTC(t.year,t.month,t.day,0,t.minutes):FarmWorld.instant();
-    if(!away&&(!atHouse(area)||stay.until-now>24*3600000))return;
-    const next=away?null:{...stay,until:now+36*3600000};
+    // Upgrade an active legacy stay on the next local visit. Do not
+    // resurrect expired records, or carry a preview onto the live clock.
+    if(!away&&stay.until==null)return;
+    const next=away?null:{profile:stay.profile,start:stay.start};
     if(t.preview)rehearsal=next;else FarmLife.set(laterKey,next);
     return !!away;
   }

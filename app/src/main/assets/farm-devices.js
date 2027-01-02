@@ -12,7 +12,7 @@ window.FarmDevices=(()=>{
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
     nature:['Nature','#78d9e1'],fish:['Fish','#177eac'],trees:['Trees','#a5dcf6'],rocks:['Rocks','#dc9d58'],
     cloudflare:['Cloudflare','#183957'],
-    updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],creator:['Creator','#edab79'],images:['Images','#537bc3'],invite:['Invite','#257763'],
+    updates:['Update All','#357ac1'],videos:['Videos','#ca612d'],creator:['Creator','#edab79'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     sms:['SMS','#1674e4'],what:['What?','#14b968'],email:['Email','#fffaf4'],
     contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],switch:['Switch','#6743a2'],visit:['Visit','#087c76'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
@@ -396,7 +396,8 @@ window.FarmDevices=(()=>{
   const sortByColor=()=>get('phoneSortByColor',FarmLife.role==='mei')===true;
   function colorOrder(id){
     // Use the tile paint, so white symbols, alerts and gold stars never move an app.
-    const rgb=parseInt(apps[id][1].slice(1),16),r=rgb>>16,g=(rgb>>8)&255,b=rgb&255;
+    // Creator paints a purple sunset across the top of its orange base.
+    const rgb=parseInt(id==='creator'?'ad7898':apps[id][1].slice(1),16),r=rgb>>16,g=(rgb>>8)&255,b=rgb&255;
     const high=Math.max(r,g,b),chroma=high-Math.min(r,g,b);
     if(chroma<16)return 360;
     // Begin the hue wheel just before red to keep rose and scarlet together.
@@ -452,7 +453,7 @@ window.FarmDevices=(()=>{
     grid.className='pocket-apps pocket-dock';
     hint.className='pocket-hint';hint.setAttribute('role','status');
     hint.textContent=slot==='phone'?(window.FarmDesktop?.enabled?
-      'Arrows to choose · Enter to open · F to star · Alt + 1–5 to pin':'Hold to star · Hold and drag to pin'):
+      'Arrows to choose · Enter to open · F to star · Alt + 1–5 to pin':'Hold to star · Drag onto an app to group it'):
       matchMedia('(pointer: fine)').matches?'Hold or press F to star an app':'Hold an app to star it';
     root.querySelector('.pocket-status').after(grid,hint);
     const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);
@@ -495,6 +496,7 @@ window.FarmDevices=(()=>{
       icons.sort((a,b)=>Number(stars.has(b.id))-Number(stars.has(a.id))||
         a.order-b.order||apps[a.id][0].localeCompare(apps[b.id][0],'en'));
       grid.replaceChildren(...icons.map(x=>x.b));
+      grid.dispatchEvent(new Event('reorder'));
       grid.scrollTop=0;
     }
     function toggle(b){
@@ -550,6 +552,78 @@ window.FarmDevices=(()=>{
       phone.classList.toggle('choosing-pin',index!==-1);
       hint.textContent=index<0?tip:'Tap an app to pin it · Tap + again to cancel';
     }
+    // Stored groups are only a layout. Reuse the live, permission-checked
+    // buttons from this launcher so shortcuts and badges stay in sync.
+    const groups=get('phoneFolders',[]),seen=new Set();
+    let folders=[],opened=null;
+    if(Array.isArray(groups))for(const group of groups){
+      if(!Array.isArray(group?.ids))continue;
+      const ids=group.ids.filter(id=>buttons.has(id)&&!pins.includes(id)&&!seen.has(id)&&seen.add(id));
+      if(ids.length>=2)folders.push({ids,name:String(group.name||'Folder').slice(0,18)});
+    }
+    const groupOf=id=>folders.find(g=>g.ids.includes(id));
+    function persist(){
+      folders=folders.filter(group=>group.ids.length>=2);
+      if(!folders.includes(opened))opened=null;
+      set('phoneFolders',folders);
+    }
+    function folderTile(group){
+      const tile=document.createElement('button'),canvas=document.createElement('canvas');
+      tile.type='button';tile.dataset.folder=String(folders.indexOf(group));
+      tile.setAttribute('aria-expanded',String(group===opened));
+      tile.setAttribute('aria-label',group.name+' · '+group.ids.map(id=>apps[id][0]).join(', '));
+      canvas.width=canvas.height=72;
+      const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+      ctx.fillStyle='#f7cf7a';ctx.fillRect(4,4,30,14);ctx.fillRect(2,12,68,57);
+      ctx.fillStyle='#745132';ctx.fillRect(5,15,62,50);
+      group.ids.slice(0,4).forEach((id,i)=>ctx.drawImage(buttons.get(id).querySelector('canvas'),10+28*(i%2),16+24*Math.floor(i/2),23,23));
+      tile.append(canvas,document.createTextNode(group.name));
+      tile.onclick=()=>{
+        if(filling>=0)chooseSlot(-1);
+        opened=opened===group?null:group;
+        redraw();
+        grid.querySelector('[data-folder="'+folders.indexOf(group)+'"]')?.scrollIntoView({block:'nearest'});
+      };
+      return tile;
+    }
+    function layout(){
+      for(const b of grid.querySelectorAll('[data-folder],.pocket-folder-edit'))b.remove();
+      const tiles=folders.map(folderTile);
+      grid.prepend(...tiles);
+      for(const g of folders)for(const id of g.ids)buttons.get(id).remove();
+      if(!opened)return;
+      const row=document.createElement('div'),field=document.createElement('input'),split=document.createElement('button');
+      row.className='pocket-folder-edit';
+      field.maxLength=18;field.value=opened.name;field.setAttribute('aria-label','Folder name');
+      const editing=opened;
+      field.onchange=()=>{
+        editing.name=field.value.trim()||'Folder';persist();
+        const tile=tiles[folders.indexOf(editing)];
+        if(tile)tile.replaceWith(folderTile(editing));
+      };
+      field.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();field.blur();}};
+      split.type='button';split.textContent='Ungroup';
+      split.onclick=()=>{folders=folders.filter(g=>g!==editing);persist();redraw();};
+      row.append(field,split);
+      tiles.at(-1).after(row,...opened.ids.map(id=>buttons.get(id)));
+    }
+    function redraw(){
+      const top=grid.scrollTop;
+      arrange();grid.scrollTop=top;
+    }
+    function groupDrop(b,target){
+      const id=b.dataset.app,other=target.dataset.app;
+      const prior=groupOf(id);
+      let group=other?groupOf(other):folders[Number(target.dataset.folder)];
+      if(prior&&prior===group)return;
+      if(prior)prior.ids=prior.ids.filter(x=>x!==id);
+      if(!group){
+        group={name:'Folder '+(folders.length+1),ids:[other]};
+        folders.push(group);
+      }
+      group.ids.push(id);opened=group;persist();redraw();grid.scrollTop=0;
+      hint.textContent=apps[id][0]+' moved to '+group.name;
+    }
     function render(){
       dock.replaceChildren(...pins.map((id,i)=>{
         if(id)return buttons.get(id);
@@ -560,11 +634,19 @@ window.FarmDevices=(()=>{
         vacancy.onclick=()=>chooseSlot(filling===i?-1:i);
         return vacancy;
       }));
+      layout();
     }
+    // Sorting calls arrange() directly on return from Settings.
+    grid.addEventListener('reorder',render);
     render();
     function pin(b,index){
       if(filling>=0)chooseSlot(-1);
       const id=b.dataset.app,old=pins.indexOf(id);
+      const group=groupOf(id);
+      if(group){
+        group.ids=group.ids.filter(x=>x!==id);persist();
+        if(index<0){redraw();return;}
+      }
       if(index===old)return;
       if(index<0)pins[old]=null;
       else if(old<0)pins[index]=id;
@@ -573,9 +655,9 @@ window.FarmDevices=(()=>{
       set('phonePins',pins);
       hint.textContent=apps[id][0]+(index<0?' unpinned':' pinned to slot '+(index+1));
       const top=grid.scrollTop;
-      arrange();render();grid.scrollTop=top;
+      arrange();grid.scrollTop=top;
     }
-    function star(b){toggle(b);arrange();render();}
+    function star(b){toggle(b);arrange();}
     phone.onkeydown=e=>{
       const b=e.target.closest('[data-app]');
       if(!b||drag||e.ctrlKey||e.metaKey||e.repeat)return;
@@ -615,14 +697,20 @@ window.FarmDevices=(()=>{
       if(!d.moved)return;
       const r=dock.getBoundingClientRect(),g=grid.getBoundingClientRect();
       phone.querySelector('.pin-target')?.classList.remove('pin-target');
-      d.index=null;
+      d.index=null;d.target=null;
       if(x>=r.left&&x<r.right&&y>=r.top&&y<=r.bottom){
         d.index=Math.floor(pins.length*(x-r.left)/r.width);
         dock.children[d.index].classList.add('pin-target');
         hint.textContent='Drop in slot '+(d.index+1);
       }else if(dock.contains(d.b)&&x>=g.left&&x<=g.right&&y>=g.top&&y<=g.bottom){
         d.index=-1;hint.textContent='Drop to unpin';
-      }else hint.textContent='Drag to the bottom row';
+      }else{
+        const hit=document.elementFromPoint(x,y)?.closest('[data-app],[data-folder]');
+        if(hit&&grid.contains(hit)&&hit!==d.b){
+          d.target=hit;hit.classList.add('pin-target');
+          hint.textContent='Drop to group with '+hit.textContent;
+        }else hint.textContent='Drop on an app, folder or pin';
+      }
     }
     function finish(e){
       if(!drag)return;
@@ -639,6 +727,7 @@ window.FarmDevices=(()=>{
         hint.textContent=tip;
         if(e&&phone.isConnected&&modal.open){
           if(!d.moved)star(d.b);
+          else if(d.target)groupDrop(d.b,d.target);
           else if(d.index!=null)pin(d.b,d.index);
         }
       }
@@ -762,7 +851,7 @@ window.FarmDevices=(()=>{
         FarmBtsIdeas.installed()!==ids.includes('btsIdeas')||
         FarmTelepathy.installed()!==ids.includes('telepathy')){FarmNavigation.replace();home();}
     });
-    const actions={admin:()=>FarmReview.open(),cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    const actions={admin:()=>FarmReview.open(),cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmKit.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),creator:()=>FarmCreator.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),visit:()=>open('visit'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,

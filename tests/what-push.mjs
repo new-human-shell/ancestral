@@ -70,7 +70,7 @@ function harness(){
       location:{protocol:'https:',hash,pathname:scope,search:''},
       PushManager:{},navigator:{serviceWorker},
       FarmFoosball:{async hasBell(){return !!state.game;}},
-      FarmWhat:{openAlert:v=>opened.push(v)},
+      FarmWhat:{openAlert:(v,id)=>opened.push([v,id])},
       Notification:{get permission(){return state.permission;},async requestPermission(){return state.permission;}},
       dispatchEvent(){},addEventListener(){}};
     env.window=env;
@@ -102,7 +102,7 @@ test('one notification per new What? message across overlapping pushes, retries 
   }
   t.state.warm=true;
   await t.click(t.notices[0]);
-  assert.deepEqual(t.opened,[view]);
+  assert.deepEqual(t.opened,[[view,41]]);
   t.state.warm=false;
   await t.click(t.notices[1]);
   assert.ok(t.windows[0].startsWith(scope+'#what='));
@@ -111,7 +111,7 @@ test('one notification per new What? message across overlapping pushes, retries 
   assert.equal(t.opened.length,1);
   t.state.view=view;
   fresh.sync(view);fresh.sync(view);
-  assert.deepEqual(t.opened,[view,view]);
+  assert.deepEqual(t.opened,[[view,41],[view,42]]);
   await t.push();
   assert.equal(t.notices.length,2);
   t.state.unreadIds=[44];

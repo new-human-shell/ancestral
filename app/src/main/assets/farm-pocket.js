@@ -152,6 +152,7 @@ window.FarmPocket=(()=>{
       entries.map(text).join('')+paper+'</div><textarea maxlength="320" aria-label="Day note" placeholder="Remember this day…"></textarea>'+
       '<small class="life-note" role="status" data-note-status>Notes save automatically.</small>',[
         ['Done',()=>{if(save()&&!FarmDevices.phoneBack())open('phone');},'save'],
+        !FarmLife.visiting&&!window.FarmNameless?.active&&['Calendar flights',()=>{if(save())FarmFlights.calendar();},'calendar-flights'],
         trip&&['Boarding passes',()=>FarmFlights.open(),'passes'],letter],'calendar');
     const field=root.querySelector('textarea'),status=root.querySelector('[data-note-status]');
     field.value=get(memo,'');

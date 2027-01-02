@@ -71,11 +71,13 @@ public class ClipData {
         {"nested","dir","subfolder"},{"blocked","image/png","Private.png"},{"first","image/jpeg","A.jpg"}};
     public boolean moveToNext(){return ++row<rows.length;}
     public String getString(int i){return rows[row][i];}
+    public boolean isNull(int i){return false;}
+    public long getLong(int i){return 1500;}
     public void close(){closed++;}
 }''',
 'android.provider.DocumentsContract': '''import android.net.Uri;
 public class DocumentsContract{
-    public static class Document{public static final String COLUMN_DOCUMENT_ID="id",COLUMN_MIME_TYPE="mime",COLUMN_DISPLAY_NAME="name";}
+    public static class Document{public static final String COLUMN_DOCUMENT_ID="id",COLUMN_MIME_TYPE="mime",COLUMN_DISPLAY_NAME="name",COLUMN_SIZE="size";}
     public static String getTreeDocumentId(Uri root){return root.id;}
     public static Uri buildChildDocumentsUriUsingTree(Uri root,String id){assert root.id.equals(id);return new Uri(id+"/children");}
     public static Uri buildDocumentUriUsingTree(Uri root,String id){return new Uri(root.id+"/"+id);}
@@ -98,8 +100,9 @@ public class Activity{
     public int checkUriPermission(Uri u,int p,int uid,int mode){return u.id.endsWith("blocked")?-1:0;}
     public Activity getContentResolver(){return this;}
     public String getType(Uri u){return u.id.startsWith("audio")?"audio/mpeg":u.id.equals("video")?"video/mp4":
-        u.id.startsWith("video/")?u.id:"image/jpeg";}
+        u.id.startsWith("video/")?u.id:u.id.endsWith(".ics")?"text/calendar":"image/jpeg";}
     public Cursor query(Uri u,String[] cols,Object a,Object b,Object c){
+        if(cols[0].equals("size"))return new Cursor(){public long getLong(int i){return u.id.startsWith("large")?5000001:1500;}};
         assert u.id.equals("photos/children")&&cols[1].equals("mime");return new Cursor();
     }
     final BlockingQueue<Runnable> tasks=new LinkedBlockingQueue<>();
@@ -200,6 +203,16 @@ public class Probe {
         pick(folder,"blocked",true);assert result==null&&Cursor.closed==0;
         pick(folder,"photos",true);assert result.length==2&&Cursor.closed==1;
         assert result[0].id.equals("photos/first")&&result[1].id.equals("photos/second");
+        for(String item:new String[]{"flight.ics","large.ics","one","blocked"}){
+            assert chooser.onShowFileChooser(web,r->result=r,new FileChooserParams(".ics,text/calendar"){
+                public int getMode(){return MODE_OPEN;}
+            });
+            assert !host.last.multiple && host.last.type.equals("text/calendar");
+            Intent data=new Intent("picked");data.uri=new Uri(item);
+            assert chooser.result(host.request,Activity.RESULT_OK,data);
+            host.finish();
+            assert (result!=null)==item.equals("flight.ics");
+        }
         web.current="outside";assert !chooser.onShowFileChooser(web,r->{},new FileChooserParams(folder));
     }
 }'''

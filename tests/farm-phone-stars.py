@@ -139,7 +139,7 @@ def run(browser):
     click('#modal .close')
     assert ev("modal.dataset.kind==='life-phone'")
     click('button[data-shortcut=system]')
-    assert p.locator('#modal-title').inner_text()=='System'
+    assert p.evaluate("modal.dataset.kind==='farm-kit' && document.querySelector('#kit-panel').dataset.page==='settings'")
     click('#modal .close')
     farm['walk'](p,'door','home','rabbit')
     click('#farm-clock')

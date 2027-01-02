@@ -34,6 +34,97 @@ window.FarmWhat=(()=>{
       }catch{images.delete(version);} // Leave the initial. A later poll retries.
     };
   }
+  // One ordered, private outbox per authenticated view. Reuse the original
+  // server nonce after a lost reply, even across a reload or a network change.
+  const queues=new Map();
+  function outbox(view=key()){
+    if(queues.has(view))return queues.get(view);
+    const slot=['what',view],box={jobs:[],view,busy:null,slot};
+    queues.set(view,box);
+    box.ready=(async()=>{
+      try{box.jobs=await window.FarmInbox?.privateStore(slot)||[];}catch{}
+      return box;
+    })();
+    return box;
+  }
+  function saveQueue(box){
+    if(!window.FarmInbox?.privateStore)return;
+    FarmInbox.privateStore(box.slot,box.jobs.length?box.jobs.map(job=>({...job,fields:{...job.fields}})):null).catch(()=>{
+      if(key()===box.view)toast('Keep Ancestral open. Your phone could not save the queue.');
+    });
+  }
+  const here=box=>key()===box.view&&!!box.view&&!FarmLife.visiting&&!window.FarmNameless?.active;
+  function paintQueue(box){
+    const panel=document.querySelector('#wt .wt-outbox');
+    if(!panel||!here(box)||!panel.current?.())return;
+    panel.replaceChildren();
+    for(const job of box.jobs){
+      const line=document.createElement('div'),label=document.createElement('span');
+      const busy=box.busy===job;
+      label.textContent=(busy?'Sending':job.error?'Stopped':'Queued')+' · '+job.title+' · '+job.fields.body.slice(0,60);
+      if(job.error)label.textContent+=' · '+job.error;
+      line.append(label);
+      for(const [title,action] of [
+        ['Retry',()=>{job.error='';job.next=0;flushQueue(box);}],
+        ['Cancel',()=>{box.jobs=box.jobs.filter(x=>x!==job);saveQueue(box);paintQueue(box);}]
+      ]){
+        if(title==='Retry'&&box.jobs[0]!==job)continue;
+        const b=document.createElement('button');b.type='button';b.textContent=title;b.disabled=busy;
+        b.onclick=()=>{if(here(box)&&panel.current()&&box.busy!==job)action();};line.append(b);
+      }
+      panel.append(line);
+    }
+  }
+  function watchQueue(panel,alive,resume){
+    panel.current=alive;
+    const draw=()=>{if(alive())outbox().ready.then(paintQueue);};
+    draw();resume(draw);
+  }
+  async function transmit(job,valid){
+    const {fields,album}=job;
+    for(let photo=1;photo<(album?.length||0);photo++){
+      if(!valid())throw Error('Reopen this chat.');
+      const result=await api('send',{...fields,body:undefined,media:album[photo],photo});
+      if(result.photo!==photo)throw Error('Could not prepare this album.');
+    }
+    if(!valid())throw Error('Reopen this chat.');
+    return api('send',fields);
+  }
+  const transient=e=>!e.code||e.code===408||e.code===429||e.code>=500;
+  async function flushQueue(box){
+    await box.ready;
+    if(!here(box)||box.busy||document.hidden)return;
+    const job=box.jobs[0];
+    if(!job||job.error||job.next>Date.now())return;
+    box.busy=job;paintQueue(box);
+    try{
+      const result=await transmit(job,()=>here(box));
+      box.jobs.shift();
+      // Resolve a queued new group exactly once before later messages in
+      // that same composer are sent. Each subsequent send keeps its nonce.
+      if(job.fields.participants)for(const later of box.jobs)if(later.chat===job.chat){
+        delete later.fields.participants;delete later.fields.title;later.fields.room=result.room;
+      }
+      if(here(box)){
+        document.querySelector('#wt .wt-outbox')?.sent?.(job,result);
+        if(job.picture)api('picture',{room:result.room,picture:job.picture}).catch(()=>{});
+        next=0;
+      }
+    }catch(error){
+      if(transient(error))job.next=Date.now()+15000;
+      else job.error=error.message;
+    }finally{
+      box.busy=null;
+      saveQueue(box);paintQueue(box);
+    }
+    if(box.jobs[0]!==job)flushQueue(box);
+  }
+  window.addEventListener('online',async()=>{
+    if(!key())return;
+    const box=await outbox().ready;
+    if(box.jobs.length)box.jobs[0].next=0;
+    flushQueue(box);
+  });
   function page(title,html){
     const owner=key(),root=FarmPage.show(title,'<div id="wt">'+html+'<div class="wt-warn" role="status"></div></div>',[],'what');
     const $=s=>root.querySelector(s),alive=()=>root.isConnected&&modal.open&&key()===owner;
@@ -105,7 +196,8 @@ window.FarmWhat=(()=>{
   }
   async function delivered(list){
     const id=key();
-    owner=id;unread=list.threads.reduce((n,t)=>n+t.unread,0);
+    owner=id;unread=list.threads.reduce((n,t)=>n+(t.mutedUntil>Date.now()?0:t.unread),0);
+    flushQueue(outbox());
     badge(document.querySelector('.pocket-main [data-app=what]'));
     // The message has arrived even if returning its receipt needs a retry.
     refreshPhone(list,list.self);
@@ -157,29 +249,69 @@ window.FarmWhat=(()=>{
     asking=false;
   });
   let asking=false;
-  function open(person){
+  function open(person,alertNumber=0){
     if(!key()||FarmLife.visiting||window.FarmNameless?.active)return FarmPage.show('What?',FarmPage.text('Sign in to your Ancestral account to start chatting.'),[['Sign in',()=>FarmFamilyKeys.open()]]);
-    const {$,warn,alive,poll}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats">'+
+    const {$,warn,alive,poll,resume}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats">'+
       (canNotify()?'<button type="button" id="wt-notify" hidden>Notify my phone'+(notify?.whatFast?' · Fast checks':'')+'</button>':'')+
-      '<div class="wt-list">Connecting…</div>');
+      '<div class="wt-outbox"></div><div class="wt-list">Connecting…</div>');
     let data,selected=person;
+    watchQueue($('.wt-outbox'),alive,resume);
     const picture=pictures();
     const box=$('.wt-list'),search=$('input');
     function paint(){
       if(!data)return;
-      const q=search.value.trim().toLowerCase();
+      if(search.value.trim())return;
       box.replaceChildren();
       for(const t of data.threads){
         const peer=t.ids.find(id=>id!==data.self);
         const title=t.title||name(data,peer);
-        if(!(title+' '+t.preview).toLowerCase().includes(q))continue;
-        row(box,t.title?face(title):character(data,peer),title,status(t.status)+esc((t.title?name(data,t.sender)+' · ':'')+t.preview),()=>chat(data,{room:t.id},title),
+        const muted=t.mutedUntil>Date.now()?'Muted · ':'';
+        row(box,t.title?face(title):character(data,peer),title,muted+status(t.status)+esc((t.title?name(data,t.sender)+' · ':'')+t.preview),()=>chat(data,{room:t.id},title),
           '<small>'+stamp(t.at)+(t.unread?'<b>'+t.unread+'</b>':'')+'</small>');
         if(t.title&&t.picture)picture(t.id,t.picture,box.lastElementChild.firstElementChild,title,alive);
       }
-      if(!box.children.length)box.innerHTML='<p>'+(q?'No chats found':'Send your first message')+'</p>';
+      if(!box.children.length)box.innerHTML='<p>Send your first message</p>';
     }
-    search.oninput=paint;
+    let searchVersion=0,searchTimer;
+    const hitTitle=m=>m.title||name(data,m.ids.find(id=>id!==data.self));
+    function jump(m){
+      if(!alive()||!m.ids.includes(data.self))return;
+      if(!data.threads.some(t=>t.id===m.room))data.threads.push({...m,id:m.room,preview:m.body});
+      FarmNavigation.push();
+      chat(data,{room:m.room},hitTitle(m),m.id);
+    }
+    async function find(version,before){
+      const q=search.value.trim();
+      if(!alive()||!data||version!==searchVersion||!q)return;
+      const current=()=>alive()&&version===searchVersion;
+      try{
+        const hit=await api('list',{search:q,before});
+        if(!current())return;
+        if(hit.self!==data.self||!Array.isArray(hit.matches))throw Error('Search unavailable. Try again.');
+        if(!before)box.replaceChildren();
+        for(const m of hit.matches){
+          const title=hitTitle(m),at=m.body.toLowerCase().indexOf(q.toLowerCase());
+          const start=Math.max(0,at-24);
+          const line=(start?'…':'')+m.body.slice(start,start+100);
+          row(box,m.title?face(title):character(data,m.ids.find(id=>id!==data.self)),title,
+            esc(name(data,m.sender)+' · '+line),()=>jump(m),'<small>'+stamp(m.at)+'</small>');
+        }
+        if(hit.more&&hit.matches.length){
+          const b=document.createElement('button');
+          b.type='button';b.textContent='More results';
+          b.onclick=()=>{b.remove();find(version,hit.matches.at(-1).id);};
+          box.append(b);
+        }
+        if(!box.children.length)box.textContent='No matches in chats or messages.';
+      }catch(e){if(current())box.textContent=e.message||'Could not search messages.';}
+    }
+    search.maxLength=128;
+    search.oninput=()=>{
+      clearTimeout(searchTimer);const version=++searchVersion;
+      if(!search.value.trim())return paint();
+      box.textContent='Searching all messages…';
+      searchTimer=setTimeout(()=>find(version),260);
+    };
     $('#wt-new').onclick=()=>data&&picker(data);
     $('#wt-settings').onclick=()=>data&&settings(data);
     const bell=$('#wt-notify');
@@ -190,7 +322,20 @@ window.FarmWhat=(()=>{
     poll(async()=>{
       const list=await api('list');
       if(!alive())return;
-      warn('');if(!data)refreshAlerts();data=list;paint();
+      const first=!data;
+      if(first){refreshAlerts();warn('');}
+      data=list;paint();
+      if(first&&search.value.trim())search.oninput();
+      if(alertNumber){
+        const locate=alertNumber;alertNumber=0;
+        try{
+          const hit=await api('list',{locate});
+          if(!alive())return;
+          const m=hit.self===data.self&&hit.matches?.find(m=>m.id===locate);
+          if(m)return jump(m);
+          warn('This message is no longer available.');
+        }catch(e){alertNumber=locate;throw e;}
+      }
       await delivered(list);
       if(!alive())return;
       if(selected){const p=selected;selected=null;await match(data,p,alive,warn);}
@@ -605,7 +750,7 @@ window.FarmWhat=(()=>{
       get version(){return version;}
     };
   }
-  function chat(data,target,title){
+  function chat(data,target,title,focus=0){
     const group=!!target.participants||target.room?.startsWith('g.');
     const thread=data.threads.find(t=>t.id===target.room);
     const peer=target.peer||thread?.ids.find(id=>id!==data.self);
@@ -615,8 +760,12 @@ window.FarmWhat=(()=>{
       '<div class="wt-menu" id="wt-actions" hidden>'+
         (group?'<input type="file" id="wt-group-file" accept="image/*" hidden>'+
           button('group-photo','Group photo')+button('remove-photo','Remove photo'):'')+
-        button('export','Export chat')+button('options','Settings')+'</div>'+
-      '<div class="wt-log" role="log"></div><div class="wt-quote" hidden></div>'+
+        button('export','Export chat')+button('options','Settings')+
+        button('album','Photo album')+'<input type="file" id="wt-album-file" accept="image/*" multiple hidden>'+
+        '<select id="wt-mute" aria-label="Mute this chat"><option value="">Mute chat…</option>'+
+          '<option value="1">1 hour</option><option value="24">1 day</option><option value="168">1 week</option>'+
+          '<option value="-1">Until I turn it off</option><option value="0">Unmute</option></select></div>'+
+      '<div class="wt-log" role="log"></div><div class="wt-outbox"></div><div class="wt-quote" hidden></div>'+
       '<div class="wt-transfer" hidden><progress max="100" aria-label="Uploading file"></progress>'+
         '<span role="status"></span>'+button('cancel-upload','Cancel')+'</div>'+
       '<div class="wt-compose"><input hidden type="file" accept="image/*,video/mp4,video/webm,video/quicktime">'+button('photo','＋')+
@@ -625,10 +774,39 @@ window.FarmWhat=(()=>{
     let rows=[],quote=null,media=null,poster,sentMedia=null,more=false,sending=false,typing=0,lastAttempt,revision=0;
     const files=window.FarmWhatFiles,max=files?.limit(data)||0;
     const transfer=$('.wt-transfer'),cancel=$('#wt-cancel-upload');
-    let attachment=null;
+    let attachment=null,album=null,mutedUntil=thread?.mutedUntil||0;
+    const panel=$('.wt-outbox'),mute=$('#wt-mute'),albumPick=$('#wt-album-file');
+    let cutoff=focus&&thread?.latest>focus?focus+1:0;
+    const thisChat=nonce();
+    watchQueue(panel,alive,resume);
+    panel.sent=(job,result)=>{
+      if(job.chat===thisChat&&alive()){
+        target={room:result.room};
+        delete log.dataset.new;
+        refresh().catch(warn);
+      }
+    };
+    function muteLabels(){
+      mute.hidden=!target.room;
+      mute.options[0].textContent=mutedUntil<=Date.now()?'Mute chat…':mutedUntil===Number.MAX_SAFE_INTEGER?
+        'Muted':'Muted until '+new Date(mutedUntil).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+      mute.lastElementChild.hidden=mutedUntil<=Date.now();
+    }
+    mute.onchange=async()=>{
+      if(!target.room||!alive()||mute.value==='')return;
+      mute.disabled=true;
+      try{
+        const result=await api('settings',{room:target.room,mute:Number(mute.value)});
+        if(!alive())return;
+        mutedUntil=result.mutedUntil;
+        if(thread)thread.mutedUntil=mutedUntil;
+        warn(mutedUntil?'This chat is muted.':'Alerts are back on for this chat.');
+      }catch(e){warn(e);}
+      finally{mute.value='';mute.disabled=false;muteLabels();}
+    };
     function discard(){
       lastAttempt?.upload?.cancel();
-      lastAttempt=null;attachment=null;media=null;poster=undefined;
+      lastAttempt=null;attachment=null;album=null;media=null;poster=undefined;
     }
     function progress(percent){
       bar.hidden=true;transfer.hidden=false;
@@ -642,6 +820,7 @@ window.FarmWhat=(()=>{
     const choose=$('#wt-group-photo'),remove=$('#wt-remove-photo'),pick=$('#wt-group-file');
     let version,pendingPhoto=null,editing=false;
     function labels(){
+      muteLabels();
       save.textContent=words('Save chat','Export chat');
       if(group){
         choose.textContent=words('Group picture',version?'Change group photo':'Set group photo');
@@ -703,7 +882,7 @@ window.FarmWhat=(()=>{
       finally{editing=choose.disabled=remove.disabled=send.disabled=false;}
     }
     resume(labels);
-    const mediaName=()=>media.startsWith('data:image')?'Photo':media.startsWith('data:video')?'Video':'Voice note';
+    const mediaName=()=>album?album.length+' photos':media.startsWith('data:image')?'Photo':media.startsWith('data:video')?'Video':'Voice note';
     function draft(){
       bar.hidden=!quote&&!media&&!attachment;
       const label=attachment?attachment.name+' · '+files.size(attachment.size):media&&mediaName();
@@ -738,9 +917,15 @@ window.FarmWhat=(()=>{
     }
     $('#wt-photo').ariaLabel=max?'Attach a file up to '+files.size(max):'Attach a photo or video';
     $('#wt-photo').onclick=()=>file.click();
-    file.onchange=async()=>{
-      const chosen=file.files[0];file.value='';
+    // Android's regular document picker also handles arbitrary files. Its
+    // image-only multi-picker is available through Menu → Photo album.
+    if(!window.PorchNative||apple())file.multiple=true;
+    $('#wt-album').onclick=()=>{toggle(false);albumPick.click();};
+    file.onchange=albumPick.onchange=async event=>{
+      const input=event.target,selection=[...input.files],chosen=selection[0];input.value='';
       if(!chosen||!alive()||sending||editing)return;
+      if(selection.length>12)return warn('Choose up to 12 photos.');
+      if(selection.length>1&&selection.some(f=>!f.type.startsWith('image/')))return warn('Choose only photos for an album.');
       discard();draft();warn('');
       if(!max){
         const film=tubeFilm(chosen);
@@ -748,6 +933,15 @@ window.FarmWhat=(()=>{
       }
       editing=send.disabled=voice.disabled=$('#wt-photo').disabled=true;
       try{
+        if(selection.length>1){
+          const images=[];
+          for(const image of selection){
+            warn('Preparing photo '+(images.length+1)+' of '+selection.length+'…');
+            images.push(await photo(image));
+            if(!alive())return;
+          }
+          album=images;media=images[0];draft();warn('');return;
+        }
         if(max&&files.asFile(chosen,max)){
           attachment=chosen;draft();return;
         }
@@ -805,7 +999,7 @@ window.FarmWhat=(()=>{
       b.disabled=true;
       try{
         const preview=m.media==='video'&&!local&&!play;
-        const content=local||(await api('media',{room:target.room,message:m.id,preview:preview||undefined})).content;
+        const content=local||(await api('media',{room:target.room,message:m.id,photo:Number(b.dataset.photo)||undefined,preview:preview||undefined})).content;
         if(!alive()||!b.isConnected){
           // A photo viewer or settings sheet may have covered the thread.
           b.dataset.preview=m.id;previews.observe(b);
@@ -827,7 +1021,7 @@ window.FarmWhat=(()=>{
           const img=new Image();img.alt='Photo';img.src=content;
           await img.decode();
           b.replaceChildren(img);b.setAttribute('aria-label','View photo');
-          b.onclick=()=>{if(alive())showPicture('Photo',img.src);};
+          b.onclick=()=>{if(alive())showPicture(b.dataset.photo?'Photo '+(+b.dataset.photo+1):'Photo',img.src);};
         }else{
           clips.set(b,FarmWhatVoice.player(b,m.media,content,warn));
           if(play&&!document.hidden)b.querySelector('.wt-play').click();
@@ -870,7 +1064,19 @@ window.FarmWhat=(()=>{
           if(m.media){
             const b=el.querySelector(':scope > .wt-thumb,:scope > .wt-media');
             b.dataset.kind=m.media;
-            if(photo)b.onclick=()=>loadMedia(b,m);
+            if(photo){
+              b.onclick=()=>loadMedia(b,m);
+              if(Number.isInteger(m.albumSize)&&m.albumSize>1&&m.albumSize<=12){
+                const grid=document.createElement('div');grid.className='wt-album';
+                b.before(grid);grid.append(b);
+                for(let i=1;i<m.albumSize;i++){
+                  const tile=document.createElement('button');
+                  tile.type='button';tile.className='wt-thumb';tile.textContent='Photo '+(i+1);
+                  Object.assign(tile.dataset,{kind:'photo',preview:m.id,photo:i});
+                  tile.onclick=()=>loadMedia(tile,m);grid.append(tile);previews.observe(tile);
+                }
+              }
+            }
             if(fileMessage){
               remote.set(b,files.show(b,m,target.room,alive,warn));
             }else if(sentMedia?.id===m.id&&m.sender===data.self){
@@ -885,7 +1091,23 @@ window.FarmWhat=(()=>{
         el.querySelector('footer').innerHTML=stamp(m.at)+status(m.status);
         after=el;
       }
-      if(older)log.scrollTop=log.scrollHeight-bottom-log.clientHeight;
+      if(cutoff&&!log.querySelector('.wt-newer')){
+        const recent=document.createElement('button');
+        recent.type='button';recent.textContent='Jump to latest';recent.className='wt-newer';
+        recent.onclick=()=>{
+          cutoff=0;rows=[];log.replaceChildren();
+          refresh().catch(warn);
+        };
+        log.append(recent);
+      }
+      if(focus){
+        const hit=log.querySelector('article[data-id="'+focus+'"]');
+        if(hit){
+          hit.classList.add('wt-hit');
+          hit.scrollIntoView({block:'center'});
+          focus=0;
+        }else if(!more){focus=0;warn('This message is no longer available.');}
+      }else if(older)log.scrollTop=log.scrollHeight-bottom-log.clientHeight;
       // Keep the bubble under the finger when a poll lands mid-press.
       else if(initial||stick&&!reactions.active)log.scrollTop=log.scrollHeight;
       requestAnimationFrame(seen);
@@ -893,13 +1115,15 @@ window.FarmWhat=(()=>{
     async function refresh(older=false,own=false){
       if(target.participants||sending&&!own)return;
       const seq=++revision,started=reactions.version;
-      const packet=await api('thread',{...target,typing:Date.now()-typing<2600,...(older?{before:rows[0].id}:reactions.watch())});
+      const packet=await api('thread',{...target,...(cutoff?{before:cutoff}:{}),typing:Date.now()-typing<2600,...(older?{before:rows[0].id}:reactions.watch())});
       if(!alive()||seq!==revision)return;
       delete log.dataset.new;
       if(packet.unreadIds)refreshPhone(packet,data.self);
       $('.wt-presence').textContent=packet.typing.length?packet.typing.map(x=>name(data,x)).join(', ')+' typing…':group?packet.ids.map(id=>name(data,id)).join(', '):'';
       if(group&&!editing&&((packet.picture||null)!==version||version&&!$('.wt-tools img')))displayPhoto(packet.picture||null);
       if(packet.messages.length)target={room:packet.room};
+      if(!mute.disabled&&packet.mutedUntil!==undefined)mutedUntil=packet.mutedUntil;
+      muteLabels();flushQueue(outbox());
       if(older||!rows.length||packet.messages[0]?.id<=rows[0].id)more=packet.more;
       const merged=new Map(rows.map(m=>[m.id,m]));
       reactions.merge(merged,packet,older,started);
@@ -911,6 +1135,7 @@ window.FarmWhat=(()=>{
       const body=msg.value.trim()||attachment?.name||mediaName();
       const fields={...target,body,quote:quote?.id};
       if(media)Object.assign(fields,{media,poster});
+      if(album)fields.albumSize=album.length;
       // This draft belongs to one chat. A poll can resolve peer to room
       // after a lost Send reply, but retrying must keep the same nonce.
       const fingerprint=JSON.stringify([body,fields.quote]);
@@ -921,9 +1146,24 @@ window.FarmWhat=(()=>{
       }
       sending=send.disabled=msg.disabled=voice.disabled=$('#wt-photo').disabled=true;send.textContent='…';revision++;warn('');
       try{
-        const result=lastAttempt.upload?await lastAttempt.upload.send(fields,alive,progress):
-          await api('send',{...fields,nonce:lastAttempt.nonce});
+        let result;
+        if(lastAttempt.upload)result=await lastAttempt.upload.send(fields,alive,progress);
+        else{
+          const box=await outbox().ready;
+          if(!alive()||!here(box))return;
+          const job={title,chat:thisChat,fields:{...fields,nonce:lastAttempt.nonce},album,picture:pendingPhoto};
+          if(!box.jobs.length){
+            try{result=await transmit(job,()=>here(box));}
+            catch(e){if(!transient(e))throw e;job.next=Date.now()+10000;}
+          }
+          if(!result){
+            box.jobs.push(job);saveQueue(box);paintQueue(box);
+            pendingPhoto=null;quote=null;discard();typing=0;msg.value='';draft();
+            return;
+          }
+        }
         if(!alive())return;
+        if(cutoff){cutoff=0;rows=[];log.replaceChildren();}
         if(fields.media)sentMedia={id:result.id,content:fields.media};
         target={room:result.room};lastAttempt=null;quote=null;discard();typing=0;msg.value='';draft();
         if(pendingPhoto){
@@ -946,17 +1186,24 @@ window.FarmWhat=(()=>{
     };
     poll(async()=>{await refresh();await seen();},1600);
   }
-  function openAlert(id){
+  function openAlert(id,number=0){
     if(!id||id!==key()||FarmLife.visiting||window.FarmNameless?.active)return;
     if(modal.open&&modal.dataset.kind!=='life-phone'){
-      if(document.querySelector('#wt'))return;
-      // Preserve a draft or another activity until the player closes it.
-      modal.addEventListener('close',()=>{if(!modal.open&&id===key())openAlert(id);},{once:true});
-      return;
+      // Keep a live composer or unrelated page on Back. A summary points
+      // to the inbox, while a per-message tap is looked up after sign-in.
+      if(!number&&document.querySelector('#wt'))return;
+      FarmNavigation.push();
     }
-    open();
+    open(null,Number.isSafeInteger(number)&&number>0?number:0);
   }
-  function resume(){refreshAlerts();next=0;sync();}
+  function resume(){
+    refreshAlerts();next=0;
+    // A warm alert may arrive while another What? chat is already open.
+    if(notify?.whatRefresh&&key()&&document.querySelector('#wt')){
+      const id=key();
+      api('list').then(list=>{if(key()===id&&!document.hidden)return delivered(list);}).catch(()=>{});
+    }else sync();
+  }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
   return {open,badge,sync,openAlert,resume};
 })();

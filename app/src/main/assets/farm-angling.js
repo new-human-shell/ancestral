@@ -134,6 +134,20 @@ window.FarmAngling=(()=>{
     for(let i=0;i<6;i++)r(175,10+i*14,2,1,ink);
   }
 
+  // Same species, same fight regardless of the length of its display name.
+  // Start every pattern in the net. Flatfish settle low, pike dart between
+  // long pauses, and salmon make longer runs with short kicks.
+  function movement(name){
+    if(/halibut|flounder|turbot|catfish|lingcod|sucker/i.test(name))
+      return t=>.31+.11*Math.cos(t*1.25)+.09*sin(t*2.1);
+    if(/pike|mackerel|bluefish|anchovy|yellowtail/i.test(name))
+      return t=>.45+.25*Math.tanh(2*sin(t*1.8))+.045*sin(t*4.4);
+    if(/salmon|trout|bass|walleye|drum|zander/i.test(name))
+      return t=>.46+.28*sin(t*2.12)+.068*sin(t*5.1-.6);
+    if(/bluegill|sunfish|goldfish|perch|pumpkinseed/i.test(name))
+      return t=>.44+.135*sin(t*1.6)+.035*sin(t*4.5-.5);
+    return t=>.48+.22*sin(t*1.75)+.06*sin(t*4.7-1);
+  }
   function cast(spot,onCatch){
     const {townId,habitat,label}=spot;
     const name=FarmFish.choose(townId,habitat);
@@ -148,7 +162,7 @@ window.FarmAngling=(()=>{
     const pad=panel.querySelector('[data-choice=angle]'),surface=panel.querySelector('canvas');
     const a=FarmPlacesArt.kit(surface);
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const s={name,time:0,power:0};
+    const s={name,time:0,power:0},swim=movement(name);
     const isOpen=()=>root.isConnected&&modal.open;
     const listeners=new AbortController();
     let pressed=null,last=performance.now(),elapsed=0;
@@ -188,8 +202,7 @@ window.FarmAngling=(()=>{
       }else if(s.phase==='wait'){
         miss('Too early. Wait for the float to dive.');
       }else if(s.phase==='bite'){
-        Object.assign(s,{progress:.32,lift:.42,depth:.42,velocity:0,inNet:true,
-          speed:1.35+(name.length%7)*.12});
+        Object.assign(s,{progress:.32,lift:.42,depth:swim(0),velocity:0,inNet:true});
         surface.setAttribute('aria-label','Keep the fish inside the net until the gauge fills');
         phase('reel','Keep the fish in the net. Hold to lift, let go to sink.','Lift net');
       }else if(s.phase==='reel'){
@@ -226,8 +239,7 @@ window.FarmAngling=(()=>{
           if(s.time>3.2)miss('The fish got away. Tap when the float dives.');
           break;
         case 'reel':{
-          const wave=s.time*s.speed;
-          s.depth=.48+.23*sin(wave)+.062*sin(wave*2.7-1);
+          s.depth=swim(s.time);
           // Integrate speed in normalized depths per second. Drag caps the
           // velocity so the same touch works on a 30 or 120 Hz screen.
           s.velocity+=((pressed!==null?4.5:-3.3)-4.6*s.velocity)*dt;

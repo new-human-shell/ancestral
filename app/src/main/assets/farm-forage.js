@@ -10,9 +10,13 @@ window.FarmForage=(()=>{
     const spot={x:t.x,y:t.y,place:t.place||'outside',drop,amount,material,hardwood,color};
     q.debris=[...(q.debris||[]),spot];
   }
-  function record(q,group,name,n){
+  function record(q,group,name,n,town,guide){
     const key=group+' · '+name;
     q.finds={...q.finds,[key]:(q.finds?.[key]||0)+n};
+    // Keep the old totals. Attribute each new find to the water or tree
+    // that produced it, even when a loose bundle is picked up much later.
+    const entry=town+'/'+guide+'/'+name;
+    q.townFinds={...q.townFinds,[entry]:(q.townFinds?.[entry]||0)+n};
   }
   function collect(spot){
     const q=FarmYard.read();
@@ -21,7 +25,7 @@ window.FarmForage=(()=>{
     q.debris=q.debris.filter(item=>item!==spot);
     q.stuff[drop]=(q.stuff[drop]||0)+amount;
     const group=drop==='wood'?(hardwood?'Hardwood':'Wood'):'Stone';
-    record(q,group,material,amount);
+    record(q,group,material,amount,FarmBanks.placeTown(spot.place),drop==='wood'?'trees':'rocks');
     if(!FarmLife.merge({yard:q}))return false;
     FarmGame.note('+'+amount+' '+material+' · '+group,2.2);
     return true;

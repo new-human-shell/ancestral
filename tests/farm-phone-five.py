@@ -97,10 +97,12 @@ def run(browser):
         if os.getenv('SNAPS'):
             p.screenshot(path=Path(os.environ['SNAPS'])/f'phone-five-{w}.png')
     p.tap('[data-app=system]')
+    assert p.evaluate("modal.dataset.kind==='farm-kit' && document.querySelector('#kit-panel').dataset.page==='settings'")
+    p.tap('[data-kit-action=device]')
     step()
     assert p.locator('#modal-title').inner_text() == 'System'
     prior=ev("modal.querySelector('.dialog-head .pocket-return').title")
-    assert prior=='Back to my phone'
+    assert prior=='Back'
     p.tap('[data-system=permissions]')
     step()
     assert p.locator('#modal-title').inner_text()=='Permissions'
@@ -110,6 +112,7 @@ def run(browser):
     assert p.locator('#modal-title').inner_text()=='System'
     p.tap('.pocket-return')
     step()
+    p.tap('.pocket-return');step()
     pins(household)
     assert ev("document.activeElement.dataset.app")=='system'
     p.tap('[data-app=spacetime]')

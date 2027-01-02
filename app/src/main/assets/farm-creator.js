@@ -108,6 +108,42 @@ window.FarmCreator=(()=>{
       '<span class="creator-caption"><span class="creator-title">'+work.title+'</span><small>'+work.artist+'</small></span>'+
       '</button></div>';
   }
+  // The native bridge owns one transfer. Keep its successors outside the
+  // gallery so closing Creator cannot strand the next item or start it twice.
+  const pending=[],listeners=new Set();
+  let progress={},poll,inFlight=false;
+  const notify=()=>{for(const render of listeners)render();};
+  async function pump(){
+    if(inFlight)return;
+    clearTimeout(poll);inFlight=true;
+    const api=FarmTubes.creator;
+    try{
+      const last=progress;
+      progress=await api.state();
+      if(last.busy&&!progress.busy&&!progress.done&&progress.message)toast(progress.message);
+      if(!progress.busy&&pending.length){
+        if(progress.done)notify();
+        const cut=pending.shift();
+        if(progress.source!==cut.source||!progress.done){
+          progress={source:cut.source,busy:true};notify();
+          progress=await api.start(cut);
+        }
+      }
+    }catch(e){
+      progress={};toast(e.message||'Couldn’t check downloads.');
+    }finally{
+      inFlight=false;notify();
+      if(pending.length||progress.busy)poll=setTimeout(pump,650);
+    }
+  }
+  function enqueue(cut){
+    if(progress.busy&&progress.source===cut.source)return;
+    const n=pending.indexOf(cut);
+    if(n>=0)pending.splice(n,1);
+    else pending.push(cut);
+    notify();
+    if(!progress.busy)pump();
+  }
   function open(){
     const box=FarmPage.show('Creator','<div class="creator-screen">'+
       '<div class="creator-banner"><canvas width="240" height="96" aria-hidden="true"></canvas><b>YHWH</b></div>'+
@@ -146,15 +182,16 @@ window.FarmCreator=(()=>{
     const api=FarmTubes.creator,native=!!window.TubeFiles?.request,controls=new Map();
     const check='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
       '<path d="M1 8h3v2h2v2h2v-2h2V8h2V6h2V4h3v4h-2v2h-2v2h-2v2H9v2H5v-2H3v-2H1z"/></svg>';
-    let saved=new Set(),progress={},poll,generation=0,inventoryScan=0;
+    let saved=new Set(),inventoryScan=0;
     function paint(){
       for(const [button,{cut,work}] of controls){
         const here=saved.has(cut.source),busy=progress.busy&&progress.source===cut.source;
-        button.disabled=!!progress.busy&&!here;
+        const place=pending.indexOf(cut)+1;
+        button.disabled=!!busy&&!here;
         button.classList.toggle('creator-saved',here);
-        button.title=(here?'Saved · Play ':busy?'Downloading ':'Download ')+cutName(work,cut.version);
+        button.title=(here?'Saved · Play ':busy?'Downloading ':place?'Remove #'+place+' from queue · ':'Download ')+cutName(work,cut.version);
         button.setAttribute('aria-label',button.title);
-        button.innerHTML=here?check:busy?(progress.percent>=0?progress.percent+'%':'…'):api.arrow;
+        button.innerHTML=here?check:busy?(progress.percent>=0?progress.percent+'%':'…'):place?'#'+place:api.arrow;
       }
     }
     async function scan(){
@@ -164,29 +201,11 @@ window.FarmCreator=(()=>{
         if(token===inventoryScan&&active()){saved=copies;paint();}
       }catch{/* The posters still stream if the file provider is unavailable. */}
     }
-    // The phone owns the transfer even when the gallery is closed. A visit
-    // reattaches to an active save. Only a tap may start a new download.
-    async function update(cut){
-      clearTimeout(poll);
-      const token=++generation,watching=!!(cut||progress.busy);
-      if(cut){progress={busy:true,source:cut.source};paint();}
-      try{
-        const next=await (cut?api.start(cut):api.state());
-        if(!active()||generation!==token)return;
-        progress=next;
-        if(progress.busy)poll=setTimeout(()=>update(),650);
-        else if(watching){
-          if(progress.done)saved.add(progress.source);
-          else toast(progress.message||'Couldn’t save this video.');
-          scan();
-        }
-      }catch(e){
-        if(!active()||generation!==token)return;
-        progress={};
-        if(watching)toast(e.message);
-        scan();
-      }
+    function changed(){
+      if(!active())return;
+      if(progress.done&&progress.source)saved.add(progress.source);
       paint();
+      if(!progress.busy)scan();
     }
     for(const poster of cuts){
       const work=works.find(w=>w.id===poster.dataset.work);
@@ -200,7 +219,7 @@ window.FarmCreator=(()=>{
       button.type='button';
       button.onclick=()=>{
         if(saved.has(cut.source))poster.click();
-        else if(!progress.busy)update(cut);
+        else enqueue(cut);
       };
       FarmTubes.videos.manage(box,button,work,'film',(_,id)=>{
         if(session?.movie.video.dataset.tubeCopy===id)close(false);
@@ -209,7 +228,7 @@ window.FarmCreator=(()=>{
     }
     function refresh(){
       if(!native||!active()||document.hidden)return;
-      update();scan();
+      pump();scan();
     }
     function close(minimize){
       if(!session)return;
@@ -225,7 +244,7 @@ window.FarmCreator=(()=>{
       find('.creator-bar span').textContent=work.title;
       tabs.replaceChildren();tabs.hidden=archive.hidden||work.cuts.length<2;
       for(const b of cuts)b.setAttribute('aria-current',String(b.dataset.work===work.id&&+b.dataset.version===version));
-      const name=cutName(work,version);
+      const name=cutName(work,version),identity=catalog.get(work.source)[version-1].source;
       let lease='',timer;
       const movie=FarmHomeMovies.create(slot,{
         ready(){
@@ -263,7 +282,7 @@ window.FarmCreator=(()=>{
         if(!current())return;
         release();
         movie.video.crossOrigin='anonymous';
-        movie.load(name,work.cuts[version-1]);
+        movie.load(name,work.cuts[version-1],work.cuts[version-1],identity);
       }
       // A slow Files provider never blocks a stream or switches editions.
       if(!native){stream();return;}
@@ -280,7 +299,7 @@ window.FarmCreator=(()=>{
           return;
         }
         movie.video.dataset.tubeCopy=copyId;
-        movie.load(name,lease=url);
+        movie.load(name,lease=url,url,identity);
       }).catch(()=>{
         clearTimeout(timer);
         if(!movie.video.hasAttribute('src'))stream();
@@ -296,14 +315,14 @@ window.FarmCreator=(()=>{
     },box);
     const watch=new MutationObserver(()=>{
       if(!active()){
-        watch.disconnect();close(true);generation++;clearTimeout(poll);
+        watch.disconnect();close(true);listeners.delete(changed);
         document.removeEventListener('visibilitychange',refresh);
       }
     });
     function observe(){
       watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
       if(native){
-        document.addEventListener('visibilitychange',refresh);
+        listeners.add(changed);document.addEventListener('visibilitychange',refresh);
         paint();refresh();
       }
     }

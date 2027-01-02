@@ -1932,6 +1932,7 @@ window.FarmGame=(()=>{
     else if(t.kind==='meal'){workOrRest(t);FarmCourt.tray();}
     else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing'||t.kind==='rocker'||t.kind==='restroom')workOrRest(t);
     else if(t.kind==='look'){
+      FarmTowns.reached(area,t);
       if((area==='town'&&t.id==='bus'||area==='call-hall'&&t.id==='book')&&window.FarmJing?.lend(t.id))return;
       if(t.familySwap&&window.FarmSwap?.use?.(t))return;
       if(t.fromWires&&window.FarmWires?.use?.(t,area))return;
@@ -2001,11 +2002,12 @@ window.FarmGame=(()=>{
     const location=map?.roomAt?.(player.x,player.y)||map?.name||(scene==='outside'?'Homestead lane':currentHouse?.name||'Home');
     const eastern=FarmWilmingtonVisit.atHouse(area)||time.returnTrip&&time.returnTrip.townId!=='austin'&&
       (area==='airport'||FarmReturnTerminals.has(area)||FarmReturnTrip.has(area));
-    const watchLabel=eastern&&time.wilmington?.label||time.label,clockNote=FarmDay.clockNote(time,area);
+    const clocks=FarmWorld.travelClock(time);
+    const watchLabel=eastern&&time.wilmington?.label||clocks?.local||time.label,clockNote=FarmDay.clockNote(time,area)||(clocks?'Home '+clocks.home:'');
     FarmFamilyHistory.counter(ui.era,time);
     if(ui.clockFace.textContent!==watchLabel||ui.clockNote.textContent!==clockNote){
       ui.clockFace.textContent=watchLabel;ui.clockNote.textContent=clockNote;
-      const label='Farm clock · '+watchLabel+(clockNote?' · Read '+clockNote.toLowerCase():'');
+      const label='Farm clock · '+(clocks?clocks.lines.join(' · '):watchLabel)+(clockNote&&!clocks?' · Read '+clockNote.toLowerCase():'');
       ui.watch.setAttribute('aria-label',label);ui.watch.title=label;
     }
     const away=FarmDay.away(area,time);

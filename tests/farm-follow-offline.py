@@ -37,8 +37,8 @@ def run(browser):
     def near(role,place):
         assert ev("role=>FarmFollow.zombie&&FarmFollow.target===role&&!modal.open",role),ev(
             "[FarmFollow.target,FarmFollow.zombie,modal.innerText,FarmGame.presence()]")
-        assert chip.is_visible() and chip.inner_text()=='Following '+role.title()+' ×',chip.inner_text()
-        assert chip.get_attribute('aria-label')=='Stop following '+role.title()
+        assert chip.is_visible() and chip.inner_text()=='Following '+role.title()+' · Offline ×',chip.inner_text()
+        assert chip.get_attribute('aria-label')=='Stop following '+role.title()+' · Offline game character'
         assert not chip.evaluate("el=>el.classList.contains('zombie')")
         assert not ev("trailNotes.some(text=>/zombie|computer-controlled|live again|following .* live/i.test(text))")
         assert ev("!FarmFollow.outgoing()?.role")

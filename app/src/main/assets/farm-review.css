@@ -103,3 +103,23 @@
   #aq .aq-content{padding:9px}
   #aq .aq-label,#aq-count{font-size:19px}
 }
+#aq .aq-area,#aq .aq-settings{flex-wrap:wrap}
+#aq .aq-settings{margin-top:12px}
+#aq .aq-mode{
+  display:flex;gap:6px;align-items:center;min-height:40px;margin-left:auto;
+  padding:4px 8px;background:#fff9e6;border:2px solid #563b3e;border-radius:5px;cursor:pointer;
+}
+#aq .aq-mode:has(:checked){background:#d9f3d6;border-color:#23685e}
+#aq .aq-mode input{margin:0;width:18px;height:18px;accent-color:#185e58}
+#aq .aq-mode span{font-size:18px;color:#163e41;background:none;padding:0}
+#aq .aq-area{margin:10px 0 2px}
+#aq .aq-area>strong{flex:1;min-width:72px}
+#aq .aq-why{color:#6c473e;font-size:20px;line-height:1.1;margin:-8px 0 14px}
+#aq .aq-past{background:#fff9e6;margin-top:12px;padding:10px;border-left:4px solid #23685e}
+#aq .aq-past b{display:block;margin:6px 0;color:#135852}
+#aq .aq-past .aq-hint{white-space:pre-wrap}
+@media(max-width:369px){
+  #aq .aq-mode{padding:3px 5px}
+  #aq .aq-mode span{font-size:17px}
+  #aq .aq-area>span{padding:3px 5px}
+}

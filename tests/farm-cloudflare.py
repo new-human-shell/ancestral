@@ -23,8 +23,15 @@ def exercise(browser):
     tap('#farm-telephone')
     tap('[data-app=cloudflare]')
     assert page.is_checked('#cf-grug')
-    assert page.inner_text('.cf-mode').strip()=='Grug'
-    assert 'Complexity bad.' in page.inner_text('#cf-guide')
+    assert page.inner_text('.cf-mode').strip()=='Grug · Talk simple'
+    assert 'Who gets the last carrot?' in page.inner_text('#cf-guide')
+    assert 'One computer and one database already do this job.' in page.inner_text('#cf-guide')
+    assert page.evaluate("""() => {
+      const {guide,terms}=FarmCloudflareBook();
+      const simple=guide.flatMap(s=>[s.title,...s.body].map(pair=>pair[1]||pair[0]))
+        .concat(terms.flatMap(t=>[...t[4],t[5]]));
+      return !simple.some(s=>s.includes('Grug'))&&terms.every(t=>t[4][0]!==t[2][0]);
+    }""")
     assert page.evaluate("!JSON.stringify(FarmCloudflareBook()).toLowerCase().includes('grog')")
     assert page.locator('#cf-guide section').count()==10
     assert page.locator('#cf-guide .cf-case').count()==79
@@ -39,6 +46,7 @@ def exercise(browser):
     assert 'Luna +1' in page.inner_text('[data-cf-race] p') and 'Mei +1' in page.inner_text('[data-cf-race] p')
     tap('[data-race=shared]')
     assert 'Mei +0' in page.inner_text('[data-cf-race] p')
+    assert 'Luna had already picked it' in page.inner_text('[data-cf-race] p')
     if os.getenv('CF_SHOT'):page.screenshot(path=os.getenv('CF_SHOT'))
     tap('#cf-guide [data-term="19"] summary')
     tap('#cf-grug')

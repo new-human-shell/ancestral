@@ -163,10 +163,13 @@ window.FarmCartography=(()=>{
       X=x=>x*image.width/art.width;Y=y=>y*image.height/art.height;
     }else ({image,X,Y}=plan(game));
     const at=p=>({x:X(p.x),y:Y(p.y)});
-    const entries=game.targets.filter(t=>['portal','door','exit'].includes(t.kind)&&
+    const discovery=w.byId.get(game.area)?.discovery;
+    const entries=game.targets.filter(t=>(['portal','door','exit'].includes(t.kind)||
+        discovery&&['keepsake','tickets'].includes(t.id))&&
         (t.id!=='we-entry'||t.to==='we-austin')&&Number.isFinite(t.x)&&Number.isFinite(t.y))
       .map(t=>{
         const p=w.byId.get(t.to);
+        if(t.kind==='look')return {...at(t),kind:'walk',target:t,id:t.id,name:'✓ '+t.label,title:discovery};
         const name=t.id==='road-sign'?'Crossroads':t.id==='family-nc'?'Mark & Susie':
           t.kind==='door'&&t.id==='home'?'Home':t.to==='outside'&&game.area==='parents'?'Side street':
           t.to==='parents-yard'?t.label:p?.label||t.label?.split(' · ')[0]||'Exit';

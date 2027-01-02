@@ -117,7 +117,7 @@ public final class FamilyMailJob extends JobService {
                 if(!active())return;
                 try{
                     if(WhatAlerts.foreground(host,view,self,latest,unread,inboxVisible,ids))
-                        web.evaluateJavascript("window.FarmWhat?.openAlert("+JSONObject.quote(view)+")",null);
+                        web.evaluateJavascript("window.FarmWhat?.openAlert("+JSONObject.quote(view)+","+WhatAlerts.openedMessage()+")",null);
                 }catch(RuntimeException unavailable){WhatAlerts.disable(host);}
             });
         }

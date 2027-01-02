@@ -49,5 +49,25 @@ window.FarmWorld=(()=>{
   // An itinerary is anchored to an instant, even when the device and
   // the shared house display different civil clocks.
   const instant=()=>Date.now()+(window.FarmTogether?.worldId?.()?offset:0);
-  return {now,instant,clock,mark,resume,remember,read,forget};
+  const zones={
+    austin:'America/Chicago',edmonton:'America/Edmonton',saltlake:'America/Denver',waterloo:'America/Toronto',
+    london:'Europe/London',paris:'Europe/Paris',hyderabad:'Asia/Kolkata',seoul:'Asia/Seoul',pyongyang:'Asia/Pyongyang'
+  };
+  for(const town of ['santabarbara','escondido','losangeles','carlsbad','lajolla','sandiego','pasadena','seattle'])zones[town]='America/Los_Angeles';
+  for(const town of ['changchun','shanghai','fujian','yunnan','beijing'])zones[town]='Asia/Shanghai';
+  const zone=town=>zones[town]||'America/New_York';
+  let cache;
+  // Show two civil dates from one instant. Never change time-travel previews
+  // or run the home, the family schedule or the save clock on visitor time.
+  function travelClock(t){
+    if(t.preview||!window.FarmTowns||FarmTowns.key==='austin')return;
+    const town=FarmTowns.here(),stamp=instant(),minute=Math.floor(stamp/60000);
+    if(cache?.town===town.id&&cache.minute===minute)return cache;
+    const wall=id=>new Intl.DateTimeFormat('en-US',{timeZone:zone(id),weekday:'short',month:'short',
+      day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(stamp);
+    const local=wall(town.id),home=wall('austin'),hours=s=>s.match(/\d+:\d+\s*[AP]M/)[0];
+    cache={town:town.id,minute,local:hours(local),home:hours(home),lines:[town.name+' · '+local,'Home · Pflugerville · '+home]};
+    return cache;
+  }
+  return {now,instant,clock,mark,resume,remember,read,forget,travelClock,zone};
 })();

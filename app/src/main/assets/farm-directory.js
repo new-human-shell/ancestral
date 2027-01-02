@@ -283,7 +283,7 @@ window.FarmDirectory=(()=>{
           }
         }
         roster=next;render();
-      }else if(tab==='joined'){
+      }else if(tab==='joined'||mode==='cards'&&query.trim()){
         const live=online();
         root.querySelectorAll('[data-player]').forEach(row=>{
           const value=live.has(row.dataset.player)?'Here now':'Away';
@@ -324,11 +324,11 @@ window.FarmDirectory=(()=>{
         button(root.querySelector('.directory-extra'),label,()=>readContacts(true),'match-contacts');
       }
       if(joined&&conversations)return conversations(list,hint,roster);
-      const rows=joined?roster.map(k=>({
+      const shelfRows=shelf=>shelf==='joined'?roster.map(k=>({
         ...groups?.players?.get(k),name:FarmLife.names[k],key:k,choice:'player-'+k,face:FarmPage.portrait(k),
         detail:live.has(k)?'Here now':'Away',
         action:()=>present().includes(k)?FarmTogether.contact(k):sync()
-      })):contacts?groups[tab]:cards;
+      })):contacts?groups[shelf]:cards;
       if(joined){
         const first=roster.filter(k=>!celebrated.has(k));
         if(first.length){
@@ -344,13 +344,17 @@ window.FarmDirectory=(()=>{
       if(contacts){
         search=root.querySelector('input');
         search.value=query;
-        search.oninput=()=>{query=search.value;arrange();};
+        search.oninput=()=>{
+          const change=!!query.trim()!==!!search.value.trim();
+          query=search.value;
+          if(change&&gameOnly)redraw();else arrange();
+        };
         if(!saved&&!FarmLife.visiting&&!window.FarmNameless?.active){
           button(search.parentNode,'Saved',()=>FarmCards.savedContacts(),'saved-list');
           button(search.parentNode,'Import',()=>FarmContactImport.open(imported),'import');
         }
       }
-      if(contacts&&!gameOnly){
+      if(contacts&&(!gameOnly||query.trim())){
         if(saved){
           button(search.parentNode,'+ Add',()=>FarmContactImport.edit(null,finishEdit,query),'add-contact');
           button(search.parentNode,'Import',()=>FarmContactImport.open(finishEdit),'import');
@@ -386,8 +390,9 @@ window.FarmDirectory=(()=>{
           later.get(item.target)?.();
         }
       },{root:list,rootMargin:'160px 0px'});
-      const records=rows.map(row=>{
-        const id=tab+':'+row.key;
+      function record(row,shelf){
+        const joined=shelf==='joined',potential=shelf==='potential';
+        const id=shelf+':'+row.key;
         const li=document.createElement('div');li.className='directory-row';
         const showCard=saved||row.assigned||joined&&contacts;
         const entry=button(li,'',showCard?()=>details(row,picture,id):potential?()=>{
@@ -407,6 +412,12 @@ window.FarmDirectory=(()=>{
         else picture.textContent=row.name.slice(0,1).toUpperCase();
         const body=document.createElement('span');
         body.textContent=row.name;
+        if(mode==='cards'){
+          const label=document.createElement('small');
+          label.className='directory-source';
+          label.textContent=shelves.find(([key])=>key===shelf)[1];
+          body.append(label);
+        }
         const destinations=[row.contact?.phone,row.contact?.email].filter(Boolean);
         for(const value of destinations){
           const line=document.createElement('small');
@@ -481,7 +492,9 @@ window.FarmDirectory=(()=>{
         }
         update();
         return {entry,li,id,name:row.name,aliases:row.aliases,contact:row.contact,update};
-      });
+      }
+      const records=shelfRows(tab).map(row=>record(row,tab));
+      let allLoaded=false;
       if(potential&&saved){
         refreshFaces=()=>{
           const lookup=groups.portraits();
@@ -498,21 +511,25 @@ window.FarmDirectory=(()=>{
         hint.textContent=row.name+(on?' starred':' unstarred');
       }
       function arrange(){
-        records.sort((a,b)=>Number(favourites.has(b.id))-Number(favourites.has(a.id))||collator.compare(a.name,b.name));
         const q=query.trim().toLowerCase();
+        if(q&&mode==='cards'&&!allLoaded){
+          for(const [key] of shelves)if(key!==tab)for(const row of shelfRows(key))records.push(record(row,key));
+          allLoaded=true;
+        }
+        records.sort((a,b)=>Number(favourites.has(b.id))-Number(favourites.has(a.id))||collator.compare(a.name,b.name));
         const term=FarmInvites.matchName(q);
         const matchesQuery=r=>[r.name,...(r.aliases||[]),r.contact?.phone,r.contact?.email].some(v=>
           v&&(v.toLowerCase().includes(q)||term&&FarmInvites.matchName(v).includes(term)));
-        const matches=q?records.filter(matchesQuery):records;
+        const matches=q?records.filter(matchesQuery):records.filter(r=>r.id.startsWith(tab+':'));
+        if(mode==='cards')for(const row of matches)row.li.querySelector('.directory-source').hidden=!q;
         list.replaceChildren(...matches.map(r=>r.li));
         list.scrollTop=0;
-        if(!matches.length&&q){
-          // A friend can move from Potential Humans to Humans while the book
-          // is open. Keep their name in the field when switching to a match.
-          const other=!saved&&shelves.find(([k])=>k!==tab&&(k==='joined'?
-            roster.some(key=>matchesQuery({...groups.players?.get(key),name:FarmLife.names[key]})):groups[k].some(matchesQuery)));
-          hint.textContent='No matches in this tab.';
-          if(other)button(hint,'Show matches in '+other[1],()=>switchTab(other[0],query),'matches');
+        if(q){
+          hint.textContent=matches.length?'':'No matches.';
+          if(mode==='cards'&&matches.length&&!matches.some(r=>r.id.startsWith(tab+':'))){
+            const [key,label]=shelves.find(([k])=>matches[0].id.startsWith(k+':'));
+            button(hint,'Go to '+label,()=>switchTab(key,query),'matches');
+          }
           return;
         }
         if(!matches.length){

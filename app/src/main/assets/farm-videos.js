@@ -212,7 +212,9 @@ window.FarmVideos=(()=>{
             lease=url;
             if(item.track)movie.video.dataset.tubeCopy=result.copyId;
           }
-          movie.load(item.name,url,handle||url);
+          const identity=item.track?(item.format==='film'?FarmCreator.catalog.get(item.track.source)?.[item.version-1]?.source:item.track.source):
+            [item.name,item.file?.size,item.file?.lastModified,item.key?.startsWith('picked-')?'':item.key];
+          movie.load(item.name,url,handle||url,identity);
         }catch(e){
           if(ticket!==request)return;
           if(session===state){closePlayer(false);report(e);refresh();}

@@ -153,3 +153,13 @@ body.farm-active #wt .wt-picker button[data-emoji]:active{background:#ffcf7d}
   gap:5px;padding:7px;width:min(335px,100% - 10px);height:min(330px,100% - 14px)
 }
 #wt .wt-emoji-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:auto;overscroll-behavior:contain;padding:3px}
+#wt .wt-outbox:empty{display:none}
+#wt .wt-outbox{flex:0 1 auto;max-height:30%;overflow:auto}
+#wt .wt-outbox>div{display:flex;align-items:center;gap:6px;padding-block:4px;border-top:2px dashed #be844b}
+#wt .wt-outbox span{flex:1;min-width:0;overflow-wrap:anywhere}
+#wt .wt-hit{outline:3px solid #16735c;outline-offset:1px}
+#wt .wt-album{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;width:min(58vw,230px)}
+#wt .wt-album .wt-thumb{width:100%;height:auto;aspect-ratio:1}
+#wt .wt-album .wt-thumb img{width:100%;height:100%;object-fit:cover}
+#wt #wt-mute{min-height:44px;max-width:100%;flex:1 1 42%;background:#fff9df;color:#422b29;border:2px solid #623b29}
+#wt .wt-newer{display:block;margin:8px auto}

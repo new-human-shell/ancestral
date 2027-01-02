@@ -22,7 +22,7 @@ window.FarmCloudflare=(()=>{
     const book=by('guide'),chapter=by('chapter'),dictionary=by('dictionary'),list=by('list'),query=by('query');
     const toolbar=chapter.parentElement, label=document.createElement('label');
     label.className='cf-mode';
-    label.innerHTML='<input id="cf-grug" type="checkbox" checked> Grug';
+    label.innerHTML='<input id="cf-grug" type="checkbox" checked><span>Grug · Talk simple</span>';
     modal.querySelector('.dialog-head h2').after(label);
     const toggle=label.firstElementChild;
     const read=pair=>pair[Number(toggle.checked)]??pair[0];
@@ -45,15 +45,15 @@ window.FarmCloudflare=(()=>{
       for(const b of target.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.race===experiment));
       const output=target.querySelector('p');
       if(!experiment){
-        output.textContent=read(['Try both. Luna’s update arrives first in each run.','Try both. Luna tap reach box first.']);
+        output.textContent=read(['Try both. Luna’s update arrives first in each run.','Try both ways. Luna’s tap gets there first each time.']);
         return;
       }
       const first={carrots:1},second=experiment==='split'?{carrots:1}:first;
       const take=plot=>{if(!plot.carrots)return 0;plot.carrots--;return 1;};
       const luna=take(first),mei=take(second);
       output.textContent='Luna +'+luna+'  ·  Mei +'+mei+'  ·  '+(luna+mei)+
-        (mei?read([' carrots. Both copies started at one.',' carrots. Grug invented carrot printer.']):
-          read([' carrot. Mei’s update found zero rows to change.',' carrot. Mei find empty dirt.']));
+        (mei?read([' carrots. Both copies started at one.',' carrots. Each phone gave away the same carrot.']):
+          read([' carrot. Mei’s update found zero rows to change.',' carrot. By the time Mei tried, Luna had already picked it.']));
     }
     function example(i,byName=false){
       const data=terms[i],index=toggle.checked?4:2;
@@ -61,9 +61,9 @@ window.FarmCloudflare=(()=>{
       const step=(name,text)=>'<div class="cf-step"><h4>'+name+'</h4><p>'+esc(text)+'</p></div>';
       const summary=byName?'<strong>'+esc(data[0])+'</strong><small>'+esc(data[1])+'</small>':esc(problem);
       return '<details class="cf-case" data-term="'+i+'"><summary>'+summary+'</summary>'+
-        (byName?step(read(['The problem','Grug want']),problem):'')+
-        step(read(['On a Linux server','Grug use Linux']),server)+
-        step(read(['What would you invent?','What still hurt?']),pressure)+
+        (byName?step(read(['The problem','What do you need?']),problem):'')+
+        step(read(['On a Linux server','How to do it on Linux']),server)+
+        step(read(['What would you invent?','What gets in the way?']),pressure)+
         step(esc(data[0]),cloud)+
         '<blockquote>'+esc(data[index+1])+'</blockquote>'+copyButton()+
         ' <a target="_blank" rel="noopener noreferrer" href="'+docs(data[6])+'">Docs ↗</a></details>';
@@ -78,7 +78,7 @@ window.FarmCloudflare=(()=>{
           if(line.startsWith('<blockquote>'))return line+copyButton();
           return /^<(pre|div|button)/.test(line)?line:'<p>'+line+'</p>';
         }).join('');
-        const cases=ids.length?'<h4 class="cf-more">'+read(['Try another problem','More things break'])+'</h4>'+
+        const cases=ids.length?'<h4 class="cf-more">'+read(['Try another problem','Try another example'])+'</h4>'+
           ids.map(id=>example(id)).join(''):'';
         const refs=ids.map(id=>'<a href="'+docs(terms[id][6])+'" target="_blank" rel="noopener noreferrer">'+
           esc(terms[id][0])+'</a>').join(' · ');
@@ -93,7 +93,7 @@ window.FarmCloudflare=(()=>{
     function filter(){
       const keys=normalize(query.value.trim()).split(/\s+/);
       list.innerHTML=terms.map((_,i)=>keys.every(k=>names[i].includes(k))?example(i,true):'').join('');
-      if(!list.children.length)list.textContent=read(['No matches. Try a shorter search.','Grug find nothing. Try shorter word.']);
+      if(!list.children.length)list.textContent=read(['No matches. Try a shorter search.','I couldn’t find that. Try fewer words.']);
       list.scrollTop=0;
     }
     // Anchor the paragraph, including within an open case, across readings.

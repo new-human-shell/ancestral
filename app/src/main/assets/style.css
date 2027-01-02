@@ -249,3 +249,5 @@ body:not(.farm-active) #main #family-ideas .pair-idea{padding:10px 12px}
 #family-ideas .details{font-size:14px;line-height:1.4;margin-top:7px}
 #family-ideas .actions{margin:9px 0 2px;flex-wrap:wrap}
 body:not(.farm-active) #main img.idea-logo{image-rendering:auto;border-radius:24%}
+
+#modal .back-hint{position:absolute;z-index:9999;top:45px;left:8px;max-width:85%;padding:7px 12px;color:#fff5ce;background:#142438;border:2px solid #efcc82;font:19px/1.1 var(--farm-pixel);pointer-events:none}

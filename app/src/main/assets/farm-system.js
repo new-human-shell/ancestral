@@ -80,7 +80,7 @@ window.FarmSystem=(()=>{
     if(own)family(root);
     const prefs=document.createElement('section');
     prefs.className='sys-prefs';
-    prefs.innerHTML='<label class="sys-grug"><span>Grug<small></small></span><input type="checkbox" id="sys-grug"></label>'+
+    prefs.innerHTML='<label class="sys-grug"><span>Grug · Talk simple<small></small></span><input type="checkbox" id="sys-grug"></label>'+
       '<section class="kit-row sys-order"><h3 id="sys-order"><i aria-hidden="true"></i>Sort apps</h3>'+
       '<div class="kit-switch" role="group" aria-labelledby="sys-order" aria-description="Stars stay first. Pinned apps stay in place.">'+
       button('name','Name')+button('sort','Color')+'</div></section>';
@@ -112,7 +112,7 @@ window.FarmSystem=(()=>{
       link(data,'save',appIcon('saves'),'Game saves',()=>FarmSave.menu());
       link(data,'backup',FarmKit.icon('family'),'Family backup',backup);
     }
-    const updates=link(data,'updates',appIcon('updates'),guest?'Update All':'Updates',()=>FarmUpdates.open());
+    const updates=link(data,'updates',appIcon('updates'),'Update All',()=>FarmUpdates.open());
     FarmKit.updateWifiRow(data);
     function showUpdate(){
       const ready=FarmUpdates.ready();

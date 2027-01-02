@@ -137,13 +137,11 @@ def run(browser, clips):
         p.tap('.tube-end')
 
     def choose(track, version):
-        before = ev('[played,streams]')
         track.locator('.mix-cue').tap()
-        expect(p.locator('.tube-versions [data-version=original]')).to_be_visible()
-        expect(p.locator('.tube-versions [data-version=animated]')).to_be_visible()
-        assert ev('[played,streams]') == before
-        snap('versions-' + version)
-        p.tap('.tube-versions [data-version=' + version + ']')
+        expect(p.locator('.tube-local video')).to_be_visible()
+        expect(p.locator('.tube-versions [data-version=animated]')).to_have_count(0)
+        if version=='original':
+            p.tap('.movie-tools [data-version=original]')
 
     def playing(key):
         p.wait_for_function("""key=>{

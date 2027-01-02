@@ -112,3 +112,5 @@
   #field-reader .field-nav button{min-width:46px;padding:4px 5px}
   #field-reader{height:calc(100dvh - 110px)}
 }
+#field-reader .field-found{color:var(--accent);font-size:17px;white-space:nowrap}
+#field-reader .field-specimen[data-found]{flex-wrap:wrap}
