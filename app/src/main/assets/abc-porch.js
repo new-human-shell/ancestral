@@ -302,7 +302,7 @@ window.ABCPorch=(()=>{
     }
     return cards;
   }
-  function realWorld(stage,key,book,tools){
+  function realWorld(stage,key,book,tools,visitIdeas){
     const isHouse=key==='house',selected=new Set();
     const arrow=symbol('M11 7 20 16l-9 9M3 16h17');
     const tick=symbol('M5 17l7 7L27 8');
@@ -355,7 +355,7 @@ window.ABCPorch=(()=>{
       </section>`;
       const say=stage.querySelector('.ah-say'),bubble=say.firstElementChild,friend=say.lastElementChild;
       const [previous,again,next]=stage.querySelector('.ah-play-actions').children;
-      let index=(book.rounds[key]||0)%cards.length;
+      let index=visitIdeas?0:(book.rounds[key]||0)%cards.length;
       function deal(){
         const [id,line]=cards[index];
         bubble.textContent=line;
@@ -364,18 +364,22 @@ window.ABCPorch=(()=>{
         // The old pig-3 pack holds the original recordings, including
         // the ones now in the upper half. Unrecorded lines use local speech.
         say.onclick=again.onclick=()=>{
-          if(!isHouse)tools.speak(line);
+          if(visitIdeas)tools.speak(line,true);
+          else if(!isHouse)tools.speak(line);
           else tools.say([line===movie?'directions':'pig-3',line]);
         };
-        book.rounds[key]=(index+1)%cards.length;
-        tools.save();
+        if(!visitIdeas){
+          book.rounds[key]=(index+1)%cards.length;
+          tools.save();
+        }
         say.onclick();
       }
       previous.onclick=()=>{index=(index+cards.length-1)%cards.length;deal();};
       next.onclick=()=>{index=(index+1)%cards.length;deal();};
       deal();
     }
-    if(isHouse)show([...(ABCHouse.age()===4?houseFour:houseThree),movie].map(line=>['pig',line]));
+    if(visitIdeas)show(visitIdeas.map(line=>['pig',line]));
+    else if(isHouse)show([...(ABCHouse.age()===4?houseFour:houseThree),movie].map(line=>['pig',line]));
     else choose();
   }
   function attach(d,tools){
@@ -421,7 +425,7 @@ window.ABCPorch=(()=>{
       b.innerHTML=`<span>${art}</span><b>${label}</b>`;
       board.append(b);
     }
-    let book,cleanup,where,host,timer,focus,restoreHost;
+    let book,cleanup,where,host,timer,focus,restoreHost,houseIdeas;
     const puppies=cast.querySelector('[data-visit=puppies]'),dress=doll.parentElement;
     const pig=cast.querySelector('[data-host=pig]');
     const group=document.createElement('button');
@@ -561,7 +565,7 @@ window.ABCPorch=(()=>{
       }
       if(outside){
         title.textContent=key==='house'?'House':'Family';
-        realWorld(newGame,key,book,tools);
+        realWorld(newGame,key,book,tools,key==='house'&&houseIdeas);
         return;
       }
       if(key==='angry')return;
@@ -608,7 +612,8 @@ window.ABCPorch=(()=>{
       }
     }
     for(const b of yard.querySelectorAll('[data-visit]'))b.onclick=()=>visit(b.dataset.visit);
-    return {greet(){bounce(together.firstChild);},start(saved){
+    return {greet(){bounce(together.firstChild);},start(saved,ideas){
+      houseIdeas=ideas;
       const four=window.ABCHouse.age()===4;
       const band=ABCHouse.bts(),sign=porch.querySelector('.ah-sign');
       board.querySelector('[data-visit=angry], [data-visit=fling]')?.remove();

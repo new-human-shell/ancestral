@@ -892,7 +892,8 @@ window.ABCHouse=(()=>{
     resetGames(book);$('practice').hidden=false;
     selectSection(saved?.section);
     FarmGame.pause(true);
-    porch.start(book);
+    const visit=!bts()&&!window.ABCStandalone&&window.FarmNeighbors?.houseIdeas?.();
+    porch.start(book,visit);
     if(!dialog.open)dialog.showModal();
     if(bts()&&!music&&window.AngryBTS?.houseMusic){
       music=AngryBTS.houseMusic(dialog,owner);
@@ -907,7 +908,8 @@ window.ABCHouse=(()=>{
     window.speechSynthesis?.getVoices();
     const opening=book;
     show(card,false);
-    if(!bts()&&!greeted&&FarmLife.role==='luna'){
+    if(visit)porch.classic('house');
+    else if(!bts()&&!greeted&&FarmLife.role==='luna'){
       greeted=true;
       say(['everly','welcome']);
       porch.greet();

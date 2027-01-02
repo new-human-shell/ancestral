@@ -23,6 +23,21 @@ window.FarmNeighbors=(()=>{
     const pine=FarmKin.pine(t),large=year>=2001&&year<=2016;
     return {year,pine,large,roxy:large&&FarmDogs.location('roxy',t)==='neighbor-scott'};
   }
+  // Temporary House visit. Keep the deck in Wilmington, outside the standalone app.
+  function houseIdeas(){
+    if(FarmGame.presence()?.place!=='neighbor-scott'||household().pine)return null;
+    return [
+      'Luna, can you find Ashley?',
+      'Luna, can you find Grandma Sheila’s red ball?',
+      'Luna, can you give Papa Scott a high five?',
+      'Luna, can you tell Mommy “I love you”?',
+      'Luna, can you go find Daddy and Mommy and make them kiss?',
+      'Luna, can you give Ramya a hug?',
+      'Luna, can you spin around five times?',
+      'Luna, can you find a white couch and flop on it?',
+      'Luna, can you go get one of your chicken nuggets and eat it?'
+    ];
+  }
   const hayesBirthday='2026-08-22';
   function hayesMonths(t=FarmDay.time()){
     const [year,month,day]=hayesBirthday.split('-').map(Number);
@@ -140,7 +155,11 @@ window.FarmNeighbors=(()=>{
       }
       person.neighbor=place;person.neighborKey=k;return person;
     });
-    if(place==='scott')group.push(...FarmDogs.locals(id,t));
+    if(place==='scott'){
+      group.push(...FarmDogs.locals(id,t));
+      if(household(t).year>=2026)group.push({id:'past:ashley',name:'Ashley',neighbor:place,
+        neighborKey:'ashley',pet:{species:'cat',breed:'black'}});
+    }
     const guest=place==='screening'?guestFor(t):null;
     if(Object.hasOwn(tickets,guest)){
       const [age,sex,avatar]=tickets[guest];
@@ -221,6 +240,8 @@ window.FarmNeighbors=(()=>{
   function meet(person){
     if(person.ride)return FarmSideRide.meet(person);
     const place=person.neighbor,k=person.neighborKey;
+    if(k==='ashley')return scene('Ashley','Good kitty! Ashley purrs and bats a red ball under the white couch.',[
+      ['Play ABC House',()=>{closeModal();ABCHouse.open();},'abc-visit'],['Bye, Ashley!',()=>closeModal(),'done']]);
     const s=read(),visits={...s.visits},d=day();
     const before=visits[k];visits[k]=before===undefined?d:before;
     write({visits});
@@ -654,5 +675,5 @@ window.FarmNeighbors=(()=>{
       k&&window.FarmSideRide?.gifted(k==='gage'?'campbell':'gage')&&FarmSideRide.giftLink(k),exit]);
   }
   FarmLife.register({susie,'street-paper':()=>paper()});
-  return {has,make,locals,visitors,meet,use,walk,day,read,write,drawing,customer,waitress};
+  return {has,make,locals,visitors,houseIdeas,meet,use,walk,day,read,write,drawing,customer,waitress};
 })();

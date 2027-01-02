@@ -30,7 +30,31 @@ def run(browser):
     walk('portal', 'family-nc', 'neighbor-street')
     walk('portal', 'scott', 'neighbor-scott')
     people = farm['actors'](p)
-    assert set(people) == {'past:neighbor-scott', 'past:neighbor-sheila'}
+    assert set(people) == {'past:neighbor-scott', 'past:neighbor-sheila', 'past:ashley'}, people
+    assert people['past:ashley']['species'] == 'cat'
+    p.evaluate("""() => {
+      window.lines=[];
+      AncestralNative.speakQuest=(v,line)=>lines.push([v,line]);
+      FarmLife.set('abcHouse',{tickets:7,rounds:{house:4}});
+      ABCHouse.open();
+    }""")
+    assert not errors, errors
+    turns = p.evaluate("""() => Array.from({length:10},(_,i)=>{
+      if(i)document.querySelector('[aria-label="Next idea"]').click();
+      const line=document.querySelector('.ah-bubble').textContent;
+      if(lines.at(-1)?.[1]!==line)throw Error('Speech mismatch: '+line);
+      return line;
+    })""")
+    assert turns[0]==turns[9]=='Luna, can you find Ashley?'
+    for word,line in zip(['Ashley','red ball','high five','I love you','kiss','hug','five times','white couch','chicken nuggets'],turns):
+        assert word in line,line
+    p.evaluate("ABCHouse.close()")
+    assert p.evaluate("FarmLife.get('abcHouse').rounds.house===4 && FarmLife.get('abcHouse').tickets===7")
+    assert 'Good kitty' in walk('person','past:ashley')
+    choose('abc-visit')
+    assert p.locator('.ah-bubble').inner_text()==turns[0]
+    p.evaluate("ABCHouse.close()")
+    people = farm['actors'](p)
     p.clock.run_for(2600)
     current = farm['actors'](p)
     assert all(a['x'] != current[k]['x'] or a['y'] != current[k]['y'] for k, a in people.items())
@@ -49,6 +73,10 @@ def run(browser):
     assert 'stepmom' in walk('look', 'family-frame')
     choose('done')
     walk('portal', 'exit', 'neighbor-street')
+
+    p.evaluate("ABCHouse.open()")
+    assert p.locator('#abc-yard').is_visible()
+    p.evaluate("ABCHouse.close()")
 
     def date(value):
         farm['preview_date'](p, value)
