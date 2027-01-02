@@ -1,0 +1,62 @@
+"""Exercise the catalog and the native message contract without going online."""
+import json
+import os
+from pathlib import Path
+import re
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+assets = root/'app/src/main/assets/lutube'
+videos = json.loads((assets/'catalog.json').read_text())
+assert len(videos) == len(set(row['id'] for row in videos)) == 104
+assert len({v['channel'] for v in videos if not v.get('individual')}) == 12
+assert all(re.fullmatch(r'[A-Za-z0-9_-]{11}', v['id']) for v in videos)
+assert {v['id'] for v in videos if v.get('individual')} == {
+    'Glk9piFNBWI', '_Z0ZQT0FttM', 'cxoDauKKicQ', 'pbimbg5DXCw'}
+assert all((assets/f'posters-{i}.webp').is_file() for i in range(4))
+with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+    p = browser.new_page(viewport={'width':1180,'height':780})
+    p.set_default_timeout(5000)
+    errors, external = [], []
+    p.on('pageerror', lambda e:errors.append(str(e)))
+    p.on('request', lambda r: external.append(r.url) if r.url.startswith('http') else None)
+    p.add_init_script("window.calls=[];window.LuTubeNative={postMessage:m=>calls.push(JSON.parse(m))}")
+    p.goto((assets/'index.html').as_uri())
+    assert p.evaluate('window.LU_VIDEOS') == videos
+    assert p.locator('article').count() == len(videos)
+    p.click('#pack')
+    assert p.evaluate("calls.filter(c=>c.action==='download').map(c=>c.id)") == [v['id'] for v in videos[:10]]
+    p.click('[data-tab=queue]')
+    assert p.locator('article').count() == 10
+    p.evaluate("""luState({items:Object.fromEntries(LU_VIDEOS.slice(0,10).map((v,i)=>
+      [v.id,{status:['ready','failed','downloading'][i]||'queued', progress:55}]))})""")
+    assert p.inner_text('#pending') == '9' and p.inner_text('#saved') == '1'
+    p.click('#pack')
+    assert p.evaluate("calls.at(-1).id") == videos[1]['id']
+    p.click('[data-tab=all]')
+    p.click('#channels')
+    assert p.locator('.choices button').count() == 14
+    p.locator('.choices button').last.click()
+    assert p.locator('article').count() == 4
+    p.locator('.watch').first.click()
+    assert p.evaluate("calls.at(-1).action") == 'stream'
+    p.context.set_offline(True)
+    p.wait_for_selector('[data-tab=ready][aria-pressed=true]')
+    assert p.locator('article').count() == 1
+    p.click('.watch')
+    assert p.evaluate("calls.at(-1).action") == 'play'
+    p.evaluate("luEnd()")
+    assert p.locator('dialog').is_visible()
+    p.click('#dismiss')
+    p.click('#settings')
+    a,b = map(int,re.findall(r'\d+',p.inner_text('#content p')))
+    p.get_by_role('button', name=str(a+b),exact=True).click()
+    p.get_by_text('Add an MP4',exact=True).click()
+    p.locator('.choices button').first.click()
+    p.get_by_text('Choose my copy',exact=True).click()
+    assert p.evaluate("calls.at(-1).action") == 'import'
+    for width in (320,390,720,1024,1280):
+        p.set_viewport_size({'width':width,'height':740})
+        assert p.evaluate('document.body.scrollWidth<=innerWidth')
+    assert not errors and not external,(errors,external)
+print('PASS LuTube catalog, queue, retry, offline, import, return and responsive layouts')

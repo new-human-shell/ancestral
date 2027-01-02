@@ -543,6 +543,9 @@ public final class MainActivity extends Activity {
                 catch (RuntimeException e) { toast("Could not open the link in a browser."); }
             });
         }
+        @JavascriptInterface public void openLuTube() {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, LuTubeActivity.class)));
+        }
         @JavascriptInterface public void openMaury() {
             runOnUiThread(() -> {
                 if (!LocalAssets.HOME.equals(web.getUrl())) return;

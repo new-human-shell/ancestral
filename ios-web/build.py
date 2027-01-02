@@ -45,7 +45,7 @@ def build(destination):
     runpy.run_path(str(ROOT / 'ios/scripts/combine.py'))['combine'](destination)
     html = page.read_text()
     # Preserve the shared Creator and What? allowlists when adding browser-only sources.
-    html = html.replace("media-src 'self' blob:", "frame-src https://www.youtube-nocookie.com; media-src 'self' blob: https://raw.githubusercontent.com/new-human-shell/yhwh-el/")
+    html = html.replace("media-src 'self' blob:", "frame-src https://www.youtube-nocookie.com 'self'; media-src 'self' blob: https://raw.githubusercontent.com/new-human-shell/yhwh-el/")
     version = re.search(r'^MARKETING_VERSION = ([0-9.]+)$', (ROOT / 'ios/Build.xcconfig').read_text(), re.M)[1]
     html = html.replace('</head>', f'<meta name="ancestral-version" content="{version}"></head>')
     bundled = original - set(imports.findall(html))

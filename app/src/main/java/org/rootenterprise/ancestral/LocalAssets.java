@@ -139,6 +139,15 @@ final class LocalAssets extends WebViewClient {
         else if (path.matches("/art/[a-zA-Z0-9_-]+\\.png")) type = "image/png";
         else if (path.matches("/art/(?:scarborough/)?[a-zA-Z0-9_-]+\\.webp")) type = "image/webp";
         else if (path.matches("/six-music/[a-z]+(?:-[a-z]+)*\\.opus")) type = "audio/ogg";
+        else if ("/lutube/index.html".equals(path)) type = "text/html";
+        else if ("/lutube/player.html".equals(path)) type = "text/html";
+        else if (path.matches("/lutube/[A-Za-z0-9_-]+[.]js")) type = "application/javascript";
+        else if (path.matches("/lutube/[A-Za-z0-9_-]+[.]css")) type = "text/css";
+        else if (path.matches("/lutube/[A-Za-z0-9_-]+[.]json")) type = "application/json";
+        else if (path.matches("/lutube/[A-Za-z0-9_-]+[.]svg")) type = "image/svg+xml";
+        else if (path.matches("/lutube/[A-Za-z0-9_-]+[.]png")) type = "image/png";
+        else if (path.matches("/lutube/[A-Za-z0-9_-]+[.]webp")) type = "image/webp";
+        else if (path.matches("/lutube/[A-Za-z0-9_-]+[.]woff")) type = "font/woff";
         else if (song || concert) type = "audio/mpeg";
         else return missing();
 

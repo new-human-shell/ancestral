@@ -1,7 +1,11 @@
 {
-  "version": "0.318.1",
-  "summary": "Loading a game or a combined family backup now keeps the saved age, place and time even when a different player has a trip today. Undo restores the previous journey.",
+  "version": "0.319.0",
+  "summary": "Open LuTube on your phone. Pick from 104 family-approved videos, save ten at a time for a flight and play a game with Daddy, Mommy, Ramya or Luna between videos.",
   "history": [
+    {
+      "version": "0.318.1",
+      "summary": "Loading a game or a combined family backup now keeps the saved age, place and time even when a different player has a trip today. Undo restores the previous journey."
+    },
     {
       "version": "0.318.0",
       "summary": "Admin has 50 new questions with Grug on by default. Send What? albums, mute a chat, group phone apps, resume videos, back up your game and family together, and pick calendar flights. See both clocks and track Nature finds by town."

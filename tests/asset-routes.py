@@ -31,13 +31,14 @@ android_ports = {
     'FolderStream': 'acknowledgeBatch cancel open pick pickForTool',
     'FoosballJob': 'configure enabled notify',
     'GPTBridge': 'chooseCover compose copy openEclipse openFaceLink openRecord playRecord recordFrame start stop stopRecord',
-    'MainActivity': 'appPermissions bedtime canUndoAgent catHaptic clipPart dictate exportBackup gameIcon githubRead githubSetup importBackup importPeople inviteContacts load mailRequest markSmsRead markSmsRowsRead openBook openCamera openGithub openMaury openSms openWebsite openWobot physical pickContact requestAppPermission requestSms requestSmsRole save saveAgent sendSms setGameIcon smsAccess smsSenders smsSettings smsThreadPage speakQuest speakZoo stopQuestVoice takeSmsIntent thread undoAgent wobotPanel wobotRead wobotState wobotStop wobotVoices',
+    'LuTubeActivity': 'postMessage',
+    'MainActivity': 'appPermissions bedtime canUndoAgent catHaptic clipPart dictate exportBackup gameIcon githubRead githubSetup importBackup importPeople inviteContacts load mailRequest markSmsRead markSmsRowsRead openBook openCamera openGithub openLuTube openMaury openSms openWebsite openWobot physical pickContact requestAppPermission requestSms requestSmsRole save saveAgent sendSms setGameIcon smsAccess smsSenders smsSettings smsThreadPage speakQuest speakZoo stopQuestVoice takeSmsIntent thread undoAgent wobotPanel wobotRead wobotState wobotStop wobotVoices',
     'NativeCapabilities': 'describe openSuiteUpdates request setSurfaceRules surfaceCatalog',
     'PorchNative': 'checkout copy draft email openWhatLink request reviewSignIn share signInTexts signInTextsAsked signInTextsEnabled',
     'TubeFiles': 'request',
     'SnippetFiles': 'exportFile importFile',
 }
-ios_ports = 'agent appPermissions bedtime camera catHaptic clipPart contact contacts emailCompose export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openFaceLink openRecord openWhatLink people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchReview porchShare recordFrame release savePhotos sms speech stopRecord tubes website whatConfigure whatRefresh wobot wobotRead wobotStop'
+ios_ports = 'agent appPermissions bedtime camera catHaptic clipPart contact contacts emailCompose export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openFaceLink openLuTube openRecord openWhatLink people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchReview porchShare recordFrame release savePhotos sms speech stopRecord tubes website whatConfigure whatRefresh wobot wobotRead wobotStop'
 
 
 def check_ports(java_files, swift):

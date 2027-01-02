@@ -4,7 +4,7 @@
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
-    admin:['Admin','#12645c'],
+    admin:['Admin','#12645c'],lutube:['LuTube','#241c4e'],
     goStrokeYourself:['Stroke','#ffbf32','Go Stroke Yourself'],onTimeGame:['On Time','#178c99'],
     historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],btsIdeas:['BTS Ideas','#462576'],telepathy:['Telepathy','#44217c'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
@@ -108,9 +108,9 @@ window.FarmDevices=(()=>{
     appIcon(icon,id,star);
     return icon;
   }
-  let rabbit;
+  let rabbit,luMoon;
   function appIcon(el,id,star){
-    const fine=id==='admin'||id==='system'||id==='spacetime'||id==='btsIdeas';
+    const fine=id==='lutube'||id==='admin'||id==='system'||id==='spacetime'||id==='btsIdeas';
     if(fine&&el.width!==72)el.width=el.height=72;
     const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
     const scale=el.width/18;d.setTransform(scale,0,0,scale,0,0);
@@ -123,6 +123,10 @@ window.FarmDevices=(()=>{
       if(!rabbit){rabbit=new Image();rabbit.src='art/admin-rabbit.png';}
       if(rabbit.naturalWidth)d.drawImage(rabbit,2,1.5,14,14);
       else if(!rabbit.complete)rabbit.addEventListener('load',()=>appIcon(el,id,star),{once:true});
+    }else if(id==='lutube'){
+      if(!luMoon){luMoon=new Image();luMoon.src='lutube/icon.png';}
+      if(luMoon.naturalWidth)d.drawImage(luMoon,2,2,14,14);
+      else if(!luMoon.complete)luMoon.addEventListener('load',()=>appIcon(el,id,star),{once:true});
     }else if(id==='score'){
       // Inset the play mark on the white tile, using the same grid as What? and GPT.
       d.save();d.scale(.5,.5);
@@ -837,6 +841,7 @@ window.FarmDevices=(()=>{
   })();
   function quick(root,ids){
     if(window.FarmReview?.allowed())ids.splice(ids.indexOf('system')+1,0,'admin');
+    ids.splice(ids.indexOf('score')+1,0,'lutube');
     if(FarmABCTablets.installed())ids.push('abcHouse');
     if(window.FarmCartridge?.owned())ids.push('onTimeGame');
     if(strokeApp.installed())ids.push('goStrokeYourself');
@@ -856,6 +861,10 @@ window.FarmDevices=(()=>{
       switch:()=>open('switch'),visit:()=>open('visit'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
+    actions.lutube=()=>{
+      if(window.AncestralNative?.openLuTube)AncestralNative.openLuTube();
+      else say('LuTube','Open LuTube in the current version of Ancestral.');
+    };
     actions.onTimeGame=()=>FarmCartridge.play();
     actions.goStrokeYourself=strokeApp.open;
     actions.nature=()=>FarmFieldGuides.open();

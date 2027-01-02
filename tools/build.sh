@@ -47,6 +47,7 @@ sed -i -E "s/0\.7\.0/$version/g" "$assets/app.js"
 "$tools/aapt2" link -o build/base.apk -I "$platform" --manifest app/src/main/AndroidManifest.xml -A "$assets" build/resources.zip
 wait "$dex_pid"
 ( cd build/dex; zip -q -u ../base.apk classes.dex )
+bash lutube/android/launchers.sh build/base.apk
 "$tools/zipalign" -f -p 4 build/base.apk build/ancestral-unsigned.apk
 if [[ ${UNSIGNED_ONLY:-0} = 1 ]]; then exit 0; fi
 if [[ -z ${ANCESTRAL_KEY_PASSWORD:-} ]]; then echo 'Set ANCESTRAL_KEY_PASSWORD to the project signing password.' >&2; exit 1; fi

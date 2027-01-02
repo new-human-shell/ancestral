@@ -118,6 +118,7 @@
     wobotRead:(id,text,voiceID,interruptible)=>send('wobotRead',String(id),text,voiceID||'',interruptible?'1':'0'),
     wobotStop:id=>send('wobotStop',String(id)),
     openMaury:()=>send('maury'),
+    openLuTube:()=>send('openLuTube'),
     openGithub:url=>send('github',url),
     githubRead:(id,page,token)=>send('githubRead',id,String(page),token),
     githubSetup:()=>send('githubSetup'),

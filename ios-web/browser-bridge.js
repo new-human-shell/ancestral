@@ -75,6 +75,20 @@
   }
   let mailQueue = Promise.resolve();
   window.AncestralNative = {
+    openLuTube(){
+      if(document.querySelector('dialog.lutube-phone'))return;
+      const dialog=document.createElement('dialog'),frame=document.createElement('iframe');
+      dialog.className='lutube-phone';
+      frame.title='LuTube';
+      frame.allow='autoplay; encrypted-media';
+      frame.src='lutube/index.html';
+      const close=e=>{
+        if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data==='lu-close')dialog.close();
+      };
+      dialog.onclose=()=>{window.removeEventListener('message',close);dialog.remove();};
+      window.addEventListener('message',close);
+      dialog.append(frame);document.body.append(dialog);dialog.showModal();
+    },
     platform:'web', linux:/AncestralLinux\//.test(navigator.userAgent),
     load() {observed=family().data; return observed;},
     save(next) {if (next === observed && family().data === next) return true; return commit(observed,next,null);},

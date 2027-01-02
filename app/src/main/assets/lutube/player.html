@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>LuTube · Watch</title>
+<style>
+* {box-sizing:border-box;touch-action:manipulation}
+body {margin:0;background:#080a1c;color:white;font:600 17px system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main {flex:1;min-height:200px}
+iframe {border:0;width:100%;height:100%;pointer-events:none;display:block}
+footer {display:flex;align-items:center;gap:clamp(6px,1.4vw,20px);padding:8px clamp(8px,2vw,24px)}
+button {font:inherit;border:0;min-height:48px;min-width:72px;padding:8px 12px;border-radius:18px;background:#ffdf86;color:#151431}
+#back {background:#303253;color:white}
+button:disabled {opacity:.58}
+input {flex:1;min-width:50px;accent-color:#ffdf86;height:44px}
+output {font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:390px) {output{display:none}}
+</style>
+</head>
+<body>
+<main inert><iframe id="movie" title="YouTube" tabindex="-1" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></main>
+<footer>
+<button id="back">Back</button>
+<button id="toggle" disabled>Play</button>
+<input id="seek" type="range" min="0" max="1000" value="0" disabled aria-label="Jump to time">
+<output id="clock">Loading…</output>
+</footer>
+<script>
+'use strict';
+// Native code supplies exactly one catalog ID. This document has no app bridge.
+// All controls are outside the remote frame, with no paths to search or links.
+const token='__VIDEO_ID__';
+const web=token==='__VIDEO_'+'ID__';
+const id=web ? location.hash.slice(1) : token;
+const frame=document.getElementById('movie'), toggle=document.getElementById('toggle');
+const seek=document.getElementById('seek'), clock=document.getElementById('clock');
+let player, done=false, dragging=false;
+function exit(reason) {
+  if (done) return;
+  done=true;
+  frame.remove();
+  if (web) {
+    clock.textContent=reason==='end' ? 'Finished' : 'Unavailable';
+    if (parent!==window) parent.postMessage('lu-'+reason,location.origin);
+  } else location.replace('lutube://'+reason);
+}
+document.getElementById('back').onclick=()=>exit('end');
+function start() {
+  if (done || !/^[A-Za-z0-9_-]{11}$/.test(id)) return exit('error');
+  if (web && (parent===window || !window.LU_VIDEOS?.some(v=>v.id===id))) return exit('error');
+  const origin=new URL(document.baseURI).origin;
+  frame.src='https://www.youtube-nocookie.com/embed/'+id+'?enablejsapi=1&playsinline=1&controls=0&fs=0&disablekb=1&rel=0&origin='+encodeURIComponent(origin);
+  const api=document.createElement('script');
+  api.src='https://www.youtube.com/iframe_api';
+  api.onerror=()=>exit('error');
+  document.head.append(api);
+}
+const deadline=setTimeout(()=>exit('error'),35000);
+function time(sec) {
+  return Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');
+}
+function update() {
+  if (done || dragging) return;
+  const duration=player.getDuration(), current=player.getCurrentTime();
+  if (!(duration>0)) return;
+  seek.disabled=false;
+  seek.value=String(Math.round(1000*current/duration));
+  clock.textContent=time(current)+' / '+time(duration);
+}
+function onYouTubeIframeAPIReady() {
+  player=new YT.Player('movie',{host:'https://www.youtube-nocookie.com',events:{
+    onReady(e) {
+      clearTimeout(deadline);
+      toggle.disabled=false;
+      e.target.playVideo();
+      setInterval(update,500);
+    },
+    onStateChange(e) {
+      if (e.data===YT.PlayerState.ENDED) return exit('end');
+      toggle.textContent=e.data===YT.PlayerState.PLAYING ? 'Pause' : 'Play';
+    },
+    onAutoplayBlocked(){clock.textContent='Tap Play'},
+    onError(){exit('error')}
+  }});
+}
+toggle.onclick=()=>player.getPlayerState()===YT.PlayerState.PLAYING ? player.pauseVideo() : player.playVideo();
+seek.oninput=()=>{dragging=true;clock.textContent=time(player.getDuration()*seek.value/1000)};
+seek.onchange=()=>{dragging=false;player.seekTo(player.getDuration()*seek.value/1000,true)};
+seek.onpointercancel=()=>{dragging=false};
+if (web) {
+  const catalog=document.createElement('script');
+  catalog.src='catalog.js';
+  catalog.onload=start;
+  catalog.onerror=()=>exit('error');
+  document.head.append(catalog);
+} else start();
+</script>
+</body>
+</html>

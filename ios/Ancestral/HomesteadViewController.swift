@@ -60,9 +60,9 @@ import UserNotifications
             return
         }
         let path = url.path == "/" ? "index.html" : String(url.path.dropFirst())
-        let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","webp":"image/webp","ttf":"font/ttf","woff":"font/woff","opus":"audio/ogg","mp3":"audio/mpeg"]
+        let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","webp":"image/webp","ttf":"font/ttf","woff":"font/woff","opus":"audio/ogg","mp3":"audio/mpeg","json":"application/json"]
         let file = folder.appendingPathComponent(path)
-        guard path.range(of:#"\A(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|art/(?:scarborough/)?[A-Za-z0-9_-]+\.webp|fonts/[A-Za-z0-9_-]+\.(?:ttf|woff)|six-music/[a-z]+(?:-[a-z]+)*\.opus|bts-score/[0-5]\.mp3)\z"#,options:.regularExpression) != nil,
+        guard path.range(of:#"\A(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|art/(?:scarborough/)?[A-Za-z0-9_-]+\.webp|fonts/[A-Za-z0-9_-]+\.(?:ttf|woff)|six-music/[a-z]+(?:-[a-z]+)*\.opus|bts-score/[0-5]\.mp3|lutube/[A-Za-z0-9_.-]+\.(?:js|html|css|png|json|webp|mp3|woff|ttf|opus))\z"#,options:.regularExpression) != nil,
               let mime = types[file.pathExtension] else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
@@ -581,6 +581,11 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         guard local(message.frameInfo), let body = message.body as? [String:Any], let op = body["op"] as? String,
               let args = body["args"] as? [String] else { return }
         switch op {
+        case "openLuTube" where args.isEmpty && message.webView === web:
+            guard presentedViewController == nil else { return }
+            let library = LuTubeViewController()
+            library.modalPresentationStyle = .fullScreen
+            present(library, animated:true)
         case "release" where args.count == 1 && message.webView === web:
             guard releaseSender !== web, ["check","install","family"].contains(args[0]) else { return }
             releaseSender = web
