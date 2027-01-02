@@ -877,7 +877,12 @@ window.ABCHouse=(()=>{
       });
     }
     dialog.oncontextmenu=e=>e.preventDefault();
-    dialog.oncancel=e=>{e.preventDefault();back();};
+    dialog.oncancel=e=>{
+      // File inputs also bubble a cancel event when the picker is dismissed.
+      if(e.target!==dialog)return;
+      e.preventDefault();
+      back();
+    };
     $('exit').onclick=back;
     const settings=$('settings-panel');
     const refreshVoices=window.FamilyVoices?.controls($('voice-files'),stop);

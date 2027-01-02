@@ -1,7 +1,11 @@
 {
-  "version": "0.329.1",
-  "summary": "Keep all 54 Daddy and Mommy prompts available offline in ABC House and LuTube while fitting the Android update.",
+  "version": "0.329.2",
+  "summary": "Canceling the voice file picker keeps ABC House Settings open. You can try Daddy and Mommy without importing anything.",
   "history": [
+    {
+      "version": "0.329.1",
+      "summary": "Keep all 54 Daddy and Mommy prompts available offline in ABC House and LuTube while fitting the Android update."
+    },
     {
       "version": "0.329.0",
       "summary": "Daddy and Mommy now come with offline voices in ABC House and LuTube. Try them right away, use your own recordings, or switch back to the original voices."

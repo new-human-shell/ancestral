@@ -73,6 +73,10 @@ def run(browser):
 
     settings.tap()
     expect(voices).to_be_checked()
+    # A cancelled Android file chooser should leave the settings sheet open.
+    p.locator('[data-family-pack]').dispatch_event('cancel', {'bubbles': True, 'cancelable': False})
+    expect(voices).to_be_visible()
+    expect(voices).to_be_checked()
     # Check the bundled recordings before importing anything. The expected lines
     # come from the game's current captions, independently of the shipped MP3 keys.
     for who, name in samples[:2]:
