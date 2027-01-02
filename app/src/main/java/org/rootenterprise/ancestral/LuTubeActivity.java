@@ -39,6 +39,9 @@ public final class LuTubeActivity extends Activity {
     private String utterance;
     private boolean voiceReady;
     private int resumeAt;
+    private final ExecutorService audioWorker = Executors.newSingleThreadExecutor();
+    private java.util.concurrent.Future<?> measuring;
+    private Runnable audioDeadline;
     private final Runnable refresh = this::sendState;
     private final Runnable refreshNames = () -> names(false);
     private boolean cleaning;
@@ -396,6 +399,20 @@ public final class LuTubeActivity extends Activity {
 
     static float volumeGain(int percent) { return clampVolume(percent) / 100f; }
 
+    static boolean normalizationEnabled(Context c) {
+        try {
+            String json = LuTubeService.prefs(c).getString("uiPreferences", "{}");
+            return Boolean.TRUE.equals(new JSONObject(json).opt("normalizeVolume"));
+        } catch (org.json.JSONException invalid) {
+            return false;
+        }
+    }
+
+    static float playbackGain(int percent, float multiplier) {
+        float scale = multiplier >= 0 && multiplier <= 1 ? multiplier : 1f;
+        return scale * volumeGain(percent);
+    }
+
     private void sendState() {
         if (shelf == null || isDestroyed()) return;
         JSONObject state = LuTubeService.snapshot(this);
@@ -488,12 +505,45 @@ public final class LuTubeActivity extends Activity {
             }
             return true;
         });
+        if (maxVolume(this) == 0 || !normalizationEnabled(this)) {
+            openMovie(movie, uri, 1f);
+            return;
+        }
+        // Only attach the source after measurement, so seeking and the built-in
+        // controller cannot start a loud intro before we have applied the limit.
+        ProgressBar loading = new ProgressBar(this);
+        loading.setContentDescription("Checking video volume");
+        cinema.addView(loading, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        audioDeadline = () -> finishMeasurement(movie, uri, loading, 1f);
+        root.postDelayed(audioDeadline, 2200);
+        Context app = getApplicationContext();
+        measuring = audioWorker.submit(() -> {
+            float factor = LuTubeLoudness.measure(app, uri);
+            runOnUiThread(() -> finishMeasurement(movie, uri, loading, factor));
+        });
+    }
+
+    private void cancelMeasurement() {
+        if (audioDeadline != null) root.removeCallbacks(audioDeadline);
+        if (measuring != null) measuring.cancel(true);
+        measuring = null;
+        audioDeadline = null;
+    }
+
+    private void finishMeasurement(VideoView movie, Uri uri, ProgressBar loading, float factor) {
+        if (video != movie || audioDeadline == null || isDestroyed() || isFinishing()) return;
+        cancelMeasurement();
+        cinema.removeView(loading);
+        openMovie(movie, uri, factor);
+    }
+
+    private void openMovie(VideoView movie, Uri uri, float factor) {
         movie.setOnPreparedListener(player -> {
             if (video == movie) {
-                float gain = volumeGain(maxVolume(this));
+                float gain = playbackGain(maxVolume(this), factor);
                 player.setVolume(gain, gain);
                 if (resumeAt > 0) movie.seekTo(resumeAt);
-                movie.start();
+                if (visible) movie.start();
             }
         });
         movie.setVideoURI(uri);
@@ -613,6 +663,7 @@ public final class LuTubeActivity extends Activity {
 
     private void end(boolean completed) {
         if (cinema == null) return;
+        cancelMeasurement();
         if (video != null) {
             VideoView old = video;
             video = null;
@@ -690,6 +741,7 @@ public final class LuTubeActivity extends Activity {
         searchWorker.shutdownNow();
         validation.shutdownNow();
         end(false);
+        audioWorker.shutdownNow();
         if (shelf != null) {
             root.removeView(shelf);
             shelf.removeJavascriptInterface("LuTubeNative");

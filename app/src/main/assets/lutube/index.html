@@ -31,8 +31,13 @@
     <div id="friends"></div>
   </section>
   <section id="tools">
+    <div id="library-search" role="search">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="find-video" type="search" placeholder="Search saved videos" aria-label="Search saved videos" aria-controls="shelf" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120">
+      <button id="clear-search" aria-label="Clear search" hidden></button>
+    </div>
     <button id="channels"><span>All channels</span></button>
-    <span id="total"></span>
+    <span id="total" role="status"></span>
     <button id="pack"><span>Save 10</span></button>
   </section>
   <div id="hint" hidden></div>

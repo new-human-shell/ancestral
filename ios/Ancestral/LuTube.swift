@@ -484,7 +484,7 @@ private final class LuDownloads {
         }
     }
 
-    func open(_ id: String) -> (LuLocation,URL)? {
+    func open(_ id: String) -> (LuLocation,URL,String?)? {
         guard let movie = store.saved[id], let result = try? movie.open() else {
             if store.saved[id] != nil {
                 items[id] = ["status":"failed","error":"Check the saved folder or download again."]
@@ -492,7 +492,7 @@ private final class LuDownloads {
             }
             return nil
         }
-        return result
+        return (result.0,result.1,movie.digest)
     }
 
     private func persist() {
@@ -631,6 +631,86 @@ private final class LuDownloads {
     }
 }
 
+// Analyze the saved file only. No microphone, network request, or changes to the movie.
+private enum LuClipLevel {
+    private struct Preferences: Decodable { let normalizeVolume: Bool }
+    static var enabled: Bool {
+        guard let json = UserDefaults.standard.string(forKey:"lutube-ui-preferences"),
+              let settings = try? JSONDecoder().decode(Preferences.self,from:Data(json.utf8)) else { return false }
+        return settings.normalizeVolume
+    }
+
+    // This nonisolated async function runs away from the main actor. At most five
+    // seconds of PCM are measured, regardless of movie length.
+    static func measure(_ url: URL) async throws -> Float? {
+        guard url.isFileURL else { return nil }
+        let asset = AVURLAsset(url:url)
+        guard let track = try await asset.loadTracks(withMediaType:.audio).first else { return nil }
+        let duration = try await asset.load(.duration).seconds
+        guard duration.isFinite, duration > 0 else { return nil }
+        let gate = pow(10.0,-55.0 / 20)
+        let target = pow(10.0,-24.0 / 20)
+        var levels = [Double]()
+        let windows = duration > 5 ? 5 : 1
+        // 100 ms at 48 kHz, interleaved stereo.
+        var pcm = [Int16](repeating:0,count:9600)
+        for index in 0..<windows {
+            try Task.checkCancellation()
+            let start = windows == 1 ? 0 : Double(index) * (duration - 1) / 4
+            let span = windows == 1 ? duration : 1
+            let reader = try AVAssetReader(asset:asset)
+            reader.timeRange = CMTimeRange(start:CMTime(seconds:start,preferredTimescale:48000),
+                                           duration:CMTime(seconds:span,preferredTimescale:48000))
+            let source = AVAssetReaderAudioMixOutput(audioTracks:[track],audioSettings:[
+                AVFormatIDKey:kAudioFormatLinearPCM, AVSampleRateKey:48000.0, AVNumberOfChannelsKey:2,
+                AVLinearPCMBitDepthKey:16, AVLinearPCMIsFloatKey:false,
+                AVLinearPCMIsBigEndianKey:false, AVLinearPCMIsNonInterleaved:false
+            ])
+            guard reader.canAdd(source) else { return nil }
+            reader.add(source)
+            guard reader.startReading() else { return nil }
+            defer { if reader.status == .reading { reader.cancelReading() } }
+            var used = 0
+            func recordBlock() {
+                guard used > 0 else { return }
+                var energy = 0.0
+                for n in 0..<used {
+                    let value = Double(pcm[n]) / 32768
+                    energy += value * value
+                }
+                let rms = (energy / Double(used)).squareRoot()
+                if rms >= gate { levels.append(rms) }
+                used = 0
+            }
+            while let sample = autoreleasepool(invoking:{ source.copyNextSampleBuffer() }) {
+                try Task.checkCancellation()
+                let frames = CMSampleBufferGetNumSamples(sample)
+                if frames == 0 { continue }
+                guard let block = CMSampleBufferGetDataBuffer(sample),
+                      CMBlockBufferGetDataLength(block) == frames * 4 else { return nil }
+                var offset = 0
+                while offset < frames * 2 {
+                    let count = min(pcm.count - used,frames * 2 - offset)
+                    let status = pcm.withUnsafeMutableBytes { bytes in
+                        CMBlockBufferCopyDataBytes(block,atOffset:offset * 2,dataLength:count * 2,
+                                                   destination:bytes.baseAddress!.advanced(by:used * 2))
+                    }
+                    guard status == kCMBlockBufferNoErr else { return nil }
+                    used += count
+                    offset += count
+                    if used == pcm.count { recordBlock() }
+                }
+            }
+            guard reader.status == .completed else { return nil }
+            recordBlock()
+        }
+        guard !levels.isEmpty else { return 1 }
+        levels.sort()
+        let reference = levels[(levels.count * 9 - 1) / 10]
+        return Float(min(1,target / reference))
+    }
+}
+
 // The catalog and the embedded player have different web views, stores, and
 // navigation policies. No script message handler is installed on the player.
 @MainActor
@@ -652,6 +732,9 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
         return min(100,max(0,stored ?? 100))
     }
     private var volumeObservation: NSKeyValueObservation?
+    private var levelTask: Task<Void,Never>?
+    private var levelTimeout: Task<Void,Never>?
+    private var clipGains = [String:Float]()
     private var catalog: WKWebView!
     private var remote: WKWebView?
     private var player: AVPlayerViewController?
@@ -819,7 +902,7 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
     }
 
     private func play(_ id: String) {
-        guard let (access,url) = downloads.open(id) else {
+        guard let (access,url,digest) = downloads.open(id) else {
             notice("This video is missing. Download it again while online.")
             return
         }
@@ -828,18 +911,6 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
         let movie = AVPlayerItem(url:url)
         let sheet = AVPlayerViewController()
         let playback = AVPlayer(playerItem:movie)
-        let ceiling = Float(maxVolume) / 100
-        playback.allowsExternalPlayback = ceiling == 1
-        playback.volume = ceiling
-        playback.isMuted = ceiling == 0
-        // A player control may turn the volume down. Never raise it to the cap.
-        volumeObservation = playback.observe(\.volume,options:[.new]) { player, change in
-            guard let value = change.newValue, value > ceiling else { return }
-            Task { @MainActor [weak player] in
-                if let player, player.volume > ceiling { player.volume = ceiling }
-            }
-        }
-        sheet.player = playback
         sheet.allowsPictureInPicturePlayback = false
         sheet.modalPresentationStyle = .fullScreen
         player = sheet
@@ -851,10 +922,62 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
                 self?.player?.dismiss(animated:true) { self?.notice("This file can't play. Check the saved folder.") }
             }
         }
-        present(sheet,animated:true) { sheet.player?.play() }
+        // Prepare the decoder and present the player while measuring. Attach only
+        // after setting the final gain so even the first audible frame is capped.
+        var presented = false
+        let ready: (Float) -> Void = { [weak self,weak sheet] factor in
+            guard let self, let sheet, self.player === sheet, !sheet.isBeingDismissed,
+                  sheet.player == nil else { return }
+            self.cancelLevelCheck()
+            let ceiling = Float(self.maxVolume) / 100 * min(1,max(0,factor))
+            playback.allowsExternalPlayback = ceiling == 1
+            playback.volume = ceiling
+            playback.isMuted = ceiling == 0
+            // A player control may turn the volume down. Never raise it to the cap.
+            self.volumeObservation = playback.observe(\.volume,options:[.new]) { player, change in
+                guard let value = change.newValue, value > ceiling else { return }
+                Task { @MainActor [weak player] in
+                    if let player, player.volume > ceiling { player.volume = ceiling }
+                }
+            }
+            sheet.player = playback
+            if presented && UIApplication.shared.applicationState == .active { playback.play() }
+        }
+        if maxVolume == 0 || !LuClipLevel.enabled {
+            ready(1)
+        } else if let digest, let gain = clipGains[digest] {
+            ready(gain)
+        } else {
+            levelTask = Task { [weak self] in
+                defer { withExtendedLifetime(access) {} }
+                let gain = try? await LuClipLevel.measure(url)
+                guard !Task.isCancelled else { return }
+                if let digest, let gain { self?.clipGains[digest] = gain }
+                ready(gain ?? 1)
+            }
+            // A slow file provider must never hold up playback indefinitely.
+            levelTimeout = Task {
+                do { try await Task.sleep(nanoseconds:1_200_000_000) } catch { return }
+                if !Task.isCancelled { ready(1) }
+            }
+        }
+        present(sheet,animated:true) { [weak self,weak sheet] in
+            presented = true
+            guard let sheet, self?.player === sheet, !sheet.isBeingDismissed,
+                  UIApplication.shared.applicationState == .active else { return }
+            sheet.player?.play()
+        }
+    }
+
+    private func cancelLevelCheck() {
+        levelTask?.cancel()
+        levelTask = nil
+        levelTimeout?.cancel()
+        levelTimeout = nil
     }
 
     private func finishedMovie() {
+        cancelLevelCheck()
         player?.player?.pause()
         volumeObservation?.invalidate()
         volumeObservation = nil

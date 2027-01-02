@@ -1,7 +1,11 @@
 {
-  "version": "0.326.0",
-  "summary": "Enjoy sharper LuTube thumbnails and check for updates from Grown-ups.",
+  "version": "0.327.0",
+  "summary": "Search saved LuTube videos by title or channel. Turn on Normalize volume in Grown-ups to soften louder videos within your volume limit.",
   "history": [
+    {
+      "version": "0.326.0",
+      "summary": "Enjoy sharper LuTube thumbnails and check for updates from Grown-ups."
+    },
     {
       "version": "0.325.1",
       "summary": "Tablet home screens now use full-size artwork for all twelve Ancestral icons, including round icons."

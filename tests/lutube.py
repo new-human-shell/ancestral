@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
 assets = root/'app/src/main/assets/lutube'
@@ -55,12 +55,13 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.mouse.down();p.wait_for_timeout(500)
     p.mouse.move(second['x']+second['width']/2,second['y']+second['height']/2)
     p.mouse.up()
-    p.wait_for_function("document.querySelector('#friends button').textContent==='Daddy'")
+    expect(p.locator("#friends button").first).to_have_text("Daddy")
     p.reload()
     assert p.locator('#friends button').first.inner_text() == 'Daddy'
     p.click('#pack')
     assert p.evaluate("calls.filter(c=>c.action==='download').map(c=>c.id)") == [v['id'] for v in videos[:10]]
     p.click('[data-tab=queue]')
+    assert p.locator('#library-search').is_hidden()
     assert p.locator('article').count() == 10
     p.evaluate("""ids=>luState({items:Object.fromEntries(ids.map((id,i)=>
       [id,{status:['ready','failed','downloading'][i]||'queued', progress:i==2?55:0, eta:i==2?43:-1}]))})""", shelf())
@@ -139,6 +140,10 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     slider = p.locator('#max-volume')
     assert [slider.get_attribute(k) for k in ('min', 'max')] == ['0', '100']
     assert slider.input_value() == '100'
+    normalize = p.locator('#normalize-volume')
+    assert normalize.is_visible() and not normalize.is_checked()
+    normalize.check()
+    assert p.evaluate("JSON.parse(calls.filter(c=>c.action==='preferences').at(-1).text).normalizeVolume")
     for value in ('50', '0', '100'):
         slider.fill(value)
         assert p.evaluate("calls.filter(c=>c.action==='maxVolume').at(-1)?.text") == value
@@ -154,6 +159,9 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     choices(2, answer)
     button(answer).click()
     assert button('I know numbers').get_attribute('aria-pressed') == 'true'
+    assert normalize.is_checked()
+    normalize.uncheck()
+    assert p.evaluate("JSON.parse(calls.filter(c=>c.action==='preferences').at(-1).text).normalizeVolume===false")
     p.select_option('#choice-count', '10')
     p.click('#dismiss')
     ask()
@@ -239,7 +247,32 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert p.inner_text('#saved') == '2'
     assert p.locator('article').count() == 2
     p.locator('article .watch').first.click()
-    assert p.evaluate("calls.at(-1).action==='play'&&calls.at(-1).id===LU_VIDEOS[0].id")
+    assert p.evaluate("calls.filter(c=>c.action==='play'||c.action==='stream').map(c=>[c.action,c.id])") == [['play', catalog[0]['id']]]
+    # Both front-page tabs search saved videos locally, even while online.
+    find=p.get_by_role('searchbox', name='Search saved videos')
+    find.fill('  SEEsa  blu  ')
+    assert shelf()==[catalog[0]['id']] and p.inner_text('#total')=='1 video'
+    p.evaluate("luState({maxVolume:37})")
+    assert find.input_value().strip()=='SEEsa  blu' and shelf()==[catalog[0]['id']]
+    find.press('Enter')
+    assert find.evaluate("e=>e!==document.activeElement")
+    p.click('[data-tab=all]')
+    find.fill('peppa')
+    assert shelf()==[catalog[1]['id']]
+    p.click('#channels')
+    p.locator('.choices').get_by_role('button',name='Bluey',exact=True).click()
+    assert not shelf() and p.locator('#empty').is_visible()
+    p.click('#empty button')
+    assert find.input_value()=='' and p.inner_text('#channels')=='Bluey'
+    assert p.evaluate('luBack()')
+    find.fill('pumpkin pie')
+    assert not shelf() and p.inner_text('#empty h2')=='No saved videos found'
+    p.click('#clear-search')
+    assert len(shelf())==len(catalog)
+    find.fill('bluey’s BEST')
+    assert shelf()==[catalog[0]['id']]
+    assert p.evaluate('luBack()') and find.input_value()==''
+    assert not p.evaluate("calls.some(c=>['search','stream','download','channel'].includes(c.action))")
     assert '1 video from standalone LuTube' in settings()
     assert button('Update Ancestral').is_visible() and button('Update LuTube').is_hidden()
     button('Update Ancestral').click()
@@ -271,10 +304,10 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert p.locator('#clean-names').is_hidden()
     assert p.evaluate("calls.filter(c=>c.action==='cleanNames').length") == 1
     p.click('#dismiss')
-    p.evaluate("luState({platform:'android',appVersion:'1.5.0',searchAvailable:true})")
+    p.evaluate("luState({platform:'android',appVersion:'1.6.0',searchAvailable:true})")
     p.set_viewport_size({'width':320,'height':320})
     settings()
-    assert 'v1.5.0' in p.inner_text('.app-update')
+    assert 'v1.6.0' in p.inner_text('.app-update')
     assert p.evaluate("document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth")
     button('Update LuTube').click()
     assert p.evaluate("calls.at(-1)") == dict(action='update', id='', text='')
@@ -292,5 +325,14 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.get_by_role('button',name='Add channel',exact=True).click()
     p.evaluate("""luState({additions:[{id:'abcdefghijk',title:'Sample video',channel:'Sample channel'}]})""")
     assert p.get_by_text('Sample video').first.is_visible()
+    find.fill('sample')
+    assert not shelf()
+    p.evaluate("""luState({items:{abcdefghijk:{status:'ready'}}})""")
+    assert shelf()==['abcdefghijk']
+    p.click('article .watch')
+    assert p.evaluate("calls.filter(c=>c.action==='play').at(-1).id")=='abcdefghijk'
+    assert p.evaluate("calls.filter(c=>c.action==='search').length")==1
+    find.press('Escape')
+    assert len(shelf())==len(catalog)+1
     assert not errors and not external,(errors,external)
 print('PASS LuTube catalog, queue, retry, adult questions, volume, offline, import, return and responsive layouts')

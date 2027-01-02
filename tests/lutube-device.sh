@@ -12,6 +12,13 @@ cp app/src/main/java/org/rootenterprise/ancestral/LuTube*.java tests/LuTubeLibra
 cp app/src/main/assets/lutube/catalog.json "$out/assets/lutube/"
 ffmpeg -loglevel error -f lavfi -i color=c=green:size=160x120:rate=12 -f lavfi -i sine=frequency=350 \
     -t 1 -c:v libx264 -pix_fmt yuv420p -c:a aac "$out/assets/clip.mp4"
+# The same tone and codec at two levels, generated offline for both packages.
+for level in quiet loud; do
+    gain=-18dB
+    if [[ $level == loud ]]; then gain=14dB; fi
+    ffmpeg -loglevel error -f lavfi -i color=c=green:size=160x120:rate=12 -f lavfi -i sine=frequency=350 \
+        -t 3 -c:v libx264 -pix_fmt yuv420p -af "volume=$gain" -c:a aac "$out/assets/$level.mp4"
+done
 for name in standalone game other; do
     keytool -genkeypair -storepass temporary -keypass temporary -keystore "$out/$name.p12" \
         -dname "CN=test-$name" -keyalg RSA -alias fixture -validity 2 >/dev/null
@@ -110,4 +117,4 @@ probe "$b" save VU9mRmveEMA
 probe "$a" absent VU9mRmveEMA
 adb uninstall "$a"
 adb uninstall "$b"
-echo 'PASS volume gain and persistence, 20 legacy renames, repeat cleanup, duplicate title, unchanged bytes, bidirectional bundled and parent-approved playback, removal and signer checks'
+echo 'PASS volume gain and persistence, offline normalization, mute and cap, 20 legacy renames, repeat cleanup, duplicate title, unchanged bytes, bidirectional bundled and parent-approved playback, removal and signer checks'

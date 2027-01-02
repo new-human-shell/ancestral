@@ -38,7 +38,7 @@
   const pretty = s=>s.replace(/ - (?:Official Channel|Kids Songs|English Songs For Kids|Toddler Learning Videos)$/,'');
   const state = {items:{},folder:'Movies/LuTube',maxVolume:100};
   let tab='all', group='', toastTimeout, nextFriend=3, currentView='', loading=true;
-  const preferences={order:[3,0,1,2,4,5],proof:'letters',format:'choice',count:5,lookalikes:false};
+  const preferences={order:[3,0,1,2,4,5],proof:'letters',format:'choice',count:5,lookalikes:false,normalizeVolume:false};
   let loadedPreferences=false;
   function readPreferences(raw){
     try{
@@ -48,6 +48,7 @@
       if(['choice','free'].includes(p.format))preferences.format=p.format;
       if(Number.isInteger(p.count)&&p.count>=2&&p.count<=10)preferences.count=p.count;
       if(typeof p.lookalikes==='boolean')preferences.lookalikes=p.lookalikes;
+      if(typeof p.normalizeVolume==='boolean')preferences.normalizeVolume=p.normalizeVolume;
       if(!native&&Number.isInteger(p.volume)&&p.volume>=0&&p.volume<=100)state.maxVolume=p.volume;
     }catch{}
   }
@@ -64,6 +65,16 @@
   const jobs = v=>['downloading','queued','failed'].includes(status(v));
   const ready = v=>status(v)==='ready';
   const canSave = v=>['save','failed'].includes(status(v));
+  const findVideo=$('#find-video');
+  if(!native){
+    findVideo.placeholder='Search videos';
+    findVideo.setAttribute('aria-label',findVideo.placeholder);
+  }
+  const fold=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  function clearSearch(){
+    findVideo.value='';
+    render();
+  }
   function send(action,id='',text=''){
     if(id&&!ids.has(id)&&action!=='approve')return;
     native?.postMessage(JSON.stringify({action,id,text}));
@@ -139,6 +150,14 @@
       else{window.speechSynthesis?.cancel();savePreferences();}
     };
     slider.oninput();
+    if(!native)return;
+    const row=append(box,'label','',null,'setting-line normalize-option');
+    const text=append(row,'span','Normalize volume');
+    append(text,'small','Turn down louder saved videos so they sound more alike. Max volume still applies.');
+    const normalize=append(row,'input','');
+    normalize.type='checkbox';normalize.id='normalize-volume';
+    normalize.checked=preferences.normalizeVolume;
+    normalize.onchange=()=>{preferences.normalizeVolume=normalize.checked;savePreferences();};
   }
   function proofSettings(root){
     const box=append(root,'section','',null,'proof-settings');
@@ -457,9 +476,18 @@
     const downloads=videos.filter(ready),active=videos.filter(jobs);
     const order=state.queue||[];
     const queued=[...active].sort((a,b)=>(order.indexOf(a.id)<0?Infinity:order.indexOf(a.id))-(order.indexOf(b.id)<0?Infinity:order.indexOf(b.id)));
-    const source=tab==='ready'?downloads:tab==='queue'?queued:videos;
+    const query=tab==='queue'?'':fold(findVideo.value);
+    const terms=query.split(' ');
+    const source=tab==='queue'?queued:tab==='ready'||(native&&query)?downloads:videos;
+    $('#library-search').hidden=tab==='queue';
+    $('#clear-search').hidden=!findVideo.value;
     $('#shelf').classList.toggle('queue-list',tab==='queue');
-    const list=source.filter(v=>byGroup(v,group));
+    const list=source.filter(v=>{
+      if(!byGroup(v,group))return false;
+      if(!query)return true;
+      const text=fold([v.title,v.channel,v.group].join(' '));
+      return terms.every(word=>text.includes(word));
+    });
     const view=tab+':'+group+':'+list.map(v=>v.id).join(',');
     const changed=currentView!==view;
     currentView=view;
@@ -472,20 +500,23 @@
     $('#hello').hidden=tab==='queue';
     $('#channels span').textContent=pretty(group||groups()[0]);
     $('#channels').hidden=tab==='queue';
-    $('#total').textContent=list.length+(list.length===1?' video':' videos');
+    const count=list.length+(list.length===1?' video':' videos');
+    if($('#total').textContent!==count)$('#total').textContent=count;
     $('#pack').hidden=!native||!list.some(canSave)||tab==='ready';
     $('#pack span').textContent=tab==='queue'?'Retry failed':'Save '+Math.min(10,list.filter(canSave).length);
     $('#pack').onclick=()=>queue(list.filter(canSave).slice(0,tab==='queue'?list.length:10));
     $('#hint').textContent=tab==='queue'?'Finished videos appear in Offline. Time estimates update as downloads run.':offline()?'No internet. Saved videos still play.':!native?'To save videos offline, use the Android or iOS app.':'';
     $('#hint').hidden=!$('#hint').textContent;
     const empty=$('#empty');empty.hidden=!!list.length;
-    empty.querySelector('h2').textContent=group?'No saved videos here':tab==='queue'?'Nothing waiting':'Let’s pack a few videos';
-    empty.querySelector('p').textContent=tab==='queue'?'Finished downloads show up in Offline.':'Tap the down arrow on a video to watch it without internet.';
+    empty.querySelector('h2').textContent=query?(native?'No saved videos found':'No videos found'):group?'No saved videos here':tab==='queue'?'Nothing waiting':'Let’s pack a few videos';
+    empty.querySelector('p').textContent=query?(group?'Try another channel or a shorter word.':'Try a different title or channel.'):tab==='queue'?'Finished downloads show up in Offline.':'Tap the down arrow on a video to watch it without internet.';
+    empty.querySelector('button').textContent=query?'Clear search and show videos':'See all videos';
     const shelf=$('#shelf');
     if(changed)shelf.replaceChildren(...list.map(card));
     list.forEach((v,i)=>refresh(shelf.children[i],v));
   }
   function select(next){
+    if(next==='queue')findVideo.value='';
     tab=next;group='';render();window.scrollTo(0,0);
     if(native)send('state');
   }
@@ -516,6 +547,7 @@
   window.luError=msg=>notify(msg||'Couldn’t play this one.');
   window.luBack=()=>{
     if($('#sheet').open){hide();return true;}
+    if(findVideo.value){clearSearch();return true;}
     if(group||tab!=='all'){select('all');return true;}
     return false;
   };
@@ -536,7 +568,18 @@
   $('#back').onclick=()=>native?send('close'):parent.postMessage('lu-close',location.origin);
   $('#dismiss').onclick=hide;
   $('#sheet').onclick=e=>{if(e.target===$('#sheet'))hide();};
-  $('#empty button').onclick=()=>select('all');
+  $('#clear-search').innerHTML=icon('close');
+  $('#clear-search').onclick=clearSearch;
+  findVideo.oninput=render;
+  findVideo.onkeydown=e=>{
+    if(e.isComposing)return;
+    if(e.key==='Enter')findVideo.blur();
+    if(e.key==='Escape'){e.preventDefault();clearSearch();findVideo.blur();}
+  };
+  $('#empty button').onclick=()=>{
+    if(findVideo.value){clearSearch();return;}
+    select('all');
+  };
   $('#settings').onclick=settings;
   $('#channels').onclick=choose;
   function renderFaces(){

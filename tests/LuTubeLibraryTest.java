@@ -43,6 +43,10 @@ public final class LuTubeLibraryTest extends Instrumentation {
     }
 
     private Uri seed(Context c, String name) throws Exception {
+        return seed(c, name, "clip.mp4");
+    }
+
+    private Uri seed(Context c, String name, String asset) throws Exception {
         ContentResolver r = c.getContentResolver();
         ContentValues v = new ContentValues();
         v.put(MediaStore.Video.Media.DISPLAY_NAME, name);
@@ -50,7 +54,7 @@ public final class LuTubeLibraryTest extends Instrumentation {
         v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/LuTube/");
         v.put(MediaStore.Video.Media.IS_PENDING, 1);
         Uri uri = r.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
-        try (InputStream in = c.getAssets().open("clip.mp4"); OutputStream out = r.openOutputStream(uri)) {
+        try (InputStream in = c.getAssets().open(asset); OutputStream out = r.openOutputStream(uri)) {
             byte[] bytes = new byte[8192];
             int n;
             while ((n = in.read(bytes)) > 0) out.write(bytes, 0, n);
@@ -59,6 +63,35 @@ public final class LuTubeLibraryTest extends Instrumentation {
         v.put(MediaStore.Video.Media.IS_PENDING, 0);
         check(r.update(uri, v, null, null) == 1, "Publish clip");
         return uri;
+    }
+
+    private float measureClip(Context c, String asset) throws Exception {
+        Uri uri = seed(c, "LuTube test " + asset, asset);
+        try {
+            return LuTubeLoudness.measure(c, uri);
+        } finally {
+            check(c.getContentResolver().delete(uri, null, null) == 1, "Remove " + asset);
+        }
+    }
+
+    private void checkNormalization(Context c, int percent) throws Exception {
+        check(LuTubeActivity.normalizationEnabled(c), "Restore normalization after restart");
+        float quiet = measureClip(c, "quiet.mp4");
+        float loud = measureClip(c, "loud.mp4");
+        // The AAC fixtures differ by 32 dB. Quiet speech must never be boosted.
+        check(quiet == 1f, "Quiet clip gain " + quiet);
+        check(loud > .11f && loud < .18f, "Loud clip gain " + loud);
+        float cap = LuTubeActivity.volumeGain(percent);
+        check(LuTubeActivity.playbackGain(percent, quiet) == cap, "Quiet clip changed volume cap");
+        check(Math.abs(LuTubeActivity.playbackGain(percent, loud) - cap * loud) < .0001f,
+                "Loud clip must scale the chosen volume");
+        check(LuTubeActivity.playbackGain(0, loud) == 0f && LuTubeActivity.playbackGain(0, quiet) == 0f,
+                "Normalization overrode mute");
+        check(LuTubeActivity.playbackGain(percent, 2f) <= cap, "Gain exceeded the volume cap");
+        check(LuTubeService.prefs(c).edit().putString("uiPreferences",
+                new JSONObject().put("normalizeVolume", false).toString()).commit(), "Disable normalization");
+        check(!LuTubeActivity.normalizationEnabled(c) && LuTubeActivity.maxVolume(c) == percent,
+                "Turning normalization off changed the volume limit");
     }
 
     private String displayName(Context c, Uri uri) {
@@ -83,6 +116,7 @@ public final class LuTubeLibraryTest extends Instrumentation {
         check(LuTubeService.catalog(c).containsKey(id) != extra, "Unexpected local approval");
         if ("volume".equals(step)) {
             check(LuTubeActivity.maxVolume(c) == 100, "Default volume");
+            check(!LuTubeActivity.normalizationEnabled(c), "Normalization must be opt-in");
             check(LuTubeActivity.setMaxVolume(c, "-5"), "Lowering volume must stop speech");
             check(LuTubeActivity.volumeGain(LuTubeActivity.maxVolume(c)) == 0f, "Mute");
             check(!LuTubeActivity.setMaxVolume(c, "150"), "Raising volume should not stop speech");
@@ -91,12 +125,14 @@ public final class LuTubeLibraryTest extends Instrumentation {
             LuTubeActivity.setMaxVolume(c, "invalid");
             check(LuTubeActivity.maxVolume(c) == 37, "Invalid input changed the limit");
             // Flush prior apply() calls before the emulator starts a fresh process.
-            check(LuTubeService.prefs(c).edit().commit(), "Flush volume");
+            check(LuTubeService.prefs(c).edit().putString("uiPreferences",
+                    new JSONObject().put("normalizeVolume", true).toString()).commit(), "Flush volume");
             return;
         }
         if ("restoreVolume".equals(step)) {
             int percent = LuTubeActivity.maxVolume(c);
             check(percent == 37 && LuTubeActivity.volumeGain(percent) == .37f, "Restored playback gain");
+            checkNormalization(c, percent);
             return;
         }
         if ("save".equals(step)) {
@@ -181,6 +217,11 @@ public final class LuTubeLibraryTest extends Instrumentation {
             media.setDataSource(c, other);
             check(media.getFrameAtTime(0) != null, "Decoding failed");
         } finally { media.release(); }
+        if ("read".equals(step)) {
+            // The provider exposes the original 0 dB fixture via a read-only content URI.
+            float peerGain = LuTubeLoudness.measure(c, other);
+            check(peerGain > .58f && peerGain < .85f, "Shared clip gain " + peerGain);
+        }
         runOnMainSync(() -> LuTubeService.enqueue(c, id));
         check(!LuTubeService.prefs(c).getString("pending","").contains(id), "Duplicate save");
         for (String mode : new String[]{"w","rw"}) {
