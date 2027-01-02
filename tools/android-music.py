@@ -2,10 +2,11 @@
 
 Only encode the Android packaging copy. Leave the original tracks, web and
 Apple assets intact. Cache the output by the source bytes and this recipe.
-Keep the finale at 70 kb/s. The rest of the score uses 64 kb/s to make
-room for the orchestral coda and LuTube launchers. Preserve smaller source files.
+Keep the finale at 70 kb/s. The rest of the score uses 62 kb/s to leave
+room for the offline parent prompts. Preserve smaller source files.
 """
 import concurrent.futures
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -22,7 +23,7 @@ out.mkdir(parents=True, exist_ok=True)
 
 def encode(track):
     target = out / track.name
-    rate = "70k" if track.name == "one-winged-angel.opus" else "64k"
+    rate = "70k" if track.name == "one-winged-angel.opus" else "62k"
     with tempfile.TemporaryDirectory(dir=out) as folder:
         small = Path(folder) / track.name
         subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', str(track),
@@ -40,3 +41,10 @@ tracks = sorted(source.glob('*.opus'))
 with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as executor:
     list(executor.map(encode, tracks))
 print(len(tracks), 'offline tracks,', sum((out / f.name).stat().st_size for f in tracks), 'bytes')
+# Match the release receipt's digest of the source and packaged soundtracks.
+score = hashlib.sha256()
+for track in tracks:
+    score.update(('six-music/' + track.name).encode() + b'\0')
+    score.update(hashlib.sha256(track.read_bytes()).digest())
+    score.update(hashlib.sha256((out / track.name).read_bytes()).digest())
+print('androidScore', score.hexdigest())

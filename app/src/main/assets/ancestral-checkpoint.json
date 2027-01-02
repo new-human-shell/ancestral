@@ -1,7 +1,11 @@
 {
-  "version": "0.329.0",
-  "summary": "Daddy and Mommy now come with offline voices in ABC House and LuTube. Try them right away, use your own recordings, or switch back to the original voices.",
+  "version": "0.329.1",
+  "summary": "Keep all 54 Daddy and Mommy prompts available offline in ABC House and LuTube while fitting the Android update.",
   "history": [
+    {
+      "version": "0.329.0",
+      "summary": "Daddy and Mommy now come with offline voices in ABC House and LuTube. Try them right away, use your own recordings, or switch back to the original voices."
+    },
     {
       "version": "0.328.1",
       "summary": "Load ABC House family voices on Apple devices and Linux too. Open the gear to try Daddy, Mommy and Ramya."
