@@ -129,10 +129,10 @@ window.FarmSpaceTime=(()=>{
     add(entries.get('wilmington'),'jarrod-christmas','Jarrod’s house · Christmas 2026',
       ()=>FarmGame.visitPlace('neighbor-jarrod-up'),
       'Jarrod Jason Six Feet Apart quest RPG Christmas upstairs bedroom').preset='2026-12-25 17:59';
-    add(entries.get('wilmington'),'pine-foosball','Foosball',()=>{
-      FarmGame.visitPlace('food-pine-valley','foosball');
-      FarmFoosball.table();
-    },'Pine Valley table soccer table football');
+    add(entries.get('wilmington'),'pine-foosball','Foosball',()=>FarmFoosball.visit('food-pine-valley'),
+      'Pine Valley table soccer table football');
+    if(FarmLife.household)add(entries.get('austin'),'home-foosball','Foosball · Yayayay House',()=>FarmFoosball.visit('rabbit'),
+      'Yayaya House Pflugerville library table soccer table football');
     const london=entries.get('london');
     const city=add(london,'square-mile','City of London',()=>FarmLondon.travel('city'),'financial district square mile','city');
     for(const s of FarmLondon.nodes){

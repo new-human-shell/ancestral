@@ -510,7 +510,8 @@ window.FarmHouses=(()=>{
       prop('basket',242,312,15,9);look('library',294,266,'Bookcases','Four shelves deep, from picture books to physics. A bookmark pokes out of a favorite story.',box(247,219,91,41));
       frame(339,223,28,34,'#462635',wood);
       dynasty(344,228,353,266,box(338,219,31,41));
-      area('Library',230,221,154,111);
+      FarmFoosball.install(id,FarmPlacesArt.kit(canvas),targets,blocks);
+      area('Library',206,221,178,111);
       stairs(304,206,'upstairs',true);
       // A south-facing bedroom. Cool reflected light across the quilt at night.
       paper(217,159,'#8ec8ab','#60ae91');windowAt(241);windowAt(350);

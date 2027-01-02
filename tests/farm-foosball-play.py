@@ -81,9 +81,12 @@ def run(browser, server, out):
         assert not errors, errors
         return p
 
-    def seat(p):
-        p.evaluate("FarmGame.visitPlace('food-pine-valley','foosball')")
-        p.evaluate("FarmGame.walkTo({kind:'look',id:'foosball'})")
+    def seat(p, place):
+        if place == 'rabbit':
+            p.evaluate("FarmFoosball.visit('rabbit')")
+        else:
+            p.evaluate("FarmGame.visitPlace('food-pine-valley','foosball')")
+            p.evaluate("FarmGame.walkTo({kind:'look',id:'foosball'})")
         rail = p.locator('.foosball-rail')
         expect(rail).to_have_attribute('aria-expanded', 'false')
         rail.tap()
@@ -95,8 +98,8 @@ def run(browser, server, out):
         p.touchscreen.tap(board['x'] + (43 + rod * 34) * board['width'] / 324,
                           board['y'] + board['height'] / 2)
 
-    def invite():
-        seat(host)
+    def invite(place='food-pine-valley'):
+        seat(host, place)
         host.tap('[data-choice=foos-invite]')
         host.tap('[data-choice=foos-player-ramya]')
         expect(host.locator('[data-choice=foos-wait]')).to_be_visible()
@@ -184,6 +187,22 @@ def run(browser, server, out):
     host.tap('#modal .close')
     guest.wait_for_function("()=>!FarmFoosballGame.active()")
     print('PASS HTTP fallback and match exit', flush=True)
+    guest.wait_for_timeout(3200)
+    # Join the second table from the first without switching the host’s venue.
+    invite('rabbit')
+    expect(guest.locator('#foosball-invite')).to_contain_text('Yayayay House')
+    guest.tap('#foosball-invite')
+    expect(guest.locator('.foos[data-side="1"]')).to_be_visible()
+    expect(host.locator('.foos[data-side="0"]')).to_be_visible()
+    for p in (host, guest):
+        assert p.evaluate("FarmGame.presence().place==='rabbit' && FarmGame.inspect().houseId==='home'")
+        assert p.evaluate("Math.hypot(FarmGame.presence().x-227,FarmGame.presence().y-288)<=32")
+    host.evaluate("received.length=0")
+    kick(guest, 6)
+    host.wait_for_function("()=>received.some(f=>f.t==='i'&&f.k[1]>0)")
+    guest.tap('#modal .close')
+    host.wait_for_function("()=>!FarmFoosballGame.active()")
+    print('PASS invite from Yayayay House, travel from Pine Valley and live kick', flush=True)
     guest.wait_for_timeout(3200)
     # A tap can launch a closed game. Reopen this installation in a fresh tab
     # using only its saved account. The host may be in a different year.

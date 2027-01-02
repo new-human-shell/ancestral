@@ -353,7 +353,8 @@ window.FarmFoosballGame=(()=>{
       // the final score together with the winner from the other table.
       if(s.winner===m.side+1&&s.score[m.side]===5&&s.score[1-m.side]<5){
         const bead=m.side?'blue':'red';
-        FarmLife.event('foosball-five','At Pine Valley I slid the last '+bead+' bead across. Five to '+s.score[1-m.side]+'.');
+        const venue=FarmGame.presence()?.place==='rabbit'?'Yayayay House':'Pine Valley';
+        FarmLife.event('foosball-five','At '+venue+' I slid the last '+bead+' bead across. Five to '+s.score[1-m.side]+'.');
       }
       root.querySelector('.foos-play').hidden=true;
       root.querySelector('.foos-end').hidden=false;

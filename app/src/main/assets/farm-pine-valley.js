@@ -154,28 +154,6 @@ window.FarmPineValley=(()=>{
       box(x-7,87,15,10,'#32313b',ink,'#5c5b66');r(x-5,95,11,1,'#6a6972');
     }
   }
-  function foosball(a){
-    const {r,e,line,box}=a;
-    e(35,208,23,6,shadow);
-    for(const x of [18,43]){
-      line(x,191,x-3,210,ink,4);line(x+4,190,x+8,211,ink,4);
-      line(x+5,191,x+8,209,'#735045',2);
-    }
-    box(17,193,36,13,'#754d49',ink,honey);r(19,201,32,2,'#432e3a');
-    box(14,173,42,26,'#b8b3be',ink,ivory);box(16,175,38,20,'#468660',ink);
-    r(18,177,34,1,ice);r(18,192,34,1,ice);r(34,176,1,18,ivory);
-    e(35,185,4,4,ivory);e(35,185,3,3,'#468660');
-    for(const [x,left,n] of [[19,true,1],[23,true,2],[27,false,3],[32,true,5],[37,false,5],[42,true,3],[46,false,2],[50,false,1]]){
-      r(x,170,1,28,'#cccfd3');r(x,170,1,3,ink);
-      r(x-1,left?167:195,3,6,wood);r(x,left?168:196,2,4,sun);
-      for(let i=0;i<n;i++){
-        const y=176+Math.round(16*(i+.5)/n);
-        r(x-1,y-1,3,3,ink);r(x-1,y-1,2,2,left?'#ff5448':'#6457bc');
-      }
-    }
-    r(31,194,8,3,ink);r(39,181,2,2,ivory);
-    e(15,213,6,3,ink);e(15,211,6,3,red);r(12,205,6,6,red);e(15,205,6,2,ink);
-  }
   function room(a,t){
     const {w,h,r,e,f,box,sign,line}=a;
     windows(a,t);ceiling(a);
@@ -210,7 +188,6 @@ window.FarmPineValley=(()=>{
       box(x,130,21,22,pine,ink,ice);box(x+3,140,15,9,jade,ink,ice);
     }
     a.table(45,156,15);
-    foosball(a);
     // The white leaflet spinner and the two-sided rolling shelves.
     box(100,135,17,27,ivory,ink,paper);r(107,161,3,5,ink);r(102,166,13,2,ink);
     for(const x of [102,109])for(let y=138;y<162;y+=8){
@@ -326,7 +303,6 @@ window.FarmPineValley=(()=>{
       ['adult','Adult · Reading room',317,110,305,26,70,40],
       ['computers','Computers',348,110,305,66,70,37],
       ['spinner','Book selections',107,177,99,132,20,36],
-      ['foosball','Play foosball',36,220,11,166,47,48],
       ['sandbox','Play in the sandbox',197,184,145,134,68,41],
       ['nest','The Nest · Family storytime',248,166,216,126,65,47],
       ['quiet','Sandpiper · Quiet reading',334,175,304,118,61,48],
@@ -335,8 +311,9 @@ window.FarmPineValley=(()=>{
       ['shelf-south','Pick up a book',331,232,299,181,62,40]
     ])targets.push({id:key,label,kind:'look',pineValley:true,x,y,hitbox:{x:u,y:v,w:width,h:height}});
     const blocks=[[9,90,208,10],[305,90,67,9],[14,132,62,24],[99,137,18,30],
-      [146,140,66,34],[305,135,58,30],[15,177,40,34],[63,191,68,29],[218,207,60,21],[300,191,60,29]]
+      [146,140,66,34],[305,135,58,30],[63,191,68,29],[218,207,60,21],[300,191,60,29]]
       .map(([x,y,w,h])=>({x,y,w,h}));
+    FarmFoosball.install(id,FarmPlacesArt.kit(floor),targets,blocks);
     return {name:'Pine Valley Library',w,h,blocks,seats,targets,spawn,spots,
       bounds:{x:9,y:90,w:w-18,h:h-99},
       stepActor(a){
@@ -405,7 +382,6 @@ window.FarmPineValley=(()=>{
     if(target.id==='desk')return meet();
     if(target.id==='nest')return story();
     if(target.id==='sandbox')return sandbox();
-    if(target.id==='foosball')return FarmFoosball.table();
     if(target.id==='puzzles')return puzzles();
     if(target.id==='shelf'||target.id==='adult')return read();
     if(target.id==='quiet')return show('Sandpiper',text('A table by the window. All you can hear is somebody turning a very thin page.'),

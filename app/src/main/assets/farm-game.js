@@ -1842,6 +1842,7 @@ window.FarmGame=(()=>{
       if(t.fromWires&&window.FarmWires?.use?.(t,area))return;
       if(t.fromSky&&window.FarmSkyTown?.use?.(t))return;
       if(t.nocturneHome&&window.FarmNocturne?.useHome?.(t))return;
+      if(t.id==='foosball')return FarmFoosball.table();
       if(area==='cowboys')return FarmCowboys.look(t,time);
       if(elsewhere(area)&&FarmElsewhere.use(t,time))return;
       if(window.FarmChildWorld?.look?.(t,area,time))return;

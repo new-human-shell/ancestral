@@ -1,12 +1,61 @@
-/* The physical table in Pine Valley. The invitation ID only locates a match.
+/* The tables at Pine Valley and Yayayay House. The invitation ID only locates a match.
    The current installation has to own the invited seat before it can travel. */
 'use strict';
 window.FarmFoosball=(()=>{
-  const {show,text,fine}=FarmPage,place='food-pine-valley';
+  const {show,text,fine}=FarmPage;
+  const pine='food-pine-valley';
+  const tables={
+    [pine]:{x:36,y:220,name:'Pine Valley Library'},
+    rabbit:{x:227,y:288,name:'Yayayay House'}
+  };
+  // The same anchor drives the art, solid footprint, tap and multiplayer arrival.
+  function install(place,{d,r,e,line,box},targets,blocks){
+    const {x,y}=tables[place];
+    targets.push({kind:'look',id:'foosball',label:'Play foosball',x,y,hitbox:{x:x-25,y:y-54,w:47,h:48}});
+    blocks.push({key:'foosball',x:x-21,y:y-43,w:40,h:34});
+    const ink='#26354a',ice='#a1e6db',wood='#aa5938',honey='#e49b52',sun='#ffd372',
+      red='#ca3346',ivory='#fff5e3',shadow='#37273c47';
+    d.save();d.translate(x-36,y-220);
+    e(35,208,23,6,shadow);
+    for(const x of [18,43]){
+      line(x,191,x-3,210,ink,4);line(x+4,190,x+8,211,ink,4);
+      line(x+5,191,x+8,209,'#735045',2);
+    }
+    box(17,193,36,13,'#754d49',ink,honey);r(19,201,32,2,'#432e3a');
+    box(14,173,42,26,'#b8b3be',ink,ivory);box(16,175,38,20,'#468660',ink);
+    r(18,177,34,1,ice);r(18,192,34,1,ice);r(34,176,1,18,ivory);
+    e(35,185,4,4,ivory);e(35,185,3,3,'#468660');
+    for(const [x,left,n] of [[19,true,1],[23,true,2],[27,false,3],[32,true,5],[37,false,5],[42,true,3],[46,false,2],[50,false,1]]){
+      r(x,170,1,28,'#cccfd3');r(x,170,1,3,ink);
+      r(x-1,left?167:195,3,6,wood);r(x,left?168:196,2,4,sun);
+      for(let i=0;i<n;i++){
+        const y=176+Math.round(16*(i+.5)/n);
+        r(x-1,y-1,3,3,ink);r(x-1,y-1,2,2,left?'#ff5448':'#6457bc');
+      }
+    }
+    r(31,194,8,3,ink);r(39,181,2,2,ivory);
+    e(15,213,6,3,ink);e(15,211,6,3,red);r(12,205,6,6,red);e(15,205,6,2,ink);
+    d.restore();
+  }
   const game=()=>window.FarmFoosballGame;
   const title=k=>FarmLife.names[k]||'A player';
   const valid=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
-  const nearby=p=>p?.place===place&&Math.hypot(p.x-36,p.y-220)<=32;
+  function nearby(p,place=p?.place){
+    const spot=tables[place];
+    return !!spot&&p?.place===place&&Math.hypot(p.x-spot.x,p.y-spot.y)<=32;
+  }
+  const venue=m=>tables[m.position?.place]?.name||tables[pine].name;
+  function arrive(place){
+    if(place==='rabbit'){
+      const {x,y}=tables.rabbit;
+      if(!FarmGame.standWhere({scene:'inside',house:'home',map:place,x,y,face:'up'}))return false;
+    }else FarmGame.visitPlace(pine,'foosball');
+    return nearby(FarmGame.presence(),place);
+  }
+  function visit(place){
+    FarmFollow.end();
+    if(arrive(place))table();
+  }
   const request=(op,fields)=>FarmTogether.foosball(op,fields);
   const quit=['Leave',()=>closeModal(),'leave'];
   const rail='<div class="foos-surface foos-preview"><canvas width="324" height="110" role="img" aria-label="The wooden rail and players"></canvas></div>';
@@ -43,7 +92,7 @@ window.FarmFoosball=(()=>{
     b.type='button';b.id='foosball-invite';b.dataset.match=id;
     b.textContent=(m.name||title(m.host))+(abc(m)?' invited you to ABC House':' invited you to play foosball');
     const detail=document.createElement('small');
-    detail.textContent=abc(m)?'Join the picture race':'Play now · Pine Valley Library';
+    detail.textContent=abc(m)?'Join the picture race':'Play now · '+venue(m);
     b.append(detail);b.onclick=()=>openInvite(id);stage.append(b);
   }
   function status(message){
@@ -67,7 +116,7 @@ window.FarmFoosball=(()=>{
       },'foos-npc'],['Invite a player',players,'foos-invite'],FarmTogether.active()&&alerts]);
   }
   function players(){
-    const roles=FarmTogether.members(),here=k=>nearby(FarmTogether.pose(k));
+    const roles=FarmTogether.members(),place=FarmGame.presence()?.place,here=k=>nearby(FarmTogether.pose(k),place);
     if(!roles.length)return page('Invite a player',text('Connect with someone in family play to invite them here.'),[
       ['Invite to Ancestral',()=>FarmInvites.picker(),'foos-family'],['Back',()=>FarmNavigation.pop()||table(),'foos-table']]);
     roles.sort((a,b)=>Number(here(b))-Number(here(a))||title(a).localeCompare(title(b)));
@@ -82,14 +131,15 @@ window.FarmFoosball=(()=>{
       if(mine())return page('Waiting for '+title(peer()),rail+
         text('You can close this and stay beside the table. Walking away cancels the invitation.'),[
           ['Wait here',closeModal,'foos-wait'],['Cancel invitation',()=>leave(id),'foos-cancel']]);
-      return page('Foosball at Pine Valley',text((current.name||title(peer()))+' invited you to play.'),[
+      return page('Foosball at '+venue(current),text((current.name||title(peer()))+' invited you to play.'),[
         ['Join at the table',()=>openInvite(id),'foos-join'],['Decline',()=>leave(id),'foos-decline'],alerts]);
     }
     const here=nearby(FarmGame.presence());
-    page('Foosball',text('At Pine Valley Library in Wilmington, go left past the blue shelf. Look below the green chairs.'),[
-      here?['Play foosball',table,'foos-table']:FarmSpaceTime.allowed()&&['Go to the table',()=>{
-        FarmFollow.end();FarmGame.visitPlace(place,'foosball');table();
-      },'foos-go'],alerts,quit]);
+    const travel=!here&&FarmSpaceTime.allowed();
+    page('Foosball',text('At Yayayay House, look beside the downstairs bookcases across from Luna’s playroom. At Pine Valley Library in Wilmington, go left past the blue shelf and look below the green chairs.'),[
+      here&&['Play foosball',table,'foos-table'],
+      travel&&FarmLife.household&&[tables.rabbit.name,()=>visit('rabbit'),'foos-home'],
+      travel&&[tables[pine].name,()=>visit(pine),'foos-go'],alerts,quit]);
   }
   async function invite(other,kind){
     const race=kind==='abc';
@@ -108,7 +158,7 @@ window.FarmFoosball=(()=>{
         if(!abc(foos)||!ABCDuel.waiting(other))return leave(foos.id);
         return ABCDuel.pending(foos);
       }
-      if(!nearby(FarmGame.presence()))return leave(foos.id);
+      if(!nearby(FarmGame.presence(),foos.position.place))return leave(foos.id);
       if(modal.open&&modal.dataset.kind==='life-foosball-lobby')inbox();
     }catch(e){if(serial===ticket){if(race)ABCDuel.error(e.message);else status(e.message);}}
     finally{if(serial===ticket)busy=false;}
@@ -128,7 +178,7 @@ window.FarmFoosball=(()=>{
     if(walked)status('You left the table. Invitation cancelled.');
   }
   function move(p){
-    if(current&&!abc(current)&&mine()&&!nearby(p)&&!busy)leave(current.id,true);
+    if(current&&!abc(current)&&mine()&&!nearby(p,current.position?.place)&&!busy)leave(current.id,true);
   }
   function away(){
     if(activeId||mine())stop();
@@ -156,15 +206,14 @@ window.FarmFoosball=(()=>{
     if(FarmYears.age()!==age){FarmDay.rememberVisit();FarmLife.set('age',age);}
     FarmDay.restoreClock(p.preview?{previewDate:date.toISOString().slice(0,10),preview:p.minutes,ticking:!!p.ticking}:
       {previewDate:null,preview:null});
-    FarmGame.visitPlace(place,'foosball');
-    if(!nearby(FarmGame.presence()))throw Error('Couldn’t reach the table.');
+    if(!arrive(p.place))throw Error('Couldn’t reach the table.');
   }
   async function accept(id){
     if(joining||busy)return;
     const ticket=serial;
     pendingTap='';joining=id;busy=true;
     try{
-      const {foos}=await request('accept',{match:id,game:current?.game});
+      const {foos}=await request('accept',{match:id,game:current?.game,table:current?.position?.place});
       if(ticket!==serial)return;
       if(foos?.id!==id||foos.guest!==FarmLife.role||foos.stage!=='playing')throw Error(cancelled);
       // Back or Decline can win the race with the response.
@@ -231,7 +280,7 @@ window.FarmFoosball=(()=>{
       return ABCDuel.live(m,mine()?0:1,title(peer()));
     }
     if(activeId===m.id)return;
-    if(!nearby(FarmGame.presence()))return leave(m.id);
+    if(!nearby(FarmGame.presence(),m.position?.place))return leave(m.id);
     pendingTap='';button()?.remove();start(m);
   }
   // Use the existing authenticated motion socket. Fall back to one in-flight
@@ -354,6 +403,6 @@ window.FarmFoosball=(()=>{
   window.addEventListener('hashchange',deepLink);
   // Clear the fragment before the sign-in and family auto-resume load handlers.
   deepLink();
-  return {table,inbox,openInvite,sync,move,receive,reset,away,hasBell,
+  return {install,visit,table,inbox,openInvite,sync,move,receive,reset,away,hasBell,
     raceOffer:()=>current,raceInvite:k=>invite(k,'abc'),raceExit:leave,settings};
 })();

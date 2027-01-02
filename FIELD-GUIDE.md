@@ -107,7 +107,7 @@ In **Wilmington**, ride to **Pine Valley Library** or enter from **Food Row**. T
 
 Time travel to **December 29, 2026** and visit Pine Valley Library at any hour to find Luna by the sandbox and the family browsing the shelves. Anyone playing keeps control of their character.
 
-For **Foosball**, go left past the blue shelf to the table below the green chairs, or search **Foosball** in **Space Time**. Tap **Play a stranger** for a solo game or **Invite a player** for a live match. Swipe a rod up or down and lift to kick. On a keyboard use A/D or Left/Right to switch rods, W/S or Up/Down to slide and Space to kick. Tap the wood along the top edge to look closely. First to five wins.
+For **Foosball**, look beside the downstairs bookcases at **Yayayay House**, across from Luna’s playroom. At **Pine Valley Library**, go left past the blue shelf to the table below the green chairs. You can also search **Foosball** in **Space Time**. Tap **Play a stranger** for a solo game or **Invite a player** for a live match. Swipe a rod up or down and lift to kick. On a keyboard use A/D or Left/Right to switch rods, W/S or Up/Down to slide and Space to kick. Tap the wood along the top edge to look closely. First to five wins.
 
 In **Phone → Messages → Foosball → Phone notifications**, turn on **Notify my phone**. Tap a live invitation to go straight to the table. If the inviter walks away, the offer closes. For alerts while the game is closed, use the installed web app and allow notifications. Native background checks depend on the phone’s schedule.
 

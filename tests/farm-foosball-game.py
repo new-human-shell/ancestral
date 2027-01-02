@@ -12,6 +12,31 @@ def run(browser):
     p, errors = farm['household'](browser, 11, 0)
     p.context.set_offline(True)
     ev = p.evaluate
+    # Enter through the front door and tap the painted playing field.
+    farm['walk'](p, 'door', 'home', 'rabbit')
+    state = farm['data'](p)
+    table, = (t for t in state['targets'] if t['id']=='foosball')
+    assert ev("FarmGame.roomAt(227,288)==='Library'")
+    cam, box = state['camera'], p.locator('#farm-canvas').bounding_box()
+    p.touchscreen.tap(box['x'] + (table['x'] - cam['x']) * box['width'] / cam['w'],
+                      box['y'] + (table['y'] - 35 - cam['y']) * box['height'] / cam['h'])
+    p.clock.run_for(1600)
+    assert p.locator('[data-choice=foos-invite]').is_visible()
+    farm['click'](p, '[data-choice=foos-npc]')
+    assert ev("FarmFoosballGame.active() && FarmGame.presence().place==='rabbit'")
+    ev('FarmFoosballGame.close()')
+    for key in ('library', 'history-dog', 'couch'):
+        farm['walk'](p, 'look', key, 'modal')
+        ev('closeModal()')
+    farm['walk'](p, 'portal', 'stairs', 'upstairs')
+    assert ev("FarmSpaceTime.open()")
+    p.locator('#st [type=search]').fill('foosball')
+    p.locator('[data-destination=home-foosball]').tap()
+    p.clock.run_for(200)
+    assert ev("FarmGame.presence().place==='rabbit' && FarmGame.presence().x===227")
+    ev("closeModal()")
+    assert not errors, errors
+
     # Drive only match frames at known intervals. Keep the library clock paused
     # so a whole first-to-five match needs no real time or live connection.
     ev("""()=>{
