@@ -134,10 +134,33 @@ final class EmailClient {
             try{picker=this;host.startActivityForResult(intent,code);}
             catch(RuntimeException unavailable){picker=null;answer(null,"That picker isn’t available on this phone.");}
         }
+        // Without an in-game mailbox, pass a draft only to a mail handler.
+        // Long messages travel as plain text extras, never inside a URL.
+        void compose(){
+            web.evaluateJavascript("navigator.userActivation && navigator.userActivation.isActive",active->{
+                if(!local()||!web.hasWindowFocus()||!"true".equals(active)){cancel();return;}
+                String address=data.optString("to"),subject=data.optString("subject"),body=data.optString("body");
+                if(address.length()>254||!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()||
+                    subject.length()>2048||subject.indexOf('\r')>=0||subject.indexOf('\n')>=0||body.length()>120000){
+                    answer(null,"Check your email address and message length.");return;
+                }
+                Intent draft=new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_EMAIL,new String[]{address})
+                    .putExtra(Intent.EXTRA_SUBJECT,subject).putExtra(Intent.EXTRA_TEXT,body);
+                draft.setSelector(new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:")));
+                try{
+                    verifyOwner();
+                    host.startActivity(draft);
+                    answer(null,"");
+                }catch(InternetMail.Problem e){answer(null,e.getMessage());}
+                catch(RuntimeException unavailable){answer(null,"Couldn’t open a mail app. Use Copy message.");}
+            });
+        }
         void start(){
             if(!local())return;
             if(owner.isEmpty()){answer(null,"Sign in to Ancestral first.");return;}
             switch(op){
+                case "compose":compose();break;
                 case "alerts":
                     if(data.optBoolean("enabled")){
                         EmailAlerts.channel(host);

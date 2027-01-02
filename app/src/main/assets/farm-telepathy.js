@@ -1,7 +1,8 @@
-/* Telepathy lives entirely inside the in-game phone. A meeting place is a
-   choice on this map. It never moves an avatar or publishes a Follow target. */
+/* A meeting place is a choice on this map. It never moves an avatar or
+   publishes a Follow target. The standalone local game needs no account. */
 'use strict';
 window.FarmTelepathy=(()=>{
+  const localOnly=document.currentScript?.hasAttribute('data-local-only');
   const places=['Practice room','Dumpling shop','Stadium','Han River','Karaoke','Night market','Rooftop'];
   const prompts=['Sulking','Midnight snack','An encore','Purple rain','Lachimolala','A secret handshake',
     'We missed the last train','The first snow','A song for just us','One more take','The dumpling incident',
@@ -48,6 +49,7 @@ window.FarmTelepathy=(()=>{
     if(notice&&e.target.tagName==='DIALOG')signal(notice.offer);
   },true);
   function watch(){
+    if(localOnly)return;
     clearTimeout(inboxTimer);
     if(!document.hidden)inboxTimer=setTimeout(inbox,2500);
   }
@@ -292,6 +294,7 @@ window.FarmTelepathy=(()=>{
       case 'end':s.confirm=true;return render(s);
       case 'stay':s.confirm=false;return render(s);
       case 'leave':
+        if(localOnly)return close(s);
         if(!s.local)return send(s,'leave');
         cleanRound(s);s.local=false;s.room=null;s.error='';render(s);
         if(ownSeat())send(s,'status');
@@ -309,7 +312,7 @@ window.FarmTelepathy=(()=>{
       case 'retry':s.error='';status(s);return send(s,'status');
     }
   }
-  function open(){
+  function open(clue=''){
     if(view)return;
     clearNotice();clearTimeout(inboxTimer);++epoch;
     const dialog=document.createElement('dialog');
@@ -318,7 +321,7 @@ window.FarmTelepathy=(()=>{
       '<div class="tp-error" role="status" hidden><span></span>'+button('retry','Refresh','tp-link')+'</div>'+
       '<div class="tp-body"></div></div><div class="tp-busy-text" role="status" hidden>Sending…</div>';
     const find=k=>dialog.querySelector('.tp-'+k);
-    const s=view={dialog,account:account(),profile:FarmLife.profile,focus:document.activeElement,
+    const s=view={dialog,account:localOnly?null:account(),focus:document.activeElement,
       head:find('head'),clip:find('clip'),body:find('body'),errorEl:find('error'),
       request:0,failures:0,room:null,local:false,error:'',sending:false};
     cleanRound(s);document.body.append(dialog);
@@ -337,13 +340,15 @@ window.FarmTelepathy=(()=>{
       if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur();}
       if(e.key!=='Escape'&&e.key!=='BrowserBack')e.stopPropagation();
     };
-    render(s);dialog.showModal();
-    if(ownSeat())send(s,'status');
+    if(localOnly)onePhone(s,clue);
+    else render(s);
+    dialog.showModal();
+    if(!localOnly&&ownSeat())send(s,'status');
   }
   function installAndOpen(){
     if(!FarmLife.profile)FarmLife.start({profile:state.profile});
     if(!installed()){
-      FarmLife.set('telepathyInstalled',true);
+      if(!FarmLife.merge({telepathyInstalled:true}))return;
       document.dispatchEvent(new Event('telepathy-installed'));
     }
     open();

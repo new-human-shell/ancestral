@@ -1,0 +1,14 @@
+{
+  "id": "/yhwh/ios/ancestral/telepathy/",
+  "name": "Telepathy",
+  "short_name": "Telepathy",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#211745",
+  "background_color": "#211745",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

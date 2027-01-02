@@ -267,6 +267,8 @@ window.FarmOverworldArt=(()=>{
         f([[6,-32],[14,-33],[7,-22]],pink);line(5,-39,7,-22,pearl);
         bunting(-13,-12,24);
       }
+    }else if(icon==='stadium'){
+      return FarmSeoul.exterior(a,0,0,{small:true});
     }else if(icon==='dome'||icon==='tower'){
       if(icon==='dome'){
         e(0,-12,15,15,ink);e(0,-12,14,14,blue);e(-3,-13,11,12,'#94b6bd');

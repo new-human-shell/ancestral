@@ -96,6 +96,7 @@ window.FarmFamilyIdeas=(()=>{
     let action='';
     if(p.logo==='bts-ideas')action=btn(FarmBtsIdeas.installed()?'Open BTS Ideas':'Install &amp; open BTS Ideas','family-guide','','small green');
     if(p.logo==='abc-house'||p.logo==='bts-house')action=btn('Open '+p.title,'family-house',p.logo,'small green');
+    if(action)action+=btn('Install on real phone','family-download',p.logo,'small');
     if(p.localId)action+=btn('Details','open-project',p.localId,'small');
     return `<details class="family-idea" data-idea="${escAttr(p.logo||p.id)}" ${query.trim()?'open':''}>
       <summary class="card-top">${logo(p)}<span class="idea-name">${esc(p.title)}</span><span class="badge ${escAttr(p.stage)}">${esc(p.stage)}</span></summary>

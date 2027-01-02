@@ -13,6 +13,7 @@ CASES = {
     'farm-navigation': 'farm-navigation.js farm-devices.js',
     'farm-system': 'farm-system.* farm-kit.js',
     'farm-admin-back': 'farm-admin.js',
+    'farm-admin-questions': 'farm-review.* farm-admin-questions.js',
     'farm-family-ideas': 'farm-family-ideas.js farm-bts-ideas* art/project-*.png',
     'farm-cloudflare': 'farm-cloudflare*',
     'farm-telepathy': 'farm-telepathy*',

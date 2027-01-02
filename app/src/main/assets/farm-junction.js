@@ -32,7 +32,7 @@ window.FarmJunction=(()=>{
     yunnan:['court','gate','#397956','willow','field'],
     beijing:['gate','court','#b43129','willow','stone'],
     pyongyang:['deco','college','#bd343b','willow','stone'],
-    seoul:['market','deco','#984bb4','willow','pool'],
+    seoul:['market','stadium','#984bb4','willow','pool'],
     hyderabad:['minaret','market','#257770','palm','dust']
   };
   const ink='#402637',dark='#663440',oak='#9c5238',sun='#ffca6d',milk='#fff1ba',navy='#26495e';
@@ -658,6 +658,7 @@ window.FarmJunction=(()=>{
       d.restore();
     }
     const clocks=[];
+    let stadium;
     for(const [i,site] of sites.entries()){
       const {x,y,name}=site;
       const kind=site.kind==='left'?left:site.kind==='right'?right:site.kind;
@@ -668,6 +669,7 @@ window.FarmJunction=(()=>{
         plaque(x,y-11,name,navy);continue;
       }
       if(kind==='hospital'){hospital(x,y);continue;}
+      if(kind==='stadium'){stadium=site;continue;}
       if(kind==='teeter'){FarmLongLeaf.front(a,x,y,t);continue;}
       if(kind==='school'){school(site);continue;}
       if(kind==='jarrod'||kind==='parents'){
@@ -851,6 +853,8 @@ window.FarmJunction=(()=>{
       if(t.christmas)for(const {kind,x,y} of sites)if(kind==='parents')FarmWilmingtonLights.street(a,x,y);
       for(const [x,y] of lamps){e(x,y,13,12,'#ffc45031');e(x,y,7,7,'#ffd77045');r(x-1,y-2,3,5,milk);}
     }
+    // Keep the floodlights and marquee bright after the night tint.
+    if(stadium)FarmSeoul.exterior(a,stadium.x,stadium.y,{night});
     airportSign(airport);
     if(c.id==='pyongyang'){
       // The arrival fork is just out of sight of both doorways on a phone.

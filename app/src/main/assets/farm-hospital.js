@@ -137,28 +137,27 @@ window.FarmHospital=(()=>{
     const name=info?'Evelyn':f.id==='heart'?'Kit':f.id==='body'?'Lou':'Pearl';
     const title=stroke?'Stroke Ward':info?'Information':f.name;
     const line=!stroke?f.line:!allowed?'Welcome to Stroke. I’m Anita. Would you like to meet the other nurses?':
-      justInstalled?'All set. Look for Stroke on your phone. If you need anything else, I’m right here.':
-      ready?'You still have Go Stroke Yourself on your phone. Would you like me to open it for you?':
+      justInstalled?'All set. Look for Stroke on your in-game phone. If you need anything else, I’m right here.':
+      ready?'You still have Go Stroke Yourself on your in-game phone. Would you like me to open it for you?':
       nurses[0].line;
-    const offer=allowed?'<div class="nh-offer"><strong>Go Stroke Yourself</strong><span>'+
-      (ready?'On your Ancestral phone · Opens in your browser':'Recovery ideas, new studies and dirty jokes. Free on your Ancestral phone.')+'</span></div>':'';
     const rows=[];
-    if(allowed)rows.push(ready?['Open Go Stroke Yourself',()=>app().open(),'stroke-open']:
-      ['Add to my phone',()=>{
-        if(!app().install()){desk(f,false,true);return;}
-        FarmScore.chime();
-        desk(f,true);
-      },'stroke-install']);
     if(allowed)rows.push([nurses[0].ask,()=>talk(0,true),'ward-ask']);
     if(stroke)rows.push(team);
     if(info)rows.push(['Take the elevator',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'nhrmc-elevator'});},'take-lift']);
     rows.push(leave);
     const speaker=stroke?badge(0,line):'<div class="nh-speaker"><canvas width="40" height="44" aria-hidden="true"></canvas><div><strong>'+name+' · '+f.desk+'</strong>'+FarmPage.text(line)+'</div></div>';
-    const root=FarmPage.show(title,speaker+offer+
+    const root=FarmPage.show(title,speaker+
       (failed?FarmPage.fine('Couldn’t save this right now. Please try again.'):''),
       rows,'nh-desk');
     FarmHospitalArt.portrait(root.querySelector('canvas'),f);
-    if(allowed)root.querySelector('.nh-offer').prepend(FarmDevices.iconCanvas('goStrokeYourself'));
+    if(allowed)FarmDevices.gift(root,'goStrokeYourself',
+      ready?'Stroke opens in your browser.':'Recovery ideas, new studies and dirty jokes.',
+      app().installed,()=>{
+        if(app().installed())return app().open();
+        if(!app().install())return desk(f,false,true);
+        FarmScore.chime();
+        desk(f,true);
+      },ready?'stroke-open':'stroke-install','stroke-real');
   }
   function use(t){
     const f=visible(find(t.ward));

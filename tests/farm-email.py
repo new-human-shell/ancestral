@@ -116,7 +116,100 @@ def run(browser):
     ev("FarmEmail.open({name:'Test',email:'test@example.invalid'})")
     back()
     assert ev("modal.dataset.kind==='life-phone'")
-    ev("delete window.AncestralEmail; window.AncestralNative.composeEmail=x=>window.iosRecipient=x;FarmEmail.open({email:'ios@example.invalid'})")
+    # The Admin form is suspended, so Back and a successful send preserve
+    # even its unsaved input. Only the tap on Send may send real mail.
+    ev("""()=>{
+      window.report={subject:'Answers · 50/50',body:'Question and notes <img> 假\\n'.repeat(1300)+'LAST ANSWER'};
+      window.original=FarmPage.show('Admin','<input id="answer" />',[],'admin-questions');
+      original.querySelector('#answer').value='unsaved notes';
+      window.review=()=>FarmEmail.compose(report);
+      operations.length=0;
+      review();
+    }""")
+    page.clock.run_for(120)
+    assert ev("operations.map(v=>v.op)")==['status']
+    to=page.locator('.em-app input[type=email]')
+    assert to.input_value()=='me@example.invalid'
+    assert page.locator('.em-app textarea').input_value()==ev('report.body')
+    assert page.locator('.em-app input[type=text]').input_value()==ev('report.subject')
+    assert not page.locator('.em-app img').count()
+    to.fill('test person')
+    click('Test Person · person@example.invalid')
+    assert to.input_value()=='person@example.invalid'
+    click('Me')
+    assert to.input_value()=='me@example.invalid'
+    ev("document.querySelector('.em-app .em-main').click()")
+    assert ev("operations.length")==1
+    back()
+    assert ev("original.isConnected&&original.querySelector('#answer').value==='unsaved notes'")
+    ev('review()')
+    click('Send')
+    assert page.get_by_role('button',name='Send',exact=True).is_disabled()
+    assert ev("operations.at(-1).op==='send'&&operations.at(-1).data.body===report.body&&operations.at(-1).data.to==='me@example.invalid'")
+    ev('finishEmail()')
+    assert ev("original.isConnected&&operations.at(-1).op==='send'&&!JSON.stringify(localStorage).includes('LAST ANSWER')")
+    # No connected mailbox. The Android handoff only prepares an external draft.
+    ev('window.delivered=false;review()')
+    to.fill('myself@example.invalid')
+    click('Remember as me')
+    click('Open in email app')
+    assert ev("operations.at(-1).op==='compose'&&operations.at(-1).data.body===report.body")
+    back()
+    assert ev('original.isConnected')
+    # Apple Mail receives the whole draft and dismisses only the right page.
+    ev('delete window.AncestralEmail;window.AncestralNative.composeEmail=(...args)=>window.iosDraft=args;review()')
+    assert to.input_value()=='myself@example.invalid'
+    click('Open in email app')
+    assert ev('iosDraft[0]==="myself@example.invalid"&&iosDraft[1]===report.subject&&iosDraft[2]===report.body')
+    ev('FarmEmail.mailSent("other")')
+    assert to.is_visible()
+    ev('FarmEmail.mailSent(iosDraft[3])')
+    assert ev('original.isConnected')
+    # Mock the clipboard and keep this test entirely offline.
+    ev("""()=>{
+      delete window.AncestralNative.composeEmail;
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text;}}});
+      review();
+    }""")
+    assert to.input_value()=='myself@example.invalid'
+    assert page.get_by_role('button',name='Copy & open mail').is_visible()
+    click('Copy message')
+    assert ev('window.copied===report.body')
+    click('Forget my address')
+    back()
+    ev('review()')
+    assert to.input_value()==''
+    ev("()=>{navigator.clipboard.writeText=async()=>{throw Error('clipboard unavailable')}}")
+    to.fill('other@example.invalid')
+    click('Copy & open mail')
+    assert ev("document.querySelector('.em-app textarea').selectionEnd===report.body.length")
+    assert page.get_by_role('button',name='Open mail to paste').is_visible()
+    back()
+    # Return the signed-in address asynchronously. A late result must not
+    # overwrite a recipient or leak the subject or message into lookup calls.
+    ev("""()=>{
+      Object.defineProperty(navigator,'onLine',{value:true});
+      FarmJoin.identity=(...args)=>new Promise(resolve=>{
+        window.lookup=args;
+        window.reply=()=>resolve({assignments:[
+          {role:'mei',email:'someone@example.invalid'},{role:'jason',email:'owner@example.invalid'}]});
+      });
+      review();
+    }""")
+    assert ev('lookup')==['identity-list']
+    ev('reply()')
+    assert to.input_value()=='owner@example.invalid'
+    back()
+    ev('review()')
+    to.fill('someone@example.invalid')
+    ev('reply()')
+    assert to.input_value()=='someone@example.invalid'
+    click('Me')
+    assert to.input_value()=='owner@example.invalid'
+    back()
+    assert ev('original.isConnected')
+    back()
+    ev("window.AncestralNative.composeEmail=x=>window.iosRecipient=x;FarmEmail.open({email:'ios@example.invalid'})")
     assert ev("window.iosRecipient==='ios@example.invalid'")
     assert not errors,errors
     page.close()

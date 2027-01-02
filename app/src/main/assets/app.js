@@ -758,6 +758,7 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'add-github':githubEditor(id);break;case 'open-resource':openResource(b.dataset.project,id);break;case 'delete-resource':removeResource(b.dataset.project,id);break;case 'integration-roadmap':FarmConnections.open(id);break;
  case 'family-house':FarmFamilyIdeas.house(id);break;
  case 'family-guide':FarmFamilyIdeas.open(b);break;
+ case 'family-download':if(FarmFamilyIdeas.allowed())FarmDevices.realPhone({'bts-house':'btsHouse','bts-ideas':'btsIdeas','abc-house':'abcHouse'}[id]);break;
  case 'family-ideas-refresh':FarmFamilyIdeas.sync();break;
  case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'edit-funding':projectEditor(id,'',true);break;case 'open-project':navigate('ideas',id);break;case 'delete-project':deleteProject(id);break;
  case 'add-task':taskEditor(id);break;case 'edit-task':taskEditor(b.dataset.project,id);break;case 'delete-task':deleteTask(b.dataset.project,id);break;

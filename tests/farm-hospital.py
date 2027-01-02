@@ -117,7 +117,16 @@ def run(browser):
     tap("[data-choice=leave]")
     phone(False)
     day["walk"](p, "look", "nhrmc-stroke", "modal")
+    tap("[data-choice=stroke-real]")
+    tap("[data-choice=gift-android]")
+    assert ev("books.pop()") == "https://ld0.org/yhwh/android/go-stroke-yourself.apk"
+    assert not ev("FarmDevices.strokeApp.installed()")
+    tap("[data-choice=gift-back]")
     tap("[data-choice=stroke-install]")
+    tap("[data-choice=stroke-real]")
+    tap("[data-choice=gift-apple]")
+    assert ev("books.pop()") == "https://ld0.org/yhwh/ios/#go-stroke-yourself"
+    assert ev("handleBack()")
     assert ev("FarmDevices.strokeApp.installed() && !books.length")
     tap("[data-choice=stroke-open]")
     assert ev("books") == [url]
@@ -132,7 +141,7 @@ def run(browser):
     p.clock.run_for(400)
     phone(False)
     day["walk"](p, "look", "nhrmc-stroke", "modal")
-    assert not p.locator("[data-choice=stroke-install],[data-choice=stroke-open]").count()
+    assert not p.locator("[data-choice=stroke-install],[data-choice=stroke-open],[data-choice=stroke-real]").count()
     assert not errors, errors
     p.close()
     print("PASS hospital street, Cars, lift, Back, all seven nurses, opt-in, saved phone and child profile")

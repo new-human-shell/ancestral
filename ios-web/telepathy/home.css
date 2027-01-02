@@ -1,0 +1,39 @@
+@font-face{font-family:Jersey;src:url("Jersey10-Regular.ttf") format("truetype");font-display:swap}
+:root{--farm-pixel:Jersey,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;
+  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 50% 10%,#452773,#191231 78%);color:#fff4db;
+  font:20px/1.08 var(--farm-pixel);
+}
+main{max-width:400px;display:grid;gap:16px;text-align:center}
+h1,h2,p{margin:0;font-weight:400}
+h1{font-size:46px;line-height:1;display:flex;align-items:center;justify-content:center;gap:12px}
+h2{font-size:30px;color:#ffda8d;margin-bottom:6px}
+img,canvas{image-rendering:pixelated}
+img{border-radius:6px}
+canvas{display:block;width:100%;height:auto;align-self:center;box-shadow:0 0 0 2px #956ec9,0 5px #100a28}
+section{min-width:0}
+p{color:#e0d4ff;text-wrap:pretty}
+button,a,summary,input{font:inherit;cursor:pointer;touch-action:manipulation;min-height:44px}
+input,button{width:100%;border:2px solid #9671d9;border-radius:3px;padding:8px;font-size:22px;color:inherit}
+input{cursor:text;margin:0 0 12px;background:#18102c}
+button{background:#573b8c;box-shadow:inset 0 2px #8862c4,0 3px #130c28}
+#play{color:#142c40;background:#71ffdd;border-color:#37bba7;box-shadow:inset 0 2px #d6fff6,0 3px #246376}
+a{display:block;color:#f5ceff;margin-top:6px;padding:12px 0;text-underline-offset:4px}
+summary{padding:12px 0;color:#c9b8e7}
+:focus-visible{outline:2px solid #ffe599;outline-offset:3px}
+#install{margin-top:6px;border-top:2px solid #563b82;padding-top:12px}
+#install p{font-size:17px;line-height:1.28;color:#c9b8e7}
+#install b{color:#fff4db;font-weight:400}
+#prompt{margin-bottom:12px}
+@media(display-mode:standalone){#install{display:none}}
+@media(max-height:760px) and (orientation:portrait){
+  main{gap:10px}
+  canvas{max-width:45vh;margin:auto}
+}
+@media(min-width:650px) and (orientation:landscape){
+  main{max-width:860px;grid-template-columns:1.1fr 1fr;gap:16px 28px;align-items:center}
+  h1{grid-column:1/-1}
+}

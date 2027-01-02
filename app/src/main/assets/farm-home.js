@@ -121,6 +121,13 @@ const Homestead = (() => {
     FarmDay.sync();
     const p=player();
     FarmGame.open({profile:p, houses:forPlayer(p), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:p.story||p.invited?FarmDay.showClock:directory, controls});
+    // The standalone game hands two-phone play back to the signed-in web
+    // player. Consume just this request without pinning an in-game icon.
+    if(window.AncestralNative?.platform==='web'&&location.search==='?play=telepathy'&&
+       !location.hash&&FarmFamilyKeys.authorized()){
+      history.replaceState(history.state,'',location.pathname);
+      FarmTelepathy.open();
+    }
   }
 
   function refresh() {

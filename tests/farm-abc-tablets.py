@@ -18,6 +18,11 @@ def run(browser):
     # A game at the workbench keeps the lesson without adding a phone app.
     p.evaluate("FarmLife.open('lab')")
     p.tap("[data-choice=abc-house]")
+    p.evaluate('window.AncestralNative.openBook=url=>window.bookURL=url')
+    p.tap("[data-choice=abc-real]")
+    p.tap("[data-choice=gift-browser]")
+    assert p.evaluate('window.bookURL')=='https://ld0.org/abc-house/'
+    p.tap("[data-choice=gift-back]")
     p.tap("[data-choice=abc-play]")
     p.tap("[data-age='4']")
     p.tap("#abc-exit")
@@ -84,6 +89,8 @@ def run(browser):
             top = r["y"] + (ty-(8 if area=="parents" else 15)-camera["y"])*r["height"]/camera["h"]
             p.touchscreen.tap(left, top)
             p.clock.run_for(120)
+            assert p.locator("[data-choice=abc-real]").is_visible()
+            p.tap("[data-choice=abc-open]")
             assert game.count() == 1, (w, key, tag.bounding_box(), left, top, errors)
             # A synthetic click on the newly opened screen would choose
             # another activity or pop open the library on a wide tablet.
@@ -100,7 +107,8 @@ def run(browser):
                 p.evaluate("target => FarmGame.walkTo(target)", target)
                 for _ in range(20):
                     p.clock.run_for(250)
-                    if game.count() == 1:
+                    if p.locator("[data-choice=abc-open]").is_visible():
+                        p.tap("[data-choice=abc-open]")
                         assert p.evaluate("ABCHouse.back()")
                         break
                 else:
@@ -111,6 +119,7 @@ def run(browser):
         tag = p.locator('#modal [data-choice=abc-house]')
         assert tag.is_visible()
         tag.tap()
+        p.tap("[data-choice=abc-open]")
         assert game.count() == 1
         assert p.evaluate("window.handleBack()")
         assert game.count() == 0 and tag.is_visible()

@@ -874,7 +874,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             picker.delegate = selection
             picker.predicateForEnablingContact = NSPredicate(format:"phoneNumbers.@count > 0 OR emailAddresses.@count > 0")
             present(picker,animated:true)
-        case "emailCompose" where args.count == 1 && message.webView === web:
+        case "emailCompose" where (args.count == 1 || args.count == 4) && message.webView === web:
             guard presentedViewController == nil, UIApplication.shared.applicationState == .active else { return }
             guard MFMailComposeViewController.canSendMail() else {
                 toast("Set up an account in Apple Mail, then try again.")
@@ -882,6 +882,19 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             }
             let composer = MFMailComposeViewController()
             composer.mailComposeDelegate = self
+            emailDraftID = nil
+            if args.count == 4 {
+                guard args[0].utf16.count <= 254,
+                      args[0].range(of:#"\A[^@,;\s]+@[^@,;\s]+\z"#, options:.regularExpression) != nil,
+                      args[1].utf16.count <= 2048, args[1].rangeOfCharacter(from:.controlCharacters) == nil,
+                      args[2].utf16.count <= 120000,
+                      args[3].range(of:#"\A[0-9-]{1,40}\z"#, options:.regularExpression) != nil else {
+                    toast("Check your email address and message length."); return
+                }
+                composer.setSubject(args[1])
+                composer.setMessageBody(args[2],isHTML:false)
+                emailDraftID = args[3]
+            }
             if !args[0].isEmpty { composer.setToRecipients([args[0]]) }
             present(composer,animated:true)
         case "sms" where args.count == 2: compose(to:args[0],body:args[1])
@@ -892,8 +905,14 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             let portraits = ["original","charles","mickey","garden","jack","archie"]
             let archive = args[0] == "https://history.dog/" || args[0] == "https://history.dog/history-dog.pdf"
                 || portraits.contains(where: { "https://history.dog/order?cover=" + $0 == args[0] })
-            if (archive || ideaSource || args[0] == "https://ld0.org/go-stroke-yourself/"
-                || args[0] == "https://ld0.org/bts-ideas/" || args[0] == "https://ld0.org/bts-house/" || args[0] == "https://ld0.org/order?book=samuel" || editions.contains(where: { "https://www.amazon.com/dp/" + $0 == args[0] })),
+            let download = args[0] == "https://ld0.org/yhwh/ios/ancestral/telepathy/"
+                || ["abc-house","bts-house","bts-ideas","go-stroke-yourself"].contains { app in
+                    args[0] == "https://ld0.org/" + app + "/"
+                        || args[0] == "https://ld0.org/yhwh/android/" + app + ".apk"
+                        || args[0] == "https://ld0.org/yhwh/ios/#" + app
+                }
+            if (archive || ideaSource || download || args[0] == "https://ld0.org/order?book=samuel"
+                || editions.contains(where: { "https://www.amazon.com/dp/" + $0 == args[0] })),
                let url = URL(string:args[0]) { UIApplication.shared.open(url) }
         case "maury" where args.isEmpty && message.webView === web:
             UIApplication.shared.open(URL(string:"https://titansoftalk.com/maury/")!)
@@ -1331,10 +1350,16 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         composer.body=body
         present(composer,animated:true)
     }
+    private var emailDraftID: String?
     func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
+        let id = emailDraftID
+        emailDraftID = nil
         controller.dismiss(animated:true) { [weak self] in
             if result == .failed { self?.toast("Mail could not send your email.") }
-            if result == .sent { self?.toast("Queued in Mail.") }
+            if result == .sent {
+                if let id { self?.call("window.FarmEmail?.mailSent(id)",["id":id]) }
+                self?.toast("Queued in Mail.")
+            }
             if result == .saved { self?.toast("Draft saved in Mail.") }
         }
     }

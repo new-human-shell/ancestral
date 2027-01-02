@@ -4,6 +4,7 @@
 window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
+    admin:['Admin','#12645c'],
     goStrokeYourself:['Stroke','#ffbf32','Go Stroke Yourself'],onTimeGame:['On Time','#178c99'],
     historyDog:['history.dog','#194d41'],abcHouse:['ABC House','#ffd054'],btsHouse:['BTS House','#8549be'],btsIdeas:['BTS Ideas','#462576'],telepathy:['Telepathy','#44217c'],
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
@@ -107,8 +108,9 @@ window.FarmDevices=(()=>{
     appIcon(icon,id,star);
     return icon;
   }
+  let rabbit;
   function appIcon(el,id,star){
-    const fine=id==='system'||id==='spacetime'||id==='btsIdeas';
+    const fine=id==='admin'||id==='system'||id==='spacetime'||id==='btsIdeas';
     if(fine&&el.width!==72)el.width=el.height=72;
     const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
     const scale=el.width/18;d.setTransform(scale,0,0,scale,0,0);
@@ -117,7 +119,11 @@ window.FarmDevices=(()=>{
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
     const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
-    if(id==='score'){
+    if(id==='admin'){
+      if(!rabbit){rabbit=new Image();rabbit.src='art/admin-rabbit.png';}
+      if(rabbit.naturalWidth)d.drawImage(rabbit,2,1.5,14,14);
+      else if(!rabbit.complete)rabbit.addEventListener('load',()=>appIcon(el,id,star),{once:true});
+    }else if(id==='score'){
       // Inset the play mark on the white tile, using the same grid as What? and GPT.
       d.save();d.scale(.5,.5);
       const red='#f51632';
@@ -675,6 +681,50 @@ window.FarmDevices=(()=>{
       FarmNavigation.replace();home();
     }
   });
+  // Locations share the two destinations. A browser handoff must never
+  // write to the current character's inventory or borrow another save.
+  const downloads={btsHouse:'bts-house',btsIdeas:'bts-ideas',abcHouse:'abc-house',goStrokeYourself:'go-stroke-yourself'};
+  function visitDownload(url){
+    if(window.AncestralNative?.openBook)AncestralNative.openBook(url);
+    else window.open(url,'_blank','noopener,noreferrer');
+  }
+  function realPhone(id){
+    if(id==='telepathy')return visitDownload('https://ld0.org/yhwh/ios/ancestral/telepathy/');
+    if(!Object.hasOwn(downloads,id)||id==='goStrokeYourself'&&!strokeApp.allowed())return;
+    const slug=downloads[id],name=apps[id][2]||apps[id][0];
+    const open=path=>()=>{
+      if(id!=='goStrokeYourself'||strokeApp.allowed())visitDownload('https://ld0.org/'+path);
+    };
+    const android=['Download for Android',open('yhwh/android/'+slug+'.apk'),'gift-android','Open the APK to finish installing.'];
+    const apple=['iPhone or iPad',open('yhwh/ios/#'+slug),'gift-apple','See install options for '+name+'.'];
+    const ios=window.AncestralNative?.platform==='ios'||/iPhone|iPad|iPod/.test(navigator.userAgent);
+    show(name,fine('Install on your real phone. The first download needs internet.'),[
+      ...(ios?[apple,android]:[android,apple]),
+      ['Open in browser',open(slug+'/'),'gift-browser','Choose Add to Home Screen from the browser menu or Share.'],
+      ['Back',handleBack,'gift-back']
+    ],'real-phone');
+  }
+  function gift(root,id,description,installed,activate,key,externalKey){
+    const name=apps[id][2]||apps[id][0];
+    const card=document.createElement('section');
+    card.className='phone-gift';card.dataset.gift=id;card.setAttribute('aria-label',name);
+    card.innerHTML='<div><strong>'+esc(name)+'</strong><span>'+esc(description)+'</span></div><div class="gift-actions"></div>';
+    card.firstChild.prepend(iconCanvas(id));
+    const buttons=card.lastChild;
+    function refresh(){
+      const verb=installed()?'Open':'Install';
+      buttons.firstChild.textContent=verb+' on\nin-game phone';
+      buttons.firstChild.setAttribute('aria-label',verb+' '+name+' on my in-game phone');
+    }
+    FarmPage.actions([
+      ['',()=>{activate();refresh();},key],
+      ['Install on\nreal phone',()=>realPhone(id),externalKey]
+    ],buttons);
+    refresh();
+    buttons.lastChild.setAttribute('aria-label','Install '+name+' on my real phone');
+    root.querySelector('.life-actions').before(card);
+    root.closest('form').addEventListener('farm-resume',refresh);
+  }
   // A personal in-game shortcut. Keep the standalone app's save in its own
   // origin and follow its current release instead of bundling a second copy.
   const strokeApp=(()=>{
@@ -691,13 +741,13 @@ window.FarmDevices=(()=>{
     }
     function open(){
       if(!installed())return false;
-      if(window.AncestralNative?.openBook)AncestralNative.openBook(url);
-      else window.open(url,'_blank','noopener,noreferrer');
+      visitDownload(url);
       return true;
     }
     return {allowed,installed,install,open};
   })();
   function quick(root,ids){
+    if(window.FarmReview?.allowed())ids.splice(ids.indexOf('system')+1,0,'admin');
     if(FarmABCTablets.installed())ids.push('abcHouse');
     if(window.FarmCartridge?.owned())ids.push('onTimeGame');
     if(strokeApp.installed())ids.push('goStrokeYourself');
@@ -705,13 +755,14 @@ window.FarmDevices=(()=>{
     if(FarmTelepathy.installed())ids.push('telepathy');
     root.closest('form').addEventListener('farm-resume',()=>{
       // A suspended launcher may have missed an invitation or a family install.
-      if(FarmABCTablets.installed()!==ids.includes('abcHouse')||
+      if(!!window.FarmReview?.allowed()!==ids.includes('admin')||
+        FarmABCTablets.installed()!==ids.includes('abcHouse')||
         !!window.FarmCartridge?.owned()!==ids.includes('onTimeGame')||
         strokeApp.installed()!==ids.includes('goStrokeYourself')||
         FarmBtsIdeas.installed()!==ids.includes('btsIdeas')||
         FarmTelepathy.installed()!==ids.includes('telepathy')){FarmNavigation.replace();home();}
     });
-    const actions={cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    const actions={admin:()=>FarmReview.open(),cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),creator:()=>FarmCreator.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),visit:()=>open('visit'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
@@ -1151,7 +1202,7 @@ window.FarmDevices=(()=>{
     return home(id);
   }
   FarmLife.register({phone,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,strokeApp,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,iconCanvas,
+  return {home,gift,realPhone,strokeApp,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,iconCanvas,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };

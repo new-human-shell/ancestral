@@ -79,14 +79,16 @@ window.FarmABCTablets=(()=>{
   }
   const install=()=>installed()||FarmLife.merge({abcHouseInstalled:true});
   function play(){
-    if(installed())return window.ABCHouse.open();
-    const {show,canvas,animate,text}=FarmPage;
+    const {show,canvas,animate}=FarmPage;
     const leave=()=>FarmNavigation.pop()||closeModal();
-    const root=show('ABC House',canvas(144,48,'The yellow ABC tablet on a desk beside a stack of books')+
-      text('Trace letters, count and match. Your progress goes with you.'),[
-      ['Play here',()=>{leave();window.ABCHouse.open();},'abc-play'],
-      ['Add to my phone',()=>{if(install()){leave();toast('ABC House added to your phone.');}},'abc-install','Free · Play anywhere, even offline']
+    const open=()=>{leave();window.ABCHouse.open();};
+    const root=show('ABC House',canvas(144,48,'The yellow ABC tablet on a desk beside a stack of books'),[
+      !installed()&&['Play here',open,'abc-play','Keep your progress without installing.']
     ],'abc-tablet');
+    FarmDevices.gift(root,'abcHouse','Trace letters, count and match.',installed,()=>{
+      if(installed())return open();
+      if(install()){leave();toast('ABC House added to your in-game phone.');}
+    },installed()?'abc-open':'abc-install','abc-real');
     animate(root,(p,n,d)=>{
       const {rect:r,ellipse:e}=p;
       r(0,0,144,48,'#8accc1');r(0,30,144,3,'#9c5d42');r(0,33,144,15,'#e3ac68');

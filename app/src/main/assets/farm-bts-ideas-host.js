@@ -2,7 +2,6 @@
    this character, not to the owner of the real device or a borrowed phone. */
 'use strict';
 window.FarmBtsIdeas=(()=>{
-  const url='https://ld0.org/bts-ideas/';
   const installed=()=>FarmLife.get('btsIdeasInstalled')===true;
   let reader=null;
 
@@ -41,7 +40,7 @@ window.FarmBtsIdeas=(()=>{
     }
     reader={dialog,close};
     dialog.querySelector('[data-ideas=back]').onclick=back;
-    dialog.querySelector('[data-ideas=real]').onclick=()=>openURL(url);
+    dialog.querySelector('[data-ideas=real]').onclick=()=>openURL('https://ld0.org/bts-ideas/');
     dialog.oncancel=e=>{e.preventDefault();back();};
     dialog.onclose=close;
     // Outside the shadow tree the keyboard target is the host. Don't let
@@ -57,27 +56,15 @@ window.FarmBtsIdeas=(()=>{
       });
     }catch(error){
       close();
-      toast('BTS Ideas could not open. Try Get on Android or iPhone at the booth.');
+      toast('BTS Ideas could not open. Try Install on real phone at the booth.');
       console.error(error);
     }
   }
   function installAndOpen(){
     // The family Ideas page can be opened before a first walk.
     if(!FarmLife.profile)FarmLife.start({profile:state.profile});
-    if(!installed())FarmLife.set('btsIdeasInstalled',true);
+    if(!installed()&&!FarmLife.merge({btsIdeasInstalled:true}))return;
     open();
   }
-  function shelf(){
-    const {show,text,fine}=FarmPage;
-    const root=show('BTS Ideas',text('18 ideas for ARMY. Explore the research, business plans and a playable Hangul puzzle.')+
-      fine('Free to keep. The guide works offline. Sources and real phone downloads need internet.'),[
-      [installed()?'Open BTS Ideas':'Install on my in-game phone',()=>{
-        installAndOpen();
-        const b=root.querySelector('[data-choice=ideas-open]');
-        if(installed()&&b)b.textContent='Open BTS Ideas';
-      },'ideas-open'],
-      ['Get on Android or iPhone',()=>openURL(url),'ideas-real','Opens ld0.org in your browser'],
-      ['Back to the booth',handleBack,'ideas-booth']]);
-  }
-  return {shelf,installed,installAndOpen,open,back};
+  return {installed,installAndOpen,open,back};
 })();

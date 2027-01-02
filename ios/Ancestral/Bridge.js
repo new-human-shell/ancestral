@@ -122,7 +122,10 @@
     githubRead:(id,page,token)=>send('githubRead',id,String(page),token),
     githubSetup:()=>send('githubSetup'),
     openSms:(phone,body)=>send('sms',phone,body),
-    composeEmail:address=>send('emailCompose',address),
+    composeEmail(address,subject,body,id){
+      if(id===undefined)return send('emailCompose',address);
+      if(window.navigator?.userActivation?.isActive!==false)send('emailCompose',address,subject,body,id);
+    },
     openDialer:phone=>send('phonePrompt',phone),
     openCamera:()=>send('camera'),
     catHaptic:()=>send('catHaptic'),

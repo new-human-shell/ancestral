@@ -103,7 +103,6 @@ def run(browser,base):
                 p.wait_for_timeout(40)
             else:raise AssertionError('No local weather in Seoul')
             ev("FarmSeoul.use({id:'booth'})")
-            p.tap('[data-choice=bts-ideas]')
             p.tap('[data-choice=ideas-open]')
             reader=p.locator('#bts-ideas-reader')
             assert reader.is_visible() and reader.locator('.pick').count()==18

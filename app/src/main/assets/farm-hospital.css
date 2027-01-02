@@ -38,9 +38,6 @@ body.farm-active #modal:is([data-kind=life-nh-lift],[data-kind=life-nh-desk]){
 #modal .nh-speaker p{margin:4px 0 0;line-height:1.1}
 #modal .nh-speaker strong{color:#15584f;font-weight:400}
 #modal .nh-speaker canvas{width:100%;border:3px solid #523238;box-shadow:0 3px #ae7950;image-rendering:pixelated}
-#modal .nh-offer{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:14px 0 0;padding:12px;background:#193a3a;color:#fff5cc;border:2px solid #302635;font:19px/1.08 var(--farm-pixel)}
-#modal .nh-offer strong{color:#ffcd62;font-size:1.28em;font-weight:400}
-#modal .nh-offer canvas{width:54px;image-rendering:pixelated;grid-row:span 2;align-self:center}
 #modal [data-choice^=stroke-]{color:#fff7d6;background:#156257;border-color:#203d3d;box-shadow:inset 0 2px #54a684,0 2px #2d342a;text-align:center}
 @media(max-width:380px){
   #modal .nh-panel button{grid-template-columns:38px 52px 1fr;gap:5px;padding:5px 4px;min-height:58px;font-size:20px}

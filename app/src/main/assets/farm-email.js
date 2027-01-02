@@ -39,7 +39,15 @@ window.FarmEmail=(()=>{
     el.autocomplete='off';
     return el;
   }
-  function open(person,alert=false){
+  function compose({subject='',body=''}){
+    open(null,false,{subject,body});
+  }
+  function mailSent(id){
+    if(active()&&current.mailID===id&&id){
+      if(!FarmNavigation.pop())closeModal();
+    }
+  }
+  function open(person,alert=false,prepared=null){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(!FarmFamilyKeys.authorized()||FarmLife.visiting)return toast('Open Email on your own phone.');
     const {words}=FarmGrug;
@@ -102,9 +110,12 @@ window.FarmEmail=(()=>{
           (p.name+' '+p.email).toLowerCase().includes(needle));
         for(const p of people.slice(0,all?100:5)){
           button(matches,p.name+' · '+p.email,()=>{
-            const previous=field.value.split(',');
-            if(!all||!previous.at(-1).includes('@'))previous.pop();
-            field.value=previous.map(s=>s.trim()).filter(Boolean).concat(p.email).join(', ');
+            if(field.type==='email')field.value=p.email;
+            else{
+              const previous=field.value.split(',');
+              if(!all||!previous.at(-1).includes('@'))previous.pop();
+              field.value=previous.map(s=>s.trim()).filter(Boolean).concat(p.email).join(', ');
+            }
             matches.replaceChildren();
             onSelect?.();
           });
@@ -114,6 +125,120 @@ window.FarmEmail=(()=>{
       }
       field.oninput=()=>show();
       return ()=>matches.childElementCount?matches.replaceChildren():show(true);
+    }
+    // A reviewable draft from another app. No inbox fetch, saved-draft
+    // replacement or automatic send. Only the address can be remembered.
+    function review(){
+      screen(null);
+      const key='ancestral.email.me.v1.'+state.owner;
+      let self=account.address||'',assigned=false,edited=false;
+      if(!self&&state.owner)try{self=localStorage.getItem(key)||'';}catch{}
+      const to=input(box,'To',self,'Email address','email');
+      to.maxLength=254;to.autocomplete='email';to.autocapitalize='none';to.spellcheck=false;
+      const show=contacts(box,to,()=>{edited=true;update();}),top=line(box);
+      to.addEventListener('input',()=>{edited=true;});
+      const valid=()=>{
+        if(to.value.trim()&&to.checkValidity())return true;
+        note.textContent='Enter an email address.';to.focus();return false;
+      };
+      const me=button(top,'Me',()=>{
+        if(!ready())return;
+        to.value=self;
+        box.querySelector('.em-suggestions').replaceChildren();
+        update();
+      });
+      button(top,'Contacts',show);
+      const remember=button(top,'',e=>{
+        if(!e.isTrusted||!ready()||!state.owner||account.address||assigned)return;
+        if(!self&&!valid())return;
+        try{
+          if(self)localStorage.removeItem(key);
+          else localStorage.setItem(key,to.value.trim());
+          self=self?'':to.value.trim();
+          note.textContent=self?'Address saved on this device.':'Saved address removed.';
+          update();
+        }catch{note.textContent='Couldn’t save your address on this device.';}
+      });
+      const web=!bridge&&!ios;
+      const send=button(top,'',async e=>{
+        if(!e.isTrusted||!ready()||!valid())return;
+        const data={to:to.value.trim(),subject:subject.value,body:body.value};
+        if(data.subject.length>2048||data.body.length>120000){
+          note.textContent='This message is too long. Use Copy message to keep the full text.';return;
+        }
+        if(account.address){
+          return action('send',data,()=>{
+            if(!FarmNavigation.pop())closeModal();
+            toast('Email sent.');
+          },'Sending…',send);
+        }
+        if(bridge)return action('compose',data,()=>{},'Opening email…',send);
+        if(ios){
+          state.mailID=Date.now()+'-'+(++sequence);
+          ios(data.to,data.subject,data.body,state.mailID);
+          return;
+        }
+        const url=mailto();
+        if(url.length<=1800){location.href=url;return;}
+        if(mailto(false).length>1800){note.textContent='Shorten the subject before opening your email app.';return;}
+        send.disabled=true;
+        const copied=await copyMessage();
+        send.disabled=false;
+        if(copied&&ready()&&url===mailto())openEmpty();
+      },'em-main');
+      const subject=input(box,'Subject',prepared.subject),body=input(box,'Message',prepared.body,'Write an email','textarea');
+      const footer=line(box);
+      button(footer,'Copy message',e=>{if(e.isTrusted&&ready())copyMessage();});
+      const manual=button(footer,'Open mail to paste',e=>{
+        if(e.isTrusted&&ready()&&valid())openEmpty();
+      });
+      manual.hidden=true;
+      const info=node(box,'p','em-info');
+      function mailto(includeBody=true){
+        return 'mailto:'+encodeURIComponent(to.value.trim()).replace('%40','@')+'?subject='+encodeURIComponent(subject.value)+
+          (includeBody?'&body='+encodeURIComponent(body.value):'');
+      }
+      function openEmpty(){
+        note.textContent='Paste the message into your email app before sending.';
+        location.href=mailto(false);
+      }
+      async function copyMessage(){
+        try{
+          if(window.AncestralGPT?.copy)AncestralGPT.copy(body.value,false);
+          else if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(body.value);
+          else{body.focus();body.select();if(!document.execCommand('copy'))throw Error();}
+          if(ready())note.textContent='Message copied.';
+          return true;
+        }catch{
+          if(!ready())return false;
+          body.focus();body.select();manual.hidden=!web;
+          note.textContent='Select Copy, then paste the message into your email app.';
+          return false;
+        }
+      }
+      function update(){
+        me.hidden=!self;
+        remember.hidden=!!account.address||assigned||!state.owner;
+        remember.textContent=self?'Forget my address':'Remember as me';
+        const long=web&&mailto().length>1800;
+        send.textContent=account.address?'Send':long?'Copy & open mail':'Open in email app';
+        info.textContent=account.address?'From '+account.address:long?
+          'Paste the copied message into your email app, then review and send.':'Review and send in your email app.';
+      }
+      if(web)box.addEventListener('input',update);
+      update();
+      // Don't delay the editor or overwrite a recipient typed while offline.
+      // The lookup sends no subject, body or contact query.
+      if(!self&&state.owner&&FarmLife.role===state.owner&&navigator.onLine){
+        FarmJoin.identity('identity-list').then(result=>{
+          if(!ready()||self||state.owner!==FarmLife.role||!Array.isArray(result?.assignments))return;
+          const address=FarmTrust.contact(result.assignments.find(p=>p?.role===state.owner)?.email);
+          if(!address?.includes('@'))return;
+          self=address;assigned=true;
+          if(!edited&&!to.value)to.value=self;
+          update();
+        }).catch(()=>{});
+      }
     }
     function external(){
       screen(null);
@@ -169,6 +294,7 @@ window.FarmEmail=(()=>{
     }
     function connected(status){
       account=status;
+      if(prepared)return review();
       if(!account.address)return setup();
       if(shortcut){
         const to=shortcut;shortcut='';
@@ -177,9 +303,9 @@ window.FarmEmail=(()=>{
     }
     function start(){
       screen(null);
-      if(!bridge)return external();
+      if(!bridge)return prepared?review():external();
       button(box,'Try again',start);
-      button(box,'Account',settings);
+      if(!prepared)button(box,'Account',settings);
       action('status',{},connected,'Opening email…');
     }
     function settings(){
@@ -428,5 +554,5 @@ window.FarmEmail=(()=>{
     }
     open(null,true);
   }
-  return {open,receive,active,back,openAlert};
+  return {open,compose,mailSent,receive,active,back,openAlert};
 })();

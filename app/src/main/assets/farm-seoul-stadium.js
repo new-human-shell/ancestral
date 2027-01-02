@@ -127,16 +127,22 @@ window.FarmSeoulStadium=(()=>{
         else if(type==='stage'){
           for(let j=-1;j<=1;j++){r(u+5*j-1,y-16,3,6,base);e(u+5*j,y-17-j*3,3,3,tint[j+1]);}
         }else{
-          box(u-7,y-26,14,17,violet,trim);r(u-4,y-22,9,3,milk);r(u-2,y-24,5,8,milk);
+          // A pair of phones with download arrows on the screens.
+          const shell=u<x?mint:pink;
+          box(u-6,y-29,13,20,grape,shell,milk);
+          r(u-3,y-27,7,1,shell);r(u-2,y-12,5,1,shell);
+          r(u-1,y-24,3,7,milk);
+          for(let i=0;i<4;i++)r(u-3+i,y-20+i,7-2*i,1,milk);
+          r(u-4,y-15,9,1,shell);
         }
       }
       r(x-36,y-9,72,3,trim);
       for(let j=-32;j<32;j+=8)r(x+j,y-6,4,5,trim);
     }
     box(x-38,y-55,76,18,base,ink,trim);
-    text(x,y-51,labels[type],milk,['booth','wc','pair'].includes(type)?1:2);
-    if(type==='wc'||type==='booth'||type==='pair')
-      text(x,y-44,type==='wc'?'WC':type==='booth'?'GIFT BOOTH':'PAIR HERE',trim);
+    text(x,y-51,labels[type],milk,['wc','pair'].includes(type)?1:2);
+    if(type==='wc'||type==='pair')
+      text(x,y-44,type==='wc'?'WC':'PAIR HERE',trim);
     for(let dx=-34;dx<36;dx+=8)r(x+dx,y-38,4,2,trim);
     r(x-35,y,70,2,'#241335');
   }
@@ -144,9 +150,9 @@ window.FarmSeoulStadium=(()=>{
   function make(){
     const base=canvas(w,h),a=kit(base),{r,box,line,text}=a,screen=canvas(480,300),crowd=fans();
     const targets=[],blocks=[],N=FarmArt.noise;
-    function look(id,action,label,x,y,width,height,angle){
+    function look(id,action,label,x,y,width,height,angle,center=x){
       targets.push({kind:'look',id,seoul:true,action,label,verb:label,x,y,angle,
-        hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
+        hitbox:{x:center-width/2,y:y-height,w:width,h:height}});
     }
     function stand(id,type,x,y){
       shop(a,x,y,type);
@@ -180,13 +186,13 @@ window.FarmSeoulStadium=(()=>{
     box(mid-109,2,218,138,grape,ink,violet);
     box(mid-99,14,198,124,ink,pink,milk);
     text(mid,6,'SEOUL     ARIRANG     70 000 SEATS',milk);
-    box(mid-66,143,132,47,'#742bbb',ink,milk);
-    text(mid,154,'WATCH SHOW',milk,2);text(mid,175,'FLOOR   -   UPPER DECK',gold);
-    // Put the screen behind the nearer counters in tap order, even where
-    // their canopies cover the two bottom corners of the video board.
-    look('watch','watch','Watch the concert',mid,201,218,201,0);
-    stand('stage','stage',mid-113,190);
-    stand('booth','booth',mid+113,190);
+    // All three entrances land within arm's reach of the center counter.
+    // Screen taps walk to the sign on the right, clear of the booth.
+    box(mid+42,143,96,47,'#742bbb',ink,milk);
+    text(mid+90,152,'WATCH SHOW',milk,2);text(mid+90,170,'FLOOR - UPPER DECK',gold);
+    look('watch','watch','Watch the concert',mid+66,201,248,201,0,mid+14);
+    stand('stage','stage',mid-90,190);
+    stand('booth','booth',mid,205);
     for(const dir of [-1,1]){
       const east=dir>0,side=east?'east':'west',x=mid+dir*339;
       for(let i=0;i<9;i++)r(x-39-i,149+i*5,78+i*2,4,i%2?grape:'#714898');

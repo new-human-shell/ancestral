@@ -54,20 +54,21 @@ def run(browser):
     walk('portal','concert-bus','seoul-concert')
     shot('concert')
     world=farm['data'](p)
+    assert world['near']['id']=='booth'
     assert world['bounds']['w']>1000
     for kind in ('beer','dog','wc'):
         assert sum(t['id'].split('-')[0]==kind for t in world['targets'])==3
     # Tap the real pixels. An overlapping screen used to steal the booth taps.
-    def tap_map(name):
-        x,y=ev('''key=>{
+    def tap_map(name,dy=40,area=None):
+        x,y=ev('''([key,dy])=>{
           const s=FarmGame.inspect(),c=s.camera,b=document.querySelector('#farm-canvas').getBoundingClientRect();
           const target=s.targets.find(t=>t.id===key);
-          return [b.left+(target.x-c.x)*b.width/c.w,b.top+(target.y-40-c.y)*b.height/c.h];
-        }''',name)
+          return [b.left+(target.x-c.x)*b.width/c.w,b.top+(target.y-dy-c.y)*b.height/c.h];
+        }''',[name,dy])
         p.touchscreen.tap(x,y)
         for _ in range(20):
             step()
-            if ev('modal.open'):return
+            if ev('area=>area ? FarmGame.inspect().area===area : modal.open',area):return
         raise AssertionError((name,x,y,farm['data'](p)['player']))
     tap_map('stage')
     assert p.locator('[data-choice=seoul-play]').count()==1
@@ -111,29 +112,36 @@ def run(browser):
     walk('look','booth','modal')
     shot('booth')
     gift=p.locator('[data-choice=telepathy]')
-    assert gift.is_visible() and 'Install Telepathy' in gift.inner_text()
+    assert gift.is_visible() and 'Install Telepathy' in gift.get_attribute('aria-label')
+    assert p.locator('.phone-gift').count()==3
+    assert not any(phrase in p.inner_text('#modal').lower() for phrase in ('for adults','grown-ups'))
+    assert 'Open BTS House' in p.locator('[data-choice=bts-open]').get_attribute('aria-label')
+    ev('window.AncestralNative.openBook=url=>window.bookURL=url')
+    tap('telepathy-real')
+    assert ev('window.bookURL')=='https://ld0.org/yhwh/ios/ancestral/telepathy/'
     assert not ev('FarmTelepathy.installed()')
     tap('telepathy')
     game=p.locator('#telepathy-reader[open]')
     assert game.is_visible() and ev('FarmTelepathy.installed()')
     assert ev('handleBack()')
     step()
-    assert not game.count() and gift.is_visible() and 'Open Telepathy' in gift.inner_text()
+    assert not game.count() and gift.is_visible() and 'Open Telepathy' in gift.get_attribute('aria-label')
     tap('telepathy')
     assert game.is_visible()
     assert ev('handleBack()')
     step()
-    assert not p.locator('[data-choice=bts-install]').count()
-    tap('bts-real')
-    ev('window.AncestralNative.openBook=url=>window.bookURL=url')
-    tap('bts-browser')
-    assert ev('window.bookURL')=='https://ld0.org/bts-house/'
-    tap('booth')
-    assert not p.locator('[data-choice=bts-install]').count()
-    tap('bts-ideas')
-    shot('ideas-shelf')
-    tap('ideas-real')
-    assert ev("window.bookURL==='https://ld0.org/bts-ideas/' && !FarmBtsIdeas.installed()")
+    # Physical destinations remain available after install and never add
+    # an icon as a side effect. Back restores the same three choices.
+    tap('telepathy-real')
+    for key,slug in [('bts-real','bts-house'),('ideas-real','bts-ideas')]:
+        tap(key)
+        assert 'grown-ups' not in p.inner_text('#modal').lower()
+        shot(slug+'-install')
+        for device,link in [('android','yhwh/android/'+slug+'.apk'),('apple','yhwh/ios/#'+slug),('browser',slug+'/')]:
+            tap('gift-'+device)
+            assert ev('window.bookURL')=='https://ld0.org/'+link
+        tap('gift-back')
+        assert gift.is_visible() and not ev('FarmBtsIdeas.installed()')
     tap('ideas-open')
     reader=p.locator('#bts-ideas-reader[open]')
     assert reader.is_visible() and ev('FarmBtsIdeas.installed()')
@@ -169,11 +177,12 @@ def run(browser):
     assert reader.is_visible() and not reader.locator('.pick[open]').count()
     assert ev('handleBack()')
     step()
-    assert not reader.count() and p.inner_text('[data-choice=ideas-open]')=='Open BTS Ideas'
+    assert not reader.count() and 'Open BTS Ideas' in p.locator('[data-choice=ideas-open]').get_attribute('aria-label')
     tap('ideas-open')
     p.tap('[data-ideas=back]')
     step()
-    tap('ideas-booth')
+    tap('ideas-real')
+    tap('gift-back')
     tap('bts-open')
     step()
     shot('bts-yard')
@@ -203,6 +212,14 @@ def run(browser):
     step()
     walk('portal','seoul-river','seoul-river')
     shot('river')
+    # Both the stadium across the river and the roof in town are tappable.
+    tap_map('seoul-concert',76,'seoul-concert')
+    assert farm['data'](p)['near']['id']=='booth'
+    walk('portal','exit','crossroads')
+    shot('stadium')
+    tap_map('seoul-concert',46,'seoul-concert')
+    assert farm['data'](p)['near']['id']=='booth'
+    walk('portal','seoul-river','seoul-river')
     walk('portal','exit','crossroads')
     shot('square')
     # Upgrading a save that traded a star must not add a duplicate icon.

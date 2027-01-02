@@ -16,6 +16,8 @@ def run(browser):
       FarmJoin.identity=async(op,fields)=>{
         if(op!=='family-ideas') throw Error(op);
         shares.push(fields);
+        // The initial background refresh can run before the local shelf renders.
+        if(!window.includeRemote)return {items:[]};
         return {items:[{id:'older',title:'Music <b>album</b>',partner:'Susie',description:'From the other phone',stage:'Paused'}]};
       };
     }""")
@@ -44,6 +46,9 @@ def run(browser):
     p.fill('#idea-search','ramya')
     assert shelf.locator('article').count()==1
     assert not p.locator('#idea-list .empty').is_visible()
+    p.tap('[data-idea=bts-ideas] [data-act=family-download]')
+    assert p.locator('[data-choice=gift-android]').is_visible() and not ev('FarmBtsIdeas.installed()')
+    p.tap('[data-choice=gift-back]')
     p.tap('[data-act=family-guide]')
     assert p.locator('#bts-ideas-reader').is_visible() and ev('FarmBtsIdeas.installed()')
     ev('window.handleBack()')
@@ -52,7 +57,7 @@ def run(browser):
     p.fill('#idea-search','nonexistent')
     assert p.locator('#idea-list .empty').is_visible()
     p.fill('#idea-search','')
-    ev('FarmFamilyIdeas.sync()')
+    ev('window.includeRemote=true;FarmFamilyIdeas.sync()')
     assert 'Music <b>album</b>' in shelf.inner_text()
     assert not shelf.locator('b').count()
     assert ev('shares.every(s=>!s.items)')

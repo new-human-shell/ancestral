@@ -507,13 +507,21 @@ public final class MainActivity extends Activity {
             }
             return false;
         }
+        private boolean phoneDownload(String url) {
+            if (url.equals("https://ld0.org/yhwh/ios/ancestral/telepathy/")) return true;
+            for (String app : new String[]{"abc-house", "bts-house", "bts-ideas", "go-stroke-yourself"}) {
+                if (url.equals("https://ld0.org/" + app + "/")
+                        || url.equals("https://ld0.org/yhwh/android/" + app + ".apk")
+                        || url.equals("https://ld0.org/yhwh/ios/#" + app)) return true;
+            }
+            return false;
+        }
         @JavascriptInterface public void openBook(String url) {
             if (url == null || (!url.matches("https://www\\.amazon\\.com/dp/(?:B0HNQ23QKT|B0HNTRXTLP|B0HNR3B4MB|B0HVR5ZZS4|B0HVQT2XPZ|0465053734)")
                     && !url.equals("https://history.dog/") && !url.equals("https://history.dog/history-dog.pdf")
                     && !url.matches("https://history\\.dog/order\\?cover=(?:original|charles|mickey|garden|jack|archie)")
-                    && !url.equals("https://ld0.org/bts-house/") && !url.equals("https://ld0.org/order?book=samuel")
-                    && !url.equals("https://ld0.org/go-stroke-yourself/")
-                    && !url.equals("https://ld0.org/bts-ideas/") && !btsIdeasSource(url))) return;
+                    && !url.equals("https://ld0.org/order?book=samuel")
+                    && !phoneDownload(url) && !btsIdeasSource(url))) return;
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
                 catch (RuntimeException e) { toast("Could not open the link in a browser."); }

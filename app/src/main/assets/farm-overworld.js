@@ -343,8 +343,8 @@ window.FarmOverworld=(()=>{
       make('pyongyang-yalu','압록강','boat','압록강 · 장춘 방면','Yalu Amnok River Changchun China'),
       make('pyongyang-dmz','판문점','citygate','판문점 · 비무장지대','DMZ Panmunjom demilitarized zone')
     ],'Pyongyang North Korea DPRK FNJ 북한');
-    area('roads','seoul','Seoul','dome','Seoul · 서울','town',[
-      make('seoul-concert','BTS concert','dome','BTS concert · BTS House','Korea Seoul ICN music Hangul ARMY'),
+    area('roads','seoul','Seoul','stadium','Seoul · 서울','town',[
+      make('seoul-concert','BTS concert','stadium','BTS concert · BTS House','Korea Seoul ICN music Hangul ARMY stadium'),
       make('seoul-river','Han River','port','Han River · Seoul','Korea Hangang bridge')
     ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[

@@ -13,6 +13,21 @@ ROOT = HERE.parent
 ASSETS = ROOT / 'app/src/main/assets'
 
 
+def build_telepathy(destination):
+    """The standalone game should work offline without downloading the whole world."""
+    shutil.copytree(HERE / 'telepathy', destination)
+    for name in ('farm-telepathy.js', 'farm-telepathy-map.js', 'farm-telepathy.css',
+                 'fonts/Jersey10-Regular.ttf', 'fonts/OFL.txt'):
+        shutil.copyfile(ASSETS / name, destination / Path(name).name)
+    worker = destination / 'sw.js'
+    files = sorted(p.name for p in destination.iterdir() if p != worker)
+    digest = hashlib.sha256(worker.read_bytes())
+    for name in files:
+        digest.update(name.encode() + b'\0' + hashlib.sha256((destination / name).read_bytes()).digest())
+    worker.write_text(worker.read_text().replace('__REVISION__', digest.hexdigest()[:20])
+                      .replace('__FILES__', json.dumps(files)))
+
+
 def build(destination):
     destination.mkdir(parents=True, exist_ok=True)
     if any(destination.iterdir()):
@@ -71,6 +86,8 @@ def build(destination):
     template = template.replace('__INTEGRITY__', json.dumps(integrity)).replace('__SCORE__', score.hexdigest()[:20])
     script = template.replace('__REVISION__', revision).replace('__FILES__', json.dumps(files))
     (destination / 'sw.js').write_text(script)
+    # A separately installable game with its own service worker and cache.
+    build_telepathy(destination / 'telepathy')
 
 
 if __name__ == '__main__':
