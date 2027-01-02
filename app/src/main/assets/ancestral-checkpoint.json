@@ -1,7 +1,11 @@
 {
-  "version": "0.318.0",
-  "summary": "Admin has 50 new questions with Grug on by default. Send What? albums, mute a chat, group phone apps, resume videos, back up your game and family together, and pick calendar flights. See both clocks and track Nature finds by town.",
+  "version": "0.318.1",
+  "summary": "Loading a game or a combined family backup now keeps the saved age, place and time even when a different player has a trip today. Undo restores the previous journey.",
   "history": [
+    {
+      "version": "0.318.0",
+      "summary": "Admin has 50 new questions with Grug on by default. Send What? albums, mute a chat, group phone apps, resume videos, back up your game and family together, and pick calendar flights. See both clocks and track Nature finds by town."
+    },
     {
       "version": "0.317.0",
       "summary": "Fly home together on January 2. Check in at Wilmington, walk the jet bridge, then watch a movie or catch the snack cart on both flights. In Space Time, choose 4:15 PM Eastern to start in your seat."

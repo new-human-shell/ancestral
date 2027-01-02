@@ -111,7 +111,7 @@ const Homestead = (() => {
   function forPlayer(p){
     return p.invited||p.story&&FarmDay.role(p)!==FarmDay.role(state.profile)?layout({profile:p,members:[]}):layout();
   }
-  function open() {
+  function open({restoring=false}={}) {
     if(!FarmFamilyKeys.authorized()&&!window.FarmNameless?.active)return;
     if (modal.open) closeModal();
     farmThread = null;
@@ -120,7 +120,7 @@ const Homestead = (() => {
     view = {};
     FarmDay.sync();
     const p=player();
-    FarmGame.open({profile:p, houses:forPlayer(p), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:p.story||p.invited?FarmDay.showClock:directory, controls});
+    FarmGame.open({restoring,profile:p, houses:forPlayer(p), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:p.story||p.invited?FarmDay.showClock:directory, controls});
     // The standalone game hands two-phone play back to the signed-in web
     // player. Consume just this request without pinning an in-game icon.
     if(window.AncestralNative?.platform==='web'&&location.search==='?play=telepathy'&&

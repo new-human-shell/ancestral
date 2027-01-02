@@ -480,12 +480,14 @@ window.FarmGame=(()=>{
     // A cold launch chooses the family's address. Coming back from Settings
     // or resuming a walk must leave the player exactly where they stood.
     const world=String(model.profile.id||'self');
-    const first=previousWorld!==world&&!model.visiting&&!time.preview&&FarmYears.age()===3;
+    // Import and Undo restore a saved clock and position, even across roles.
+    const launch=previousWorld!==world&&!options.restoring;
+    const first=launch&&!model.visiting&&!time.preview&&FarmYears.age()===3;
     const chooser=first&&!FarmLife.role&&Homestead.newPlayer()&&!localStorage.getItem('ancestral.chosen.v1');
     const wilmington=first&&(FarmTowns.vacation(time)||chooser&&FarmTowns.holiday(time));
     const restore=!wilmington&&FarmNight.read(time,model)?.inBed===true&&!FarmYears.future();
     if(previousWorld!==world){zoom=1;sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
-    const launch=previousWorld!==world;
+    if(options.restoring)tripAnchor=null;
     previousWorld=world;
     if(!playing){
       playing=true;document.body.classList.add('farm-active');ui.root.hidden=false;

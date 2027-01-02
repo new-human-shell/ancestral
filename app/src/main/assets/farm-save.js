@@ -105,7 +105,7 @@ window.FarmSave=(()=>{
   function place(p){
     FarmDay.restoreClock(p);
     FarmLife.invalidate();
-    Homestead.open();
+    Homestead.open({restoring:true});
     // A holiday visit can create the parents’ house even on a fresh farm.
     // Reopen it before placing the player back on the saved floor.
     if(p.house==='story:parents'&&['parents','parents-up','parents-loft','parents-yard'].includes(p.map))
