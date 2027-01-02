@@ -1,10 +1,11 @@
 """Play House and Family offline with an existing Ideas save."""
+import json
 import os
 import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from family_voice_fixture import SAVED, import_voices, remove_voices
+from family_voice_fixture import SAVED, fixture, import_voices, remove_voices
 
 URL = (Path(__file__).resolve().parents[1] / 'app/src/main/assets/index.html').as_uri()
 
@@ -23,6 +24,32 @@ def run(browser):
           speak:u=>{lines.push(u.text);speakers.push([u.voice?.name,u.pitch,u.rate]);},cancel:()=>{}
         }});
         window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};""")
+    # Observe the bytes that actually start playing, including replay after
+    # a fast Next tap. Other people's cards still use ordinary speech.
+    p.add_init_script("""(() => {
+        const buffers=new WeakMap(), decode=AudioContext.prototype.decodeAudioData;
+        const start=AudioBufferSourceNode.prototype.start;
+        AudioContext.prototype.decodeAudioData=async function(bytes,...args){
+            const copy=bytes.slice(0), buffer=await decode.call(this,bytes,...args);
+            buffers.set(buffer,copy);
+            return buffer;
+        };
+        AudioBufferSourceNode.prototype.start=function(...args){
+            start.apply(this,args);
+            const bytes=buffers.get(this.buffer);
+            if(bytes)window.lastClip=btoa(Array.from(new Uint8Array(bytes),n=>String.fromCharCode(n)).join(''));
+        };
+        window.hearClip=async ([who,line,bundled=false])=>{
+            const end=performance.now()+4000;
+            while(performance.now()<end){
+                const clip=bundled?ABCSounds.parents?.[who]?.[line]:
+                    who?FamilyVoices.clip('abc',who,line):ABCSounds['family-voice']?.[line];
+                if(clip&&window.lastClip===clip)return;
+                await new Promise(resolve=>setTimeout(resolve,10));
+            }
+            throw Error('Wrong or missing clip for '+who+': '+line);
+        };
+    })()""")
     p.context.set_offline(True)
     p.goto(URL, timeout=90000)
     p.tap('[data-tablet=luna]')
@@ -46,42 +73,33 @@ def run(browser):
 
     settings.tap()
     expect(voices).to_be_checked()
-    # Before importing, all three should have distinct local voices.
+    # Check the bundled recordings before importing anything. The expected lines
+    # come from the game's current captions, independently of the shipped MP3 keys.
+    for who, name in samples[:2]:
+        p.tap(f'[data-voice-person={who}]')
+        p.evaluate('args=>hearClip(args)', [who, name + ' is home.', True])
+    expected = {who: list(lines) for who, lines in json.loads(fixture())['abc'].items()}
+    p.evaluate("""async prompts=>{
+        for(const [who,lines] of Object.entries(prompts)){
+            if(lines.length!==25)throw Error('Unexpected prompt count');
+            for(const line of lines){
+                window.lastClip=null;
+                ABCHouse.familyLine(who,line);
+                await hearClip([who,line,true]);
+            }
+        }
+    }""", expected)
+    # A line without any recording still uses the person's device speech profile.
     profiles = {}
     for who, name in samples:
-        p.tap(f'[data-voice-person={who}]')
-        assert p.evaluate('lines.at(-1)') == name + ' is home.'
+        p.evaluate("who=>ABCHouse.speak('New line',false,who)", who)
+        assert p.evaluate('lines.at(-1)') == 'New line'
         profiles[who] = p.evaluate('speakers.at(-1)')
     assert len({v[0] for v in profiles.values()}) == 3
     import_voices(p)
     reopen()
     expect(p.get_by_text(SAVED, exact=True)).to_be_visible()
     expect(voices).to_be_checked()
-    # Observe the bytes that actually start playing, including replay after
-    # a fast Next tap. Other people's cards still use ordinary speech.
-    p.evaluate("""() => {
-        const buffers=new WeakMap(), decode=AudioContext.prototype.decodeAudioData;
-        const start=AudioBufferSourceNode.prototype.start;
-        AudioContext.prototype.decodeAudioData=async function(bytes,...args){
-            const copy=bytes.slice(0), buffer=await decode.call(this,bytes,...args);
-            buffers.set(buffer,copy);
-            return buffer;
-        };
-        AudioBufferSourceNode.prototype.start=function(...args){
-            start.apply(this,args);
-            const bytes=buffers.get(this.buffer);
-            if(bytes)window.lastClip=btoa(Array.from(new Uint8Array(bytes),n=>String.fromCharCode(n)).join(''));
-        };
-        window.hearClip=async ([who,line])=>{
-            const end=performance.now()+4000;
-            while(performance.now()<end){
-                const clip=who?FamilyVoices.clip('abc',who,line):ABCSounds['family-voice']?.[line];
-                if(clip&&window.lastClip===clip)return;
-                await new Promise(resolve=>setTimeout(resolve,10));
-            }
-            throw Error('Wrong or missing clip for '+who+': '+line);
-        };
-    }""")
     for who, name in samples:
         p.tap(f'[data-voice-person={who}]')
         if who == 'ramya':
@@ -233,8 +251,11 @@ def run(browser):
     reopen()
     expect(p.get_by_role('button', name='Import voices')).to_be_visible()
     p.tap('[data-voice-person=jason]')
+    p.evaluate("hearClip(['jason','Daddy is home.',true])")
+    voices.uncheck()
+    p.tap('[data-voice-person=jason]')
     assert p.evaluate('lines.at(-1)') == 'Daddy is home.'
-    assert p.evaluate('speakers.at(-1)') == profiles['jason']
+    assert p.evaluate('speakers.at(-1)') != profiles['jason']
     assert not errors, errors
     p.close()
 

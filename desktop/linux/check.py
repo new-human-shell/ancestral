@@ -15,7 +15,7 @@ assert re.findall(r'<script src="([^"]+)"', page) == [
     'browser-bridge.js', 'homestead.js', 'desktop.js', 'app.js']
 assert 'href="desktop.css"' in page
 for ext in ('js', 'css'):
-    names = re.findall(r'(?:src|href)="([\w.-]+\.' + ext + ')"', original)
+    names = re.findall(r'(?:src|href)="((?:lutube/)?[\w.-]+\.' + ext + ')"', original)
     if ext == 'js':
         assert names.pop() == 'app.js'
     assert names

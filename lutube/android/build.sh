@@ -4,8 +4,8 @@
 set -euo pipefail
 output=$(realpath -m "${1:?output.apk}")
 backend=$(realpath "${2:?path to native/ytdl}")
-code=${3:-9}
-version=${4:-1.7.0}
+code=${3:-10}
+version=${4:-1.8.0}
 [[ "$code" =~ ^[1-9][0-9]*$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 cd "$(dirname "$0")/../.."
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
@@ -17,6 +17,7 @@ mkdir -p "$(dirname "$output")" "$tmp"/{classes,dex,assets,res/mipmap-nodpi,res/
 bash "$backend/build.sh" "$tmp/engine.apk"
 test -s app/src/main/assets/lutube/catalog.json
 test -s app/src/main/assets/lutube/player.html
+test -s app/src/main/assets/lutube/parent-prompts.js
 cp -R app/src/main/assets/lutube "$tmp/assets/"
 cp "$tmp/assets/lutube/icon.png" "$tmp/res/mipmap-nodpi/lutube.png"
 cp lutube/android/lutube_adaptive.xml "$tmp/res/mipmap-anydpi-v26/"

@@ -37,7 +37,7 @@ def combine(folder, *, compact=False):
     for pattern, output, start, end, joiner in [
         (r'<link rel="stylesheet" href="([\w.-]+\.css)">', 'homestead.css',
          '<link rel="stylesheet" href="', '">', '\n'),
-        (r'<script src="([\w.-]+\.js)"></script>', 'homestead.js',
+        (r'<script src="(lutube/parent-voices\.js|[\w.-]+\.js)"></script>', 'homestead.js',
          '<script src="', '"></script>', '\n;\n')
     ]:
         matches = list(re.finditer(pattern, html))
@@ -65,7 +65,8 @@ def combine(folder, *, compact=False):
         stage_music(folder)
         # Only the staged native bundle needs this. Keep the two diagnostic
         # scripts checked by package.sh and anything loaded on demand.
-        for name in bundled - {"farm-game.js", "farm-voice.js"}:
+        # LuTube also loads this module in its own WebView.
+        for name in bundled - {"farm-game.js", "farm-voice.js", "lutube/parent-voices.js"}:
             (folder / name).unlink()
 
 

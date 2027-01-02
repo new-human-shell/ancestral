@@ -1,7 +1,11 @@
 {
-  "version": "0.328.1",
-  "summary": "Load ABC House family voices on Apple devices and Linux too. Open the gear to try Daddy, Mommy and Ramya.",
+  "version": "0.329.0",
+  "summary": "Daddy and Mommy now come with offline voices in ABC House and LuTube. Try them right away, use your own recordings, or switch back to the original voices.",
   "history": [
+    {
+      "version": "0.328.1",
+      "summary": "Load ABC House family voices on Apple devices and Linux too. Open the gear to try Daddy, Mommy and Ramya."
+    },
     {
       "version": "0.328.0",
       "summary": "Try Daddy, Mommy and Ramya voices in ABC House and LuTube. Import your family clips in Settings or Grown-ups. Luna’s hair is dark brown."

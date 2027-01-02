@@ -1,4 +1,4 @@
-"""Exercise local MP3 import, playback and cancellation using the offline LuTube shelf."""
+"""Exercise bundled prompts, MP3 overrides and cancellation using the offline LuTube shelf."""
 from pathlib import Path
 import json
 import os
@@ -65,9 +65,21 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     page.goto(home)
     page.evaluate('luState({maxVolume:37})')
     wait_for("calls.some(c=>c.action==='speak' && c.text==='Hi Luna!')")
-    page.click('[data-friend="0"]')
-    fallback('jason')
-    page.click('#dismiss')
+    # A new install must play every parent line without a file picker or a network.
+    def check_bundled():
+        heard = set()
+        for i, who in enumerate(('jason', 'mei', 'jason', 'mei')):
+            page.click(f'[data-friend="{i % 2}"]')
+            line = page.inner_text('#sheet-title')
+            wait_for(f'started.length === {i+1}')
+            assert page.evaluate('([who,line])=>lastClip===LuParentVoices[who][line]', [who,line])
+            assert not page.evaluate("([who,line])=>FamilyVoices.clip('lutube',who,line)", [who,line])
+            heard.add(line)
+            page.click('#dismiss')
+        assert len(heard) == 4
+
+    check_bundled()
+    assert page.evaluate('started.every(([,gain])=>Math.abs(gain-.37)<1e-5)')
     assert settings().is_checked()
     import_voices(page)
     assert page.evaluate("calls.every(c=>c.text.length<1000)")
@@ -105,7 +117,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
         page.click(f'[data-friend="{i}"]')
         fallback(speaker)
         page.click('#dismiss')
-    page.evaluate('FamilyVoices.clip=()=>undefined')
+    page.evaluate('()=>{FamilyVoices.clip=()=>undefined; window.LuParentVoices={};}')
     page.click('[data-friend="1"]')
     fallback('mei')
     page.keyboard.press('Escape')
@@ -178,8 +190,12 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     page.goto(home)
     page.evaluate('FamilyVoices.ready')
     page.evaluate('luState({maxVolume:40})')
+    check_bundled()
+    # The switch also restores stock speech when only bundled clips are present.
+    settings().uncheck()
+    page.click('#dismiss')
     page.click('[data-friend="0"]')
-    fallback('jason')
-    assert page.evaluate('started.length === 0')
+    fallback(None)
+    assert page.evaluate('started.length === 4')
     assert not errors, errors
 print('PASS LuTube offline parent prompts, volume, replay, dismissal, stale decode and speech fallback')

@@ -78,7 +78,7 @@ window.FamilyVoices=(()=>{
       pick.disabled=remove.disabled=busy;
       remove.hidden=!pack;
       pick.textContent=pack?'Replace voices':'Import voices';
-      status.textContent=message||(pack?'Daddy and Mommy are saved on this device.':'Choose Family-Voices.json once to hear Daddy and Mommy.');
+      status.textContent=message||(pack?'Daddy and Mommy are saved on this device.':'Built-in voices are ready. Import a pack to use your own clips.');
     }
     show();
     ready.then(()=>{if(!busy)show();});

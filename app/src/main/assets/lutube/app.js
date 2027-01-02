@@ -81,7 +81,7 @@
     native?.postMessage(JSON.stringify({action,id,text,speaker}));
   }
   // Keep a single prompt active, even when an old MP3 finishes decoding
-  // after the next tap. Parent recordings stay in the local voice library.
+  // after the next tap. An imported recording takes priority over the bundled one.
   let audio, playing, usingSpeech=false, voiceId=0, volumeReady=!native;
   function stopVoice(){
     voiceId++;
@@ -96,7 +96,8 @@
     stopVoice();
     if(document.hidden||!state.maxVolume)return;
     const person=preferences.parentVoices?['jason','mei','ramya','luna'][friend]:undefined;
-    const id=voiceId, packed=FamilyVoices.clip('lutube',person,text);
+    const id=voiceId;
+    const packed=person&&(FamilyVoices.clip('lutube',person,text)??window.LuParentVoices?.[person]?.[text]);
     // Until the first native volume snapshot only the host knows its cap.
     if(preferences.parentVoices&&packed&&volumeReady&&window.AudioContext){
       let timeout;
@@ -213,7 +214,7 @@
     if(native)option('normalizeVolume','normalize-volume','Normalize volume',
       'Turn down louder saved videos so they sound more alike. Max volume still applies.');
     option('parentVoices','parent-voices','Experimental Daddy and Mommy voices',
-      'Use saved parent clips and distinct voices for Ramya and Luna. Turn off for original voices.');
+      'Try voices based on Jason and Mei. Turn off for the original voices.');
     FamilyVoices.controls(append(box,'div','',null,'family-files'),stopVoice);
   }
   function proofSettings(root){

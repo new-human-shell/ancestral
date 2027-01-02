@@ -78,7 +78,7 @@ window.ABCHouse=(()=>{
   function familyLine(person,line,idea){
     if(!dialog?.open||document.hidden||!line)return;
     if(!bts()&&$('parent-voices').checked&&person){
-      if(window.FamilyVoices?.clip('abc',person,line))return say(['parents',line,person,idea]);
+      if(person==='jason'||person==='mei')return say(['parents',line,person,idea]);
       if(!idea||window.AncestralNative?.speakQuest||window.speechSynthesis?.getVoices().some(v=>v.localService&&/^en[-_]/i.test(v.lang)))
         return speak(line,false,person);
     }
@@ -131,10 +131,16 @@ window.ABCHouse=(()=>{
             $('message').textContent=ABCKorean.notice(locale);
           continue;
         }
-        const clips=language==='parents'?null:await load(language);
+        // Keep imported recordings on the device. Load the built-in pack
+        // only on a parent turn that has no matching custom recording.
+        let clip;
+        if(language==='parents'){
+          clip=window.FamilyVoices?.clip('abc',person,word)??(await load('parents'))[person]?.[word];
+        }else{
+          clip=(await load(language))[word];
+        }
         if(id!==turn)return;
-        if(language.startsWith('pig-')&&!clips[word])return speak(word,true);
-        const clip=language==='parents'?FamilyVoices.clip('abc',person,word):clips[word];
+        if(language.startsWith('pig-')&&!clip)return speak(word,true);
         if(!clip)throw Error('Missing audio clip');
         const bytes=Uint8Array.from(atob(clip),c=>c.charCodeAt(0));
         const buffer=await audio.decodeAudioData(bytes.buffer);
@@ -150,8 +156,8 @@ window.ABCHouse=(()=>{
     }catch{
       if(id!==turn)return;
       // A first visit can lose the network before the offline pack arrives.
-      const [pack,caption,,idea]=list[0]||[];
-      if(pack==='parents')return idea?say(['family-voice',idea]):speak(caption);
+      const [pack,caption,person,idea]=list[0]||[];
+      if(pack==='parents')return idea?say(['family-voice',idea]):speak(caption,false,person);
       if(pack?.startsWith('pig-'))speak(caption,true);
       else $('message').textContent='Tap a word to hear it again.';
     }
@@ -765,7 +771,7 @@ window.ABCHouse=(()=>{
         <h2 id="abc-settings-heading">Settings</h2>
         <label><input id="abc-parent-voices" type="checkbox" aria-describedby="abc-parent-detail">
           Experimental Daddy and Mommy voices</label>
-        <p id="abc-parent-detail">Use your saved clips for Daddy and Mommy and different device voices for the rest of the family. Turn off for original voices.</p>
+        <p id="abc-parent-detail">Try voices based on Jason and Mei. Turn off for the original voices.</p>
         <div id="abc-voice-files"></div>
         <div id="abc-voice-samples" role="group" aria-label="Try a voice">
           <button data-voice-person="jason">Daddy</button>

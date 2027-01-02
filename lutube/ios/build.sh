@@ -25,7 +25,7 @@ python3 - "$assets" <<'PY'
 from pathlib import Path
 import json, re, sys
 folder = Path(sys.argv[1])
-for name in ('index.html', 'player.html', 'catalog.js', 'catalog.json'):
+for name in ('index.html', 'player.html', 'parent-prompts.js', 'catalog.js', 'catalog.json'):
     assert (folder / name).stat().st_size > 0, name
 rows = json.loads((folder / 'catalog.json').read_text())
 ids = [row['id'] for row in rows]
