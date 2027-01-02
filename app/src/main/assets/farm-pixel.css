@@ -11,6 +11,7 @@ body.farm-active #modal .little-life :is(.pocket-apps button,.pocket-status,.lif
 body.farm-active #modal .life-chat b{font-size:16px}
 body.farm-active #modal .little-life:not(.farm-dialogue)>.life-actions :is(button.life-option,.way-choice){font-size:20px;line-height:1.08}
 body.farm-active #modal .little-life:not(.farm-dialogue)>p{font-size:21px;line-height:1.1}
+#modal [data-update-progress]{font:400 21px/1.1 var(--farm-pixel)}
 body.farm-active #modal .clock-ways :is(button,small),body.farm-active #modal :is(.clock-preview button,.farm-times summary,.clock-line){font-size:19px;line-height:1.08}
 body.farm-active #modal .clock-ways button small{font-size:17px}
 body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pixel)}

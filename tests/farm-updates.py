@@ -363,6 +363,12 @@ def native(browser, ios):
         page.locator('[data-choice=later]').click()
         page.evaluate('FarmUpdates.open()')
         expect(page.locator('#modal [role=status]')).to_contain_text('Downloading')
+        progress = page.locator('#modal [data-update-progress]')
+        page.evaluate("FarmUpdates.reply('downloading','1.0.0','1.0.1',43400000,96000000)")
+        expect(progress).to_have_text('45% · 52.6 MB left')
+        assert 'Ancestral Pixel' in progress.evaluate('el => getComputedStyle(el).fontFamily')
+        page.evaluate("FarmUpdates.reply('downloading','1.0.0','1.0.1',44000000)")
+        expect(progress).to_have_text('44.0 MB downloaded')
         page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
         page.evaluate('closeModal(); FarmUpdates.open()')
         assert page.evaluate('traces') == ['check','metered']
