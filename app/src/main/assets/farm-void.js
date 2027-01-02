@@ -151,8 +151,10 @@ window.FarmVoid=(()=>{
     const town=district?'london-city':landing(date,city),stamp=date.toISOString().slice(0,16).replace('T',' ');
     const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getUTCDay()];
     const post=postmarks(stamp.slice(0,10))[0];
-    const place=towns[town]||(town&&FarmTowns.all.find(c=>c.id===FarmTowns.cityFor(town))?.name)||'Home';
-    return {date,town,district:district?.id,summary:day+' '+stamp+'\n'+place+(post?'\nCalendar · '+post.names:'')};
+    const travel=!city&&!district&&stamp.startsWith('2027-01-02 ')&&window.FarmReturnTrip?.eligible()?
+      FarmReturnTrip.at(date.getTime()+5*3600000):null;
+    const place=travel?.label||towns[town]||(town&&FarmTowns.all.find(c=>c.id===FarmTowns.cityFor(town))?.name)||'Home';
+    return {date,town,travel,district:district?.id,summary:day+' '+stamp+'\n'+place+(post?'\nCalendar · '+post.names:'')};
   }
   function warp(raw){
     if(!window.FarmSpaceTime?.allowed()||FarmLife.visiting)return 'Space Time is unavailable.';
@@ -179,6 +181,7 @@ window.FarmVoid=(()=>{
         if(FarmYears.age()!==3){FarmDay.rememberVisit();FarmLife.set('age',3);FarmGame.recast();}
         FarmDay.previewMoment(date.getTime()/60000);
         const {town}=trip;pending=null;
+        if(trip.travel&&FarmDay.time().returnTrip)return FarmGame.enterTravelStage(trip.travel);
         if(trip.district)FarmLondon.travel(trip.district);
         else if(town==='parents')FarmGame.visitParents();
         else if(!town||town==='rabbit')FarmGame.goHome();

@@ -64,6 +64,10 @@ window.FarmSpaceSearch=(()=>{
       const place=key&&world.byId.get(key);
       if(place)add(c.name,place);
     }
+    const trip=world.time.returnTrip;
+    if(trip)for(const person of names.values()){
+      if(FarmReturnTrip.party.includes(person.role))person.path=[trip.label];
+    }
     return names;
   }
   function jump(hit,fold){

@@ -7,8 +7,8 @@ window.FarmKin=(()=>{
   const key=()=>FarmLife.role;
   const titles={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',susie:'Susie',mark:'Mark',scott:'Scott',sheila:'Sheila',gage:'Gage',campbell:'Campbell',nash:'Nash',taylor:'Taylor',hayes:'Baby Hayes',solomon:'Solomon',grandma:'Grandma'};
   const family={nash:'Stepbrother',scott:'Dad',sheila:'Stepmom',susie:'Mom',mark:'Stepdad',luna:'Daughter',hayes:'Nash & Taylor’s baby',solomon:'Cat'};
-  const city=(id,t)=>players.includes(id)?(FarmTowns.holiday(t)?'wilmington':'austin'):
-    id==='solomon'?'austin':id==='grandma'?'charlotte':'';
+  const city=(id,t)=>players.includes(id)?(t.returnTrip?.townId||(FarmTowns.holiday(t)?'wilmington':'austin')):
+    id==='solomon'?'austin':id==='grandma'?'charlotte':['gage','campbell'].includes(id)?'wilmington':'';
   const title=id=>titles[id]||'Your farm';
   const clean=s=>typeof s==='string'?s.trim().slice(0,56):'';
   const normalized=s=>s.trim().toLowerCase();
@@ -44,7 +44,8 @@ window.FarmKin=(()=>{
     }catch{return toast('Couldn’t save your place.');}
     Homestead.leaveAccount();Homestead.open();
     if(id&&!window.FarmOnTimeTrip?.active()&&!FarmGame.inspect().asleep&&FarmGame.inspect().sitting!=='bed'){
-      if(FarmTowns.vacation(FarmDay.time()))FarmGame.visitParents();
+      if(FarmReturnTrip.live())FarmGame.openTravelDay();
+      else if(FarmTowns.vacation(FarmDay.time()))FarmGame.visitParents();
       else FarmGame.goHome();
     }
   }
@@ -97,7 +98,7 @@ window.FarmKin=(()=>{
       if(c.id==='history:father'&&c.name==='梅松林？')add({...c,name:'梅松林'});
       else add(c);
     }
-    return [...all.values()].map(c=>players.includes(c.id)?{...c,city:city(c.id,t)}:c);
+    return [...all.values()].map(c=>city(c.id,t)?{...c,city:city(c.id,t)}:c);
   }
   function customHouses(houses){
     if(FarmLife.visiting||!players.includes(key()))return houses;
@@ -107,7 +108,16 @@ window.FarmKin=(()=>{
       const person=resident(c);
       result.push({id:c.id,name:person.name+'’s house',residents:[person]});
     }
-    return result;
+    // The side street already has their shared house and studio. A contact
+    // can generate another house on the Austin lane. Omit that duplicate
+    // from the world view, preserving contact cards and residence settings.
+    const wilmington=p=>!p.pet&&/^(gage|campbell)( tillotson)?$/i.test(p.name?.trim());
+    return result.flatMap(h=>{
+      const residents=h.residents.filter(p=>!wilmington(p));
+      if(residents.length===h.residents.length)return [h];
+      if(h.id!=='home'&&!residents.length)return [];
+      return [{...h,residents}];
+    });
   }
   function resident(c){
     const sex=c.sex==='Male'?'Male':'Female';
@@ -150,15 +160,17 @@ window.FarmKin=(()=>{
     const where=entry===null?'No address in this year':c.created?'Homestead Lane':inTown?.name;
     const library=t.pineValley&&(players.includes(c.id)||FarmDay.parents(c.id))&&!FarmTogether.pose(c.id);
     const holiday=players.includes(c.id)&&FarmTowns.holiday(t);
+    const trip=players.includes(c.id)&&t.returnTrip&&!FarmReturnTrip.atHome(t.returnTrip)&&t.returnTrip;
     const outing=c.id==='ramya'&&!FarmTogether.peerRole()?.split(',').includes(c.id)&&FarmWalkies.schedule(t);
     const local=c.local&&state.members.find(p=>p.id===c.local);
     const person=local||identity(c,t,entry);
     const canInvite=!FarmLife.visiting&&FarmInvites.knownPerson(c)&&c.id!==key()&&c.id!=='solomon'&&!c.id.startsWith('dog:')&&!person?.pet&&!local?.pet;
     const picture=entry===null||person.pet?'':face(person);
-    show(c.name,(picture?'<div class="porch-pair">'+picture+'</div>':'')+fine([c.relation,library?'Pine Valley Library · Wilmington':holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
+    show(c.name,(picture?'<div class="porch-pair">'+picture+'</div>':'')+fine([c.relation,trip?trip.label:library?'Pine Valley Library · Wilmington':holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
       canInvite&&['Invite '+c.name,()=>FarmFamilyKeys.invitePerson(person,c.id,()=>member(c)),'kin-invite'],
       FarmTogether.partner(c.id)&&['Leave a letter',()=>FarmTogether.familyActive()?FarmTogether.choosePeer(c.id):FarmTogether.talk(),'kin-talk'],
+      trip?['Join the family',()=>FarmGame.enterTravelStage(FarmDay.time().returnTrip),'kin-map']:
       (library||holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(library||holiday?'wilmington':c.created?'austin':spot,outing||(library||holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||''),c.name),'kin-map'],
       ['Family book',book,'kin-home']
     ],'porch');

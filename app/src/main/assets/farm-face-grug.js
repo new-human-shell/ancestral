@@ -15,7 +15,7 @@ window.FarmFaceGrug=Object.freeze({
       'education.2.0':'South Carolina’s school of medicine'
     },
     susie:{'education.1.1':'Life in the sea'},
-    mark:{'education.0.0':'College · Name unknown','education.1.1':'How the mind works and how to treat illness'},
+    mark:{'education.1.1':'How the mind works and how to treat illness'},
     mullis:{work:'Ran Tilt'},
     jing:{'education.0.0':'A college in Shanghai','education.0.1':'Love of wisdom'},
     mei:{'education.1.1':'How the mind works','jobs.0.0':'Studying for a PhD · UC Santa Barbara'},

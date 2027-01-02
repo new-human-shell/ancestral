@@ -605,6 +605,12 @@ window.FarmOverworld=(()=>{
       '<div class="ow-caption" aria-live="polite"></div><div class="ow-locations"></div><div class="ow-tail"></div>',[],'overworld');
     const tabs=root.querySelector('.ow-tabs'),filter=root.querySelector('input'),head=root.querySelector('.ow-caption'),
       body=root.querySelector('.ow-locations'),tail=root.querySelector('.ow-tail'),pins=root.querySelector('[data-map=pins]');
+    if(FarmReturnTrip.driveFor(FarmDay.time().returnTrip)){
+      const drive=document.createElement('button');
+      drive.type='button';drive.dataset.map='drives';drive.textContent='January 2 drives';
+      drive.onclick=FarmReturnTrip.directions;
+      root.querySelector('.ow-tools').after(drive);
+    }
     if(!w.atHome){
       filter.placeholder='Find a place';
       filter.setAttribute('aria-label','Find a place');

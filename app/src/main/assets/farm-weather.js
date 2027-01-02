@@ -108,7 +108,7 @@ window.FarmWeather=(()=>{
     }
   }
   const promises=[
-    'Count the stars, Abe. I’ll wait.',
+    'Abe, count the stars. That’s how your seed is going to be.',
     'You’re going to need more dirt.',
     'I kept my end of the covenant.',
     'That one was going to be a forest.',

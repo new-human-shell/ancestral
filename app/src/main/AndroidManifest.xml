@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="424" android:versionName="0.316.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="425" android:versionName="0.317.0">
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.READ_SMS"/>

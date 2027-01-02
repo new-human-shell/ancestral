@@ -79,7 +79,7 @@ def run(browser):
     assert ev("FarmLife.get('yard').seedKinds")==dict(carrot=1,wild=1,sunflower=1)
     step(4300)
     shot('promise')
-    assert 'Count the stars, Abe. I’ll wait.' in ev("[...lines].join(' ')"),ev("[...lines]")
+    assert 'Abe, count the stars. That’s how your seed is going to be.' in ev("[...lines].join(' ')"),ev("[...lines]")
     ev("FarmGame.summonYahweh()")
     step(7500)
     shot('stars')

@@ -182,16 +182,17 @@ def holiday(browser):
           FarmDay.previewMoment(Date.UTC(2012,0,1)/60000);
           FarmSpaceTime.open()""")
     press('reset-at')
-    doorstep(p,'wilmington')
+    assert ev("FarmGame.inspect().area==='airport'&&FarmTowns.key==='wilmington'")
     ev("FarmSpaceTime.open()")
     ev("FarmWorld.clock(Date.parse('2027-01-02T21:11:00Z'))")
-    assert ev("FarmSpaceTime.at().townId==='austin'&&!FarmTowns.vacation(FarmDay.time())")
+    assert ev("FarmSpaceTime.at().map==='return-aa6089'&&!FarmTowns.vacation(FarmDay.time())")
     press('at')
-    doorstep(p,'austin')
+    assert ev("FarmGame.inspect().area==='return-aa6089'")
     assert ev('FarmDay.time().minutes===15*60+11')
     ev("FarmGame.goHome();FarmSpaceTime.open('skills')")
     p.tap('[data-destination=reset-at]')
-    doorstep(p,'austin')
+    assert ev("FarmGame.inspect().area==='return-aa6089'")
+    ev("FarmWorld.clock(Date.parse('2027-01-03T18:00:00Z'))")
     # A later live family stay wins over a conflicting preview and expires.
     ev("""FarmTogether.staying=()=>true;
           FarmDay.previewMoment(Date.UTC(2005,1,2)/60000);

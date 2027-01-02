@@ -100,7 +100,7 @@ window.FarmTowns=(()=>{
     saltlake:/^saltlake-/,pasadena:/^pasadena-/,woodstock:/^woodstock-/,rockyriver:/^rockyriver-/,
     chapel:/^chapel-/,greenville:/^greenville-/
   };
-  const cityFor=k=>window.FarmWeRegion?.has(k||'')?k.slice(3):Object.keys(known).find(id=>known[id].test(k||'outside'))||'';
+  const cityFor=k=>window.FarmReturnTerminals?.city(k)||window.FarmReturnTrip?.city(k)||(window.FarmWeRegion?.has(k||'')?k.slice(3):Object.keys(known).find(id=>known[id].test(k||'outside'))||'');
   function report(k){
     document.getElementById('farm-game')?.classList.toggle('at-crossroads',k==='crossroads'||k==='town-walk');
     if((has(k)?here().id:cityFor(k))==='seoul')window.AngryBTS?.seoul();
@@ -330,22 +330,15 @@ window.FarmTowns=(()=>{
     const c=here();
     return FarmTownStreets.make(c,t,trails.get(c.id));
   }
-  // At 4:11 pm Eastern on January 2 the return trip begins. Only a
-  // completed trip on its own day may shorten a visit. Replaying a day in
-  // December must still put the whole family at Mark and Susie's.
-  const flightDay='2027-01-02',departure=16*60+11;
-  // A ticket used in a replay cannot change the family's real departure.
+  const flightDay='2027-01-02';
+  // The holiday household routine ends when Susie sets off for the airport.
+  // A previously played boarding pass never determines where home is.
   const scheduledHoliday=(now=FarmWorld.instant())=>
-    now>=Date.UTC(2026,11,20,5)&&now<Date.UTC(2027,0,2,5,departure);
-  function liveHoliday(){
-    const now=FarmWorld.instant();
-    return scheduledHoliday(now)&&
-      (now<Date.UTC(2027,0,2,5)||FarmLife.get('familyFlightLeg',0)!==2);
-  }
+    now>=Date.UTC(2026,11,20,5)&&(now<Date.UTC(2027,0,2,5)||window.FarmReturnTrip?.at(now)?.map==='parents-yard');
+  const liveHoliday=()=>scheduledHoliday();
   const holiday=(t,n=FarmDogs.day(t))=>{
     if(t.liveHoliday!=null&&FarmYears.age()===3)return t.liveHoliday;
-    // A time-travel visit uses the time entered on the Wilmington clock.
-    return n>=20261220&&(n<20270102||n===20270102&&t.minutes<departure&&FarmLife.get('familyFlightLeg',0)!==2);
+    return n>=20261220&&(n<20270102||n===20270102&&window.FarmReturnTrip?.at(Date.UTC(2027,0,2,5,t.minutes))?.map==='parents-yard');
   };
   const vacation=t=>!FarmLife.visiting&&FarmLife.household&&(t.wilmingtonStay||holiday(t));
   function sitters(t){

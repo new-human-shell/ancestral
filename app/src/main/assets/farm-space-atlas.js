@@ -32,6 +32,7 @@ window.FarmSpaceAtlas=(()=>{
     ...Object.fromEntries(schools.filter(s=>s[4]).map(s=>[s[4],s[0]]))};
   const landmarks=[
     ['neighbor-jarrod-yard','Jarrod’s house','Wilmington','house'],
+    ['neighbor-gage','Gage and Campbell’s house','Wilmington','house'],
     ['neighbor-scott','Pine Street','Wilmington','cottage'],
     ['nhrmc','New Hanover Regional Medical Center','Wilmington · Hospital','hospital'],
     ['food-pine-valley','Pine Valley Library','Wilmington','library'],
@@ -66,16 +67,18 @@ window.FarmSpaceAtlas=(()=>{
     return door(campus[id]);
   }
   function people(){
+    const trip=window.FarmDay?.time().returnTrip;
     return ids.map(id=>{
       const p=profile(id),name=label(id);
       const terms=[p.first,p.called,p.full,p.aliases,p.native,p.formerly,p.from,p.study?.school,p.study?.major,
         p.school,p.major,p.education,p.affiliation,p.home?.place,p.work,p.jobs].flat(2).filter(Boolean).join(' ');
-      const hint=[p.native,p.home?.place||p.study?.school||p.school||p.from].filter(Boolean).join(' · ');
+      const stop=trip&&FarmReturnTrip.party.includes(id)?trip.label:'';
+      const hint=[p.native,stop||p.home?.place||p.study?.school||p.school||p.from].filter(Boolean).join(' · ');
       return {id,name,hint,terms,icon:portrait(id)};
     }).sort((a,b)=>a.name.localeCompare(b.name));
   }
   const visits={
-    helen:'grandma',scott:'neighbor-scott',sheila:'neighbor-scott','jeff-keller':'food-riverwalk',
+    gage:'neighbor-gage',campbell:'neighbor-gage',helen:'grandma',scott:'neighbor-scott',sheila:'neighbor-scott','jeff-keller':'food-riverwalk',
     'janelle-keller':'pasadena-home',samia:'woodstock-home',eileen:'bodega-house',
     'cynthia-clegg':'newyork-street',beth:'briar-cabin',jerry:'briar-cabin',chris:'briar-cabin',
     abbey:'rockyriver-home',brian:'newyork-street',

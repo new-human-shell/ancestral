@@ -34,6 +34,12 @@ window.FarmFlights=(()=>{
   function family(){
     const date=day(),leg=FarmLife.get('familyFlightLeg',0);
     if(!FarmLife.household||FarmLife.visiting||date<'2026-12-20')return null;
+    const stage=FarmDay.time().returnTrip;
+    if(stage){
+      if(stage.townId==='austin')return null;
+      const connection=stage.townId==='charlotte';
+      return {from:stage.townId,to:connection?'austin':'charlotte',date:familyDay,family:true};
+    }
     // A boarding pass for a connection survives landing on a later date.
     // Returning to a December day still shows the original January itinerary.
     if(leg===1&&date>=familyDay)return {from:'charlotte',to:'austin',date,family:true};
@@ -103,8 +109,15 @@ window.FarmFlights=(()=>{
     const to=city(t.to);
     const info=t.family?'Jason, Mei, Luna & Ramya · Jan 2, 2027':
       ground(t)?service(t)+' · same gate':hints[t.to];
+    const stage=t.family&&FarmDay.time().returnTrip;
+    const flying=stage&&FarmReturnCabins.has(stage.map);
     let action;
-    if(buy){
+    if(stage){
+      if(flying)action=['Back to our seats',()=>FarmReturnTrip.board(stage.map),'family-cabin'];
+      else if(stage.map==='airport')action=[t.from==='charlotte'?'Go to the connecting gate':'Go to check-in',
+        ()=>FarmReturnTerminals.start(t.from),'family-terminal'];
+      else action=['Go to check-in',()=>FarmReturnTrip.airport(t.from),'family-terminal','Jump to 2:10 PM Eastern'];
+    }else if(buy){
       action=['Get free ticket',()=>{
         if(!ready(t))return departures(source,list,true);
         if(FarmLife.merge({boardingPass:t}))view(t,source,departures(source,list,true));
@@ -117,13 +130,14 @@ window.FarmFlights=(()=>{
       action=['Keep ticket',closeModal,'pocket-ticket','Board later at '+city(t.from).code+' · Gate 1'];
     }
     const inAirport=FarmGame.inspect().area==='airport';
-    const heading=!buy&&ready(t)&&source!=='board';
+    const heading=!stage&&!buy&&ready(t)&&source!=='board';
     const gate=heading&&(inAirport?
       ['Walk to Gate 1',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'board'});},'walk-gate']:
       FarmOverworld.localRides().stops.some(stop=>stop.id==='airport')&&
       ['Ride to Gate 1',()=>FarmGlobe.toGate(),'ride-gate','Free ride to '+city(t.from).code+' airport']);
     const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info)+itinerary(t),[
-      gate,action,buy?['Choose another city',()=>FarmNavigation.pop()||choose(source,list),'choose']:returned(source,list),
+      gate,action,
+      buy?['Choose another city',()=>FarmNavigation.pop()||choose(source,list),'choose']:returned(source,list),
       !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))departures(source,list,true);},'cancel-pass']
     ],'flights');
     print(root,t,false);
@@ -153,6 +167,7 @@ window.FarmFlights=(()=>{
     if(ground(t))return '';
     const plan=FarmFlightTimes.plan(t);
     const times=t.family?schedule.slice(t.to==='charlotte'?0:1).map(s=>FarmPage.fine(s)).join(''):'';
+    if(t.family&&FarmDay.time().returnTrip)return times;
     if(t.family&&t.to==='charlotte'){
       const next=FarmFlightTimes.plan({from:'charlotte',to:'austin'});
       return times+FarmPage.fine(plan.hours+' min to Charlotte · Change at Gate 1 · '+next.hours+' min to Austin'+
@@ -203,6 +218,9 @@ window.FarmFlights=(()=>{
   function resume(){
     const flight=active();
     if(!flight||!FarmGame.isOpen())return false;
+    // A saved flight from an older version must not cover a Space Time
+    // cabin with the old aircraft timer. Keep its original receipt intact.
+    if(flight.family&&FarmDay.time().returnTrip)return false;
     cabin(flight);return true;
   }
   // Android can recreate a WebView after checkout or after a long absence.
@@ -336,7 +354,9 @@ window.FarmFlights=(()=>{
     line(0,73,Math.round(164*p),73,sun);
   }
   function map(t){
-    const at=FarmTowns.here(),w=240,h=212,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    const at=FarmTowns.here(),terminal=FarmReturnTerminals.airport(at.id,t,aircraft);
+    if(terminal)return terminal;
+    const w=240,h=212,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(canvas),{box,r,e,f,line,text}=a,night=t.minutes<360||t.minutes>=1170;
     const blocks=[],block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
     const spawn={x:120,y:163},korea=at.id==='pyongyang';
@@ -436,6 +456,7 @@ window.FarmFlights=(()=>{
       targets.push({kind:'portal',id:'concert-bus',verb:'To the concert',label:'BTS concert · free shuttle',
         to:'seoul-concert',dir:'up',x:147,y:140,arrival:{x:147,y:149},hitbox:{x:134,y:115,w:80,h:24}});
     }
+    FarmReturnTerminals.addGate(at.id,a,targets);
     return {name:korea?'평양국제비행장':at.code+' · '+at.name+' airport',w,h,blocks,targets,spawn,spots:{},seats:[],
       bounds:{x:9,y:84,w:w-18,h:h-91},paint(d,p,clock){
         d.drawImage(canvas,0,0);

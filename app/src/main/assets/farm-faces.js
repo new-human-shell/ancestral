@@ -419,9 +419,10 @@ window.FarmFaces=(()=>{
       if(id===current)return closeModal();
       FarmSixChurch.selectForm(id);
     }
+    let visitHome=false;
     function visit(id){
       if(!shell.isConnected||!modal.open||!FarmSixChurch.admin())return;
-      FarmGame.visitFace(id);
+      FarmGame.visitFace(id,visitHome);
     }
     const index=new Map(all.map(id=>{
       const p=entry(id);
@@ -549,6 +550,12 @@ window.FarmFaces=(()=>{
         '</div>'+(switching?'<div class="faces-playing"><span>Playing as <strong>'+esc(label(current))+'</strong></span>'+
           (current!==FarmLife.role?'<button type="button" data-switch-self>Return to myself</button>':'')+'</div>':'')+
         '<div class="faces-list"></div>';
+      if(visiting){
+        const choice=document.createElement('button');choice.type='button';choice.dataset.visitMode='';
+        const refresh=()=>{choice.textContent=visitHome?'Visit their home':'Visit where they are';choice.setAttribute('aria-pressed',String(visitHome));};
+        choice.onclick=()=>{visitHome=!visitHome;refresh();};
+        refresh();shell.querySelector('.faces-search').append(choice);
+      }
       const reset=shell.querySelector('[data-switch-self]');
       if(reset)reset.onclick=()=>play(FarmLife.role);
       const field=shell.querySelector('input'),list=shell.querySelector('.faces-list');

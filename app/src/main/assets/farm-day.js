@@ -92,10 +92,19 @@ window.FarmDay=(()=>{
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
     const t={minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,pineValley,preview:traveling,ticking:tickFrom!==null,liveHoliday,
       key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=710,minutes>=715,minutes>=765,minutes>=1070,liveHoliday,pineValley].join('.')};
-    return explicit||!window.FarmWilmingtonVisit||!window.FarmTowns?t:FarmWilmingtonVisit.annotate(t);
+    if(!explicit&&window.FarmWilmingtonVisit&&window.FarmTowns){
+      FarmWilmingtonVisit.annotate(t);
+      t.returnTrip=window.FarmReturnTrip?.forClock(t);
+      if(t.returnTrip)t.key+='.'+t.returnTrip.start;
+    }
+    return t;
   }
   function location(key,base,t){
+    const trip=t.returnTrip;
+    if(!t.recording&&trip&&!FarmReturnTrip.atHome(trip)&&
+        (FarmReturnTrip.party.includes(key)||key==='susie'&&trip.map==='return-to-ilm'))return trip.map;
     const visit=!t.recording&&(FarmTowns.vacation(t)||base==='parents'&&FarmWilmingtonVisit.visiting(t));
+    if(trip?.map==='outside'&&FarmReturnTrip.party.includes(key))return key==='luna'?'upstairs':'rabbit';
     if(visit&&FarmWilmingtonVisit.party.includes(key)){
       const w=t.wilmington||t;
       if(w.bedtime)return key==='luna'?'parents-loft':'parents-up';
@@ -433,7 +442,7 @@ window.FarmDay=(()=>{
     const settings=!inStory&&!data.visiting&&window.BedtimeAlerts?.supported()?textBtn('Phone bedtime alerts','bedtime-settings'):'';
     const closed=data.visiting&&!FarmKeys.canEnter(!!FarmKeys.held());
     const tvOn=FarmOutings.adultShow(t).on??(t.bedtime&&!t.sleep&&!t.breakfast&&!data.time.lightsOut);
-    const stop=t.wilmingtonStay?'The family is staying with Susie and Mark.':FarmTowns.vacation(t)?'Christmas break. The family is in Wilmington. Scarlett is looking after Solomon.':t.winterBreak&&!FarmYears.future()?'Open play at preschool. Find ABC House by the toy train.':FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
+    const stop=t.returnTrip&&!FarmReturnTrip.atHome(t.returnTrip)?t.returnTrip.label:t.wilmingtonStay?'The family is staying with Susie and Mark.':FarmTowns.vacation(t)?'Christmas break. The family is in Wilmington. Scarlett is looking after Solomon.':t.winterBreak&&!FarmYears.future()?'Open play at preschool. Find ABC House by the toy train.':FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
       data.time.lightsOut&&!tvOn?'The bedroom is dark.':t.nap&&t.school?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
       t.breakfast?'Mei is making Luna’s breakfast. Ramya is sleeping in.':
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':

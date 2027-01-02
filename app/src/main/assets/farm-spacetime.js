@@ -21,16 +21,22 @@ window.FarmSpaceTime=(()=>{
     const t=FarmDay.time();
     const point={...FarmDay.position(),townId:FarmTowns.key,age:FarmYears.age(),
       previewDate:dateOf(t),preview:t.minutes,ticking:!t.preview||t.ticking};
+    const drive=FarmReturnTrip.routeBookmark(point.map,t);
+    if(drive)point.drive=drive;
     if(point.map==='london-city'){
       const district=FarmLondon.here();
       point.label=FarmLondon.nodes.find(s=>s.id===district)?.name||point.label;
     }
-    return FarmLife.set('visitsByAge',{...FarmLife.get('visitsByAge',{}),'@':point});
+    const saved=FarmLife.set('visitsByAge',{...FarmLife.get('visitsByAge',{}),'@':point});
+    if(saved)FarmGame.releaseTravelStage();
+    return saved;
   }
   function at(){
     if(!allowed()||!FarmGame.isOpen())return;
     const p=FarmLife.get('visitsByAge')?.['@'];
     if(p===undefined&&FarmLife.household){
+      const stage=FarmReturnTrip.live();
+      if(stage)return {...stage,home:true,age:3,travel:true};
       const away=FarmTowns.scheduledHoliday()||FarmWilmingtonVisit.liveStay();
       return {home:true,age:3,townId:away?'wilmington':'austin',map:away?'parents-yard':'outside',
         label:away?'Wilmington':'Pflugerville'};
@@ -65,10 +71,13 @@ window.FarmSpaceTime=(()=>{
       if(modal.open)closeModal();
       FarmDay.restoreClock({preview:null,previewDate:null});
       if(FarmTowns.guiding)FarmTowns.guide('');
+      if(point.travel)return FarmGame.enterTravelStage(point);
       FarmGame.returnHomeNow({frontDoor:point.map});
       FarmGame.note('Home · '+point.label,3);
       return true;
     }
+    FarmGame.releaseTravelStage();
+    if(point.drive&&FarmReturnTrip.resumeDrive(point,before))return true;
     FarmDay.restoreClock(point);
     FarmGame.recast();
     // Use the same locks and walkable floor as a saved photograph.
@@ -126,6 +135,12 @@ window.FarmSpaceTime=(()=>{
         add(city,'road-'+id,id==='pyongyang'?'평양 거리':'Crossroads',()=>FarmTowns.walk(id),'junction roads');
       }
     }
+    if(FarmReturnTrip.eligible()){
+      for(const [city,map,label] of [['wilmington','return-aa6089','Airplane · AA6089 to Charlotte'],
+        ['charlotte','return-aa1847','Airplane · AA1847 to Austin']]){
+        add(entries.get(city),map,label,()=>FarmReturnTrip.board(map),'aircraft cabin seat map','air');
+      }
+    }
     add(entries.get('wilmington'),'jarrod-christmas','Jarrod’s house · Christmas 2026',
       ()=>FarmGame.visitPlace('neighbor-jarrod-up'),
       'Jarrod Jason Six Feet Apart quest RPG Christmas upstairs bedroom').preset='2026-12-25 17:59';
@@ -181,6 +196,7 @@ window.FarmSpaceTime=(()=>{
   function open(start='space'){
     if(!allowed())return false;
     const {earth,entries,w}=directory(),t=FarmDay.time();
+    const initialClock=t.returnTrip&&!t.preview&&t.wilmington?t.wilmington:t;
     const search=FarmSpaceSearch.create(entries,w,fold);
     let matches=new Map();
     showModal('Space Time','spacetime',`<div id="st">
@@ -190,10 +206,10 @@ window.FarmSpaceTime=(()=>{
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
           <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
           <button type="button" data-st="reset-at" title="Reset @ and go home now" hidden>Reset @</button></div>
-        <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
-        <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
+        <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(initialClock)}">
+        <input type="time" aria-label="Travel time" value="${hm(initialClock.minutes)}">
         <button type="button" data-st="now">Now</button></div>
-        <div class="st-clock"><button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button></div>
+        <div class="st-clock"><button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button><small data-trip-zone hidden>Jan 2 · All times here are Eastern</small></div>
         <div class="st-trip"><div><small></small><strong></strong></div><button type="button" data-st="go">Teleport</button></div>
         <div class="st-msg" role="status"></div>
       </div><div class="st-pages">
@@ -232,7 +248,7 @@ window.FarmSpaceTime=(()=>{
       jump.disabled=!p;
       reset.hidden=!FarmLife.household;
       get('#st-mark span').textContent=p?p.label:'No saved spot';
-      get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save here to return';
+      get('.st-at time').textContent=p?.travel?'Travel day · Now':p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save here to return';
       jump.title=p?'Go to @ · '+p.label:'Save a spot first';
     }
     reset.onclick=()=>{
@@ -367,7 +383,16 @@ window.FarmSpaceTime=(()=>{
         rows[0].focus();
       }
     };
+    function clockDestination(){
+      if(date.value==='2027-01-02'&&stamp&&stamp!=='home'&&FarmReturnTrip.eligible()&&!FarmDay.time().wilmingtonStay){
+        const stage=FarmReturnTrip.at(Date.parse(date.value+'T'+time.value+'-05:00'));
+        if(stage)return stage.label;
+      }
+      if(stamp==='home'&&FarmReturnTrip.live())return FarmReturnTrip.live().label;
+      return 'Stay right here';
+    }
     function display(scroll=0){
+      get('[data-trip-zone]').hidden=date.value!=='2027-01-02'||!FarmReturnTrip.eligible();
       matches.clear();
       const q=fold(find.value),choices=command(q);
       root.classList.toggle('st-searching',!!q);
@@ -381,7 +406,7 @@ window.FarmSpaceTime=(()=>{
       follow.title=FarmFollow.target?'Stop following':'Follow someone';
       get('.st-trip').hidden=!q&&row===earth&&!stamp;
       if(choices){
-        get('small').textContent='Move with someone';
+        get('.st-trip small').textContent='Move with someone';
         get('strong').textContent='Who do you want to follow?';
         go.hidden=true;msg.textContent=choices.length?'':'No match. Try a first name.';
         list.replaceChildren(...choices.map(action));list.scrollTop=0;
@@ -390,8 +415,8 @@ window.FarmSpaceTime=(()=>{
       const results=q?search(find.value,date.value,time.value):row.children;
       if(q)for(const result of results)matches.set(result.id,result);
       const temporal=!q&&!row.visit&&stamp;
-      get('small').textContent=q?'Tap to go':row.path.slice(-2).join(' › ')||'Space Time';
-      get('strong').textContent=q?(results.length===1?'1 result':results.length+' results'):row.visit?'Go to '+row.name+'?':temporal?'Stay right here':row.name;
+      get('.st-trip small').textContent=q?'Tap to go':row.path.slice(-2).join(' › ')||'Space Time';
+      get('strong').textContent=q?(results.length===1?'1 result':results.length+' results'):row.visit?'Go to '+row.name+'?':temporal?clockDestination():row.name;
       go.textContent=temporal?'Set time':'Teleport';
       go.hidden=!!q||(!row.visit&&!stamp);
       msg.textContent=stamp==='home'?'Return to the live clock':stamp?stamp+(run.ariaPressed==='true'?' · Running':' · Paused'):'';
@@ -484,8 +509,9 @@ window.FarmSpaceTime=(()=>{
       FarmFollow.end();
       if(!FarmLife.household&&!at())setAt();
       if(stamp){
-        // Unlike the terminal's album itinerary, a clock-only jump never
-        // picks a city. A destination, if selected, resolves after the clock.
+        FarmGame.releaseTravelStage();
+        FarmReturnTrip.cancelDrive();
+        // A specific destination always wins over the family's travel rehearsal.
         if(FarmYears.age()!==3&&(stamp==='home'||date.value!==dateOf(t))){
           FarmDay.rememberVisit();FarmLife.set('age',3);FarmGame.recast();
         }
@@ -494,7 +520,12 @@ window.FarmSpaceTime=(()=>{
       }
       if(modal.open)closeModal();
       if(FarmTowns.guiding)FarmTowns.guide('');
-      destination.visit?.();
+      if(destination.visit)destination.visit();
+      else if(stamp){
+        const stage=FarmDay.time().returnTrip;
+        if(stage)FarmGame.enterTravelStage(stage);
+        else if(t.returnTrip&&FarmReturnCabins.has(FarmGame.inspect().area))FarmGame.returnHomeNow();
+      }
     }
     let view=null;
     function activate(tab,next=null){
@@ -536,7 +567,7 @@ window.FarmSpaceTime=(()=>{
       get('.st-trip').hidden=!temporal;
       if(temporal){
         get('.st-trip small').textContent=stamp==='home'?'Return to the live clock':stamp;
-        get('.st-trip strong').textContent='Stay right here';
+        get('.st-trip strong').textContent=clockDestination();
         go.hidden=false;go.textContent='Set time';
       }
       msg.textContent='';
@@ -635,6 +666,17 @@ window.FarmSpaceTime=(()=>{
         folder('years','Decades','1900–2199 · Choose a year','calendar',decades),
         folder('cast','People and places','Birthdays, schools and visits','people',memories)
       ];
+      if(FarmReturnTrip.eligible()){
+        const stops=[
+          ['14:10','ILM · Check in','2:10 PM'],
+          ['16:15','AA6089 · Wilmington to Charlotte','4:15 PM'],
+          ['17:37','CLT · Change planes','5:37 PM'],
+          ['19:15','AA1847 · Charlotte to Austin','7:15 PM'],
+          ['21:59','AUS · Baggage claim','9:59 PM']
+        ].map(([time,name,hour])=>trip({id:'jan2-'+time.replace(':',''),name,hint:hour+' Eastern',
+          stamp:'2027-01-02 '+time,icon:'flight'}));
+        rows.unshift(folder('jan2','Fly home · January 2, 2027','Wilmington → Charlotte → Austin','flight',stops));
+      }
       if(mail.length)rows.push(folder('letters','Postmarks','Dates from your letters','bookmark',mail));
       for(const n of [5,8,15,28])if(FarmLife.household)rows.push({id:'luna-'+n,name:'Luna at '+n,
         hint:'A possible future',icon:'luna:'+n,visit:()=>FarmVoid.warp('luna '+n)});

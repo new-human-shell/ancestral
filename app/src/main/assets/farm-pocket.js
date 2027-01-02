@@ -78,6 +78,7 @@ window.FarmPocket=(()=>{
       }
     }
     if(where&&['ramya','mei','jason','luna'].includes(c.id)&&familyNow()){
+      if(t.returnTrip&&!FarmReturnTrip.atHome(t.returnTrip))return t.returnTrip.label;
       const place=FarmDay.location(c.id,'rabbit',t);
       if(c.id==='ramya'&&FarmWalkies.walking(place))return 'On a walk '+FarmWalkies.whereabouts[place]+'. Come find me!';
       if(place.startsWith('parents'))return 'In Wilmington at Mark and Susie’s. Come on over!';

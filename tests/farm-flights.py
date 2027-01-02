@@ -6,7 +6,7 @@ from ways import reveal
 farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
 def run(browser):
-    p,errors=farm['household'](browser,9,15,vacation=True)
+    p,errors=farm['household'](browser,14,15,vacation=True)
     p.context.set_offline(True)
     p.set_default_timeout(10000)
     def shot(name):
@@ -186,11 +186,18 @@ def run(browser):
     at('charlotte')
     fly('wilmington','nap')
     farm['preview_date'](p,'2027-01-02')
-    walk('board')
-    tap('board-flight')
-    first=cabin()
+    phone()
+    tap('family-pass')
+    assert p.locator('[data-choice=family-terminal]').count()
+    assert not p.locator('[data-choice=board-flight]').count()
+    # A real timer saved by the previous release can still be restored
+    # after leaving the rehearsal. It no longer covers the travel scene.
+    p.evaluate("""closeModal();FarmLife.merge({activeFlight:{...FarmFlights.family(),
+        flightId:'b'.repeat(32),startedAt:Date.now(),endsAt:Date.now()+60000,hours:1}})""")
+    assert not p.evaluate('FarmFlights.resume()')
+    first=active()
+    flight_ids.add(first['flightId'])
     assert first['family'] and first['to']=='charlotte'
-    tap('keep-flying')
     farm['preview_date'](p,'2027-01-03')
     p.clock.fast_forward(first['hours']*60000+5000)
     phone()
