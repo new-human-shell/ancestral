@@ -579,5 +579,5 @@ window.FarmFlights=(()=>{
         for(let i=0;i<3;i++)p.rect(109+10*i,72,2,1,i===Math.floor(clock*3)%3?cream:orange);
       }};
   }
-  return {map,open,use,has,resume,family,schedule,calendar};
+  return {map,open,use,has,resume,family,schedule,calendar,aircraft};
 })();

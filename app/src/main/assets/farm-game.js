@@ -1885,6 +1885,17 @@ window.FarmGame=(()=>{
     },memory,loft);
   }
   const contactCard=t=>t.kind==='person'&&!t.species&&!t.online&&!t.snapshot&&!model.visiting&&FarmYard.selected==='card';
+  // Her screen is visible from the other seats, including across the aisle.
+  function watchingTablet(actor){
+    if(!time?.returnTrip||(actor===player?FarmLife.role:actor.role)!=='luna'||actor.walking||
+        !(FarmReturnTrip.isRide(area)||FarmReturnCabins.has(area)))return false;
+    const seat=map.spots.luna;
+    return seat&&Math.round(actor.x)===seat.x&&Math.round(actor.y)===seat.y;
+  }
+  function lookAtTablet(){
+    clearInput();
+    FarmReturnTablet.open(area);
+  }
   function interact(t,local=false){
     if(t.kind==='seeds')return pickSeeds(t);
     if(t.abcTablet){
@@ -1895,6 +1906,7 @@ window.FarmGame=(()=>{
     if(t.snapshot)return FarmElsewhere.talk({id:t.id,person:t.snapshot},time);
     if(t.kind==='person'){
       if(!visibleActors().includes(t))return;
+      if(watchingTablet(t))return lookAtTablet();
       // Story conversations return early. Turn to the speaker first, without
       // rotating a sleeping, seated, scripted or remote character.
       if(!sitting&&!t.bed&&!t.carried&&dist(player,t)>.01){
@@ -2447,6 +2459,8 @@ window.FarmGame=(()=>{
     // screen edge. It should never start a walk or wait for a path.
     const tablet=map?.abcTablets?.find(({hitbox:b})=>p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h);
     if(tablet)return interact(tablet);
+    if(watchingTablet(player)&&Math.abs(p.x-player.x)<=11&&p.y>=player.y-25&&p.y<=player.y+9)
+      return lookAtTablet();
     const bag=seedBags.find(b=>clock>=b.lands&&Math.abs(p.x-b.x)<=12&&p.y>=b.y-23&&p.y<=b.y+3);
     if(bag)return approach(bag,bag);
     if(Math.hypot(p.x-camera.x-12,p.y-camera.y-30)<=10){
@@ -2511,6 +2525,7 @@ window.FarmGame=(()=>{
     approach(hit,p);
   }
   function approach(hit,p){
+    if(hit?.kind==='person'&&watchingTablet(hit))return lookAtTablet();
     FarmFollow.stop();
     ui.canvas.focus({preventScroll:true});
     if(sitting?.kind==='bed'&&!sitting.asleep&&hit&&(hit.bed||['baby-monitor','master-tv'].includes(hit.id))){
@@ -2847,6 +2862,8 @@ window.FarmGame=(()=>{
       if(FarmReturnTrip.isRide(area)&&travelSeat===map.spots.luna){
         p.rect(x-4,y-5,2,6,'#454454');p.rect(x+3,y-5,2,6,'#454454');p.rect(x-2,y,6,2,'#b4a78e');
       }
+      if(travelSeat===map.spots.luna&&time.returnTrip)
+        FarmReturnPixel.draw(d,x,y,animTime,FarmReturnTablet.app(area));
       return;
     }
     if(still?.draw&&prayer?.target!==actor)return still.draw(d,p,src,x,y,animTime);
@@ -2990,12 +3007,13 @@ window.FarmGame=(()=>{
         });
         ui.labels.append(label);ui.nameTags.set(a.id,label);
       }
-      const title=sign?'Read porch sign':'Walk to '+(a.person.name||'family member');
+      const tablet=watchingTablet(a);
+      const title=tablet?'Look at Luna’s tablet':sign?'Read porch sign':'Walk to '+(a.person.name||'family member');
       if(label.getAttribute('aria-label')!==title)label.setAttribute('aria-label',title);
-      label.style.width=Math.max(zoom<1?10:26,(sign?22:18)*pixelScale)+'px';
-      label.style.height=Math.max(zoom<1?12:30,(sign?22:a.species?17:30-headOffset(a))*pixelScale)+'px';
+      label.style.width=Math.max(zoom<1?10:26,(tablet||sign?22:18)*pixelScale)+'px';
+      label.style.height=Math.max(zoom<1?12:30,(tablet?34:sign?22:a.species?17:30-headOffset(a))*pixelScale)+'px';
       label.style.left=(a.x-camera.x)*pixelScale+'px';
-      label.style.top=(a.y-camera.y+1)*pixelScale+'px';
+      label.style.top=(a.y-camera.y+(tablet?9:1))*pixelScale+'px';
       label.style.zIndex=String(Math.round(a.y));
     }
     // Share the canvas hit box with a real, labelled Android touch target.

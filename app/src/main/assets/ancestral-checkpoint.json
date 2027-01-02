@@ -1,7 +1,11 @@
 {
-  "version": "0.319.2",
-  "summary": "Update All now shows the download percentage and megabytes in the same pixel font as the rest of the game.",
+  "version": "0.320.0",
+  "summary": "Tap Luna in either car or plane on January 2. Peek at her white Pixel Tablet, watch a short together or play ABC House.",
   "history": [
+    {
+      "version": "0.319.2",
+      "summary": "Update All now shows the download percentage and megabytes in the same pixel font as the rest of the game."
+    },
     {
       "version": "0.319.1",
       "summary": "Space Time now puts the place and time below the @ buttons, giving long names the full width of your phone."

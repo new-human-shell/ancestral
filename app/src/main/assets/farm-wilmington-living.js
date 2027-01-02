@@ -271,12 +271,11 @@ window.FarmWilmingtonLiving=(a,{detail,pager,line,photo,fern})=>{
     line(554,207,562,205,linen,3);line(556,211,561,209,gold);
     frame(542,200,6,12,'#398b57',pine);r(543,197,4,4,leaf);r(544,203,1,7,mint);
     r(530,200,7,11,rose[2]);r(529,199,9,3,red);r(531,203,3,6,rose[3]);
-    // Red case and handle, with space for the moving tablet picture.
-    r(531,214,18,3,red);r(533,212,14,3,scarlet);
-    frame(527,216,26,20,red,dark);r(528,217,24,2,scarlet);r(528,219,2,16,scarlet);
+    // The white Pixel Tablet, with the camera on its long edge.
+    frame(527,216,26,20,ivory,dark);r(528,217,24,1,'#fff');r(528,234,24,1,'#c2ceda');
+    r(539,218,2,1,steel);
     frame(530,219,20,14,'#80d5e6',dark);r(531,229,18,3,mint);
-    r(539,233,2,1,ivory);
-    detail('peppa','Luna’s red tablet',519,239,527,212,26,24);
+    detail('peppa','Luna’s Pixel Tablet',519,239,527,216,26,20);
     // Picture book below the tablet. Tap the snacks for the table close-up
     // or the three hardcovers beside the tablet for the family archive.
     frame(530,236,17,7,ivory,wood);r(532,237,12,2,honey);r(535,239,6,2,steel);

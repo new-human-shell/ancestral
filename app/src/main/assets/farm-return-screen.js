@@ -203,5 +203,5 @@ window.FarmReturnScreen=(()=>{
       if(++frame===end){running=false;refresh();}else paint();
     },80);
   }
-  return {open,serve};
+  return {open,serve,shorts:films,frames:end};
 })();

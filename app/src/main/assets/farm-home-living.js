@@ -314,10 +314,9 @@ window.FarmHomeLiving=(id,k)=>{
     path([29,34,35,39,24,87,26,182,43,215],ice,3);path([207,32,196,41,206,81],lime,3);
   }
   function tablet(one=false){
-    o(116,57,106,53,wine);o(116,54,101,50,red);o(116,50,81,36,wine);o(116,46,78,33,wood);
-    for(let x=60;x<188;x+=7)r(x,7+Math.floor((x-116)**2/500),2,6,wine);
-    pad(3,44,234,193,red,coral,wine);pad(14,54,212,166,navy,bark,ink);
-    o(120,59,3,2,blue);r(119,58,1,1,sky);
+    pad(6,47,228,181,'#f9f7f2',white,'#b8c5d0');
+    o(120,56,3,3,navy);r(119,55,1,1,sky);
+    frame(19,63,202,149,navy,ink);
     if(one){
       r(21,65,198,145,'#82d6c5');
       for(let j=0;j<9;j++)r(21,65+16*j,198,8,'#f2ffcf21');
@@ -327,7 +326,7 @@ window.FarmHomeLiving=(id,k)=>{
       frame(89,105,52,73,red,wine,2);text('1',91,116,48,49,white);
       sparkle(78,139,6);sparkle(163,114,4);text('One',35,187,170,17,navy);
     }else sprite('peppa-show',21,65,198,145);
-    p([[21,65],[70,65],[37,210],[21,210]],'#fffad42a');r(91,225,58,3,wine);
+    p([[21,65],[70,65],[37,210],[21,210]],'#fffad42a');
   }
   function play(){
     r(0,0,240,240,'#51ade8');

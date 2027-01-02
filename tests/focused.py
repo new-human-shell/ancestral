@@ -12,6 +12,7 @@ CASES = {
     'farm-boarding': 'farm-return-* farm-flights.js',
     'farm-cabin': 'farm-return-* farm-flights.js',
     'farm-return-trip': 'farm-return-* farm-spacetime.js',
+    'farm-return-tablet': 'farm-return-*',
     'farm-phone-returns': 'farm-air-pass.js farm-flights.js farm-save.js farm-tty.js farm-recorder.js',
     'farm-navigation': 'farm-navigation.js farm-devices.js',
     'farm-system': 'farm-system.* farm-kit.js',

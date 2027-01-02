@@ -27,9 +27,9 @@ window.FarmScarborough=(()=>{
   ]);
   place('fly-guy','Hi! Fly Guy',table+'Picture books/Fly Guy','fly-guy','harry coffee',['Hi! Fly Guy · Tedd Arnold']);
   place('snacks','Snack time',table+'Chips','snacks','peppa coffee',['Kettle Brand · Air Fried']);
-  place('peppa','Luna’s red tablet',table+'Red tablet','peppa','peppa-show one coffee broadcast',['Peppa Pig']);
-  place('peppa-show','Peppa Pig',table+'Red tablet','pigs','peppa coffee');
-  place('one','One',table+'Red tablet/Earlier','one','peppa coffee',['Numberblocks · One']);
+  place('peppa','Luna’s Pixel Tablet',table+'Pixel Tablet','peppa','peppa-show one coffee broadcast',['Peppa Pig']);
+  place('peppa-show','Peppa Pig',table+'Pixel Tablet','pigs','peppa coffee');
+  place('one','One',table+'Pixel Tablet/Earlier','one','peppa coffee',['Numberblocks · One']);
   place('sofa-blue','Blue sofa',den+'Sofa','sofa-blue','coffee flower rug');
   place('rug','Flowers underfoot',den+'Rug','rug','coffee chaise');
   place('chaise','Cream chaise',den+'Chaise','chaise','aquarium rug mantel living');
