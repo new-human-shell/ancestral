@@ -90,6 +90,7 @@ public final class MainActivity extends Activity {
     private boolean observingSms;
     private volatile boolean resumed;
     private boolean pendingBedtime, bedtimeReady;
+    private static final int LUTUBE = 9043;
     private static final int EXPORT = 12, IMPORT = 13, CONTACT = 14, READ_SMS = 15, SEND_SMS = 16, MAX = 2_000_000;
 
     @Override public void onCreate(Bundle state) {
@@ -544,7 +545,7 @@ public final class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void openLuTube() {
-            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, LuTubeActivity.class)));
+            runOnUiThread(() -> startActivityForResult(new Intent(MainActivity.this, LuTubeActivity.class), LUTUBE));
         }
         @JavascriptInterface public void openMaury() {
             runOnUiThread(() -> {
@@ -858,6 +859,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == LUTUBE) {
+            if (result == RESULT_FIRST_USER && web != null && LocalAssets.HOME.equals(web.getUrl()))
+                web.evaluateJavascript("window.FarmUpdates?.open()", null);
+            return;
+        }
         if(tubes!=null&&tubes.result(request,result,data))return;
         if(emailClient!=null&&emailClient.result(request,result,data))return;
         if (mediaChooser != null && mediaChooser.result(request, result, data)) return;

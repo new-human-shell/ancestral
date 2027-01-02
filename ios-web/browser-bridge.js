@@ -83,7 +83,10 @@
       frame.allow='autoplay; encrypted-media';
       frame.src='lutube/index.html';
       const close=e=>{
-        if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data==='lu-close')dialog.close();
+        if(e.source!==frame.contentWindow||e.origin!==location.origin||!dialog.open)return;
+        if(e.data!=='lu-close'&&e.data!=='lu-update')return;
+        dialog.close();
+        if(e.data==='lu-update')window.FarmUpdates?.open();
       };
       dialog.onclose=()=>{window.removeEventListener('message',close);dialog.remove();};
       window.addEventListener('message',close);

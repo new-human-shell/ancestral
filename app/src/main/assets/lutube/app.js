@@ -175,8 +175,28 @@
     count.onchange=()=>{preferences.count=Number(count.value);savePreferences();};
     countLine.hidden=preferences.format!=='choice';
   }
+  function updateSettings(root){
+    if(!native&&!inPhone)return;
+    const embedded=state.embedded||inPhone, ios=state.platform==='ios';
+    const box=append(root,'section','',null,'app-update');
+    const label=embedded?'Update Ancestral':ios?'Download LuTube for iOS':'Update LuTube';
+    const explanation=embedded?'LuTube updates with Ancestral.':ios
+      ? 'This download needs personal signing before installation.'
+      : 'If an update downloads, open it and tap Update in Android.';
+    const button=append(box,'button',label,()=>{
+      if(!embedded&&offline()){hint.textContent='Connect to the internet and try again.';return;}
+      hint.textContent=explanation;
+      if(native)send('update');
+      else parent.postMessage('lu-update',location.origin);
+    },'action');
+    button.insertAdjacentHTML('afterbegin',icon('failed'));
+    if(state.appVersion)append(box,'span','v'+state.appVersion);
+    const hint=append(box,'small',explanation);
+    hint.setAttribute('role','status');
+  }
   function pickFolder(){
     const root=dialog('Grown-ups');
+    updateSettings(root);
     volumeSettings(root);
     proofSettings(root);
     if(!native)return;

@@ -156,6 +156,9 @@ dialog:has(.proof-entry.compact) .proof-feedback:not(:empty){margin-top:4px;font
 .search-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .search-row small{display:block;color:#72668f;margin:4px 0}
 .search-row button{font-size:14px;padding:6px 10px;min-height:40px}
+.app-update{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px 12px;color:#544c75;margin:0 0 16px}
+dialog .app-update button:not(.round){margin:0;min-height:48px}
+.app-update small{width:100%;text-wrap:balance}
 .volume-settings{background:#f4f2ff;border-radius:20px;padding:14px 18px;line-height:1.25}
 .setting-line,.volume-scale{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .volume-settings output{font-size:21px;color:var(--blue);font-variant-numeric:tabular-nums}

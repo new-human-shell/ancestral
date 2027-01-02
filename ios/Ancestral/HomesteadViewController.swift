@@ -584,6 +584,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         case "openLuTube" where args.isEmpty && message.webView === web:
             guard presentedViewController == nil else { return }
             let library = LuTubeViewController()
+            library.openUpdates = { [weak self] in
+                self?.web.evaluateJavaScript("window.FarmUpdates?.open()", completionHandler:nil)
+            }
             library.modalPresentationStyle = .fullScreen
             present(library, animated:true)
         case "release" where args.count == 1 && message.webView === web:

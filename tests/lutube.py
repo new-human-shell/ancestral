@@ -30,6 +30,13 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.add_init_script("window.calls=[];window.LuTubeNative={postMessage:m=>calls.push(JSON.parse(m))}")
     p.goto((assets/'index.html').as_uri())
     assert p.evaluate('window.LU_VIDEOS') == catalog
+    dimensions = p.evaluate("""() => Promise.all([0,1,2,3,4].map(async i=>{
+      const sheet = new Image();
+      sheet.src = 'posters-'+i+'.webp';
+      await sheet.decode();
+      return [sheet.naturalWidth,sheet.naturalHeight];
+    }))""")
+    assert dimensions == [[4*512,rows*288] for rows in (7,7,7,5,5)], dimensions
     def shelf():
         return p.locator('article').evaluate_all('nodes=>nodes.map(n=>n.dataset.id)')
     assert shelf() == [v['id'] for v in videos]
@@ -110,11 +117,15 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     # Force the first glyph to exercise the two-character transliteration.
     ask()
     assert p.inner_text('.adult-letter') == 'ш'
+    assert not p.locator('.app-update').count()
     letters = choices(5, 'SH')
     button(next(s for s in letters if s != 'SH')).click()
     assert p.inner_text('.adult-letter') == 'ш' and p.inner_text('.proof-feedback').strip()
     assert button('Close').is_visible()
     button('SH').click()
+    button('Update LuTube').click()
+    assert 'Connect to the internet' in p.inner_text('.app-update')
+    assert not p.evaluate("calls.some(c=>c.action==='update')")
     controls = p.locator('#content button').all_text_contents()
     assert controls.index('I know letters') < controls.index('I know numbers')
     for name in ('I know letters', 'Multiple choice'):
@@ -230,6 +241,9 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.locator('article .watch').first.click()
     assert p.evaluate("calls.at(-1).action==='play'&&calls.at(-1).id===LU_VIDEOS[0].id")
     assert '1 video from standalone LuTube' in settings()
+    assert button('Update Ancestral').is_visible() and button('Update LuTube').is_hidden()
+    button('Update Ancestral').click()
+    assert p.evaluate("calls.at(-1)") == dict(action='update', id='', text='')
     p.click('#dismiss')
     p.context.set_offline(False)
     p.click('[data-tab=all]')
@@ -239,10 +253,12 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.evaluate("luState({items:{[LU_VIDEOS[1].id]:{status:'ready'}},platform:'ios'})")
     assert p.inner_text('#saved') == '1'
     assert 'LuTube → Movies → LuTube' in settings()
+    assert button('Update Ancestral').is_visible()
     p.get_by_text('Choose folder',exact=True).click()
     assert p.evaluate("calls.at(-1).action==='folder'")
-    p.evaluate("luState({customFolder:true})")
+    p.evaluate("luState({customFolder:true,embedded:false})")
     assert 'same folder' in settings()
+    assert button('Download LuTube for iOS').is_visible() and 'signing' in p.inner_text('.app-update')
     assert p.locator('#clean-names').is_hidden()
     p.evaluate("luState({legacyNames:20})")
     assert p.get_by_text('Clean up filenames (20)',exact=True).is_visible()
@@ -255,8 +271,14 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert p.locator('#clean-names').is_hidden()
     assert p.evaluate("calls.filter(c=>c.action==='cleanNames').length") == 1
     p.click('#dismiss')
-    p.evaluate("luState({platform:'android',searchAvailable:true})")
+    p.evaluate("luState({platform:'android',appVersion:'1.5.0',searchAvailable:true})")
+    p.set_viewport_size({'width':320,'height':320})
     settings()
+    assert 'v1.5.0' in p.inner_text('.app-update')
+    assert p.evaluate("document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth")
+    button('Update LuTube').click()
+    assert p.evaluate("calls.at(-1)") == dict(action='update', id='', text='')
+    p.set_viewport_size({'width':1280,'height':740})
     p.get_by_role('button',name='Search YouTube').click()
     p.fill('.search-input','sample')
     p.get_by_role('button',name='Search',exact=True).click()

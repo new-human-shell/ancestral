@@ -659,6 +659,7 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
     private var ended: NSObjectProtocol?
     private var failed: NSObjectProtocol?
     private var embedded: Bool { presentingViewController != nil }
+    var openUpdates: (() -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -731,6 +732,7 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
     fileprivate func render(items: [String:[String:Any]], folder: String, customFolder: Bool, legacyNames: Int, queue: [String]) {
         let data: [String:Any] = ["folder":folder,"items":items,"embedded":embedded,"queue":queue,
             "platform":"ios","customFolder":customFolder,"legacyNames":legacyNames,"maxVolume":maxVolume,
+            "appVersion":Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "",
             "uiPreferences":UserDefaults.standard.string(forKey:"lutube-ui-preferences") ?? ""]
         catalog.callAsyncJavaScript("window.luState?.(state)",arguments:["state":data],in:nil,in:.page,completionHandler:nil)
     }
@@ -749,6 +751,15 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
         case "close":
             voice.stopSpeaking(at:.immediate)
             if embedded { dismiss(animated:true) }
+        case "update":
+            voice.stopSpeaking(at:.immediate)
+            if embedded {
+                dismiss(animated:true, completion:openUpdates)
+            } else if let download = URL(string:"https://ld0.org/yhwh/ios/LuTube-unsigned.ipa") {
+                UIApplication.shared.open(download, options:[:]) { [weak self] opened in
+                    if !opened { self?.notice("Couldn’t open the LuTube download.") }
+                }
+            }
         case "maxVolume":
             guard let text = request["text"] as? String, let percent = Int(text),
                   (0...100).contains(percent) else { return }

@@ -2,6 +2,8 @@ package org.rootenterprise.ancestral;
 
 import android.app.Activity;
 import android.content.*;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.graphics.Color;
 import android.net.Uri;
@@ -27,6 +29,7 @@ import java.util.concurrent.Executors;
 public final class LuTubeActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/lutube/index.html";
     private static final int FOLDER = 92, IMPORT = 93;
+    private PackageInfo installed;
     private String importID;
     private FrameLayout root;
     private WebView shelf, stream;
@@ -65,6 +68,8 @@ public final class LuTubeActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        try { installed = getPackageManager().getPackageInfo(getPackageName(), 0); }
+        catch (PackageManager.NameNotFoundException ignored) {}
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(39,32,82));
         root.setFitsSystemWindows(true);
@@ -133,33 +138,76 @@ public final class LuTubeActivity extends Activity {
         }
     }
 
+    // Only search results and parent-added videos use this route. The catalog uses local sheets.
+    private static final java.util.concurrent.Semaphore thumbnailSlots = new java.util.concurrent.Semaphore(3, true);
+
     private InputStream thumbnail(String id) throws Exception {
         File dir = new File(getCacheDir(), "lutube-thumbnails");
         dir.mkdirs();
-        File file = new File(dir, id + ".jpg");
+        File file = new File(dir, id + "-v2.jpg");
         if (file.isFile()) return new FileInputStream(file);
-        javax.net.ssl.HttpsURLConnection conn = (javax.net.ssl.HttpsURLConnection)
-            new java.net.URL("https://i.ytimg.com/vi/" + id + "/mqdefault.jpg").openConnection();
-        conn.setInstanceFollowRedirects(false);
-        conn.setConnectTimeout(5000); conn.setReadTimeout(5000);
+        File legacy = new File(dir, id + ".jpg");
+        boolean cached = legacy.isFile();
+        if (cached) {
+            android.net.ConnectivityManager network = getSystemService(android.net.ConnectivityManager.class);
+            if (network == null || network.getActiveNetwork() == null) return new FileInputStream(legacy);
+        }
+        if (!thumbnailSlots.tryAcquire(cached ? 2 : 5, java.util.concurrent.TimeUnit.SECONDS)) {
+            if (file.isFile()) return new FileInputStream(file);
+            if (cached) return new FileInputStream(legacy);
+            throw new IOException("Busy fetching thumbnails");
+        }
         try {
-            if (conn.getResponseCode() != 200) throw new IOException("No thumbnail");
+            if (file.isFile()) return new FileInputStream(file);
+            byte[] bytes = fetchThumbnail(id, "maxresdefault");
+            if (bytes == null) {
+                // A missing HD image is common on older videos. Remember the fallback once.
+                if (cached) return new FileInputStream(legacy.renameTo(file) ? file : legacy);
+                bytes = fetchThumbnail(id, "mqdefault");
+                if (bytes == null) throw new IOException("No thumbnail");
+            }
+            File tmp = File.createTempFile("thumb-", ".tmp", dir);
+            try {
+                try (OutputStream stream = new FileOutputStream(tmp)) { stream.write(bytes); }
+                if (tmp.renameTo(file) && cached) legacy.delete();
+            } finally { tmp.delete(); }
+            return new ByteArrayInputStream(bytes);
+        } catch (IOException unavailable) {
+            if (file.isFile()) return new FileInputStream(file);
+            if (cached) return new FileInputStream(legacy);
+            throw unavailable;
+        } finally { thumbnailSlots.release(); }
+    }
+
+    private byte[] fetchThumbnail(String id, String size) throws IOException {
+        javax.net.ssl.HttpsURLConnection conn = (javax.net.ssl.HttpsURLConnection)
+            new java.net.URL("https://i.ytimg.com/vi/" + id + "/" + size + ".jpg").openConnection();
+        conn.setInstanceFollowRedirects(false);
+        conn.setConnectTimeout(3000); conn.setReadTimeout(3000);
+        long deadline = SystemClock.elapsedRealtime() + 6000;
+        try {
+            int status = conn.getResponseCode();
+            if (status == 404) return null;
+            if (status != 200) throw new IOException("No thumbnail");
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             try (InputStream in=conn.getInputStream()) {
                 byte[] buffer=new byte[8192]; int n;
                 while ((n=in.read(buffer))!=-1) {
-                    if (out.size()+n>256*1024) throw new IOException("Thumbnail too large");
+                    if (SystemClock.elapsedRealtime() > deadline) throw new IOException("Thumbnail timed out");
+                    if (out.size()+n>512*1024) return null;
                     out.write(buffer,0,n);
                 }
             }
             byte[] bytes=out.toByteArray();
-            if (bytes.length < 3 || (bytes[0]&255)!=255 || (bytes[1]&255)!=216) throw new IOException("Not JPEG");
-            File tmp=File.createTempFile("thumb-", ".tmp",dir);
-            try {
-                try (OutputStream stream=new FileOutputStream(tmp)) { stream.write(bytes); }
-                tmp.renameTo(file);
-            } finally { tmp.delete(); }
-            return new ByteArrayInputStream(bytes);
+            if (bytes.length < 4 || (bytes[0]&255)!=255 || (bytes[1]&255)!=216) return null;
+            if ((bytes[bytes.length-2]&255)!=255 || (bytes[bytes.length-1]&255)!=217)
+                throw new EOFException("Truncated thumbnail");
+            android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+            if (bounds.outWidth < 320 || bounds.outHeight < 180 || bounds.outWidth > 1920 || bounds.outHeight > 1080)
+                return null;
+            return bytes;
         } finally { conn.disconnect(); }
     }
 
@@ -234,12 +282,36 @@ public final class LuTubeActivity extends Activity {
         }
     }
 
+    private void updateApp() {
+        if (!visible || !hasWindowFocus() || cinema != null) return;
+        if (!"org.ld0.lutube".equals(getPackageName())) {
+            if (getCallingActivity() != null) {
+                setResult(RESULT_FIRST_USER);
+                finish();
+            } else {
+                Toast.makeText(this, "Open Ancestral to update this copy.", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        // The packaged catalog can request a check, never supply a URL or a build.
+        if (installed != null) {
+            long code = Build.VERSION.SDK_INT >= 28 ? installed.getLongVersionCode() : installed.versionCode;
+            Uri url = Uri.parse("https://ld0.org/yhwh/android/mobile/update/lutube/" + code);
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE));
+                return;
+            } catch (ActivityNotFoundException | SecurityException ignored) {}
+        }
+        Toast.makeText(this, "Couldn’t check for updates. Make sure a browser is enabled.", Toast.LENGTH_LONG).show();
+    }
+
     private void handle(JSONObject payload) {
         if (isFinishing() || isDestroyed() || shelf == null || !HOME.equals(shelf.getUrl())) return;
         String action = payload.optString("action");
         String id = payload.optString("id");
         switch (action) {
             case "state": sendState(); return;
+            case "update": updateApp(); return;
             case "maxVolume":
                 if (setMaxVolume(this, payload.optString("text")) && speech != null) speech.stop();
                 sendState();
@@ -327,7 +399,10 @@ public final class LuTubeActivity extends Activity {
     private void sendState() {
         if (shelf == null || isDestroyed()) return;
         JSONObject state = LuTubeService.snapshot(this);
-        try { state.put("maxVolume", maxVolume(this)); }
+        try {
+            state.put("maxVolume", maxVolume(this));
+            if (installed != null) state.put("appVersion", installed.versionName);
+        }
         catch (org.json.JSONException impossible) { throw new AssertionError(impossible); }
         shelf.evaluateJavascript("window.luState&&window.luState(" + state + ")", null);
     }

@@ -4,8 +4,8 @@
 set -euo pipefail
 output=$(realpath -m "${1:?output.apk}")
 backend=$(realpath "${2:?path to native/ytdl}")
-code=${3:-6}
-version=${4:-1.4.0}
+code=${3:-7}
+version=${4:-1.5.0}
 [[ "$code" =~ ^[1-9][0-9]*$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 cd "$(dirname "$0")/../.."
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
