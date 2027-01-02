@@ -1,7 +1,11 @@
 {
-  "version": "0.328.0",
-  "summary": "Try Daddy, Mommy and Ramya voices in ABC House and LuTube. Import your family clips in Settings or Grown-ups. Luna’s hair is dark brown.",
+  "version": "0.328.1",
+  "summary": "Load ABC House family voices on Apple devices and Linux too. Open the gear to try Daddy, Mommy and Ramya.",
   "history": [
+    {
+      "version": "0.328.0",
+      "summary": "Try Daddy, Mommy and Ramya voices in ABC House and LuTube. Import your family clips in Settings or Grown-ups. Luna’s hair is dark brown."
+    },
     {
       "version": "0.327.0",
       "summary": "Search saved LuTube videos by title or channel. Turn on Normalize volume in Grown-ups to soften louder videos within your volume limit."
