@@ -19,7 +19,6 @@ import java.io.*;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -57,7 +56,7 @@ public final class LuTubeActivity extends Activity {
         @Override public void onReceive(Context c, Intent event) {
             if (!visible || event.getData() == null
                     || !LuTubeProvider.peer(c).equals(event.getData().getSchemeSpecificPart())) return;
-            LuTubeService.replacePeer(c, Collections.emptySet());
+            LuTubeService.replacePeer(Collections.emptyMap());
             observePeer();
             reconcile();
             names(false);
@@ -86,7 +85,7 @@ public final class LuTubeActivity extends Activity {
                 if ("GET".equals(request.getMethod()) && !request.isForMainFrame() &&
                     url.matches("https://appassets[.]androidplatform[.]net/lutube/thumb-[A-Za-z0-9_-]{11}[.]jpg")) {
                     String id=url.substring(url.length()-15,url.length()-4);
-                    if (thumbnailIDs.contains(id) || LuTubeService.catalog(LuTubeActivity.this).containsKey(id)) {
+                    if (thumbnailIDs.contains(id) || LuTubeService.playable(LuTubeActivity.this, id)) {
                         try { return new WebResourceResponse("image/jpeg", null, thumbnail(id)); }
                         catch (Exception ignored) {}
                     }
@@ -241,6 +240,10 @@ public final class LuTubeActivity extends Activity {
         String id = payload.optString("id");
         switch (action) {
             case "state": sendState(); return;
+            case "maxVolume":
+                if (setMaxVolume(this, payload.optString("text")) && speech != null) speech.stop();
+                sendState();
+                return;
             case "cleanNames": names(true); return;
             case "search": search(payload.optString("text"),false); return;
             case "channel": search(payload.optString("text"),true); return;
@@ -265,7 +268,7 @@ public final class LuTubeActivity extends Activity {
                 sendState();
                 return;
         }
-        if (!LuTubeService.catalog(this).containsKey(id)) return;
+        if (!LuTubeService.playable(this, id)) return;
         if ("import".equals(action)) {
             if (importID != null || LuTubeService.saved(this,id) != null) return;
             importID = id;
@@ -303,9 +306,30 @@ public final class LuTubeActivity extends Activity {
         }
     }
 
+    private static int clampVolume(int percent) { return Math.max(0, Math.min(100, percent)); }
+
+    static int maxVolume(Context c) {
+        return clampVolume(LuTubeService.prefs(c).getInt("maxVolume", 100));
+    }
+
+    // Signal a decrease so an in-progress utterance at the old gain stops.
+    static boolean setMaxVolume(Context c, String text) {
+        final int percent;
+        try { percent = clampVolume(Integer.parseInt(text)); }
+        catch (NumberFormatException invalid) { return false; }
+        int previous = maxVolume(c);
+        if (percent != previous) LuTubeService.prefs(c).edit().putInt("maxVolume", percent).apply();
+        return percent < previous;
+    }
+
+    static float volumeGain(int percent) { return clampVolume(percent) / 100f; }
+
     private void sendState() {
-        if (shelf != null && !isDestroyed())
-            shelf.evaluateJavascript("window.luState&&window.luState(" + LuTubeService.snapshot(this) + ")", null);
+        if (shelf == null || isDestroyed()) return;
+        JSONObject state = LuTubeService.snapshot(this);
+        try { state.put("maxVolume", maxVolume(this)); }
+        catch (org.json.JSONException impossible) { throw new AssertionError(impossible); }
+        shelf.evaluateJavascript("window.luState&&window.luState(" + state + ")", null);
     }
 
     private void message(String text) {
@@ -339,6 +363,8 @@ public final class LuTubeActivity extends Activity {
 
     private void speak(String text) {
         if (text == null || text.isEmpty() || text.length() > 350 || cinema != null) return;
+        int percent = maxVolume(this);
+        if (percent == 0) { utterance = null; return; }
         utterance = text;
         if (speech == null) {
             speech = new TextToSpeech(this, status -> root.post(() -> {
@@ -348,7 +374,9 @@ public final class LuTubeActivity extends Activity {
                 if (utterance != null) speak(utterance);
             }));
         } else if (voiceReady) {
-            speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "LuTube");
+            Bundle params = new Bundle();
+            params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volumeGain(percent));
+            speech.speak(text, TextToSpeech.QUEUE_FLUSH, params, "LuTube");
             utterance = null;
         }
     }
@@ -387,6 +415,8 @@ public final class LuTubeActivity extends Activity {
         });
         movie.setOnPreparedListener(player -> {
             if (video == movie) {
+                float gain = volumeGain(maxVolume(this));
+                player.setVolume(gain, gain);
                 if (resumeAt > 0) movie.seekTo(resumeAt);
                 movie.start();
             }
@@ -444,9 +474,9 @@ public final class LuTubeActivity extends Activity {
         if (!visible) return;
         int token = ++generation;
         validation.execute(() -> {
-            Set<String> ids = LuTubeProvider.scan(this);
+            Map<String,JSONObject> saved = LuTubeProvider.scan(this);
             runOnUiThread(() -> {
-                if (visible && generation == token && !isDestroyed()) LuTubeService.replacePeer(this, ids);
+                if (visible && generation == token && !isDestroyed()) LuTubeService.replacePeer(saved);
             });
         });
     }
@@ -472,7 +502,10 @@ public final class LuTubeActivity extends Activity {
 
     private void watch(String id) {
         String page;
-        try { page = LuTubeService.asset(this, "player.html").replace("__VIDEO_ID__", id); }
+        try {
+            page = LuTubeService.asset(this, "player.html").replace("__VIDEO_ID__", id)
+                .replace("__MAX_VOLUME__", Integer.toString(maxVolume(this)));
+        }
         catch (IOException absent) { message("The online player isn’t available."); return; }
         prepare();
         WebView player = stream = view();
@@ -536,7 +569,7 @@ public final class LuTubeActivity extends Activity {
         LuTubeService.observer = refresh;
         LuTubeService.namesObserver = refreshNames;
         LuTubeService.legacyNames = -1;
-        LuTubeService.replacePeer(this, Collections.emptySet());
+        LuTubeService.replacePeer(Collections.emptyMap());
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_PACKAGE_ADDED);
         filter.addAction(Intent.ACTION_PACKAGE_REMOVED);

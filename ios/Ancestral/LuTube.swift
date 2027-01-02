@@ -233,6 +233,16 @@ private enum LuShelf {
                 let url = access.folder.appendingPathComponent(row.name)
                 found[row.id] = try? await inspect(url,bookmark:grant,cached:previous[row.id],digest:row.digest)
             }
+            // A Files provider may hide the folder index. Recover only this
+            // app's known movies in their recorded folder. Bypass the metadata
+            // cache so a matching title, size and date cannot substitute a file.
+            for (key, prior) in previous where prior.bookmark == grant && found[key] == nil {
+                if Task.isCancelled { return [:] }
+                guard id == nil || key == id, LuCatalog.ids.contains(key), LuIndex.safeName(prior.name),
+                      let digest = prior.digest, digest.count == 64 else { continue }
+                let url = access.folder.appendingPathComponent(prior.name)
+                found[key] = try? await inspect(url,bookmark:grant,digest:digest)
+            }
         }
         return found
     }
@@ -522,7 +532,7 @@ private final class LuDownloads {
         }
     }
 
-    private func emit() {
+    fileprivate func emit() {
         screen?.render(items:items,folder:store.label,customFolder:store.bookmark != nil,
                        legacyNames:cleaning ? 0 : legacy.count, queue:store.pending.map(\.id))
     }
@@ -635,6 +645,13 @@ private final class LuMessages: NSObject, WKScriptMessageHandler {
 final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocumentPickerDelegate {
     private let downloads = LuDownloads.shared
     private let voice = AVSpeechSynthesizer()
+    // A local playback gain, independent of the device volume and other apps.
+    private static let volumeKey = "lutube.maxVolume"
+    private var maxVolume: Int {
+        let stored = UserDefaults.standard.object(forKey:Self.volumeKey) as? Int
+        return min(100,max(0,stored ?? 100))
+    }
+    private var volumeObservation: NSKeyValueObservation?
     private var catalog: WKWebView!
     private var remote: WKWebView?
     private var player: AVPlayerViewController?
@@ -713,7 +730,7 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
 
     fileprivate func render(items: [String:[String:Any]], folder: String, customFolder: Bool, legacyNames: Int, queue: [String]) {
         let data: [String:Any] = ["folder":folder,"items":items,"embedded":embedded,"queue":queue,
-            "platform":"ios","customFolder":customFolder,"legacyNames":legacyNames,
+            "platform":"ios","customFolder":customFolder,"legacyNames":legacyNames,"maxVolume":maxVolume,
             "uiPreferences":UserDefaults.standard.string(forKey:"lutube-ui-preferences") ?? ""]
         catalog.callAsyncJavaScript("window.luState?.(state)",arguments:["state":data],in:nil,in:.page,completionHandler:nil)
     }
@@ -732,12 +749,19 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
         case "close":
             voice.stopSpeaking(at:.immediate)
             if embedded { dismiss(animated:true) }
+        case "maxVolume":
+            guard let text = request["text"] as? String, let percent = Int(text),
+                  (0...100).contains(percent) else { return }
+            if percent < maxVolume { voice.stopSpeaking(at:.immediate) }
+            UserDefaults.standard.set(percent,forKey:Self.volumeKey)
+            downloads.emit()
         case "speak":
-            guard let text = request["text"] as? String, text.count <= 240 else { return }
+            guard let text = request["text"] as? String, text.count <= 240, maxVolume > 0 else { return }
             voice.stopSpeaking(at:.immediate)
             let line = AVSpeechUtterance(string:text)
             line.voice = AVSpeechSynthesisVoice(language:"en-US")
             line.rate = 0.46
+            line.volume = Float(maxVolume) / 100
             voice.speak(line)
         case "import" where downloads.canSave(id):
             importingID = id
@@ -792,7 +816,19 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
         location = access
         let movie = AVPlayerItem(url:url)
         let sheet = AVPlayerViewController()
-        sheet.player = AVPlayer(playerItem:movie)
+        let playback = AVPlayer(playerItem:movie)
+        let ceiling = Float(maxVolume) / 100
+        playback.allowsExternalPlayback = ceiling == 1
+        playback.volume = ceiling
+        playback.isMuted = ceiling == 0
+        // A player control may turn the volume down. Never raise it to the cap.
+        volumeObservation = playback.observe(\.volume,options:[.new]) { player, change in
+            guard let value = change.newValue, value > ceiling else { return }
+            Task { @MainActor [weak player] in
+                if let player, player.volume > ceiling { player.volume = ceiling }
+            }
+        }
+        sheet.player = playback
         sheet.allowsPictureInPicturePlayback = false
         sheet.modalPresentationStyle = .fullScreen
         player = sheet
@@ -809,6 +845,8 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
 
     private func finishedMovie() {
         player?.player?.pause()
+        volumeObservation?.invalidate()
+        volumeObservation = nil
         player?.player = nil
         player = nil
         location = nil
@@ -826,6 +864,7 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.allowsInlineMediaPlayback = true
+        config.allowsAirPlayForMediaPlayback = maxVolume == 100
         config.allowsPictureInPictureMediaPlayback = false
         config.mediaTypesRequiringUserActionForPlayback = []
         let web = WKWebView(frame:.zero,configuration:config)
@@ -833,7 +872,9 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
         remote = web
         catalog.isHidden = true
         attach(web)
-        web.loadHTMLString(template.replacingOccurrences(of:"__VIDEO_ID__",with:id),baseURL:URL(string:identity))
+        let page = template.replacingOccurrences(of:"__VIDEO_ID__",with:id)
+            .replacingOccurrences(of:"__MAX_VOLUME__",with:String(maxVolume))
+        web.loadHTMLString(page,baseURL:URL(string:identity))
     }
 
     private func endStream(error: Bool) {

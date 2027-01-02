@@ -18,10 +18,12 @@ import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-/** Only catalog IDs, filename cleanup counts and read-only descriptors
+/** Only saved catalog entries, filename cleanup counts and read-only descriptors
  * cross the boundary. MediaStore and SAF grants stay with the writer. */
 public final class LuTubeProvider extends ContentProvider {
     private static final String STANDALONE = "org.ld0.lutube";
@@ -104,7 +106,6 @@ public final class LuTubeProvider extends ContentProvider {
 
     private ParcelFileDescriptor openOwn(String id) throws FileNotFoundException {
         Context c = getContext();
-        if (!LuTubeService.catalog(c).containsKey(id)) throw new FileNotFoundException();
         Uri source = LuTubeService.own(c, id);
         if (source == null || isLibrary(source)) throw new FileNotFoundException();
         ParcelFileDescriptor file = c.getContentResolver().openFileDescriptor(source, "r");
@@ -124,6 +125,7 @@ public final class LuTubeProvider extends ContentProvider {
             throw new FileNotFoundException();
         long identity = Binder.clearCallingIdentity();
         try {
+            if (!LuTubeService.catalog(getContext()).containsKey(id)) throw new FileNotFoundException();
             return openOwn(id);
         } catch (RuntimeException unavailable) {
             throw new FileNotFoundException();
@@ -136,13 +138,25 @@ public final class LuTubeProvider extends ContentProvider {
         if (!videos(c.getPackageName()).equals(uri) || selection != null || args != null || sort != null
                 || (projection != null && (projection.length != 1 || !"id".equals(projection[0]))))
             throw new IllegalArgumentException("Expected the LuTube catalog");
-        MatrixCursor result = new MatrixCursor(new String[]{"id"});
+        // Older paired apps explicitly request just the ID column.
+        MatrixCursor result = new MatrixCursor(projection != null ? projection :
+            new String[]{"id", "title", "channel", "individual"});
         long identity = Binder.clearCallingIdentity();
         try {
+            Map<String,JSONObject> extras = new LinkedHashMap<>();
+            JSONArray approved = LuTubeService.additions(c);
+            for (int i = 0; i < approved.length(); i++) {
+                JSONObject row = approved.optJSONObject(i);
+                if (row != null) extras.put(row.optString("id"), row);
+            }
             for (String id : LuTubeService.catalog(c).keySet()) {
                 if (LuTubeService.own(c, id) == null) continue;
                 try (ParcelFileDescriptor file = openOwn(id)) {
-                    result.addRow(new Object[]{id});
+                    JSONObject row = extras.get(id);
+                    if (projection != null) result.addRow(new Object[]{id});
+                    else if (row == null) result.addRow(new Object[]{id, null, null, null});
+                    else result.addRow(new Object[]{id, row.optString("title"), row.optString("channel"),
+                        row.optBoolean("individual", true) ? 1 : 0});
                 } catch (IOException | RuntimeException unavailable) { /* Missing file or revoked grant. */ }
             }
             return result;
@@ -158,20 +172,28 @@ public final class LuTubeProvider extends ContentProvider {
 
     // Only use these from worker threads. Absence, an older app, a stopped
     // provider or a failed identity check is an empty remote shelf.
-    static Set<String> scan(Context c) {
-        if (!trusted(c, -1)) return Collections.emptySet();
-        Set<String> ids = new HashSet<>();
-        try (Cursor cursor = c.getContentResolver().query(peerVideos(c), new String[]{"id"}, null, null, null)) {
+    static Map<String,JSONObject> scan(Context c) {
+        if (!trusted(c, -1)) return Collections.emptyMap();
+        Map<String,JSONObject> saved = new LinkedHashMap<>();
+        Map<String,String> local = LuTubeService.catalog(c);
+        try (Cursor cursor = c.getContentResolver().query(peerVideos(c), null, null, null, null)) {
             if (cursor != null) while (cursor.moveToNext()) {
                 String id = cursor.getString(0);
-                if (LuTubeService.catalog(c).containsKey(id)) ids.add(id);
+                if (local.containsKey(id)) saved.put(id, null);
+                else if (cursor.getColumnCount() == 4 && !cursor.isNull(1)
+                        && id != null && id.matches("[A-Za-z0-9_-]{11}")) {
+                    String title = cursor.getString(1), channel = cursor.getString(2);
+                    if (title.isEmpty() || title.length() > 300 || channel == null || channel.length() > 200) continue;
+                    saved.put(id, new JSONObject().put("id", id).put("title", title)
+                        .put("channel", channel).put("individual", cursor.getInt(3) != 0));
+                }
             }
-            return ids;
-        } catch (RuntimeException unavailable) { return Collections.emptySet(); }
+            return saved;
+        } catch (RuntimeException | org.json.JSONException unavailable) { return Collections.emptyMap(); }
     }
 
     static boolean available(Context c, String id) {
-        if (!LuTubeService.catalog(c).containsKey(id) || !trusted(c, -1)) return false;
+        if (!LuTubeService.playable(c, id) || !trusted(c, -1)) return false;
         try (ParcelFileDescriptor file = c.getContentResolver().openFileDescriptor(remote(c, id), "r")) {
             return file != null && file.getStatSize() != 0;
         } catch (IOException | RuntimeException unavailable) { return false; }

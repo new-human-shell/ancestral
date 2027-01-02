@@ -60,16 +60,114 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.evaluate("luEnd()")
     assert p.locator('dialog').is_visible()
     p.click('#dismiss')
-    p.click('#settings')
-    lookup=dict(zip('бвгдзилнпрсуфэ','BVGDZILNPRSUFE'))
-    letter=p.inner_text('.adult-letter')
-    p.fill('.adult-answer',lookup[letter].lower())
-    p.get_by_role('button',name='OK',exact=True).click()
-    p.get_by_role('button',name='I know numbers').click()
+    def button(name):
+        return p.get_by_role('button', name=name, exact=True)
+
+    def ask(draw=0):
+        # Reuse the same random draw to catch an accidental repeated question.
+        p.evaluate('n=>{window.realRandom=Math.random; Math.random=()=>n}', draw)
+        try:
+            p.click('#settings')
+        finally:
+            p.evaluate('Math.random=window.realRandom')
+
+    def choices(count, correct):
+        options = p.locator('.answer-choices button').all_text_contents()
+        assert len(options) == len(set(options)) == count and correct in options, options
+        return options
+
+    def question():
+        match = re.search(r'(\d+)\s*\+\s*(\d+)', p.inner_text('#content'))
+        assert match, p.inner_text('#content')
+        return tuple(map(int, match.groups()))
+
+    def type_answer(value):
+        p.fill('.adult-answer', str(value))
+        button('OK').click()
+
+    def settings():
+        p.click('#settings')
+        type_answer(sum(question()))
+        return p.inner_text('#content')
+
+    # Force the first glyph to exercise the two-character transliteration.
+    ask()
+    assert p.inner_text('.adult-letter') == 'ш'
+    letters = choices(5, 'SH')
+    button(next(s for s in letters if s != 'SH')).click()
+    assert p.inner_text('.adult-letter') == 'ш' and p.inner_text('.proof-feedback').strip()
+    assert button('Close').is_visible()
+    button('SH').click()
+    controls = p.locator('#content button').all_text_contents()
+    assert controls.index('I know letters') < controls.index('I know numbers')
+    for name in ('I know letters', 'Multiple choice'):
+        assert button(name).get_attribute('aria-pressed') == 'true'
+    for name in ('I know numbers', 'Free response'):
+        assert button(name).get_attribute('aria-pressed') == 'false'
+    assert p.locator('#choice-count option').all_text_contents() == [str(n) for n in range(2, 11)]
+    assert p.locator('#choice-count').input_value() == '5'
+    slider = p.locator('#max-volume')
+    assert [slider.get_attribute(k) for k in ('min', 'max')] == ['0', '100']
+    assert slider.input_value() == '100'
+    for value in ('50', '0', '100'):
+        slider.fill(value)
+        assert p.evaluate("calls.filter(c=>c.action==='maxVolume').at(-1)?.text") == value
+
+    # Both the question type and number of options survive closing and reloading.
+    button('I know numbers').click()
+    p.select_option('#choice-count', '2')
+    p.click('#dismiss')
+    p.reload()
+    ask()
+    answer = str(sum(question()))
+    choices(2, answer)
+    button(answer).click()
+    assert button('I know numbers').get_attribute('aria-pressed') == 'true'
+    p.select_option('#choice-count', '10')
+    p.click('#dismiss')
+    ask()
+    previous = question()
+    choices(10, str(sum(previous)))
+    button('Close').click()
+    ask()
+    assert question() != previous and sum(question()) != sum(previous)
+    button(str(sum(question()))).click()
+    button('I know letters').click()
+    alphabet = dict(zip('шжДфЭЧЦЮЯП', 'SH ZH D F E CH TS YU YA P'.split()))
+    # After the first draw, the previous glyph is excluded, leaving nine.
+    # Walk all ten prompts and submit the corresponding answer in each case.
+    for i, (glyph, correct) in enumerate(alphabet.items()):
+        p.click('#dismiss')
+        ask((i - 0.5) / 9 if i else 0)
+        assert p.inner_text('.adult-letter') == glyph
+        assert set(choices(10, correct)) == set(alphabet.values())
+        button(correct).click()
+        assert button('I know letters').get_attribute('aria-pressed') == 'true'
+    p.select_option('#choice-count', '5')
+    assert p.locator('#choice-count').input_value() == '5'
+    button('Free response').click()
+    assert p.locator('#choice-count').is_hidden()
+    p.click('#dismiss')
+    p.reload()
+    ask()
+    assert p.inner_text('.adult-letter') == 'ш'
+    assert p.locator('.answer-choices button').count() == 0
+    type_answer('SH')
+    assert button('Free response').get_attribute('aria-pressed') == 'true'
+    p.click('#dismiss')
+    ask()
+    assert p.inner_text('.adult-letter') == 'ж'
+    type_answer('zh')
+    button('I know numbers').click()
     p.click('#dismiss')
     p.click('#settings')
-    a,b = map(int,re.findall(r'\d+',p.inner_text('#content p')))
-    p.get_by_role('button', name=str(a+b),exact=True).click()
+    previous = question()
+    type_answer(sum(previous)+1)
+    assert question() == previous and p.inner_text('.proof-feedback').strip()
+    assert button('Close').is_visible()
+    type_answer(sum(previous))
+    assert button('I know numbers').get_attribute('aria-pressed') == 'true'
+    assert button('Free response').get_attribute('aria-pressed') == 'true'
     assert 'share saved videos automatically' in p.inner_text('#content')
     p.get_by_text('Add an MP4',exact=True).click()
     p.locator('.choices button').first.click()
@@ -87,11 +185,6 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert p.locator('article').count() == 2
     p.locator('article .watch').first.click()
     assert p.evaluate("calls.at(-1).action==='play'&&calls.at(-1).id===LU_VIDEOS[0].id")
-    def settings():
-        p.click('#settings')
-        a,b = map(int,re.findall(r'\d+',p.inner_text('#content p')))
-        p.get_by_role('button', name=str(a+b),exact=True).click()
-        return p.inner_text('#content')
     assert '1 video from standalone LuTube' in settings()
     p.click('#dismiss')
     p.context.set_offline(False)
@@ -118,9 +211,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert p.evaluate("calls.filter(c=>c.action==='cleanNames').length") == 1
     p.click('#dismiss')
     p.evaluate("luState({platform:'android',searchAvailable:true})")
-    p.click('#settings')
-    a,b=map(int,re.findall(r'\d+',p.inner_text('#content p')))
-    p.get_by_role('button',name=str(a+b),exact=True).click()
+    settings()
     p.get_by_role('button',name='Search YouTube').click()
     p.fill('.search-input','sample')
     p.get_by_role('button',name='Search',exact=True).click()
@@ -135,4 +226,4 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.evaluate("""luState({additions:[{id:'abcdefghijk',title:'Sample video',channel:'Sample channel'}]})""")
     assert p.get_by_text('Sample video').first.is_visible()
     assert not errors and not external,(errors,external)
-print('PASS LuTube catalog, queue, retry, offline, import, return and responsive layouts')
+print('PASS LuTube catalog, queue, retry, adult questions, volume, offline, import, return and responsive layouts')

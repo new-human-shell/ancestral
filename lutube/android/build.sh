@@ -4,8 +4,8 @@
 set -euo pipefail
 output=$(realpath -m "${1:?output.apk}")
 backend=$(realpath "${2:?path to native/ytdl}")
-code=${3:-4}
-version=${4:-1.2.0}
+code=${3:-5}
+version=${4:-1.3.0}
 [[ "$code" =~ ^[1-9][0-9]*$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 cd "$(dirname "$0")/../.."
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
@@ -13,12 +13,13 @@ platform=${ANDROID_JAR:-"$sdk/platforms/android-35/android.jar"}
 tools=${BUILD_TOOLS:-"$sdk/build-tools/35.0.0"}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$(dirname "$output")" "$tmp"/{classes,dex,assets,res/mipmap-nodpi}
+mkdir -p "$(dirname "$output")" "$tmp"/{classes,dex,assets,res/mipmap-nodpi,res/mipmap-anydpi-v26}
 bash "$backend/build.sh" "$tmp/engine.apk"
 test -s app/src/main/assets/lutube/catalog.json
 test -s app/src/main/assets/lutube/player.html
 cp -R app/src/main/assets/lutube "$tmp/assets/"
 cp "$tmp/assets/lutube/icon.png" "$tmp/res/mipmap-nodpi/lutube.png"
+cp lutube/android/lutube_adaptive.xml "$tmp/res/mipmap-anydpi-v26/"
 sed -E "s/versionCode=\"[0-9]+\"/versionCode=\"$code\"/;s/versionName=\"[0-9.]+\"/versionName=\"$version\"/" \
     lutube/android/AndroidManifest.xml > "$tmp/AndroidManifest.xml"
 "$tools/aapt2" compile --dir "$tmp/res" -o "$tmp/res.zip"

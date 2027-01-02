@@ -1,7 +1,11 @@
 {
-  "version": "0.323.0",
-  "summary": "Follow each LuTube download, add YouTube picks in Grown-ups on Android, move Luna’s friends, and choose ABC House alphabets and quiz order.",
+  "version": "0.324.0",
+  "summary": "Pick letters or numbers and set max volume in LuTube’s Grown-ups settings.",
   "history": [
+    {
+      "version": "0.323.0",
+      "summary": "Follow each LuTube download, add YouTube picks in Grown-ups on Android, move Luna’s friends, and choose ABC House alphabets and quiz order."
+    },
     {
       "version": "0.322.1",
       "summary": "Luna’s tablet, buttons and dialogue now use the correct spelling, LuTube."

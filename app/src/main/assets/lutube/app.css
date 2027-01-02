@@ -132,10 +132,29 @@ dialog .face svg{width:100%;height:95%}
 .adult-letter{font:700 100px/1.2 system-ui;margin:8px}
 .adult-answer,.search-input{width:100%;padding:13px;border:2px solid #d7d3ed;border-radius:14px;font:inherit;color:inherit;background:#fff}
 .adult-answer{max-width:240px;text-align:center}
-.selected-proof,.search-tabs [aria-pressed=true]{background:var(--ink)!important;color:white}
+.proof-options [aria-pressed=true],.search-tabs [aria-pressed=true]{background:var(--ink)!important;color:white}
 .search-results{text-align:left;margin:10px 0}
 .search-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #e5e1f6}
 .result-thumb{width:32%;aspect-ratio:16/9;background:#e5e1f6;border-radius:12px;flex:none}
 .search-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .search-row small{display:block;color:#72668f;margin:4px 0}
 .search-row button{font-size:14px;padding:6px 10px;min-height:40px}
+.volume-settings{background:#f4f2ff;border-radius:20px;padding:14px 18px;line-height:1.25}
+.setting-line,.volume-scale{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.volume-settings output{font-size:21px;color:var(--blue);font-variant-numeric:tabular-nums}
+#max-volume{display:block;width:100%;margin:0;height:44px;accent-color:var(--blue);cursor:pointer;touch-action:pan-y}
+.volume-scale{margin:-5px 2px 8px;color:#615983;font-size:14px}
+.volume-scale span{flex:1}
+.volume-scale span:first-child{text-align:left}
+.volume-scale span:last-child{text-align:right}
+.volume-settings small{color:#544c75;display:block}
+.proof-settings{margin:18px 0 12px;padding-bottom:12px;border-bottom:1px solid #e5e1f7}
+.proof-settings:last-child{margin-bottom:0;border:0;padding-bottom:0}
+.proof-settings h3{font-size:18px;margin:0 0 8px}
+.proof-options{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}
+dialog .proof-options button:not(.round){margin:0;padding:7px 5px;line-height:1.15;font-size:clamp(14px,3.8vw,17px);border-radius:15px}
+.proof-settings .setting-line{padding:3px 6px 0;font-size:16px}
+#choice-count{font:inherit;color:var(--blue);background:#f4f2ff;border:1px solid #d7d3ed;border-radius:12px;padding:7px 12px;min-width:76px;min-height:44px}
+.answer-choices{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;max-width:400px;margin:0 auto}
+dialog .answer-choices button:not(.round){min-height:54px;width:clamp(48px,14vw,70px);margin:0;padding:5px;font-size:21px;border-radius:16px;color:var(--blue)}
+.proof-feedback:not(:empty){margin-top:14px;color:#ad1e4c}

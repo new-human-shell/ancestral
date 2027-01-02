@@ -23,7 +23,9 @@ public final class LuTubeService extends Service {
     private static Map<String,String> videos;
     // Ephemeral and separate from the writer's private saved: records. Never
     // persist a peer descriptor or publish it back through the provider.
-    private static final Set<String> peerReady = new HashSet<>();
+    // Null values mean the ID is already in our local catalog. Publish a new
+    // snapshot on each change so thumbnail and playback workers can read it.
+    private static volatile Map<String,JSONObject> peerReady = Collections.emptyMap();
     private static final Map<String,JSONObject> transientState = new HashMap<>();
     static Runnable observer; // main-thread only, detached with the activity
     static Runnable namesObserver;
@@ -127,30 +129,39 @@ public final class LuTubeService extends Service {
         return LuTubeProvider.isLibrary(local) ? null : local;
     }
 
-    static Uri saved(Context c, String id) {
-        if (!catalog(c).containsKey(id)) return null;
-        Uri local = own(c, id);
-        return local != null || !peerReady.contains(id) ? local : LuTubeProvider.remote(c, id);
+    static boolean playable(Context c, String id) {
+        return peerReady.containsKey(id) || catalog(c).containsKey(id);
     }
 
-    static void replacePeer(Context c, Set<String> ids) {
-        peerReady.clear();
-        for (String id : ids) if (catalog(c).containsKey(id)) peerReady.add(id);
+    static Uri saved(Context c, String id) {
+        Uri local = catalog(c).containsKey(id) ? own(c, id) : null;
+        return local != null || !peerReady.containsKey(id) ? local : LuTubeProvider.remote(c, id);
+    }
+
+    static void replacePeer(Map<String,JSONObject> saved) {
+        peerReady = saved;
         changed();
     }
 
     static void forgetPeer(String id) {
-        peerReady.remove(id);
-        changed();
+        Map<String,JSONObject> saved = new LinkedHashMap<>(peerReady);
+        saved.remove(id);
+        replacePeer(saved);
     }
 
     static JSONObject snapshot(Context c) {
         Map<String,JSONObject> rows = new HashMap<>(transientState);
         SharedPreferences p = prefs(c);
         for (String id : pending(p)) if (!rows.containsKey(id)) rows.put(id, item("queued", 0, null));
-        for (String id : catalog(c).keySet()) {
+        Map<String,String> local = catalog(c);
+        JSONArray extra = additions(c);
+        for (Map.Entry<String,JSONObject> entry : peerReady.entrySet()) {
+            String id = entry.getKey();
+            if (!local.containsKey(id) && entry.getValue() != null) extra.put(entry.getValue());
+            rows.put(id, item("ready", 100, null, true));
+        }
+        for (String id : local.keySet()) {
             if (own(c, id) != null) rows.put(id, item("ready", 100, null));
-            else if (peerReady.contains(id)) rows.put(id, item("ready", 100, null, true));
         }
         Map<String,Object> result = new HashMap<>();
         result.put("folder", p.getString("folderName", "Movies/LuTube"));
@@ -158,7 +169,7 @@ public final class LuTubeService extends Service {
         result.put("legacyNames", legacyNames);
         result.put("items", new JSONObject(rows));
         result.put("queue", new JSONArray(pending(p)));
-        result.put("additions", additions(c));
+        result.put("additions", extra);
         result.put("uiPreferences", p.getString("uiPreferences", ""));
         result.put("searchAvailable", Build.VERSION.SDK_INT >= 29 && Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a"));
         return new JSONObject(result);
@@ -390,7 +401,9 @@ public final class LuTubeService extends Service {
             SharedPreferences.Editor edit = p.edit().putString("pending", android.text.TextUtils.join(",", order))
                 .remove("dest:" + id).remove("local:" + id);
             if (shared) {
-                peerReady.add(id);
+                Map<String,JSONObject> updated = new LinkedHashMap<>(peerReady);
+                updated.put(id, null);
+                peerReady = updated;
                 transientState.remove(id);
             } else if (uri != null) {
                 edit.putString("saved:" + id, uri.toString());

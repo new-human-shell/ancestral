@@ -34,18 +34,23 @@
   const groups = ()=>['All channels',...channels(),special];
   const byGroup = (v,g) => !g || (g===special ? v.individual : v.channel===g&&!v.individual);
   const pretty = s=>s.replace(/ - (?:Official Channel|Kids Songs|English Songs For Kids|Toddler Learning Videos)$/,'');
-  const state = {items:{},folder:'Movies/LuTube'};
+  const state = {items:{},folder:'Movies/LuTube',maxVolume:100};
   let tab='all', group='', toastTimeout, nextFriend=3, currentView='', loading=true;
-  let preferences={order:[3,0,1,2,4,5],proof:'letters'}, loadedPreferences=false;
+  const preferences={order:[3,0,1,2,4,5],proof:'letters',format:'choice',count:5};
+  let loadedPreferences=false;
   function readPreferences(raw){
     try{
       const p=JSON.parse(raw);
       if(Array.isArray(p.order)&&p.order.length===6&&new Set(p.order).size===6&&p.order.every(i=>Number.isInteger(i)&&i>=0&&i<6))preferences.order=p.order;
       if(['letters','numbers'].includes(p.proof))preferences.proof=p.proof;
+      if(['choice','free'].includes(p.format))preferences.format=p.format;
+      if(Number.isInteger(p.count)&&p.count>=2&&p.count<=10)preferences.count=p.count;
+      if(!native&&Number.isInteger(p.volume)&&p.volume>=0&&p.volume<=100)state.maxVolume=p.volume;
     }catch{}
   }
   try{readPreferences(localStorage.getItem('lu-preferences'));}catch{}
   function savePreferences(){
+    if(!native)preferences.volume=state.maxVolume;
     const raw=JSON.stringify(preferences);
     try{localStorage.setItem('lu-preferences',raw);}catch{}
     send('preferences','',raw);
@@ -64,7 +69,9 @@
     if(native)send('speak','',text);
     else if(window.speechSynthesis){
       speechSynthesis.cancel();
+      if(!state.maxVolume)return;
       const voice=new SpeechSynthesisUtterance(text);
+      voice.volume=state.maxVolume/100;
       voice.lang='en-US';voice.rate=.93;speechSynthesis.speak(voice);
     }
   }
@@ -104,8 +111,63 @@
     button.hidden=!(count>0);
     button.textContent='Clean up filenames ('+count+')';
   }
+  function volumeSettings(root){
+    const box=append(root,'section','',null,'volume-settings');
+    const line=append(box,'div','',null,'setting-line');
+    append(line,'label','Max volume').htmlFor='max-volume';
+    const value=append(line,'output','');
+    value.htmlFor.add('max-volume');
+    const slider=append(box,'input','');
+    slider.type='range';slider.id='max-volume';slider.min=0;slider.max=100;slider.step=1;
+    slider.value=state.maxVolume;
+    const scale=append(box,'div','',null,'volume-scale');
+    scale.setAttribute('aria-hidden','true');
+    for(const mark of [0,50,100])append(scale,'span',String(mark));
+    const hint=append(box,'small','');
+    slider.oninput=()=>{
+      value.value=slider.value+'%';
+      slider.setAttribute('aria-valuetext',value.value);
+      hint.textContent=slider.value==='0'?'Videos and voices are muted.':
+        'LuTube plays at up to '+value.value+' of device volume.';
+    };
+    slider.onchange=()=>{
+      state.maxVolume=slider.valueAsNumber;
+      if(native)send('maxVolume','',slider.value);
+      else{window.speechSynthesis?.cancel();savePreferences();}
+    };
+    slider.oninput();
+  }
+  function proofSettings(root){
+    const box=append(root,'section','',null,'proof-settings');
+    append(box,'h3','How to open Grown-ups');
+    function options(key,description,choices){
+      const row=append(box,'div','',null,'proof-options');
+      row.setAttribute('role','group');row.setAttribute('aria-label',description);
+      for(const [method,label] of choices){
+        const b=append(row,'button',label,()=>{
+          preferences[key]=method;savePreferences();
+          for(const option of row.children)option.setAttribute('aria-pressed',String(option===b));
+          countLine.hidden=preferences.format!=='choice';
+        });
+        b.setAttribute('aria-pressed',String(preferences[key]===method));
+      }
+    }
+    options('proof','Question',[['letters','I know letters'],['numbers','I know numbers']]);
+    options('format','Answer',[['choice','Multiple choice'],['free','Free response']]);
+    const countLine=append(box,'div','',null,'setting-line');
+    append(countLine,'label','Number of choices').htmlFor='choice-count';
+    const count=append(countLine,'select','');
+    count.id='choice-count';
+    for(let i=2;i<=10;i++)count.add(new Option(String(i),String(i)));
+    count.value=preferences.count;
+    count.onchange=()=>{preferences.count=Number(count.value);savePreferences();};
+    countLine.hidden=preferences.format!=='choice';
+  }
   function pickFolder(){
     const root=dialog('Grown-ups');
+    volumeSettings(root);
+    proofSettings(root);
+    if(!native)return;
     const clean=append(root,'button','',()=>{
       if(!(state.legacyNames>0))return;
       hide();
@@ -116,12 +178,6 @@
     updateCleanup();
     if(state.searchAvailable)append(root,'button','Search YouTube',searchSheet,'action');
     append(root,'button','Add an MP4',importList,'action');
-    append(root,'p','How to prove you’re an adult');
-    for(const [method,label] of [['letters','I know letters'],['numbers','I know numbers']]){
-      const b=append(root,'button',label,()=>{preferences.proof=method;savePreferences();pickFolder();});
-      b.setAttribute('aria-pressed',String(preferences.proof===method));
-      if(preferences.proof===method)b.classList.add('selected-proof');
-    }
     append(root,'p', 'New videos go to');
     append(root,'strong', state.folder);
     if(state.platform==='ios'){
@@ -157,29 +213,57 @@
     }
     if(!list.childElementCount)append(root,'p','All videos are saved or queued.');
   }
-  // Transliteration, not letter names. All have a single Latin equivalent.
-  const letters=[['б','B'],['в','V'],['г','G'],['д','D'],['з','Z'],['и','I'],['л','L'],['н','N'],['п','P'],['р','R'],['с','S'],['у','U'],['ф','F'],['э','E']];
+  // A glyph and its Latin transcription. Keep the answer with the question
+  // so typing and tapping always use exactly the same key.
+  // Case matters for the prompt. Avoid Latin lookalikes, especially у, р, с,
+  // н and в. Uppercase П also avoids the Latin n shape of lowercase п.
+  const letters=[['ш','SH'],['ж','ZH'],['Д','D'],['ф','F'],['Э','E'],
+    ['Ч','CH'],['Ц','TS'],['Ю','YU'],['Я','YA'],['П','P']];
+  const sums=[];
+  for(let a=11;a<=18;a++)for(let b=2;b<=8;b++)sums.push([a+' + '+b,String(a+b)]);
+  const lastAnswer={};
+  const randomIndex=size=>Math.floor(Math.random()*size);
+  function shuffle(list){
+    for(let i=list.length-1;i>0;i--){
+      const j=randomIndex(i+1);
+      [list[i],list[j]]=[list[j],list[i]];
+    }
+    return list;
+  }
   function settings(){
     const root=dialog('Grown-ups');
-    if(preferences.proof==='letters'){
-      const [glyph,answer]=letters[Math.floor(Math.random()*letters.length)];
-      append(root,'p','Which letter is this?');
-      append(root,'div',glyph,null,'adult-letter');
-      const input=append(root,'input','',null,'adult-answer');
-      input.type='text';input.maxLength=1;input.placeholder='Type one letter';input.autocomplete='off';
-      input.setAttribute('aria-label','Latin letter');input.autocapitalize='characters';
-      const feedback=append(root,'p','',null,'proof-feedback');
-      const verify=()=>{if(input.value.trim().toUpperCase()===answer)pickFolder();
-        else{feedback.textContent='Try again.';input.value='';input.focus();}};
-      input.onkeydown=e=>{if(e.key==='Enter')verify();};
-      append(root,'button','OK',verify,'action');
-      input.focus();
-      return;
+    const {proof,format,count}=preferences, alphabet=proof==='letters';
+    const bank=alphabet?letters:sums;
+    const pool=bank.filter(([,key])=>key!==lastAnswer[proof]);
+    const [question,answer]=pool[randomIndex(pool.length)];
+    lastAnswer[proof]=answer;
+    append(root,'p',alphabet?'How do you write this Cyrillic letter in English?':'What is '+question+'?');
+    if(alphabet)append(root,'div',question,null,'adult-letter');
+    const feedback=append(root,'div','',null,'proof-feedback');
+    feedback.setAttribute('role','status');
+    function verify(value){
+      if(value.trim().toUpperCase()===answer){pickFolder();return true;}
+      feedback.textContent='Try again.';
+      return false;
     }
-    const n=11+Math.floor(Math.random()*8),m=2+Math.floor(Math.random()*7);
-    append(root,'p','To open settings, choose the answer to '+n+' + '+m+'.');
-    const shift=Math.floor(Math.random()*3);
-    for(let i=0;i<3;i++)append(root,'button',String(n+m+i-shift),i===shift?pickFolder:hide);
+    if(format==='choice'){
+      const wrong=[...new Set(bank.map(([,key])=>key))].filter(key=>key!==answer);
+      const choices=shuffle([answer,...shuffle(wrong).slice(0,count-1)]);
+      const row=append(root,'div','',null,'answer-choices');
+      for(const key of choices)append(row,'button',key,()=>verify(key));
+    }else{
+      const input=append(root,'input','',null,'adult-answer');
+      input.type='text';input.inputMode=alphabet?'text':'numeric';
+      input.placeholder=alphabet?'Type the letter or letters':'Type the sum';
+      input.autocomplete='off';input.spellcheck=false;input.enterKeyHint='done';
+      input.setAttribute('aria-label',alphabet?'Latin letters':'Sum');
+      input.autocapitalize=alphabet?'characters':'off';
+      const submit=()=>{if(!verify(input.value)){input.select();input.focus();}};
+      input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}};
+      append(root,'button','OK',submit,'action');
+      input.focus();
+    }
+    root.append(feedback);
   }
   let searchMode='videos', searchQuery='', channelID='', searchRoot=null;
   function searchSheet(){
@@ -271,7 +355,7 @@
     if(native){send('stream',v.id);return;}
     const frame=document.createElement('iframe');
     frame.id='webplayer';frame.title=v.title;frame.allow='autoplay; encrypted-media';
-    frame.src='player.html#'+v.id;
+    frame.src='player.html?maxVolume='+state.maxVolume+'#'+v.id;
     document.body.append(frame);
   }
   function queue(batch){
@@ -334,7 +418,6 @@
       b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
       b.hidden=!native&&b.dataset.tab!=='all';
     }
-    $('#settings').hidden=!native;
     $('#hello').hidden=tab==='queue';
     $('#channels span').textContent=pretty(group||groups()[0]);
     $('#channels').hidden=tab==='queue';
@@ -364,9 +447,14 @@
       renderFaces();
     }
     if(Array.isArray(data.additions)){
+      const current=new Set(data.additions.map(v=>v.id));
+      for(let i=videos.length-1;i>=bundled;i--)if(!current.has(videos[i].id)){
+        ids.delete(videos[i].id);videos.splice(i,1);
+      }
       for(const v of data.additions)if(!ids.has(v.id)&&/^[A-Za-z0-9_-]{11}$/.test(v.id)){
         ids.add(v.id);videos.push(v);
       }
+      if(group&&!groups().includes(group))group='';
     }
     if(loading&&offline()&&videos.some(ready))tab='ready';
     if(!offline()||videos.some(ready))loading=false;

@@ -14,7 +14,8 @@ import java.io.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Compiled only into disposable test packages on an emulator. */
@@ -70,7 +71,34 @@ public final class LuTubeLibraryTest extends Instrumentation {
 
     private void runTest(Context c, String step, String id) throws Exception {
         ContentResolver r = c.getContentResolver();
-        check(LuTubeService.catalog(c).containsKey(id), "Test needs an approved ID");
+        if ("saveExtra".equals(step)) {
+            JSONObject video = new JSONObject().put("id", id).put("title", "Extra " + id).put("channel", "Family");
+            JSONObject unsaved = new JSONObject(video.toString()).put("id", "unsaved0001");
+            runOnMainSync(() -> LuTubeService.approve(c, new JSONArray().put(video).put(unsaved), id.endsWith("1")));
+            Uri uri = seed(c, "Extra " + id + ".mp4");
+            check(LuTubeService.prefs(c).edit().putString("saved:" + id, uri.toString()).commit(), "Save extra");
+            return;
+        }
+        boolean extra = "readExtra".equals(step) || "noExtra".equals(step);
+        check(LuTubeService.catalog(c).containsKey(id) != extra, "Unexpected local approval");
+        if ("volume".equals(step)) {
+            check(LuTubeActivity.maxVolume(c) == 100, "Default volume");
+            check(LuTubeActivity.setMaxVolume(c, "-5"), "Lowering volume must stop speech");
+            check(LuTubeActivity.volumeGain(LuTubeActivity.maxVolume(c)) == 0f, "Mute");
+            check(!LuTubeActivity.setMaxVolume(c, "150"), "Raising volume should not stop speech");
+            check(LuTubeActivity.maxVolume(c) == 100 && LuTubeActivity.volumeGain(100) == 1f, "Upper bound");
+            check(LuTubeActivity.setMaxVolume(c, "37"), "Set volume limit");
+            LuTubeActivity.setMaxVolume(c, "invalid");
+            check(LuTubeActivity.maxVolume(c) == 37, "Invalid input changed the limit");
+            // Flush prior apply() calls before the emulator starts a fresh process.
+            check(LuTubeService.prefs(c).edit().commit(), "Flush volume");
+            return;
+        }
+        if ("restoreVolume".equals(step)) {
+            int percent = LuTubeActivity.maxVolume(c);
+            check(percent == 37 && LuTubeActivity.volumeGain(percent) == .37f, "Restored playback gain");
+            return;
+        }
         if ("save".equals(step)) {
             Uri uri = seed(c, LuTubeService.catalog(c).get(id) + " [" + id + "].mp4");
             check(LuTubeService.prefs(c).edit().putString("saved:" + id, uri.toString()).commit(), "Store index");
@@ -116,14 +144,32 @@ public final class LuTubeLibraryTest extends Instrumentation {
             check(r.delete(LuTubeService.saved(c,id), null, null) == 1, "Delete own test clip");
             return; // Deliberately leave the stale preference to test recovery.
         }
-        Set<String> ids = LuTubeProvider.scan(c);
-        runOnMainSync(() -> LuTubeService.replacePeer(c, ids));
+        Map<String,JSONObject> saved = LuTubeProvider.scan(c);
+        check(!saved.containsKey("unsaved0001"), "Unsaved approval leaked");
+        runOnMainSync(() -> LuTubeService.replacePeer(saved));
         Uri other = LuTubeService.saved(c, id);
-        if ("absent".equals(step)) {
-            check(!ids.contains(id) && other == null, "Stale or untrusted peer");
+        if ("absent".equals(step) || "noExtra".equals(step)) {
+            check(!saved.containsKey(id) && other == null, "Stale or untrusted peer");
+            if (extra) check(!LuTubeService.playable(c, id), "Stale peer approval");
             return;
         }
-        check(ids.contains(id) && other != null, "Missing peer video");
+        check(saved.containsKey(id) && other != null, "Missing peer video");
+        if (extra) {
+            check(LuTubeProvider.available(c, id), "Peer playback blocked");
+            JSONArray rows = LuTubeService.snapshot(c).getJSONArray("additions");
+            int matches = 0;
+            for (int i=0; i<rows.length(); i++) {
+                JSONObject video = rows.getJSONObject(i);
+                if (!id.equals(video.getString("id"))) continue;
+                matches++;
+                check(("Extra " + id).equals(video.getString("title")) && "Family".equals(video.getString("channel"))
+                    && video.getBoolean("individual") == id.endsWith("1"), "Shared metadata changed");
+            }
+            check(matches == 1 && !LuTubeService.catalog(c).containsKey(id), "Peer approvals must stay temporary");
+            try (Cursor old = r.query(LuTubeProvider.peerVideos(c), new String[]{"id"}, null, null, null)) {
+                check(old != null && old.getColumnCount() == 1, "Old peer compatibility");
+            }
+        }
         check(!LuTubeService.prefs(c).contains("saved:" + id), "Peer pointer persisted as our own");
         JSONObject row = LuTubeService.snapshot(c).getJSONObject("items").getJSONObject(id);
         check("ready".equals(row.getString("status")) && row.getBoolean("shared"), "Offline state");
@@ -141,6 +187,10 @@ public final class LuTubeLibraryTest extends Instrumentation {
             try (ParcelFileDescriptor ignored = r.openFileDescriptor(other, mode)) {
                 throw new AssertionError("Peer received write access");
             } catch (SecurityException | FileNotFoundException expected) {}
+        }
+        if (extra) {
+            runOnMainSync(() -> LuTubeService.forgetPeer(id));
+            check(!LuTubeService.playable(c, id) && LuTubeService.saved(c, id) == null, "Peer disconnect");
         }
     }
 }

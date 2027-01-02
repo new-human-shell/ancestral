@@ -77,8 +77,12 @@ probe() {
     grep -Fq 'lutube=passed' "$out/result"
 }
 adb install "$out/standalone.apk"
+probe "$a" volume k2wIVJf-21g
+probe "$a" restoreVolume k2wIVJf-21g
 probe "$a" ten k2wIVJf-21g
 adb install "$out/game.apk"
+probe "$b" volume VU9mRmveEMA
+probe "$b" restoreVolume VU9mRmveEMA
 probe "$b" read k2wIVJf-21g
 probe "$b" ten VU9mRmveEMA
 probe "$a" cleanup dciLg3Zm1hI
@@ -86,15 +90,24 @@ probe "$a" verify k2wIVJf-21g
 probe "$b" verify VU9mRmveEMA
 probe "$b" read k2wIVJf-21g
 probe "$a" read VU9mRmveEMA
+probe "$a" saveExtra extraPeer01
+probe "$b" readExtra extraPeer01
+probe "$b" saveExtra extraPeer02
+probe "$a" readExtra extraPeer02
+probe "$b" remove extraPeer02
+probe "$a" noExtra extraPeer02
 probe "$b" remove VU9mRmveEMA
 probe "$a" absent VU9mRmveEMA
 adb uninstall "$a"
 probe "$b" absent k2wIVJf-21g
+probe "$b" noExtra extraPeer01
 adb install "$out/other.apk"
+probe "$a" saveExtra extraPeer01
+probe "$b" noExtra extraPeer01
 probe "$a" save k2wIVJf-21g
 probe "$b" absent k2wIVJf-21g
 probe "$b" save VU9mRmveEMA
 probe "$a" absent VU9mRmveEMA
 adb uninstall "$a"
 adb uninstall "$b"
-echo 'PASS 20 legacy renames, repeat cleanup, duplicate title, unchanged bytes, bidirectional playback, removal and signer checks'
+echo 'PASS volume gain and persistence, 20 legacy renames, repeat cleanup, duplicate title, unchanged bytes, bidirectional bundled and parent-approved playback, removal and signer checks'
