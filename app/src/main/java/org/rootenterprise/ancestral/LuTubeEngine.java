@@ -157,7 +157,63 @@ final class LuTubeEngine {
         }
     }
 
-    interface Progress { void send(int pct); }
+    private void environment(ProcessBuilder builder, File root, String bin) {
+        String python = root + "/python/usr";
+        Map<String, String> env = builder.environment();
+        env.put("LD_LIBRARY_PATH", python + "/lib:" + root + "/ffmpeg/usr/lib");
+        env.put("PYTHONHOME", python);
+        env.put("PYTHONUTF8", "1");
+        env.put("HOME", work.getPath());
+        env.put("TMPDIR", work.getPath());
+        env.put("SSL_CERT_FILE", python + "/lib/python3.12/site-packages/certifi/cacert.pem");
+        env.put("PATH", env.get("PATH") + ":" + bin);
+        env.remove("YTDL_SESSION_LENGTH");
+    }
+
+    // Metadata only. A channel is resolved from a validated YouTube channel ID.
+    org.json.JSONArray search(String query, boolean channel) throws Exception {
+        remove(work);
+        if (!work.mkdir()) throw new IOException("Cannot prepare search");
+        try {
+            File root = install();
+            check();
+            String bin = context.getApplicationInfo().nativeLibraryDir;
+            String target = channel ? "https://www.youtube.com/channel/" + query + "/videos" : "ytsearch12:" + query;
+            ProcessBuilder builder = new ProcessBuilder(bin + "/libpython.so", "-B", "-u", root + "/launcher.py",
+                "--ignore-config", "--no-plugin-dirs", "--no-remote-components", "--no-cache-dir",
+                "--flat-playlist", "--skip-download", "--playlist-end", "12", "--dump-json",
+                "--no-warnings", "--socket-timeout", "12", "--retries", "1", "--", target)
+                .directory(work).redirectErrorStream(true);
+            environment(builder, root, bin);
+            Process p = process = builder.start();
+            org.json.JSONArray results = new org.json.JSONArray();
+            try (BufferedReader output = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                String line;
+                while ((line = output.readLine()) != null) {
+                    check();
+                    if (!line.startsWith("{") || line.length() > 1000000) continue;
+                    try {
+                        org.json.JSONObject raw = new org.json.JSONObject(line);
+                        String id = raw.optString("id"), title = raw.optString("title");
+                        String cid = raw.optString("channel_id");
+                        if (!id.matches("[A-Za-z0-9_-]{11}") || title.isEmpty() || raw.optBoolean("is_live")
+                            || "is_upcoming".equals(raw.optString("live_status"))) continue;
+                        org.json.JSONObject row = new org.json.JSONObject();
+                        row.put("id", id);
+                        row.put("title", title.substring(0, Math.min(300, title.length())));
+                        String name = raw.optString("channel", raw.optString("uploader", "YouTube"));
+                        row.put("channel", name.substring(0, Math.min(200, name.length())));
+                        if (cid.matches("UC[A-Za-z0-9_-]{22}")) row.put("channelId", cid);
+                        results.put(row);
+                    } catch (org.json.JSONException ignored) {}
+                }
+                if (p.waitFor() != 0 && results.length() == 0) throw new IOException("Search unavailable");
+                return results;
+            } finally { process = null; p.destroy(); }
+        } finally { remove(work); }
+    }
+
+    interface Progress { void send(int pct, long eta, String phase); }
 
     File download(Progress progress) throws Exception {
         check();
@@ -168,7 +224,6 @@ final class LuTubeEngine {
         File root = install();
         check();
         String bin = context.getApplicationInfo().nativeLibraryDir;
-        String python = root + "/python/usr";
         // No user-provided URLs, flags, destinations or account data.
         ProcessBuilder builder = new ProcessBuilder(bin + "/libpython.so", "-B", "-u", root + "/launcher.py",
             "--ignore-config", "--no-plugin-dirs", "--no-remote-components", "--no-cache-dir",
@@ -177,20 +232,12 @@ final class LuTubeEngine {
             "--concurrent-fragments", "3", "--sleep-requests", "0.75",
             "--no-js-runtimes", "--js-runtimes", "quickjs:" + bin + "/libqjs.so",
             "--ffmpeg-location", bin + "/libffmpeg.so", "--color", "never", "--newline", "--progress",
-            "--progress-delta", "0.7", "--progress-template", "download:percent=%(progress._percent_str)s",
+            "--progress-delta", "0.7", "--progress-template", "download:percent=%(progress._percent_str)s|%(progress.eta)s|%(info.vcodec)s|%(info.acodec)s",
             "--print", "after_move:complete=%(id)s.%(ext)s", "-o", "media.%(ext)s",
             "-f", "bv[height<=720][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4][vcodec^=avc1]/b[ext=mp4]",
             "--merge-output-format", "mp4", "--", "https://www.youtube.com/watch?v=" + id)
                 .directory(work).redirectErrorStream(true);
-        Map<String, String> env = builder.environment();
-        env.put("LD_LIBRARY_PATH", python + "/lib:" + root + "/ffmpeg/usr/lib");
-        env.put("PYTHONHOME", python);
-        env.put("PYTHONUTF8", "1");
-        env.put("HOME", work.getPath());
-        env.put("TMPDIR", work.getPath());
-        env.put("SSL_CERT_FILE", python + "/lib/python3.12/site-packages/certifi/cacert.pem");
-        env.put("PATH", env.get("PATH") + ":" + bin);
-        env.remove("YTDL_SESSION_LENGTH");
+        environment(builder, root, bin);
         Process p = process = builder.start();
         try (BufferedReader output = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
             check();
@@ -201,8 +248,15 @@ final class LuTubeEngine {
                 if (line.equals("complete=" + id + ".mp4")) complete = true;
                 else if (line.startsWith("percent=")) {
                     try {
-                        float value = Float.parseFloat(line.substring(8).replace("%", "").trim());
-                        progress.send(Math.max(0, Math.min(98, Math.round(value))));
+                        String[] fields = line.substring(8).split("\\|", -1);
+                        float value = Float.parseFloat(fields[0].replace("%", "").trim());
+                        if (!Float.isFinite(value) || fields.length != 4) continue;
+                        boolean audio = "none".equals(fields[2]);
+                        boolean videoOnly = "none".equals(fields[3]);
+                        int pct = Math.max(0, Math.min(98, Math.round(audio ? 80 + value * .18f : videoOnly ? value * .8f : value * .98f)));
+                        long eta = -1;
+                        try { eta = Long.parseLong(fields[1]); } catch (NumberFormatException ignored) {}
+                        progress.send(pct, eta, audio ? "Audio" : videoOnly ? "Video" : "Downloading");
                     } catch (NumberFormatException ignored) {}
                 } else if (line.startsWith("ERROR:")) {
                     String error = line.toLowerCase(java.util.Locale.ROOT);

@@ -91,5 +91,18 @@ window.ABCAlphabet=(()=>{
       synth.speak(utterance);
     }catch{current=null;unavailable();}
   }
-  return {decks,speak,stop,fallback};
+  function short(deck,row){
+    // Short Latin equivalents for the quiz, not the traditional names.
+    const equivalents={
+      Hebrew:Object.fromEntries('Alef:A Bet:B Gimel:G Dalet:D He:H Vav:V Zayin:Z Het:KH Tet:T Yod:Y Kaf:K Lamed:L Mem:M Nun:N Samekh:S Ayin:A Pe:P Tsadi:TS Qof:Q Resh:R Shin:SH Tav:T'.split(' ').map(x=>x.split(':'))),
+      Greek:Object.fromEntries('Alpha:A Beta:B Gamma:G Delta:D Epsilon:E Zeta:Z Eta:E Theta:TH Iota:I Kappa:K Lambda:L Mu:M Nu:N Xi:KS Omicron:O Pi:P Rho:R Sigma:S Tau:T Upsilon:Y Phi:F Chi:KH Psi:PS Omega:O'.split(' ').map(x=>x.split(':'))),
+      Cyrillic:Object.fromEntries('Ah:A Beh:B Veh:V Geh:G Deh:D Ye:YE Yo:YO Zhe:ZH Ze:Z Ee:I Short-I:Y Ka:K El:L Em:M En:N Oh:O Pe:P Er:R Es:S Te:T Oo:U Ef:F Kha:KH Tse:TS Che:CH Sha:SH Shcha:SHCH Hard-sign:Ъ Y:Y Soft-sign:Ь Eh:E Yu:YU Ya:YA'.split(' ').map(x=>x.split(':'))),
+      Hangul:Object.fromEntries('giyeok:G nieun:N digeut:D rieul:R mieum:M bieup:B siot:S ieung:NG jieut:J chieut:CH kieuk:K tieut:T pieup:P hieut:H ssanggiyeok:KK ssangdigeut:TT ssangbieup:PP ssangsiot:SS ssangjieut:JJ'.split(' ').map(x=>x.split(':')))
+    };
+    const family=deck[4];
+    const map=equivalents[['Paleo-Hebrew','Proto-Sinaitic'].includes(family)?'Hebrew':family];
+    const name=row[1].replace(/^Final /,'');
+    return map?.[name]||map?.[name.replace(' ','-')]||name.toUpperCase();
+  }
+  return {decks,speak,stop,fallback,short};
 })();

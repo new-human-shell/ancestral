@@ -1,7 +1,8 @@
 'use strict';
 (() => {
   const $ = selector => document.querySelector(selector);
-  const videos = window.LU_VIDEOS;
+  const videos = [...window.LU_VIDEOS];
+  const bundled = videos.length;
   const ids = new Set(videos.map(v=>v.id));
   const native = window.LuTubeNative || window.webkit?.messageHandlers?.LuTubeNative;
   const inPhone = window.parent !== window;
@@ -28,13 +29,27 @@
     ['Pretend your fingers are two little puppies. Where will they sleep?', 'Can you play peekaboo with someone beside you?']
   ];
   const face = i => '<span class="face" style="--color:'+colors[i]+'">'+window.LU_FRIENDS[i]+'</span>';
-  const channels = [...new Set(videos.filter(v=>!v.individual).map(v=>v.channel))];
+  const channels = ()=>[...new Set(videos.filter(v=>!v.individual).map(v=>v.channel))];
   const special = 'Just these videos';
-  const groups = ['All channels',...channels,special];
+  const groups = ()=>['All channels',...channels(),special];
   const byGroup = (v,g) => !g || (g===special ? v.individual : v.channel===g&&!v.individual);
   const pretty = s=>s.replace(/ - (?:Official Channel|Kids Songs|English Songs For Kids|Toddler Learning Videos)$/,'');
   const state = {items:{},folder:'Movies/LuTube'};
-  let tab='all', group='', toastTimeout, nextFriend=0, currentView='', loading=true;
+  let tab='all', group='', toastTimeout, nextFriend=3, currentView='', loading=true;
+  let preferences={order:[3,0,1,2,4,5],proof:'letters'}, loadedPreferences=false;
+  function readPreferences(raw){
+    try{
+      const p=JSON.parse(raw);
+      if(Array.isArray(p.order)&&p.order.length===6&&new Set(p.order).size===6&&p.order.every(i=>Number.isInteger(i)&&i>=0&&i<6))preferences.order=p.order;
+      if(['letters','numbers'].includes(p.proof))preferences.proof=p.proof;
+    }catch{}
+  }
+  try{readPreferences(localStorage.getItem('lu-preferences'));}catch{}
+  function savePreferences(){
+    const raw=JSON.stringify(preferences);
+    try{localStorage.setItem('lu-preferences',raw);}catch{}
+    send('preferences','',raw);
+  }
   const said = labels.map(()=>0);
   const offline = () => navigator.onLine===false;
   const status = v=>state.items[v.id]?.status||'save';
@@ -42,7 +57,7 @@
   const ready = v=>status(v)==='ready';
   const canSave = v=>['save','failed'].includes(status(v));
   function send(action,id='',text=''){
-    if(id&&!ids.has(id))return;
+    if(id&&!ids.has(id)&&action!=='approve')return;
     native?.postMessage(JSON.stringify({action,id,text}));
   }
   function speak(text){
@@ -99,7 +114,14 @@
     },'action');
     clean.id='clean-names';
     updateCleanup();
+    if(state.searchAvailable)append(root,'button','Search YouTube',searchSheet,'action');
     append(root,'button','Add an MP4',importList,'action');
+    append(root,'p','How to prove you’re an adult');
+    for(const [method,label] of [['letters','I know letters'],['numbers','I know numbers']]){
+      const b=append(root,'button',label,()=>{preferences.proof=method;savePreferences();pickFolder();});
+      b.setAttribute('aria-pressed',String(preferences.proof===method));
+      if(preferences.proof===method)b.classList.add('selected-proof');
+    }
     append(root,'p', 'New videos go to');
     append(root,'strong', state.folder);
     if(state.platform==='ios'){
@@ -117,7 +139,7 @@
     append(root,'p','Changing folders leaves videos you’ve already saved in place.');
     append(root,'button','Choose folder',()=>{hide();send('folder');},'action');
     append(root,'button','Use default',()=>{hide();send('reset');});
-    append(root,'p','Only the videos on this shelf can play. The four individual picks do not add their channels. Online playback uses YouTube. Keep LuTube open until your videos appear in Offline.');
+    append(root,'p','Only approved videos can play. Adding a single video does not admit its channel. Online playback uses YouTube. Check Offline before going offline.');
   }
   function importList(){
     const root=dialog('Add an MP4');
@@ -135,15 +157,100 @@
     }
     if(!list.childElementCount)append(root,'p','All videos are saved or queued.');
   }
+  // Transliteration, not letter names. All have a single Latin equivalent.
+  const letters=[['б','B'],['в','V'],['г','G'],['д','D'],['з','Z'],['и','I'],['л','L'],['н','N'],['п','P'],['р','R'],['с','S'],['у','U'],['ф','F'],['э','E']];
   function settings(){
     const root=dialog('Grown-ups');
+    if(preferences.proof==='letters'){
+      const [glyph,answer]=letters[Math.floor(Math.random()*letters.length)];
+      append(root,'p','Which letter is this?');
+      append(root,'div',glyph,null,'adult-letter');
+      const input=append(root,'input','',null,'adult-answer');
+      input.type='text';input.maxLength=1;input.placeholder='Type one letter';input.autocomplete='off';
+      input.setAttribute('aria-label','Latin letter');input.autocapitalize='characters';
+      const feedback=append(root,'p','',null,'proof-feedback');
+      const verify=()=>{if(input.value.trim().toUpperCase()===answer)pickFolder();
+        else{feedback.textContent='Try again.';input.value='';input.focus();}};
+      input.onkeydown=e=>{if(e.key==='Enter')verify();};
+      append(root,'button','OK',verify,'action');
+      input.focus();
+      return;
+    }
     const n=11+Math.floor(Math.random()*8),m=2+Math.floor(Math.random()*7);
     append(root,'p','To open settings, choose the answer to '+n+' + '+m+'.');
     const shift=Math.floor(Math.random()*3);
     for(let i=0;i<3;i++)append(root,'button',String(n+m+i-shift),i===shift?pickFolder:hide);
   }
+  let searchMode='videos', searchQuery='', channelID='', searchRoot=null;
+  function searchSheet(){
+    const root=dialog('Search YouTube');
+    searchRoot=root;
+    const field=append(root,'input','',null,'search-input');
+    field.type='search';field.maxLength=160;field.placeholder='Search for videos or channels';field.value=searchQuery;
+    field.setAttribute('aria-label','Search YouTube');
+    const run=()=>{const q=field.value.trim();if(!q)return;searchQuery=q;searchMode='videos';channelID='';
+      result.replaceChildren();append(result,'p','Searching…');send('search','',q);};
+    append(root,'button','Search',run,'action');
+    field.onkeydown=e=>{if(e.key==='Enter')run();};
+    const result=append(root,'div','',null,'search-results');result.id='search-results';
+    append(root,'button','Back',pickFolder);
+    field.focus();
+  }
+  window.luSearchResults=(rows,isChannel,error)=>{
+    const result=$('#search-results');if(!$('#sheet').open||!result||!searchRoot?.isConnected)return;
+    result.replaceChildren();
+    if(error){append(result,'p',error);return;}
+    if(!rows.length){append(result,'p','No results. Try a different search.');return;}
+    if(isChannel){
+      append(result,'p','Review these recent videos before adding the channel to Luna’s shelf. Only the videos shown here will be added.');
+      append(result,'button','Add channel',()=>{send('approveChannel','',channelID);hide();select('all');},'action');
+      append(result,'button','Add & save these '+rows.length,()=>{send('approveChannelSave','',channelID);hide();select('queue');});
+      append(result,'button','New search',searchSheet);
+    }else{
+      const tabs=append(result,'div','',null,'search-tabs');
+      const content=append(result,'div','',null,'search-rows');
+      const draw=mode=>{
+        searchMode=mode;content.replaceChildren();
+        for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+        if(mode==='channels'){
+          const seen=new Set();
+          for(const v of rows){
+            if(!v.channelId||seen.has(v.channelId))continue;seen.add(v.channelId);
+            const row=append(content,'div','',null,'search-row');
+            const image=append(row,'span','',null,'result-thumb');poster(image,v);
+            const details=append(row,'div','');append(details,'strong',v.channel);
+            append(details,'button','Review channel',()=>{channelID=v.channelId;result.replaceChildren();append(result,'p','Loading channel…');send('channel','',channelID);},'action');
+          }
+          if(!seen.size)append(content,'p','No channels identified. Try the channel’s name.');
+        }else for(const v of rows)searchVideo(content,v,false);
+      };
+      for(const [mode,title] of [['videos','Videos'],['channels','Channels']]){
+        const button=append(tabs,'button',title,()=>draw(mode));button.dataset.mode=mode;
+      }
+      draw(searchMode);return;
+    }
+    for(const v of rows)searchVideo(result,v,true);
+  };
+  function searchVideo(root,v,preview){
+    const row=append(root,'div','',null,'search-row');
+    poster(append(row,'span','',null,'result-thumb'),v);
+    const details=append(row,'div','');
+    append(details,'strong',v.title);append(details,'small',v.channel);
+    if(!preview){
+      if(ids.has(v.id))append(details,'p','Already on shelf');
+      else{
+        append(details,'button','Add',()=>{send('approve',v.id);hide();select('all');},'action');
+        append(details,'button','Add & save',()=>{send('approve',v.id,'save');hide();select('queue');});
+      }
+    }
+  }
   function poster(el,video){
-    const i=videos.indexOf(video), page=Math.floor(i/28), tile=i%28;
+    const i=videos.indexOf(video);
+    if(i<0||i>=bundled){
+      if(/^[A-Za-z0-9_-]{11}$/.test(video.id))el.style.backgroundImage='url(thumb-'+video.id+'.jpg)';
+      el.style.backgroundSize='cover';el.style.backgroundPosition='center';return;
+    }
+    const page=Math.floor(i/28), tile=i%28;
     const rows=page===3?5:7;
     el.style.backgroundImage='url(posters-'+page+'.webp)';
     el.style.backgroundSize='400% '+rows*100+'%';
@@ -151,9 +258,9 @@
   }
   function choose(){
     const root=dialog('Pick a channel'),grid=append(root,'div','',null,'choices');
-    groups.forEach((g,i)=>{
+    groups().forEach((g,i)=>{
       const b=append(grid,'button','',()=>{group=i?g:'';hide();render();window.scrollTo(0,0);});
-      b.setAttribute('aria-pressed',String((group||groups[0])===g));
+      b.setAttribute('aria-pressed',String((group||groups()[0])===g));
       if(i)poster(append(b,'span','',null,'mini'),videos.find(v=>byGroup(v,g)));
       append(b,'span',i===0?g:pretty(g));
     });
@@ -192,7 +299,7 @@
   function refresh(node,v){
     const s=status(v),item=state.items[v.id]||{};
     const percent=Math.min(100,Math.max(0,Number(item.progress)||0));
-    const key=[s,percent,item.error].join('|');
+    const key=[s,percent,item.error,item.eta,item.phase].join('|');
     if(node.dataset.key===key)return;
     node.dataset.key=key;node.dataset.status=s;
     const btn=node.querySelector('.save'),error=node.querySelector('p');
@@ -202,13 +309,21 @@
     btn.setAttribute('aria-label',caption+' '+v.title);
     btn.innerHTML=s==='downloading'?(percent?Math.floor(percent)+'%':'…'):icon(s);
     node.querySelector('.badge').hidden=!ready(v);
-    node.querySelector('.meter').hidden=s!=='downloading';
+    node.querySelector('.meter').hidden=!['queued','downloading'].includes(s);
+    const eta=Number(item.eta);
+    const duration=eta<60?Math.floor(eta)+'s':Math.floor(eta/60)+'m '+Math.floor(eta%60)+'s';
+    const text=s==='queued'?'0% · Waiting in queue':s==='downloading'?
+      percent+'% · '+(item.eta!=null&&eta>=0?duration+' left'+(item.phase&&item.phase!=='Downloading'?' ('+item.phase+')':''):(item.phase||'Starting')+' · Estimating…'):'';
+
     node.querySelector('.meter div').style.width=percent+'%';
-    error.hidden=s!=='failed';error.textContent=item.error||'Couldn’t save this one. Tap the arrow to try again.';
+    error.hidden=s!=='failed'&&!text;error.textContent=text||item.error||'Couldn’t save this one. Tap the arrow to try again.';
   }
   function render(){
     const downloads=videos.filter(ready),active=videos.filter(jobs);
-    const source=tab==='ready'?downloads:tab==='queue'?active:videos;
+    const order=state.queue||[];
+    const queued=[...active].sort((a,b)=>(order.indexOf(a.id)<0?Infinity:order.indexOf(a.id))-(order.indexOf(b.id)<0?Infinity:order.indexOf(b.id)));
+    const source=tab==='ready'?downloads:tab==='queue'?queued:videos;
+    $('#shelf').classList.toggle('queue-list',tab==='queue');
     const list=source.filter(v=>byGroup(v,group));
     const view=tab+':'+group+':'+list.map(v=>v.id).join(',');
     const changed=currentView!==view;
@@ -221,13 +336,13 @@
     }
     $('#settings').hidden=!native;
     $('#hello').hidden=tab==='queue';
-    $('#channels span').textContent=pretty(group||groups[0]);
+    $('#channels span').textContent=pretty(group||groups()[0]);
     $('#channels').hidden=tab==='queue';
     $('#total').textContent=list.length+(list.length===1?' video':' videos');
     $('#pack').hidden=!native||!list.some(canSave)||tab==='ready';
     $('#pack span').textContent=tab==='queue'?'Retry failed':'Save '+Math.min(10,list.filter(canSave).length);
     $('#pack').onclick=()=>queue(list.filter(canSave).slice(0,tab==='queue'?list.length:10));
-    $('#hint').textContent=tab==='queue'?'Keep LuTube open until your videos appear in Offline.':offline()?'No internet. Saved videos still play.':!native?'To save videos offline, use the Android or iOS app.':'';
+    $('#hint').textContent=tab==='queue'?'Finished videos appear in Offline. Time estimates update as downloads run.':offline()?'No internet. Saved videos still play.':!native?'To save videos offline, use the Android or iOS app.':'';
     $('#hint').hidden=!$('#hint').textContent;
     const empty=$('#empty');empty.hidden=!!list.length;
     empty.querySelector('h2').textContent=group?'No saved videos here':tab==='queue'?'Nothing waiting':'Let’s pack a few videos';
@@ -243,10 +358,21 @@
   window.luState=data=>{
     Object.assign(state,data);
     updateCleanup();
+    if(!loadedPreferences&&Object.hasOwn(data,'uiPreferences')){
+      loadedPreferences=true;
+      if(data.uiPreferences)readPreferences(data.uiPreferences);
+      renderFaces();
+    }
+    if(Array.isArray(data.additions)){
+      for(const v of data.additions)if(!ids.has(v.id)&&/^[A-Za-z0-9_-]{11}$/.test(v.id)){
+        ids.add(v.id);videos.push(v);
+      }
+    }
     if(loading&&offline()&&videos.some(ready))tab='ready';
     if(!offline()||videos.some(ready))loading=false;
     render();
   };
+  window.luOpenQueue=()=>select('queue');
   window.luEnd=()=>playTogether(nextFriend);
   window.luError=msg=>notify(msg||'Couldn’t play this one.');
   window.luBack=()=>{
@@ -274,11 +400,43 @@
   $('#empty button').onclick=()=>select('all');
   $('#settings').onclick=settings;
   $('#channels').onclick=choose;
-  labels.forEach((name,i)=>{
-    const b=append($('#friends'),'button','',()=>playTogether(i),'friend');
-    b.insertAdjacentHTML('afterbegin',face(i));
-    append(b,'span',name);
-  });
+  function renderFaces(){
+    const root=$('#friends');root.replaceChildren();
+    for(const i of preferences.order){
+      let timer, dragging=false, suppress=false, target=i;
+      const b=append(root,'button','',()=>{if(!suppress)playTogether(i);suppress=false;},'friend');
+      b.dataset.friend=i;
+      b.insertAdjacentHTML('afterbegin',face(i));append(b,'span',labels[i]);
+      b.onpointerdown=e=>{
+        if(e.button!==0)return;
+        target=i;dragging=false;suppress=false;
+        b.setPointerCapture(e.pointerId);
+        timer=setTimeout(()=>{dragging=true;suppress=true;b.classList.add('dragging');},450);
+      };
+      b.onpointermove=e=>{
+        if(!dragging)return;
+        const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-friend]');
+        if(!over)return;
+        target=Number(over.dataset.friend);
+        for(const el of root.children)el.classList.toggle('drag-target',el===over&&el!==b);
+      };
+      const finish=(cancel)=>{
+        clearTimeout(timer);
+        if(!dragging)return;
+        dragging=false;b.classList.remove('dragging');
+        for(const el of root.children)el.classList.remove('drag-target');
+        if(!cancel&&target!==i){
+          const order=preferences.order, dest=order.indexOf(target);
+          order.splice(order.indexOf(i),1);order.splice(dest,0,i);savePreferences();
+          setTimeout(renderFaces,0);
+        }
+      };
+      b.onpointerup=()=>finish(false);
+      b.onpointercancel=()=>finish(true);
+      b.oncontextmenu=e=>e.preventDefault();
+    }
+  }
+  renderFaces();
   window.addEventListener('online',render);
   window.addEventListener('offline',()=>{if(videos.some(ready))select('ready');else render();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&native)send('state');});

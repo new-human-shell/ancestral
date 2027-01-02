@@ -529,11 +529,12 @@ window.ABCHouse=(()=>{
     clear();guide();resume();save();ABCFamily.newCard();
     if(speak)listen('both',true);
   }
-  function explore(which){
+  function explore(which,quick=false){
     // Browsing or playing a quiz must not change the child's tracing page.
     ABCScripts.open({
       meaning,hanzi,korean:bts(),traditional:book.traditional,stop,say,speak,readLetter,
       selection:decks[which],page:which===deck?card:null,
+      quizDecks:book.quizDecks?.length?book.quizDecks:[which],random:book.quizRandom,
       award(){book.tickets+=3;save();},
       trace(chosen,index,reopen){
         rememberTrace({reopen});
@@ -550,7 +551,7 @@ window.ABCHouse=(()=>{
           deck=which;show(index);
         }
       }
-    });
+    },quick);
   }
   function library(which=deck){
     stop();cancelStroke();
@@ -558,6 +559,7 @@ window.ABCHouse=(()=>{
     const shelf=$('library');
     shelf.hidden=false;
     shelf.dataset.deck=which;
+    shelf.classList.remove('abc-options-open');
     $('cards').setAttribute('aria-pressed','true');
     const sections=$('sections');
     shelf.innerHTML='<div class="abc-tabs"></div><div class="abc-picks"></div>';
@@ -570,6 +572,48 @@ window.ABCHouse=(()=>{
     more.onclick=()=>explore(which);
     header.append(sections,more);
     shelf.prepend(header);
+    if(sound()&&!bts()){
+      const row=document.createElement('div');row.className='abc-quick';
+      const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Alphabets ▾';toggle.setAttribute('aria-expanded','false');
+      const ok=document.createElement('button');ok.type='button';ok.textContent='OK';ok.id='abc-deck-ok';
+      const quiz=document.createElement('button');quiz.type='button';quiz.textContent='Quiz';quiz.id='abc-quick-quiz';
+      const options=document.createElement('div');options.className='abc-quiz-options';options.hidden=true;
+      const settings=document.createElement('div');settings.className='abc-quiz-order';
+      const random=document.createElement('button');random.type='button';
+      const updateRandom=()=>{random.textContent=book.quizRandom?'Random ✓':'In order ✓';random.setAttribute('aria-pressed',String(book.quizRandom));};
+      random.onclick=()=>{book.quizRandom=!book.quizRandom;updateRandom();save();};updateRandom();
+      const all=document.createElement('button');all.type='button';all.textContent='All';all.onclick=()=>{
+        book.quizDecks=ABCAlphabet.decks.map((_,i)=>i);refresh();save();
+      };
+      const only=document.createElement('button');only.type='button';only.textContent='Only this';only.onclick=()=>{
+        book.quizDecks=[which];refresh();save();
+      };
+      settings.append(random,all,only);options.append(settings);
+      const choose=document.createElement('select');choose.setAttribute('aria-label','Open alphabet');
+      for(const [index,[name]] of ABCAlphabet.decks.entries()){
+        const option=document.createElement('option');option.value=index;option.textContent=name;choose.append(option);
+      }
+      choose.value=which;choose.onchange=()=>{book.quizDecks=[Number(choose.value)];save();library(Number(choose.value));};
+      options.append(choose);
+      const checks=document.createElement('div');checks.className='abc-quiz-checks';options.append(checks);
+      const refresh=()=>{
+        const chosen=book.quizDecks?.length?book.quizDecks:[which];
+        for(const checkbox of checks.querySelectorAll('input'))checkbox.checked=chosen.includes(Number(checkbox.value));
+      };
+      ABCAlphabet.decks.forEach(([name],i)=>{
+        const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.value=i;
+        input.onchange=()=>{
+          const chosen=new Set(book.quizDecks?.length?book.quizDecks:[which]);
+          if(input.checked)chosen.add(i);else chosen.delete(i);
+          book.quizDecks=chosen.size?[...chosen]:[which];refresh();save();
+        };
+        label.append(input,name);checks.append(label);
+      });refresh();
+      toggle.onclick=()=>{options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden));shelf.classList.toggle('abc-options-open',!options.hidden);};
+      ok.onclick=()=>{deck=which;if(!book.quizDecks?.length)book.quizDecks=[which];show(0,false);};
+      quiz.onclick=()=>{if(!book.quizDecks?.length)book.quizDecks=[which];save();explore(which,true);};
+      row.append(toggle,quiz,ok);tabs.after(row,options);shelf.classList.add('abc-quick-shelf');
+    }else shelf.classList.remove('abc-quick-shelf','abc-options-open');
     tabs.classList.toggle('abc-wide-tabs',decks.length===4);
     shelf.classList.toggle('abc-letters',sound()||bts());
     if(!sound()&&!bts()){
@@ -590,11 +634,11 @@ window.ABCHouse=(()=>{
     // Retain the familiar first page. Extra writing systems open in
     // smaller groups so their tabs never push the cards off a phone.
     decks.forEach(([name,words],i)=>{
-      if(sound()&&(which<6?i>=6:decks[i][4]!==decks[which][4]))return;
+      if(sound()&&i>=6&&decks[i][4]!==decks[which][4])return;
       const b=document.createElement('button');b.type='button';
       b.textContent=name+' · '+words.length;
       b.setAttribute('aria-pressed',String(i===which));
-      b.onclick=()=>{if(which!==i){rememberTrace();library(i);}};
+      b.onclick=()=>{if(which!==i){rememberTrace();if(sound()&&!bts()){book.quizDecks=[i];save();}library(i);}};
       tabs.append(b);
     });
     tabs.style.setProperty('--decks',decks.length===4?4:Math.min(3,tabs.childElementCount));
@@ -602,7 +646,7 @@ window.ABCHouse=(()=>{
       const b=document.createElement('button');b.type='button';
       b.innerHTML='<span></span><small></small><em></em>';
       b.children[0].lang=lang(which);b.children[0].style.fontFamily=font(which);
-      b.children[0].textContent=glyph(ch);b.children[1].textContent=en;b.children[2].textContent=sound()?'':zh;
+      b.children[0].textContent=glyph(ch);b.children[1].textContent=sound()?ABCAlphabet.short(decks[which],decks[which][1][i]):en;b.children[2].textContent=sound()?'':zh;
       if(bts()&&!sound()&&which===2){
         const group=document.createElement('div');
         group.className='ot7-syllable';
@@ -860,7 +904,8 @@ window.ABCHouse=(()=>{
     book={tickets:Number.isSafeInteger(saved?.tickets)&&saved.tickets>0?saved.tickets:0,
       stamps:Array.isArray(saved?.stamps)?saved.stamps.filter(c=>stamps.has(c)):[],
       deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
-      traditional:saved?.traditional===true};
+      traditional:saved?.traditional===true,quizRandom:saved?.quizRandom!==false,
+      quizDecks:Array.isArray(saved?.quizDecks)?saved.quizDecks.filter(i=>Number.isInteger(i)&&ABCAlphabet.decks[i]):[]};
     // The old name deck opened with stage names. Restore a surviving
     // syllable by its glyph, never an unrelated card at the old position.
     if(bts()&&book.deck===2){

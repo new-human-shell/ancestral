@@ -524,7 +524,7 @@ private final class LuDownloads {
 
     private func emit() {
         screen?.render(items:items,folder:store.label,customFolder:store.bookmark != nil,
-                       legacyNames:cleaning ? 0 : legacy.count)
+                       legacyNames:cleaning ? 0 : legacy.count, queue:store.pending.map(\.id))
     }
 
     func choose(_ url: URL?) throws {
@@ -593,6 +593,7 @@ private final class LuDownloads {
         app.isIdleTimerDisabled = true
         items[job.id] = ["status":"downloading","progress":0]
         emit()
+        let began = Date()
         Task {
             do {
                 let file = try await job.run { percent in
@@ -600,7 +601,9 @@ private final class LuDownloads {
                         guard self.store.pending.first?.id == job.id else { return }
                         let before = self.items[job.id]?["progress"] as? Int ?? 0
                         guard percent > before else { return }
-                        self.items[job.id] = ["status":"downloading","progress":percent]
+                        let elapsed=Date().timeIntervalSince(began)
+                        let eta=percent >= 5 && percent < 96 && elapsed >= 3 ? Int(min(86400, elapsed * Double(100-percent) / Double(percent))) : -1
+                        self.items[job.id] = ["status":"downloading","progress":percent,"eta":eta,"phase":percent>=96 ? "Finishing" : "Downloading"]
                         self.emit()
                     }
                 }
@@ -708,9 +711,10 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
 
     private var identity: String { "https://" + (Bundle.main.bundleIdentifier ?? "org.rootenterprise.lutube").lowercased() + "/" }
 
-    fileprivate func render(items: [String:[String:Any]], folder: String, customFolder: Bool, legacyNames: Int) {
-        let data: [String:Any] = ["folder":folder,"items":items,"embedded":embedded,
-                                  "platform":"ios","customFolder":customFolder,"legacyNames":legacyNames]
+    fileprivate func render(items: [String:[String:Any]], folder: String, customFolder: Bool, legacyNames: Int, queue: [String]) {
+        let data: [String:Any] = ["folder":folder,"items":items,"embedded":embedded,"queue":queue,
+            "platform":"ios","customFolder":customFolder,"legacyNames":legacyNames,
+            "uiPreferences":UserDefaults.standard.string(forKey:"lutube-ui-preferences") ?? ""]
         catalog.callAsyncJavaScript("window.luState?.(state)",arguments:["state":data],in:nil,in:.page,completionHandler:nil)
     }
 
@@ -745,6 +749,10 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
             let picker = UIDocumentPickerViewController(forOpeningContentTypes:[.folder],asCopy:false)
             picker.delegate = self
             present(picker,animated:true)
+        case "preferences":
+            if let text=request["text"] as? String, text.utf8.count<300 {
+                UserDefaults.standard.set(text,forKey:"lutube-ui-preferences")
+            }
         case "reset": try? downloads.choose(nil)
         case "cleanNames": downloads.cleanNames()
         case "download" where LuCatalog.ids.contains(id): downloads.enqueue(id)

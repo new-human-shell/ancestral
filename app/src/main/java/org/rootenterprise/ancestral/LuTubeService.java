@@ -38,6 +38,9 @@ public final class LuTubeService extends Service {
     private final Map<String,LuTubeEngine> jobs = new LinkedHashMap<>();
     private PowerManager.WakeLock wake;
     private boolean foreground;
+    private final Set<String> shown = new HashSet<>();
+    private static final String GROUP = "lutube-queue";
+    private long lastNotice;
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("lutube-v1", MODE_PRIVATE);
@@ -67,7 +70,36 @@ public final class LuTubeService extends Service {
                 videos = Collections.unmodifiableMap(items);
             } catch (Exception error) { return Collections.emptyMap(); }
         }
-        return videos;
+        Map<String,String> approved = new LinkedHashMap<>(videos);
+        JSONArray extra = additions(c);
+        for (int i=0;i<extra.length();i++) {
+            JSONObject row=extra.optJSONObject(i);
+            if (row != null && row.optString("id").matches("[A-Za-z0-9_-]{11}"))
+                approved.putIfAbsent(row.optString("id"),row.optString("title"));
+        }
+        return approved;
+    }
+
+    static JSONArray additions(Context c) {
+        try { return new JSONArray(prefs(c).getString("approved", "[]")); }
+        catch (Exception ignored) { return new JSONArray(); }
+    }
+
+    static void approve(Context c, JSONArray rows, boolean individual) {
+        JSONArray extra = additions(c);
+        Map<String,String> known = catalog(c);
+        for (int i=0;i<rows.length();i++) {
+            JSONObject row=rows.optJSONObject(i);
+            if (row == null || known.containsKey(row.optString("id")) || extra.length() >= 2000) continue;
+            try {
+                JSONObject copy=new JSONObject(row.toString());
+                copy.put("individual", individual);
+                extra.put(copy);
+                known.put(copy.getString("id"), copy.getString("title"));
+            } catch (Exception ignored) {}
+        }
+        prefs(c).edit().putString("approved",extra.toString()).apply();
+        changed();
     }
 
     private static JSONObject item(String state, int percent, String error) {
@@ -125,6 +157,10 @@ public final class LuTubeService extends Service {
         result.put("embedded", !"org.ld0.lutube".equals(c.getPackageName()));
         result.put("legacyNames", legacyNames);
         result.put("items", new JSONObject(rows));
+        result.put("queue", new JSONArray(pending(p)));
+        result.put("additions", additions(c));
+        result.put("uiPreferences", p.getString("uiPreferences", ""));
+        result.put("searchAvailable", Build.VERSION.SDK_INT >= 29 && Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a"));
         return new JSONObject(result);
     }
 
@@ -186,12 +222,7 @@ public final class LuTubeService extends Service {
         }
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(CHANNEL, "LuTube", NotificationManager.IMPORTANCE_LOW));
-        PendingIntent open = PendingIntent.getActivity(this, NOTICE,
-            new Intent(this, LuTubeActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification notice = new Notification.Builder(this, CHANNEL).setContentTitle("LuTube")
-            .setContentText("Saving videos for offline viewing").setSmallIcon(android.R.drawable.stat_sys_download)
-            .setOnlyAlertOnce(true).setContentIntent(open).setOngoing(true).build();
+        Notification notice = summary();
         try {
             startForeground(NOTICE, notice);
             foreground = true;
@@ -209,6 +240,67 @@ public final class LuTubeService extends Service {
         return START_NOT_STICKY;
     }
 
+    private PendingIntent openQueue() {
+        return PendingIntent.getActivity(this, NOTICE,
+            new Intent(this, LuTubeActivity.class).putExtra("queue", true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private Notification.Builder notice() {
+        return new Notification.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_download).setOnlyAlertOnce(true)
+            .setContentIntent(openQueue()).setOngoing(true).setGroup(GROUP)
+            .setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
+    }
+
+    private String detail(JSONObject row) {
+        if (row == null || !"downloading".equals(row.optString("status"))) return "0% · Waiting";
+        int pct = row.optInt("progress");
+        long eta = row.optLong("eta", -1);
+        String phase = row.optString("phase","Starting");
+        if (eta < 0) return pct + "% · " + phase + " · Estimating…";
+        String duration = eta < 60 ? eta + "s" : (eta / 60) + "m " + (eta % 60) + "s";
+        return pct + "% · " + duration + " left" + ("Downloading".equals(phase) ? "" : " (" + phase + ")");
+    }
+
+    private Notification summary() {
+        List<String> ids = pending(prefs(this));
+        Map<String,String> titles = catalog(this);
+        Notification.InboxStyle lines = new Notification.InboxStyle();
+        int total = 0;
+        for (String id : ids) {
+            JSONObject row = transientState.get(id);
+            total += row == null ? 0 : row.optInt("progress");
+            lines.addLine(titles.get(id) + " — " + detail(row));
+        }
+        String label = jobs.size() + " saving · " + Math.max(0,ids.size()-jobs.size()) + " waiting";
+        return notice().setGroupSummary(true).setContentTitle("LuTube downloads")
+            .setContentText(label).setStyle(lines.setSummaryText(label))
+            .setProgress(100, ids.isEmpty()?0:total/ids.size(), false).build();
+    }
+
+    private void notices(boolean force) {
+        if (!foreground) return;
+        long now = SystemClock.elapsedRealtime();
+        if (!force && now-lastNotice < 800) return;
+        lastNotice=now;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        List<String> pending = pending(prefs(this));
+        for (String id : new HashSet<>(shown)) {
+            if (!pending.contains(id)) { manager.cancel(id, NOTICE+1); shown.remove(id); }
+        }
+        // Android limits the number of groups visible; the in-app list always shows every item.
+        for (String id : pending) {
+            JSONObject row=transientState.get(id);
+            int pct=row==null?0:row.optInt("progress");
+            boolean active=row!=null && "downloading".equals(row.optString("status"));
+            manager.notify(id, NOTICE+1, notice().setContentTitle(catalog(this).get(id))
+                .setContentText(detail(row)).setProgress(100,pct,active && pct==0).build());
+            shown.add(id);
+        }
+        if (!pending.isEmpty()) manager.notify(NOTICE, summary());
+    }
+
     private void schedule() {
         SharedPreferences p = prefs(this);
         for (String id : pending(p)) {
@@ -221,6 +313,7 @@ public final class LuTubeService extends Service {
             workers.execute(() -> download(id, engine, destination));
         }
         changed();
+        notices(true);
         if (jobs.isEmpty()) {
             foreground = false;
             stopForeground(STOP_FOREGROUND_REMOVE);
@@ -228,11 +321,14 @@ public final class LuTubeService extends Service {
         }
     }
 
-    private void update(String id, LuTubeEngine engine, int pct) {
+    private void update(String id, LuTubeEngine engine, int pct, long eta, String phase) {
         main.post(() -> {
             if (jobs.get(id) != engine) return;
-            transientState.put(id, item("downloading", pct, null));
+            JSONObject row = item("downloading", pct, null);
+            try { row.put("eta", eta); row.put("phase", phase); } catch (Exception ignored) {}
+            transientState.put(id, row);
             changed();
+            notices(false);
         });
     }
 
@@ -249,7 +345,7 @@ public final class LuTubeService extends Service {
             String source = prefs(this).getString("local:" + id, null);
             File media;
             if (source == null) {
-                media = engine.download(pct -> update(id, engine, pct));
+                media = engine.download((pct, eta, phase) -> update(id, engine, pct, eta, phase));
             } else {
                 // Import is a parent's explicit choice of an existing copy.
                 // Copy it now so a cloud file or temporary grant is never called offline.
@@ -272,7 +368,7 @@ public final class LuTubeService extends Service {
                     || Long.parseLong(check.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)) <= 0)
                     throw new IOException("Unplayable video");
             } finally { check.release(); }
-            update(id, engine, 99);
+            update(id, engine, 99, -1, "Finishing");
             engine.problem = "Check available space and your save folder, then try again.";
             shared = LuTubeProvider.available(this, id);
             if (!shared) saved = publish(id, media, engine, folder);
@@ -359,6 +455,8 @@ public final class LuTubeService extends Service {
     }
 
     @Override public void onDestroy() {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        for (String id : shown) manager.cancel(id, NOTICE+1);
         for (LuTubeEngine job : jobs.values()) job.cancel();
         jobs.clear();
         // Re-open resumes interrupted work from the durable queue.

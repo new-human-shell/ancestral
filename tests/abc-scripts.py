@@ -56,8 +56,8 @@ def run(browser):
     p.tap('#abc-cards')
     p.tap('#abc-scripts')
     p.tap('#as-script')
-    assert p.inner_text('#as-clue') == 'Bet (B)'
-    assert 'Bet' in p.evaluate('said.at(-1)[0]')
+    assert p.inner_text('#as-clue') == 'B'
+    assert 'This is B.' in p.evaluate('said.at(-1)[0]')
     for width,height in [(320,480),(568,320),(390,844),(1024,768)]:
         p.set_viewport_size(dict(width=width,height=height))
         assert p.locator('#abc-writing button').evaluate_all("""all=>all.every(b=>{
@@ -111,9 +111,10 @@ def run(browser):
         }""")
         assert p.inner_text('#as-clue') == name
         options = p.locator('.as-answer').all_text_contents()
-        assert info[1] in options and len(set(options)) == 3
-        p.locator('.as-answer').nth(options.index(info[1])).tap()
-        assert p.evaluate('said.at(-1)') == [info[2],voice]
+        short=p.evaluate("""ch=>{const d=ABCAlphabet.decks.find(d=>d[1].some(c=>c[0]===ch));return ABCAlphabet.short(d,d[1].find(c=>c[0]===ch));}""",info[0])
+        assert short in options and len(set(options)) == 3
+        p.locator('.as-answer').nth(options.index(short)).tap()
+        assert p.evaluate('said.at(-1)[0]') == short
         if name != 'Katakana':
             p.tap('#as-back')
     p.tap('#as-draw')
@@ -133,6 +134,23 @@ def run(browser):
     assert p.evaluate('said.at(-1)') == ['giyeok','abc']
     p.tap('#abc-meaning-tab')
     assert p.inner_text('#abc-character') == '木' and p.inner_text('#abc-sound') == 'mù'
+    # The shallow Sound picker commits a deck without choosing a card;
+    # quiz order and multiple alphabet selection live right on the shelf.
+    p.tap('#abc-sound-tab')
+    p.tap('#abc-cards')
+    p.get_by_role('button',name='Paleo-Hebrew · 22').tap()
+    p.tap('#abc-deck-ok')
+    assert p.inner_text('#abc-lesson')=='Paleo-Hebrew'
+    p.tap('#abc-cards')
+    p.get_by_role('button',name='Alphabets ▾').tap()
+    p.get_by_role('button',name='Random ✓').tap()
+    p.get_by_role('button',name='Only this').tap()
+    p.tap('#abc-quick-quiz')
+    assert p.inner_text('#as-shape')=='𐤀'
+    p.tap('#as-next')
+    assert p.inner_text('#as-shape')=='𐤁'
+    assert 'B' in p.locator('.as-answer').all_text_contents()
+    p.tap('#as-close')
     assert not errors, errors
     p.close()
 

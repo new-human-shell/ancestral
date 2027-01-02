@@ -1,7 +1,11 @@
 {
-  "version": "0.322.1",
-  "summary": "Luna’s tablet, buttons and dialogue now use the correct spelling, LuTube.",
+  "version": "0.323.0",
+  "summary": "Follow each LuTube download, add YouTube picks in Grown-ups on Android, move Luna’s friends, and choose ABC House alphabets and quiz order.",
   "history": [
+    {
+      "version": "0.322.1",
+      "summary": "Luna’s tablet, buttons and dialogue now use the correct spelling, LuTube."
+    },
     {
       "version": "0.322.0",
       "summary": "Save LuTube videos with just their titles. Under Grown-ups, tap Clean up filenames to tidy existing downloads."

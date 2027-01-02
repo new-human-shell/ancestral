@@ -60,15 +60,15 @@ window.ABCScripts=(()=>{
   }
   function label(deck,row){
     if(lesson(deck)&&['Syllables','Blocks'].includes(deck[0]))return row[2];
+    if(lesson(deck))return row[1];
     if(!deck[4])return row[1]+' · '+row[2];
-    if(row[1]==='Bet')return 'Bet (B)';
-    return row[1];
+    return ABCAlphabet.short(deck,row);
   }
   function group(name){
     if(api.korean&&name==='Hangul')return api.meaning;
     return name==='Hanzi'?api.meaning:alphabets.filter(d=>script(d)===name);
   }
-  function open(tools){
+  function open(tools,quick=false){
     if(panel)return;
     api=tools;selected=api.selection;selections=[];
     names=Object.keys(samples).filter(name=>!api.korean||name!=='Hanzi');
@@ -77,7 +77,7 @@ window.ABCScripts=(()=>{
     panel.oncancel=e=>{e.preventDefault();ABCHouse.back();};
     panel.onclick=e=>{if(e.target===panel)back();};
     document.body.append(panel);
-    menu();panel.showModal();
+    if(quick)quiz(false,true);else menu();panel.showModal();
   }
   function frame(title){
     api.stop();
@@ -135,9 +135,25 @@ window.ABCScripts=(()=>{
     active.autofocus=true;
     if(panel.open)active.focus();
   }
-  function quiz(mixed){
+  function quiz(mixed,quick=false){
     playing=true;
     let scripts=[],pages=[];
+    if(quick){
+      const chosen=(api.quizDecks||[]).map(i=>alphabets[i]).filter(Boolean);
+      if(!chosen.length)chosen.push(selected);
+      const random=api.random;
+      let pool=[];
+      const next=()=>{
+        if(!pool.length){
+          pool=chosen.flatMap(deck=>deck[1].map((row,index)=>[deck,index]));
+          if(random)pool=shuffle(pool);
+        }
+        const [deck,index]=pool.shift();
+        question(deck,index,false,next);
+      };
+      next();
+      return;
+    }
     const first=selected===api.selection?api.page:null;
     function next(){
       // One pass through every script before repeating. A name game stays
@@ -177,7 +193,7 @@ window.ABCScripts=(()=>{
     $('clue').textContent=mixed?caption:name;
     const prompt=()=>{
       if(mixed){
-        if(deck[4]&&!lesson(deck))api.speak('This is '+ABCAlphabet.fallback(alphabets.indexOf(deck),row)+'. Which writing system?');
+        if(deck[4]&&!lesson(deck))api.speak('This is '+ABCAlphabet.short(deck,row)+'. Which writing system?');
         else speakCard(deck,row);
       }else api.speak(what);
     };
@@ -201,7 +217,7 @@ window.ABCScripts=(()=>{
       const text=mixed?option:deck[2]==='en-US'?option[2]:label(deck,option);
       pick.textContent=text;
       hear.setAttribute('aria-label','Hear '+text);
-      hear.onclick=()=>mixed?api.speak(option):speakCard(deck,option);
+      hear.onclick=()=>mixed?api.speak(option):deck[4]&&!lesson(deck)&&deck[2]!=='en-US'?api.speak(text):speakCard(deck,option);
       pick.onclick=()=>{
         if(solved||pick.disabled)return;
         if(option!==answer){
@@ -216,8 +232,9 @@ window.ABCScripts=(()=>{
         $('clue').textContent=caption+' · '+name;
         $('result').textContent='★ +3 tickets';
         api.award();
-        $('model').onclick=()=>speakCard(deck,row);
-        speakCard(deck,row);
+        const sayAnswer=()=>deck[4]&&!lesson(deck)&&deck[2]!=='en-US'&&!mixed?api.speak(caption):speakCard(deck,row);
+        $('model').onclick=sayAnswer;
+        sayAnswer();
         $('next').focus({preventScroll:true});
       };
       $('choices').append(line);

@@ -13,6 +13,7 @@ import android.webkit.*;
 import android.widget.*;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import java.io.*;
 import java.util.Collections;
@@ -39,6 +40,13 @@ public final class LuTubeActivity extends Activity {
     private final Runnable refresh = this::sendState;
     private final Runnable refreshNames = () -> names(false);
     private boolean cleaning;
+    private final ExecutorService searchWorker = Executors.newSingleThreadExecutor();
+    private final java.util.Set<String> thumbnailIDs = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private JSONArray searchRows = new JSONArray();
+    private final java.util.Set<String> foundChannels = new java.util.HashSet<>();
+    private String reviewedChannel = "";
+    private int searchSerial;
+    private LuTubeEngine searchEngine;
     private final ExecutorService validation = Executors.newSingleThreadExecutor();
     private boolean visible, observing, watchingPackages;
     private int generation;
@@ -75,6 +83,14 @@ public final class LuTubeActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+                if ("GET".equals(request.getMethod()) && !request.isForMainFrame() &&
+                    url.matches("https://appassets[.]androidplatform[.]net/lutube/thumb-[A-Za-z0-9_-]{11}[.]jpg")) {
+                    String id=url.substring(url.length()-15,url.length()-4);
+                    if (thumbnailIDs.contains(id) || LuTubeService.catalog(LuTubeActivity.this).containsKey(id)) {
+                        try { return new WebResourceResponse("image/jpeg", null, thumbnail(id)); }
+                        catch (Exception ignored) {}
+                    }
+                }
                 if ("GET".equals(request.getMethod()) && (request.isForMainFrame() ? HOME.equals(url)
                         : url.matches("https://appassets[.]androidplatform[.]net/lutube/[A-Za-z0-9_-]+[.](js|css|woff|png|webp|svg|json)"))) {
                     String file = url.substring(url.lastIndexOf('/') + 1);
@@ -98,11 +114,103 @@ public final class LuTubeActivity extends Activity {
                     null, new ByteArrayInputStream(new byte[0]));
             }
             @Override public void onPageFinished(WebView view, String url) {
-                if (HOME.equals(url)) sendState();
+                if (HOME.equals(url)) { sendState(); openQueue(); }
             }
         });
         shelf.addJavascriptInterface(new Bridge(), "LuTubeNative");
         shelf.loadUrl(HOME);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openQueue();
+    }
+
+    private void openQueue() {
+        if (getIntent().getBooleanExtra("queue", false) && shelf != null && HOME.equals(shelf.getUrl())) {
+            getIntent().removeExtra("queue");
+            shelf.evaluateJavascript("window.luOpenQueue&&window.luOpenQueue()", null);
+        }
+    }
+
+    private InputStream thumbnail(String id) throws Exception {
+        File dir = new File(getCacheDir(), "lutube-thumbnails");
+        dir.mkdirs();
+        File file = new File(dir, id + ".jpg");
+        if (file.isFile()) return new FileInputStream(file);
+        javax.net.ssl.HttpsURLConnection conn = (javax.net.ssl.HttpsURLConnection)
+            new java.net.URL("https://i.ytimg.com/vi/" + id + "/mqdefault.jpg").openConnection();
+        conn.setInstanceFollowRedirects(false);
+        conn.setConnectTimeout(5000); conn.setReadTimeout(5000);
+        try {
+            if (conn.getResponseCode() != 200) throw new IOException("No thumbnail");
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (InputStream in=conn.getInputStream()) {
+                byte[] buffer=new byte[8192]; int n;
+                while ((n=in.read(buffer))!=-1) {
+                    if (out.size()+n>256*1024) throw new IOException("Thumbnail too large");
+                    out.write(buffer,0,n);
+                }
+            }
+            byte[] bytes=out.toByteArray();
+            if (bytes.length < 3 || (bytes[0]&255)!=255 || (bytes[1]&255)!=216) throw new IOException("Not JPEG");
+            File tmp=File.createTempFile("thumb-", ".tmp",dir);
+            try {
+                try (OutputStream stream=new FileOutputStream(tmp)) { stream.write(bytes); }
+                tmp.renameTo(file);
+            } finally { tmp.delete(); }
+            return new ByteArrayInputStream(bytes);
+        } finally { conn.disconnect(); }
+    }
+
+    private void search(String text, boolean channel) {
+        text=text.trim();
+        if (text.isEmpty() || text.length()>160 || (channel && !foundChannels.contains(text))) return;
+        if (android.os.Build.VERSION.SDK_INT<29 || !java.util.Arrays.asList(android.os.Build.SUPPORTED_ABIS).contains("arm64-v8a")) {
+            message("Search needs a 64-bit ARM Android device."); return;
+        }
+        final String query=text;
+        final int serial=++searchSerial;
+        if (searchEngine!=null) searchEngine.cancel();
+        searchRows=new JSONArray(); reviewedChannel="";
+        if (!channel) foundChannels.clear();
+        LuTubeEngine engine=new LuTubeEngine(this,"search-"+java.util.UUID.randomUUID());
+        searchEngine=engine;
+        searchWorker.execute(()->{
+            JSONArray rows; String error="";
+            try { rows=engine.search(query,channel); }
+            catch(Exception e) { rows=new JSONArray(); error="Search unavailable. Check the connection and try again."; }
+            final JSONArray result=rows; final String problem=error;
+            runOnUiThread(()->{
+                if (serial!=searchSerial || isDestroyed() || shelf==null) return;
+                searchRows=result;
+                reviewedChannel=channel?query:"";
+                for(int i=0;i<result.length();i++) {
+                    JSONObject row=result.optJSONObject(i);
+                    thumbnailIDs.add(row.optString("id"));
+                    if (!channel && row.has("channelId")) foundChannels.add(row.optString("channelId"));
+                }
+                shelf.evaluateJavascript("window.luSearchResults&&window.luSearchResults(JSON.parse("+
+                    JSONObject.quote(result.toString())+"),"+channel+","+JSONObject.quote(problem)+")",null);
+            });
+        });
+    }
+
+    private void approve(String id, boolean channel, boolean download) {
+        JSONArray rows=new JSONArray();
+        if (channel) {
+            if (!id.equals(reviewedChannel) || id.isEmpty()) return;
+            rows=searchRows;
+        } else {
+            for(int i=0;i<searchRows.length();i++) {
+                JSONObject row=searchRows.optJSONObject(i);
+                if (id.equals(row.optString("id"))) { rows.put(row); break; }
+            }
+        }
+        LuTubeService.approve(this, rows, !channel);
+        if (download) for (int i=0;i<rows.length();i++) LuTubeService.enqueue(this,rows.optJSONObject(i).optString("id"));
+        sendState();
     }
 
     private WebView view() {
@@ -134,6 +242,15 @@ public final class LuTubeActivity extends Activity {
         switch (action) {
             case "state": sendState(); return;
             case "cleanNames": names(true); return;
+            case "search": search(payload.optString("text"),false); return;
+            case "channel": search(payload.optString("text"),true); return;
+            case "approve": approve(id,false,"save".equals(payload.optString("text"))); return;
+            case "approveChannel": approve(payload.optString("text"),true,false); return;
+            case "approveChannelSave": approve(payload.optString("text"),true,true); return;
+            case "preferences":
+                String preference=payload.optString("text");
+                if (preference.length()<300) LuTubeService.prefs(this).edit().putString("uiPreferences",preference).apply();
+                return;
             case "close": finish(); return;
             case "speak": speak(payload.optString("text")); return;
             case "folder":
@@ -461,6 +578,8 @@ public final class LuTubeActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if(searchEngine!=null) searchEngine.cancel();
+        searchWorker.shutdownNow();
         validation.shutdownNow();
         end(false);
         if (shelf != null) {

@@ -24,12 +24,24 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.goto((assets/'index.html').as_uri())
     assert p.evaluate('window.LU_VIDEOS') == videos
     assert p.locator('article').count() == len(videos)
+    assert p.locator('#friends button').first.inner_text() == 'Luna'
+    first=p.locator('#friends button').first.bounding_box()
+    second=p.locator('#friends button').nth(1).bounding_box()
+    p.mouse.move(first['x']+first['width']/2,first['y']+first['height']/2)
+    p.mouse.down();p.wait_for_timeout(500)
+    p.mouse.move(second['x']+second['width']/2,second['y']+second['height']/2)
+    p.mouse.up()
+    p.wait_for_function("document.querySelector('#friends button').textContent==='Daddy'")
+    p.reload()
+    assert p.locator('#friends button').first.inner_text() == 'Daddy'
     p.click('#pack')
     assert p.evaluate("calls.filter(c=>c.action==='download').map(c=>c.id)") == [v['id'] for v in videos[:10]]
     p.click('[data-tab=queue]')
     assert p.locator('article').count() == 10
     p.evaluate("""luState({items:Object.fromEntries(LU_VIDEOS.slice(0,10).map((v,i)=>
-      [v.id,{status:['ready','failed','downloading'][i]||'queued', progress:55}]))})""")
+      [v.id,{status:['ready','failed','downloading'][i]||'queued', progress:i==2?55:0, eta:i==2?43:-1}]))})""")
+    assert '55% · 43s left' in p.locator('[data-status=downloading] p').inner_text()
+    assert p.locator('[data-status=queued] .meter').first.is_visible()
     assert p.inner_text('#pending') == '9' and p.inner_text('#saved') == '1'
     p.click('#pack')
     assert p.evaluate("calls.at(-1).id") == videos[1]['id']
@@ -47,6 +59,13 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert p.evaluate("calls.at(-1).action") == 'play'
     p.evaluate("luEnd()")
     assert p.locator('dialog').is_visible()
+    p.click('#dismiss')
+    p.click('#settings')
+    lookup=dict(zip('бвгдзилнпрсуфэ','BVGDZILNPRSUFE'))
+    letter=p.inner_text('.adult-letter')
+    p.fill('.adult-answer',lookup[letter].lower())
+    p.get_by_role('button',name='OK',exact=True).click()
+    p.get_by_role('button',name='I know numbers').click()
     p.click('#dismiss')
     p.click('#settings')
     a,b = map(int,re.findall(r'\d+',p.inner_text('#content p')))
@@ -97,5 +116,23 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     settings()
     assert p.locator('#clean-names').is_hidden()
     assert p.evaluate("calls.filter(c=>c.action==='cleanNames').length") == 1
+    p.click('#dismiss')
+    p.evaluate("luState({platform:'android',searchAvailable:true})")
+    p.click('#settings')
+    a,b=map(int,re.findall(r'\d+',p.inner_text('#content p')))
+    p.get_by_role('button',name=str(a+b),exact=True).click()
+    p.get_by_role('button',name='Search YouTube').click()
+    p.fill('.search-input','sample')
+    p.get_by_role('button',name='Search',exact=True).click()
+    assert p.evaluate("calls.at(-1).action")=='search'
+    p.evaluate("""luSearchResults([{id:'abcdefghijk',title:'Sample video',channel:'Sample channel',channelId:'UCabcdefghijklmnopqrstuv'}],false,'')""")
+    assert p.get_by_text('Sample video').first.is_visible()
+    p.get_by_role('button',name='Channels',exact=True).click()
+    p.get_by_role('button',name='Review channel').click()
+    assert p.evaluate("calls.at(-1).action")=='channel'
+    p.evaluate("""luSearchResults([{id:'abcdefghijk',title:'Sample video',channel:'Sample channel'}],true,'')""")
+    p.get_by_role('button',name='Add channel',exact=True).click()
+    p.evaluate("""luState({additions:[{id:'abcdefghijk',title:'Sample video',channel:'Sample channel'}]})""")
+    assert p.get_by_text('Sample video').first.is_visible()
     assert not errors and not external,(errors,external)
 print('PASS LuTube catalog, queue, retry, offline, import, return and responsive layouts')
