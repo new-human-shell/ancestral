@@ -87,6 +87,18 @@
     append(root,'button','Add an MP4',importList,'action');
     append(root,'p', 'New videos go to');
     append(root,'strong', state.folder);
+    if(state.platform==='ios'){
+      const linkDefault='Open standalone LuTube once. In Ancestral, tap Choose folder and select LuTube → Movies → LuTube under On My iPad or On My iPhone.';
+      append(root,'p',state.customFolder
+        ? 'Both apps share videos when they use the same folder. Keep the files on this device for offline viewing.'
+        : linkDefault);
+    }else{
+      const count=videos.filter(v=>ready(v)&&state.items[v.id].shared).length;
+      const other=state.embedded?'standalone LuTube':'Ancestral';
+      append(root,'p',count
+        ? count+(count===1?' video from ':' videos from ')+other+' available offline. Both apps use the same files.'
+        : 'LuTube and Ancestral share saved videos automatically when both apps are up to date on this device.');
+    }
     append(root,'p','Changing folders leaves videos you’ve already saved in place.');
     append(root,'button','Choose folder',()=>{hide();send('folder');},'action');
     append(root,'button','Use default',()=>{hide();send('reset');});

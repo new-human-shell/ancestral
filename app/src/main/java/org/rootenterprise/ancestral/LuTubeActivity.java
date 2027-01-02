@@ -2,6 +2,7 @@ package org.rootenterprise.ancestral;
 
 import android.app.Activity;
 import android.content.*;
+import android.database.ContentObserver;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.*;
@@ -14,8 +15,10 @@ import android.widget.*;
 import org.json.JSONObject;
 
 import java.io.*;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -35,6 +38,20 @@ public final class LuTubeActivity extends Activity {
     private int resumeAt;
     private final Runnable refresh = this::sendState;
     private final ExecutorService validation = Executors.newSingleThreadExecutor();
+    private boolean visible, observing, watchingPackages;
+    private int generation;
+    private final ContentObserver peerChanges = new ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override public void onChange(boolean selfChange) { reconcile(); }
+    };
+    private final BroadcastReceiver packages = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent event) {
+            if (!visible || event.getData() == null
+                    || !LuTubeProvider.peer(c).equals(event.getData().getSchemeSpecificPart())) return;
+            LuTubeService.replacePeer(c, Collections.emptySet());
+            observePeer();
+            reconcile();
+        }
+    };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -143,7 +160,23 @@ public final class LuTubeActivity extends Activity {
         if ("download".equals(action)) LuTubeService.enqueue(this, id);
         else if (cinema == null && ("play".equals(action) || "stream".equals(action))) {
             Uri local = LuTubeService.saved(this, id);
-            if (local != null) play(id, local);
+            if (local != null && LuTubeProvider.isLibrary(local)) {
+                // Recheck the installed provider and its current signing identity
+                // before opening a handle retained by the visible shelf.
+                validation.execute(() -> {
+                    boolean readable = LuTubeProvider.available(this, id);
+                    runOnUiThread(() -> {
+                        if (!visible || cinema != null || isDestroyed()) return;
+                        Uri own = LuTubeService.own(this, id);
+                        if (own != null) play(id, own);
+                        else if (readable) play(id, local);
+                        else {
+                            LuTubeService.forgetPeer(id);
+                            message("This copy isn’t available anymore. Try saving it here.");
+                        }
+                    });
+                });
+            } else if (local != null) play(id, local);
             else if ("stream".equals(action)) watch(id);
             else { message("Save this video before going offline."); sendState(); }
         }
@@ -241,10 +274,33 @@ public final class LuTubeActivity extends Activity {
     }
 
     private void missing(String id, Uri uri) {
-        if (uri.equals(LuTubeService.saved(this, id))) {
+        if (LuTubeProvider.isLibrary(uri)) {
+            LuTubeService.forgetPeer(id);
+        } else if (uri.equals(LuTubeService.own(this, id))) {
             LuTubeService.prefs(this).edit().remove("saved:" + id).apply();
+            LuTubeProvider.notifyPeer(this);
             LuTubeService.fail(id, "Can’t open the saved file. Check its folder or save it again.");
         }
+    }
+
+    private void observePeer() {
+        if (observing) getContentResolver().unregisterContentObserver(peerChanges);
+        observing = false;
+        try {
+            getContentResolver().registerContentObserver(LuTubeProvider.peerVideos(this), true, peerChanges);
+            observing = true;
+        } catch (RuntimeException absent) { /* Older or missing companion app. */ }
+    }
+
+    private void reconcile() {
+        if (!visible) return;
+        int token = ++generation;
+        validation.execute(() -> {
+            Set<String> ids = LuTubeProvider.scan(this);
+            runOnUiThread(() -> {
+                if (visible && generation == token && !isDestroyed()) LuTubeService.replacePeer(this, ids);
+            });
+        });
     }
 
     private void validate() {
@@ -255,8 +311,8 @@ public final class LuTubeActivity extends Activity {
                 if (Thread.currentThread().isInterrupted()) return;
                 if (!row.getKey().startsWith("saved:")) continue;
                 String id = row.getKey().substring(6);
-                Uri uri = Uri.parse(String.valueOf(row.getValue()));
-                if (!"content".equals(uri.getScheme()) || !LuTubeService.catalog(this).containsKey(id)) continue;
+                Uri uri = LuTubeService.own(this, id);
+                if (uri == null || !LuTubeService.catalog(this).containsKey(id)) continue;
                 try (ParcelFileDescriptor file = getContentResolver().openFileDescriptor(uri, "r")) {
                     if (file == null || file.getStatSize() == 0) throw new FileNotFoundException();
                 } catch (IOException | RuntimeException unavailable) {
@@ -328,7 +384,19 @@ public final class LuTubeActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        visible = true;
         LuTubeService.observer = refresh;
+        LuTubeService.replacePeer(this, Collections.emptySet());
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_PACKAGE_ADDED);
+        filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        filter.addDataScheme("package");
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(packages, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(packages, filter);
+        watchingPackages = true;
+        observePeer();
+        reconcile();
         LuTubeService.resume(this);
         sendState();
         validate();
@@ -337,6 +405,11 @@ public final class LuTubeActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        visible = false;
+        generation++;
+        if (watchingPackages) unregisterReceiver(packages);
+        if (observing) getContentResolver().unregisterContentObserver(peerChanges);
+        observing = watchingPackages = false;
         if (LuTubeService.observer == refresh) LuTubeService.observer = null;
         if (shelf != null) shelf.onPause();
         if (stream != null) {

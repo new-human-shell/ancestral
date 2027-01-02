@@ -1,0 +1,47 @@
+name: LuTube shared offline library
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/lutube-library.yml
+      - tests/lutube-device.sh
+      - tests/LuTubeLibraryTest.java
+      - app/src/main/java/org/rootenterprise/ancestral/LuTubeProvider.java
+      - app/src/main/java/org/rootenterprise/ancestral/LuTubeService.java
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /app/src/main/AndroidManifest.xml
+            /app/src/main/java/org/rootenterprise/ancestral/LuTube*.java
+            /app/src/main/assets/lutube/catalog.json
+            /lutube/android/AndroidManifest.xml
+            /tests/lutube-device.sh
+            /tests/LuTubeLibraryTest.java
+      - name: Prepare the disposable Android device
+        run: |
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install -y --no-install-recommends ffmpeg
+          fi
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          script: bash tests/lutube-device.sh

@@ -22,6 +22,9 @@ public final class LuTubeService extends Service {
     private static final int NOTICE = 5912;
     private static final String CHANNEL = "lutube-downloads";
     private static Map<String,String> videos;
+    // Ephemeral and separate from the writer's private saved: records. Never
+    // persist a peer descriptor or publish it back through the provider.
+    private static final Set<String> peerReady = new HashSet<>();
     private static final Map<String,JSONObject> transientState = new HashMap<>();
     static Runnable observer; // main-thread only, detached with the activity
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -62,7 +65,12 @@ public final class LuTubeService extends Service {
     }
 
     private static JSONObject item(String state, int percent, String error) {
+        return item(state, percent, error, false);
+    }
+
+    private static JSONObject item(String state, int percent, String error, boolean shared) {
         Map<String,Object> row = new HashMap<>();
+        if (shared) row.put("shared", true);
         row.put("status", state);
         row.put("progress", percent);
         if (error != null) row.put("error", error);
@@ -74,17 +82,38 @@ public final class LuTubeService extends Service {
         return order.isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(order.split(",")));
     }
 
-    static Uri saved(Context c, String id) {
+    static Uri own(Context c, String id) {
         String uri = prefs(c).getString("saved:" + id, "");
-        return uri.startsWith("content://") ? Uri.parse(uri) : null;
+        if (!uri.startsWith("content://")) return null;
+        Uri local = Uri.parse(uri);
+        return LuTubeProvider.isLibrary(local) ? null : local;
+    }
+
+    static Uri saved(Context c, String id) {
+        if (!catalog(c).containsKey(id)) return null;
+        Uri local = own(c, id);
+        return local != null || !peerReady.contains(id) ? local : LuTubeProvider.remote(c, id);
+    }
+
+    static void replacePeer(Context c, Set<String> ids) {
+        peerReady.clear();
+        for (String id : ids) if (catalog(c).containsKey(id)) peerReady.add(id);
+        changed();
+    }
+
+    static void forgetPeer(String id) {
+        peerReady.remove(id);
+        changed();
     }
 
     static JSONObject snapshot(Context c) {
         Map<String,JSONObject> rows = new HashMap<>(transientState);
         SharedPreferences p = prefs(c);
         for (String id : pending(p)) if (!rows.containsKey(id)) rows.put(id, item("queued", 0, null));
-        for (String id : catalog(c).keySet())
-            if (saved(c, id) != null) rows.put(id, item("ready", 100, null));
+        for (String id : catalog(c).keySet()) {
+            if (own(c, id) != null) rows.put(id, item("ready", 100, null));
+            else if (peerReady.contains(id)) rows.put(id, item("ready", 100, null, true));
+        }
         Map<String,Object> result = new HashMap<>();
         result.put("folder", p.getString("folderName", "Movies/LuTube"));
         result.put("embedded", !"org.ld0.lutube".equals(c.getPackageName()));
@@ -106,14 +135,14 @@ public final class LuTubeService extends Service {
     static void enqueue(Context c, String id) { enqueue(c,id,null); }
 
     static void enqueue(Context c, String id, Uri local) {
-        if (!catalog(c).containsKey(id) || saved(c, id) != null) return;
+        if (!catalog(c).containsKey(id) || saved(c, id) != null) { changed(); return; }
         if (Build.VERSION.SDK_INT < 29 || !Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a")) {
             fail(id, "Saving videos needs a 64-bit ARM device running Android 10 or later.");
             return;
         }
         SharedPreferences p = prefs(c);
         List<String> order = pending(p);
-        if (order.contains(id)) return;
+        if (order.contains(id)) { changed(); return; }
         order.add(id);
         p.edit().putString("pending", android.text.TextUtils.join(",", order))
             .putString("local:" + id, local == null ? null : local.toString())
@@ -201,7 +230,14 @@ public final class LuTubeService extends Service {
     }
 
     private void download(String id, LuTubeEngine engine, String folder) {
+        // The initial scan may still be running, or another app may have
+        // finished while this item was waiting in the queue.
+        if (LuTubeProvider.available(this, id)) {
+            finishJob(id, engine, null, true);
+            return;
+        }
         Uri saved = null;
+        boolean shared = false;
         try {
             String source = prefs(this).getString("local:" + id, null);
             File media;
@@ -231,14 +267,18 @@ public final class LuTubeService extends Service {
             } finally { check.release(); }
             update(id, engine, 99);
             engine.problem = "Check available space and your save folder, then try again.";
-            saved = publish(id, media, engine, folder);
+            shared = LuTubeProvider.available(this, id);
+            if (!shared) saved = publish(id, media, engine, folder);
         } catch (Exception error) {
             if (String.valueOf(error.getMessage()).contains("ENOSPC"))
                 engine.problem = "Free up space, then try again.";
         } finally {
             LuTubeEngine.remove(engine.work);
         }
-        final Uri uri = saved;
+        finishJob(id, engine, saved, shared);
+    }
+
+    private void finishJob(String id, LuTubeEngine engine, Uri uri, boolean shared) {
         main.post(() -> {
             if (jobs.remove(id) != engine) return;
             SharedPreferences p = prefs(this);
@@ -246,11 +286,15 @@ public final class LuTubeService extends Service {
             order.remove(id);
             SharedPreferences.Editor edit = p.edit().putString("pending", android.text.TextUtils.join(",", order))
                 .remove("dest:" + id).remove("local:" + id);
-            if (uri != null) {
+            if (shared) {
+                peerReady.add(id);
+                transientState.remove(id);
+            } else if (uri != null) {
                 edit.putString("saved:" + id, uri.toString());
                 transientState.remove(id);
             } else transientState.put(id, item("failed", 0, engine.problem));
             edit.apply();
+            if (uri != null) LuTubeProvider.notifyPeer(this);
             schedule();
         });
     }

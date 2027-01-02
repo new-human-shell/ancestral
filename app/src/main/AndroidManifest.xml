@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="431" android:versionName="0.320.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="432" android:versionName="0.321.0">
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.READ_SMS"/>
@@ -29,6 +29,7 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <queries>
+        <package android:name="org.ld0.lutube"/>
         <package android:name="org.rootenterprise.ytdl"/>
         <package android:name="com.thedynamiclinker.yhwh.health.mobile"/>
         <package android:name="org.ld0.wobot"/>
@@ -78,6 +79,8 @@
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.uwb" android:required="false" />
     <application android:extractNativeLibs="true" android:label="Ancestral" android:icon="@mipmap/launcher_0" android:allowBackup="false" android:theme="@style/AncestralWindow" android:usesCleartextTraffic="false">
+    <provider android:name=".LuTubeProvider" android:authorities="org.rootenterprise.ancestral.lutube.library"
+        android:exported="true" android:grantUriPermissions="false"/>
     <activity android:name=".LuTubeActivity" android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:exported="false" android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize"/>
     <service android:name=".LuTubeService" android:exported="false" android:foregroundServiceType="dataSync"/>

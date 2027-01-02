@@ -28,16 +28,22 @@ private struct LuError: LocalizedError {
 private final class LuLocation {
     let folder: URL
     private let scoped: Bool
+    static func isOwned(_ url: URL) -> Bool {
+        let documents = URL.documentsDirectory.resolvingSymlinksInPath().path
+        let path = url.resolvingSymlinksInPath().path
+        return path == documents || path.hasPrefix(documents + "/")
+    }
     init(_ bookmark: Data?) throws {
         if let bookmark {
             var stale = false
             guard let url = try? URL(resolvingBookmarkData:bookmark,options:[],relativeTo:nil,
-                                     bookmarkDataIsStale:&stale), url.isFileURL,
-                  url.startAccessingSecurityScopedResource() else {
+                                     bookmarkDataIsStale:&stale), url.isFileURL else {
                 throw LuError("Choose your folder again in Files.")
             }
+            let granted = url.startAccessingSecurityScopedResource()
+            guard granted || Self.isOwned(url) else { throw LuError("Choose your folder again in Files.") }
             folder = url
-            scoped = true
+            scoped = granted
         } else {
             folder = URL.documentsDirectory.appendingPathComponent("Movies/LuTube",isDirectory:true)
             scoped = false
@@ -46,20 +52,88 @@ private final class LuLocation {
     deinit { if scoped { folder.stopAccessingSecurityScopedResource() } }
 }
 
-private struct LuSaved: Codable {
+private struct LuSaved: Codable, Equatable {
     let bookmark: Data?
     let name: String
     let bytes: Int
+    // Optional for the original on-device index. Older entries are inspected once.
+    var modified: Date?
+
     func open() throws -> (LuLocation,URL) {
         let access = try LuLocation(bookmark)
         let url = access.folder.appendingPathComponent(name)
-        let keys: Set<URLResourceKey> = [.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.ubiquitousItemDownloadingStatusKey]
-        let info = try url.resourceValues(forKeys:keys)
-        guard info.isRegularFile == true, info.isSymbolicLink != true, bytes > 0, info.fileSize == bytes,
-              info.ubiquitousItemDownloadingStatus != .notDownloaded else {
+        guard let current = LuShelf.localFile(url,bookmark:bookmark),
+              current.bytes == bytes, modified == nil || modified == current.modified else {
             throw LuError("This video is no longer on this device.")
         }
         return (access,url)
+    }
+}
+
+// A parent can point both apps at the same directory in Files. Only completed
+// movies directly inside that grant are considered. Never enumerate other folders.
+private enum LuShelf {
+    static func catalogID(_ name: String) -> String? {
+        guard name.range(of:#"\ALuTube-[A-Za-z0-9_-]{11}(?:-[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12})?\.mp4\z"#,
+                         options:.regularExpression) != nil else { return nil }
+        let id = String(name.dropFirst("LuTube-".count).prefix(11))
+        return LuCatalog.ids.contains(id) ? id : nil
+    }
+
+    static func names(in folder: URL, for id: String? = nil) throws -> [String] {
+        let names = try FileManager.default.contentsOfDirectory(atPath:folder.path)
+        return names.filter { name in
+            guard name.hasPrefix("LuTube-"), let key = catalogID(name) else { return false }
+            return id == nil || key == id
+        }.sorted { $0.count == $1.count ? $0 < $1 : $0.count < $1.count }
+    }
+
+    static func localFile(_ url: URL, bookmark: Data?) -> LuSaved? {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,
+                                         .contentModificationDateKey,.ubiquitousItemDownloadingStatusKey]
+        guard url.isFileURL, let info = try? url.resourceValues(forKeys:keys),
+              info.isRegularFile == true, info.isSymbolicLink != true,
+              let size = info.fileSize, size > 12,
+              info.ubiquitousItemDownloadingStatus != .notDownloaded else { return nil }
+        return LuSaved(bookmark:bookmark,name:url.lastPathComponent,bytes:size,modified:info.contentModificationDate)
+    }
+
+    static func inspect(_ url: URL, bookmark: Data?, cached: LuSaved? = nil) async throws -> LuSaved {
+        guard let record = localFile(url,bookmark:bookmark) else { throw LuError("Choose a local video.") }
+        if record.modified != nil && record == cached { return record }
+        let file = try FileHandle(forReadingFrom:url)
+        defer { try? file.close() }
+        guard let header = try file.read(upToCount:12), header.count == 12,
+              header.subdata(in:4..<8) == Data("ftyp".utf8) else { throw LuError("Choose an MP4 movie.") }
+        let clip = AVURLAsset(url:url)
+        guard url.pathExtension == "mp4", try await clip.load(.isPlayable),
+              try await clip.loadTracks(withMediaType:.video).first != nil,
+              try await clip.loadTracks(withMediaType:.audio).first != nil,
+              let after = localFile(url.deletingLastPathComponent().appendingPathComponent(record.name),bookmark:bookmark),
+              after == record else { throw LuError("This video can't play here. Try another.") }
+        return record
+    }
+
+    static func scan(bookmark: Data?, previous: [String:LuSaved], only id: String? = nil) async -> [String:LuSaved] {
+        var found = [String:LuSaved]()
+        if let access = try? LuLocation(bookmark) {
+            defer { withExtendedLifetime(access) {} }
+            for name in (try? names(in:access.folder,for:id)) ?? [] {
+                if Task.isCancelled { return [:] }
+                guard let key = catalogID(name), found[key] == nil else { continue }
+                let url = access.folder.appendingPathComponent(name)
+                found[key] = try? await inspect(url,bookmark:bookmark,cached:previous[key])
+            }
+        }
+        // Keep working links to old destinations without copying or moving them.
+        for (key, movie) in previous where found[key] == nil && movie.bookmark != bookmark {
+            if Task.isCancelled { return [:] }
+            guard catalogID(movie.name) == key, let access = try? LuLocation(movie.bookmark) else { continue }
+            defer { withExtendedLifetime(access) {} }
+            let url = access.folder.appendingPathComponent(movie.name)
+            found[key] = try? await inspect(url,bookmark:movie.bookmark,cached:movie)
+        }
+        return found
     }
 }
 
@@ -81,6 +155,7 @@ private struct LuJob: Codable {
         if bookmark == nil {
             try files.createDirectory(at:target.folder,withIntermediateDirectories:true)
         }
+        if let shared = await LuShelf.scan(bookmark:bookmark,previous:[:],only:id)[id] { return shared }
         // Prefer a single compatible stream for quick offline saves.
         let result = YTDLFetch("https://www.youtube.com/watch?v=" + id,temp.path,"video") { value, _ in
             if value.isFinite && value >= 0 { progress(Int(min(value,1) * 96)) }
@@ -117,6 +192,7 @@ private struct LuJob: Codable {
         guard LuCatalog.ids.contains(id), source.isFileURL, source.pathExtension.lowercased() == "mp4" else {
             throw LuError("Choose an MP4 from Files.")
         }
+        if let shared = await LuShelf.scan(bookmark:bookmark,previous:[:],only:id)[id] { return shared }
         let files = FileManager.default
         let temp = Self.staging.appendingPathComponent(UUID().uuidString,isDirectory:true)
         try files.createDirectory(at:temp,withIntermediateDirectories:true)
@@ -135,10 +211,6 @@ private struct LuJob: Codable {
         if let issue { throw issue }
         guard let staged else { throw LuError("Give LuTube access to this movie in Files.") }
         try staged.get()
-        let file = try FileHandle(forReadingFrom:copy)
-        defer { try? file.close() }
-        guard let header = try file.read(upToCount:12), header.count == 12,
-              header.subdata(in:4..<8) == Data("ftyp".utf8) else { throw LuError("Choose an MP4 movie.") }
         let target = try LuLocation(bookmark)
         if bookmark == nil { try files.createDirectory(at:target.folder,withIntermediateDirectories:true) }
         return try await publish(copy,to:target)
@@ -147,17 +219,19 @@ private struct LuJob: Codable {
     private func publish(_ file: URL, to target: LuLocation) async throws -> LuSaved {
         defer { withExtendedLifetime(target) {} }
         let files = FileManager.default
-        let clip = AVURLAsset(url:file)
-        guard file.pathExtension == "mp4", try await clip.load(.isPlayable),
-              try await clip.loadTracks(withMediaType:.video).first != nil,
-              try await clip.loadTracks(withMediaType:.audio).first != nil,
-              let bytes = try file.resourceValues(forKeys:[.fileSizeKey]).fileSize else {
-            throw LuError("This video can't play here. Try another.")
+        _ = try await LuShelf.inspect(file,bookmark:nil)
+        // Both apps can finish the same download concurrently. Check before
+        // taking the write grant, then compare again inside the coordinated move.
+        let existing = try LuShelf.names(in:target.folder,for:id)
+        for name in existing {
+            let url = target.folder.appendingPathComponent(name)
+            if let movie = try? await LuShelf.inspect(url,bookmark:bookmark) { return movie }
         }
         try Task.checkCancellation()
         var issue: NSError?
         var saved: Result<LuSaved, Error>?
         NSFileCoordinator().coordinate(writingItemAt:target.folder,options:[],error:&issue) { folder in
+            guard (try? LuShelf.names(in:folder,for:id)) == existing else { return }
             saved = Result {
                 let base = "LuTube-" + id
                 var name = base + ".mp4"
@@ -171,12 +245,16 @@ private struct LuJob: Codable {
                 defer { try? files.removeItem(at:part) }
                 try files.moveItem(at:file,to:part)
                 try files.moveItem(at:part,to:destination)
-                return LuSaved(bookmark:bookmark,name:name,bytes:bytes)
+                guard let movie = LuShelf.localFile(destination,bookmark:bookmark) else {
+                    throw LuError("This video isn't available offline.")
+                }
+                return movie
             }
         }
         if let issue { throw issue }
-        guard let saved else { throw LuError("Choose a writable folder.") }
-        return try saved.get()
+        if let saved { return try saved.get() }
+        if let shared = await LuShelf.scan(bookmark:bookmark,previous:[:],only:id)[id] { return shared }
+        throw LuError("The folder changed. Please try again.")
     }
 
     // AVFoundation passthrough for separate tracks, mirroring TubeTransfer.
@@ -227,6 +305,7 @@ private final class LuDownloads {
     }
     private let key = "lutube.transfers.v1"
     private var store = Store()
+    private var scan: Task<Void,Never>?
     private var running = false
     private var importing = Set<String>()
     private var items: [String:[String:Any]] = [:]
@@ -239,7 +318,11 @@ private final class LuDownloads {
             store = restored
         }
         try? FileManager.default.removeItem(at:LuJob.staging)
-        store.saved = store.saved.filter { LuCatalog.ids.contains($0.key) }
+        // Make the empty standalone destination selectable in Files on first launch.
+        if let home = try? LuLocation(nil) {
+            try? FileManager.default.createDirectory(at:home.folder,withIntermediateDirectories:true)
+        }
+        store.saved = store.saved.filter { LuShelf.catalogID($0.value.name) == $0.key }
         let complete = store.saved
         store.pending.removeAll { !LuCatalog.ids.contains($0.id) || complete[$0.id] != nil }
         for job in store.pending { items[job.id] = ["status":"queued"] }
@@ -248,19 +331,23 @@ private final class LuDownloads {
 
     func refresh() {
         emit()
-        let saved = store.saved
-        Task.detached(priority:.userInitiated) {
-            let results = saved.mapValues { (try? $0.open()) != nil }
-            await self.checked(saved,results)
+        scan?.cancel()
+        let previous = store.saved
+        let folder = store.bookmark
+        scan = Task {
+            let found = await LuShelf.scan(bookmark:folder,previous:previous)
+            guard !Task.isCancelled, store.bookmark == folder else { return }
+            let busy = importing.union(store.pending.map(\.id))
+            for id in Set(previous.keys).union(found.keys) where !busy.contains(id) && store.saved[id] == previous[id] {
+                if let movie = found[id] {
+                    store.saved[id] = movie
+                    items[id] = ["status":"ready","progress":100]
+                } else {
+                    items[id] = ["status":"failed","error":"Missing from this device. Download again."]
+                }
+            }
+            if previous != store.saved { persist() } else { emit() }
         }
-    }
-
-    private func checked(_ saved: [String:LuSaved], _ results: [String:Bool]) {
-        for (id, ready) in results where store.saved[id]?.name == saved[id]?.name {
-            if ready { items[id] = ["status":"ready","progress":100] }
-            else { items[id] = ["status":"failed","error":"Missing from this device. Download again."] }
-        }
-        emit()
     }
 
     func open(_ id: String) -> (LuLocation,URL)? {
@@ -279,14 +366,14 @@ private final class LuDownloads {
         emit()
     }
 
-    private func emit() { screen?.render(items:items,folder:store.label) }
+    private func emit() { screen?.render(items:items,folder:store.label,customFolder:store.bookmark != nil) }
 
     func choose(_ url: URL?) throws {
         if let url {
-            guard url.isFileURL, url.startAccessingSecurityScopedResource() else {
-                throw LuError("Allow access to this folder in Files.")
-            }
-            defer { url.stopAccessingSecurityScopedResource() }
+            guard url.isFileURL else { throw LuError("Choose a folder in Files.") }
+            let granted = url.startAccessingSecurityScopedResource()
+            guard granted || LuLocation.isOwned(url) else { throw LuError("Allow access to this folder in Files.") }
+            defer { if granted { url.stopAccessingSecurityScopedResource() } }
             let info = try url.resourceValues(forKeys:[.isDirectoryKey,.isWritableKey])
             guard info.isDirectory == true, info.isWritable != false else { throw LuError("Choose a writable folder.") }
             store.bookmark = try url.bookmarkData(options:.minimalBookmark,includingResourceValuesForKeys:nil,relativeTo:nil)
@@ -404,8 +491,12 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
         catalog = WKWebView(frame:.zero,configuration:config)
         attach(catalog)
         downloads.screen = self
+        NotificationCenter.default.addObserver(self,selector:#selector(activated),
+                                               name:UIApplication.didBecomeActiveNotification,object:nil)
         catalog.loadFileURL(LuCatalog.home,allowingReadAccessTo:LuCatalog.folder)
     }
+
+    @objc private func activated() { downloads.refresh() }
 
     private func attach(_ web: WKWebView) {
         web.navigationDelegate = self
@@ -458,8 +549,9 @@ final class LuTubeViewController: UIViewController, WKNavigationDelegate, UIDocu
 
     private var identity: String { "https://" + (Bundle.main.bundleIdentifier ?? "org.rootenterprise.lutube").lowercased() + "/" }
 
-    fileprivate func render(items: [String:[String:Any]], folder: String) {
-        let data: [String:Any] = ["folder":folder,"items":items,"embedded":embedded]
+    fileprivate func render(items: [String:[String:Any]], folder: String, customFolder: Bool) {
+        let data: [String:Any] = ["folder":folder,"items":items,"embedded":embedded,
+                                  "platform":"ios","customFolder":customFolder]
         catalog.callAsyncJavaScript("window.luState?.(state)",arguments:["state":data],in:nil,in:.page,completionHandler:nil)
     }
 

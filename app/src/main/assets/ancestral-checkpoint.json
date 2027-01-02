@@ -1,7 +1,11 @@
 {
-  "version": "0.320.0",
-  "summary": "Tap Luna in either car or plane on January 2. Peek at her white Pixel Tablet, watch a short together or play ABC House.",
+  "version": "0.321.0",
+  "summary": "Play your LuTube downloads in both apps. Android finds them automatically. On iPhone and iPad, choose the same folder in Files.",
   "history": [
+    {
+      "version": "0.320.0",
+      "summary": "Tap Luna in either car or plane on January 2. Peek at her white Pixel Tablet, watch a short together or play ABC House."
+    },
     {
       "version": "0.319.2",
       "summary": "Update All now shows the download percentage and megabytes in the same pixel font as the rest of the game."

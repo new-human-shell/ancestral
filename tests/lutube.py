@@ -51,6 +51,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.click('#settings')
     a,b = map(int,re.findall(r'\d+',p.inner_text('#content p')))
     p.get_by_role('button', name=str(a+b),exact=True).click()
+    assert 'share saved videos automatically' in p.inner_text('#content')
     p.get_by_text('Add an MP4',exact=True).click()
     p.locator('.choices button').first.click()
     p.get_by_text('Choose my copy',exact=True).click()
@@ -58,5 +59,32 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     for width in (320,390,720,1024,1280):
         p.set_viewport_size({'width':width,'height':740})
         assert p.evaluate('document.body.scrollWidth<=innerWidth')
+    # A successful scan may arrive after the initial offline render.
+    p.reload()
+    p.evaluate('luState({items:{},embedded:true})')
+    p.evaluate("""luState({items:{[LU_VIDEOS[0].id]:{status:'ready',shared:true},
+      [LU_VIDEOS[1].id]:{status:'ready'}}})""")
+    assert p.inner_text('#saved') == '2'
+    assert p.locator('article').count() == 2
+    p.locator('article .watch').first.click()
+    assert p.evaluate("calls.at(-1).action==='play'&&calls.at(-1).id===LU_VIDEOS[0].id")
+    def settings():
+        p.click('#settings')
+        a,b = map(int,re.findall(r'\d+',p.inner_text('#content p')))
+        p.get_by_role('button', name=str(a+b),exact=True).click()
+        return p.inner_text('#content')
+    assert '1 video from standalone LuTube' in settings()
+    p.click('#dismiss')
+    p.context.set_offline(False)
+    p.click('[data-tab=all]')
+    p.click('#pack')
+    assert p.evaluate("calls.filter(c=>c.action==='download').map(c=>c.id)") == [v['id'] for v in videos[2:12]]
+    p.evaluate("luState({items:{[LU_VIDEOS[1].id]:{status:'ready'}},platform:'ios'})")
+    assert p.inner_text('#saved') == '1'
+    assert 'LuTube → Movies → LuTube' in settings()
+    p.get_by_text('Choose folder',exact=True).click()
+    assert p.evaluate("calls.at(-1).action==='folder'")
+    p.evaluate("luState({customFolder:true})")
+    assert 'same folder' in settings()
     assert not errors and not external,(errors,external)
 print('PASS LuTube catalog, queue, retry, offline, import, return and responsive layouts')
