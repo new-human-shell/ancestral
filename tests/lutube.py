@@ -7,13 +7,20 @@ from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 assets = root/'app/src/main/assets/lutube'
-videos = json.loads((assets/'catalog.json').read_text())
-assert len(videos) == len(set(row['id'] for row in videos)) == 104
-assert len({v['channel'] for v in videos if not v.get('individual')}) == 12
+catalog = json.loads((assets/'catalog.json').read_text())
+videos = sorted(catalog, key=lambda v:v.get('featured',len(catalog)+1))
+assert len(videos) == len(set(row['id'] for row in videos)) == 124
+assert len({v.get('group',v['channel']) for v in videos if not v.get('individual')}) == 12
+assert [v['featured'] for v in videos if 'featured' in v] == list(range(1,22))
+assert videos[0]['id'] == 'IjYfMky2iBQ' and 'Pumpkin Pie' in videos[0]['title']
+peppa = 'hWdLhB2okqA xvGawpbfd0c kb8yN6CiDyA Ez0qR3m1G4g sNYNUmMJqUY Sqp0VRyLjBA d6JZiWf-YjM JACPe1Cw8cQ sBe4-UcwTPM HQOQAcHkWiU'.split()
+bluey = 'kx8_wF9HOX8 Q-K4TCO7Lp8 zL_vNn06a5M YpI0jgqNJGc e8ULi9CC6os W3GpdLhgHVA h7sBLY6vXLU k2wIVJf-21g FCeGAAo6WbM xmkCmJtK6X8'.split()
+assert [v['id'] for v in videos[1:21:2]] == peppa
+assert [v['id'] for v in videos[2:21:2]] == bluey
 assert all(re.fullmatch(r'[A-Za-z0-9_-]{11}', v['id']) for v in videos)
 assert {v['id'] for v in videos if v.get('individual')} == {
     'Glk9piFNBWI', '_Z0ZQT0FttM', 'cxoDauKKicQ', 'pbimbg5DXCw'}
-assert all((assets/f'posters-{i}.webp').is_file() for i in range(4))
+assert all((assets/f'posters-{i}.webp').is_file() for i in range(5))
 with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
     p = browser.new_page(viewport={'width':1180,'height':780})
     p.set_default_timeout(5000)
@@ -22,8 +29,18 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.on('request', lambda r: external.append(r.url) if r.url.startswith('http') else None)
     p.add_init_script("window.calls=[];window.LuTubeNative={postMessage:m=>calls.push(JSON.parse(m))}")
     p.goto((assets/'index.html').as_uri())
-    assert p.evaluate('window.LU_VIDEOS') == videos
-    assert p.locator('article').count() == len(videos)
+    assert p.evaluate('window.LU_VIDEOS') == catalog
+    def shelf():
+        return p.locator('article').evaluate_all('nodes=>nodes.map(n=>n.dataset.id)')
+    assert shelf() == [v['id'] for v in videos]
+    # A promoted video must retain its original thumbnail.
+    posters = p.locator('.watch').evaluate_all('nodes=>nodes.map(n=>n.style.backgroundImage + n.style.backgroundPosition)')
+    assert len(set(posters)) == len(catalog)
+    assert 'posters-4.webp' in posters[0] and 'posters-0.webp' in posters[16]
+    for group, picks in [('Peppa Pig',peppa), ('Bluey',bluey), ('All channels',shelf()[:10])]:
+        p.click('#channels')
+        p.locator('.choices').get_by_role('button',name=group,exact=True).click()
+        assert shelf()[:10] == picks
     assert p.locator('#friends button').first.inner_text() == 'Luna'
     first=p.locator('#friends button').first.bounding_box()
     second=p.locator('#friends button').nth(1).bounding_box()
@@ -38,8 +55,8 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert p.evaluate("calls.filter(c=>c.action==='download').map(c=>c.id)") == [v['id'] for v in videos[:10]]
     p.click('[data-tab=queue]')
     assert p.locator('article').count() == 10
-    p.evaluate("""luState({items:Object.fromEntries(LU_VIDEOS.slice(0,10).map((v,i)=>
-      [v.id,{status:['ready','failed','downloading'][i]||'queued', progress:i==2?55:0, eta:i==2?43:-1}]))})""")
+    p.evaluate("""ids=>luState({items:Object.fromEntries(ids.map((id,i)=>
+      [id,{status:['ready','failed','downloading'][i]||'queued', progress:i==2?55:0, eta:i==2?43:-1}]))})""", shelf())
     assert '55% · 43s left' in p.locator('[data-status=downloading] p').inner_text()
     assert p.locator('[data-status=queued] .meter').first.is_visible()
     assert p.inner_text('#pending') == '9' and p.inner_text('#saved') == '1'
@@ -104,6 +121,8 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
         assert button(name).get_attribute('aria-pressed') == 'true'
     for name in ('I know numbers', 'Free response'):
         assert button(name).get_attribute('aria-pressed') == 'false'
+    lookalikes = p.locator('#lookalikes')
+    assert lookalikes.is_visible() and not lookalikes.is_checked()
     assert p.locator('#choice-count option').all_text_contents() == [str(n) for n in range(2, 11)]
     assert p.locator('#choice-count').input_value() == '5'
     slider = p.locator('#max-volume')
@@ -115,6 +134,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
 
     # Both the question type and number of options survive closing and reloading.
     button('I know numbers').click()
+    assert lookalikes.is_hidden()
     p.select_option('#choice-count', '2')
     p.click('#dismiss')
     p.reload()
@@ -133,22 +153,46 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     assert question() != previous and sum(question()) != sum(previous)
     button(str(sum(question()))).click()
     button('I know letters').click()
-    alphabet = dict(zip('шжДфЭЧЦЮЯП', 'SH ZH D F E CH TS YU YA P'.split()))
-    # After the first draw, the previous glyph is excluded, leaving nine.
-    # Walk all ten prompts and submit the corresponding answer in each case.
-    for i, (glyph, correct) in enumerate(alphabet.items()):
-        p.click('#dismiss')
-        ask((i - 0.5) / 9 if i else 0)
-        assert p.inner_text('.adult-letter') == glyph
-        assert set(choices(10, correct)) == set(alphabet.values())
-        button(correct).click()
-        assert button('I know letters').get_attribute('aria-pressed') == 'true'
+    alphabet = dict(zip('шжДфЭЧЦЮЯПбгдзилэ', 'SH ZH D F E CH TS YU YA P B G D Z I L E'.split()))
+    extra = dict(zip('внпрсу','V N P R S U'.split()))
+    def walk(bank, prompts, previous=None):
+        for glyph, correct in prompts.items():
+            pool = [g for g,key in bank.items() if key!=previous]
+            p.click('#dismiss')
+            ask((pool.index(glyph)+0.5)/len(pool))
+            assert p.inner_text('.adult-letter') == glyph
+            assert set(choices(10, correct)) <= set(bank.values())
+            button(correct).click()
+            assert button('I know letters').get_attribute('aria-pressed') == 'true'
+            previous = correct
+    walk(alphabet,alphabet)
+    lookalikes.check()
+    assert p.evaluate("JSON.parse(calls.filter(c=>c.action==='preferences').at(-1).text).lookalikes")
+    p.reload()
+    ask(0.999)
+    assert p.inner_text('.adult-letter') == 'у'
+    button('U').click()
+    assert lookalikes.is_checked()
+    walk(alphabet | extra,extra,previous='U')
     p.select_option('#choice-count', '5')
     assert p.locator('#choice-count').input_value() == '5'
     button('Free response').click()
     assert p.locator('#choice-count').is_hidden()
     p.click('#dismiss')
     p.reload()
+    ask(21.5/23)
+    assert p.inner_text('.adult-letter') == 'с'
+    type_answer('C')
+    assert p.inner_text('.proof-feedback').strip()
+    type_answer('s')
+    lookalikes.uncheck()
+    p.click('#dismiss')
+    p.reload()
+    ask(0.999)
+    assert p.inner_text('.adult-letter') == 'э'
+    type_answer('E')
+    assert not lookalikes.is_checked()
+    p.click('#dismiss')
     ask()
     assert p.inner_text('.adult-letter') == 'ш'
     assert p.locator('.answer-choices button').count() == 0
@@ -190,7 +234,8 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.context.set_offline(False)
     p.click('[data-tab=all]')
     p.click('#pack')
-    assert p.evaluate("calls.filter(c=>c.action==='download').map(c=>c.id)") == [v['id'] for v in videos[2:12]]
+    ready_ids = {v['id'] for v in catalog[:2]}
+    assert p.evaluate("calls.filter(c=>c.action==='download').map(c=>c.id)") == [v['id'] for v in videos if v['id'] not in ready_ids][:10]
     p.evaluate("luState({items:{[LU_VIDEOS[1].id]:{status:'ready'}},platform:'ios'})")
     assert p.inner_text('#saved') == '1'
     assert 'LuTube → Movies → LuTube' in settings()

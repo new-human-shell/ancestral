@@ -1,7 +1,11 @@
 {
-  "version": "0.324.0",
-  "summary": "Pick letters or numbers and set max volume in LuTube’s Grown-ups settings.",
+  "version": "0.325.0",
+  "summary": "Find Pumpkin Pie and ten episodes each of Peppa Pig and Bluey at the top of LuTube. Grown-ups can turn on Latin lookalikes. OK now fits beside your answer above the keyboard.",
   "history": [
+    {
+      "version": "0.324.0",
+      "summary": "Pick letters or numbers and set max volume in LuTube’s Grown-ups settings."
+    },
     {
       "version": "0.323.0",
       "summary": "Follow each LuTube download, add YouTube picks in Grown-ups on Android, move Luna’s friends, and choose ABC House alphabets and quiz order."

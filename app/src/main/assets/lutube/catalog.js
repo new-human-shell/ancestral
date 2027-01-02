@@ -2,7 +2,9 @@ window.LU_VIDEOS = [
   {
     "id": "k2wIVJf-21g",
     "title": "Bluey Seesaw Full Episode",
-    "channel": "Bluey's Bestest Friends - Official Channel"
+    "channel": "Bluey's Bestest Friends - Official Channel",
+    "group": "Bluey - Official Channel",
+    "featured": 17
   },
   {
     "id": "VU9mRmveEMA",
@@ -522,5 +524,133 @@ window.LU_VIDEOS = [
     "title": "There’s No Escape from Bingo & Bluey • Creative Games",
     "channel": "Bingo - Official Channel",
     "individual": true
+  },
+  {
+    "id": "IjYfMky2iBQ",
+    "title": "Numberblock Two’s Pumpkin Pie",
+    "channel": "Numberblocks",
+    "featured": 1
+  },
+  {
+    "id": "hWdLhB2okqA",
+    "title": "Swimming",
+    "channel": "Peppa Pig - Official Channel",
+    "featured": 2
+  },
+  {
+    "id": "kx8_wF9HOX8",
+    "title": "Faceytalk",
+    "channel": "Bluey - Official Channel",
+    "featured": 3
+  },
+  {
+    "id": "xvGawpbfd0c",
+    "title": "The Noisy Night",
+    "channel": "Peppa's Best Bites",
+    "group": "Peppa Pig - Official Channel",
+    "featured": 4
+  },
+  {
+    "id": "Q-K4TCO7Lp8",
+    "title": "Magic Asparagus",
+    "channel": "Bluey - Official Channel",
+    "featured": 5
+  },
+  {
+    "id": "kb8yN6CiDyA",
+    "title": "George and Richard Rabbit",
+    "channel": "Peppa's Best Bites",
+    "group": "Peppa Pig - Official Channel",
+    "featured": 6
+  },
+  {
+    "id": "zL_vNn06a5M",
+    "title": "Pizza Girls",
+    "channel": "Bluey - Official Channel",
+    "featured": 7
+  },
+  {
+    "id": "Ez0qR3m1G4g",
+    "title": "Lunch",
+    "channel": "Peppa Pig's Pretend Play",
+    "group": "Peppa Pig - Official Channel",
+    "featured": 8
+  },
+  {
+    "id": "YpI0jgqNJGc",
+    "title": "The Pool",
+    "channel": "Bluey - Official Channel",
+    "featured": 9
+  },
+  {
+    "id": "sNYNUmMJqUY",
+    "title": "The New Car",
+    "channel": "Peppa Pig's Pretend Play",
+    "group": "Peppa Pig - Official Channel",
+    "featured": 10
+  },
+  {
+    "id": "e8ULi9CC6os",
+    "title": "Dad Baby",
+    "channel": "Bluey - Official Channel",
+    "featured": 11
+  },
+  {
+    "id": "Sqp0VRyLjBA",
+    "title": "The Playground",
+    "channel": "Peppa Pig's Pretend Play",
+    "group": "Peppa Pig - Official Channel",
+    "featured": 12
+  },
+  {
+    "id": "W3GpdLhgHVA",
+    "title": "Hotel",
+    "channel": "Bluey - Official Channel",
+    "featured": 13
+  },
+  {
+    "id": "d6JZiWf-YjM",
+    "title": "Building a Snowman",
+    "channel": "Peppa's Best Bites",
+    "group": "Peppa Pig - Official Channel",
+    "featured": 14
+  },
+  {
+    "id": "h7sBLY6vXLU",
+    "title": "Pass the Parcel",
+    "channel": "Bluey - Official Channel",
+    "featured": 15
+  },
+  {
+    "id": "JACPe1Cw8cQ",
+    "title": "Grampy Rabbit’s Dinosaur Park",
+    "channel": "Peppa's Best Bites",
+    "group": "Peppa Pig - Official Channel",
+    "featured": 16
+  },
+  {
+    "id": "sBe4-UcwTPM",
+    "title": "Halloween Pumpkin Party",
+    "channel": "Peppa Pig - Official Channel",
+    "featured": 18
+  },
+  {
+    "id": "FCeGAAo6WbM",
+    "title": "Movies",
+    "channel": "Bluey - Official Channel",
+    "featured": 19
+  },
+  {
+    "id": "HQOQAcHkWiU",
+    "title": "Thunderstorm",
+    "channel": "Peppa Pig's Pretend Play",
+    "group": "Peppa Pig - Official Channel",
+    "featured": 20
+  },
+  {
+    "id": "xmkCmJtK6X8",
+    "title": "Baby Race",
+    "channel": "Bluey - Official Channel",
+    "featured": 21
   }
 ];

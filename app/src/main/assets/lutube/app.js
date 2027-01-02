@@ -1,8 +1,10 @@
 'use strict';
 (() => {
   const $ = selector => document.querySelector(selector);
-  const videos = [...window.LU_VIDEOS];
-  const bundled = videos.length;
+  // The native catalog stays in poster order, even when a pick moves up the shelf.
+  const posterIndex = new Map(window.LU_VIDEOS.map((v,i)=>[v.id,i]));
+  const bundled = window.LU_VIDEOS.length;
+  const videos = [...window.LU_VIDEOS].sort((a,b)=>(a.featured||bundled+1)-(b.featured||bundled+1));
   const ids = new Set(videos.map(v=>v.id));
   const native = window.LuTubeNative || window.webkit?.messageHandlers?.LuTubeNative;
   const inPhone = window.parent !== window;
@@ -29,14 +31,14 @@
     ['Pretend your fingers are two little puppies. Where will they sleep?', 'Can you play peekaboo with someone beside you?']
   ];
   const face = i => '<span class="face" style="--color:'+colors[i]+'">'+window.LU_FRIENDS[i]+'</span>';
-  const channels = ()=>[...new Set(videos.filter(v=>!v.individual).map(v=>v.channel))];
+  const channels = ()=>[...new Set(videos.filter(v=>!v.individual).map(v=>v.group||v.channel))];
   const special = 'Just these videos';
   const groups = ()=>['All channels',...channels(),special];
-  const byGroup = (v,g) => !g || (g===special ? v.individual : v.channel===g&&!v.individual);
+  const byGroup = (v,g) => !g || (g===special ? v.individual : !v.individual&&(v.channel===g||v.group===g));
   const pretty = s=>s.replace(/ - (?:Official Channel|Kids Songs|English Songs For Kids|Toddler Learning Videos)$/,'');
   const state = {items:{},folder:'Movies/LuTube',maxVolume:100};
   let tab='all', group='', toastTimeout, nextFriend=3, currentView='', loading=true;
-  const preferences={order:[3,0,1,2,4,5],proof:'letters',format:'choice',count:5};
+  const preferences={order:[3,0,1,2,4,5],proof:'letters',format:'choice',count:5,lookalikes:false};
   let loadedPreferences=false;
   function readPreferences(raw){
     try{
@@ -45,6 +47,7 @@
       if(['letters','numbers'].includes(p.proof))preferences.proof=p.proof;
       if(['choice','free'].includes(p.format))preferences.format=p.format;
       if(Number.isInteger(p.count)&&p.count>=2&&p.count<=10)preferences.count=p.count;
+      if(typeof p.lookalikes==='boolean')preferences.lookalikes=p.lookalikes;
       if(!native&&Number.isInteger(p.volume)&&p.volume>=0&&p.volume<=100)state.maxVolume=p.volume;
     }catch{}
   }
@@ -148,11 +151,20 @@
           preferences[key]=method;savePreferences();
           for(const option of row.children)option.setAttribute('aria-pressed',String(option===b));
           countLine.hidden=preferences.format!=='choice';
+          letterLine.hidden=preferences.proof!=='letters';
         });
         b.setAttribute('aria-pressed',String(preferences[key]===method));
       }
     }
     options('proof','Question',[['letters','I know letters'],['numbers','I know numbers']]);
+    const letterLine=append(box,'label','',null,'setting-line letter-option');
+    const label=append(letterLine,'span','Include letters that look like Latin letters');
+    append(label,'small','For example, С = S and У = U');
+    const lookalikes=append(letterLine,'input','');
+    lookalikes.type='checkbox';lookalikes.id='lookalikes';
+    lookalikes.checked=preferences.lookalikes;
+    lookalikes.onchange=()=>{preferences.lookalikes=lookalikes.checked;savePreferences();};
+    letterLine.hidden=preferences.proof!=='letters';
     options('format','Answer',[['choice','Multiple choice'],['free','Free response']]);
     const countLine=append(box,'div','',null,'setting-line');
     append(countLine,'label','Number of choices').htmlFor='choice-count';
@@ -215,10 +227,11 @@
   }
   // A glyph and its Latin transcription. Keep the answer with the question
   // so typing and tapping always use exactly the same key.
-  // Case matters for the prompt. Avoid Latin lookalikes, especially у, р, с,
-  // н and в. Uppercase П also avoids the Latin n shape of lowercase п.
+  // Case matters here. For instance, lowercase п can look like a Latin n.
   const letters=[['ш','SH'],['ж','ZH'],['Д','D'],['ф','F'],['Э','E'],
-    ['Ч','CH'],['Ц','TS'],['Ю','YU'],['Я','YA'],['П','P']];
+    ['Ч','CH'],['Ц','TS'],['Ю','YU'],['Я','YA'],['П','P'],
+    ['б','B'],['г','G'],['д','D'],['з','Z'],['и','I'],['л','L'],['э','E']];
+  const allLetters=[...letters,['в','V'],['н','N'],['п','P'],['р','R'],['с','S'],['у','U']];
   const sums=[];
   for(let a=11;a<=18;a++)for(let b=2;b<=8;b++)sums.push([a+' + '+b,String(a+b)]);
   const lastAnswer={};
@@ -230,15 +243,27 @@
     }
     return list;
   }
+  // Some keyboards resize only the visible part of the WebView. Keep the
+  // question and its submit button together inside that space, even if panned.
+  function fitProof(){
+    const row=$('#sheet[open] .proof-entry');
+    if(!row)return;
+    const viewport=window.visualViewport, height=viewport?.height||innerHeight;
+    const sheet=$('#sheet');
+    sheet.style.setProperty('--proof-top',(viewport?.offsetTop||0)+'px');
+    sheet.style.setProperty('--proof-height',height+'px');
+    row.classList.toggle('compact',height<304);
+  }
+  (window.visualViewport||window).addEventListener('resize',fitProof);
+  window.visualViewport?.addEventListener('scroll',fitProof);
   function settings(){
     const root=dialog('Grown-ups');
     const {proof,format,count}=preferences, alphabet=proof==='letters';
-    const bank=alphabet?letters:sums;
+    const bank=alphabet?(preferences.lookalikes?allLetters:letters):sums;
     const pool=bank.filter(([,key])=>key!==lastAnswer[proof]);
     const [question,answer]=pool[randomIndex(pool.length)];
     lastAnswer[proof]=answer;
     append(root,'p',alphabet?'How do you write this Cyrillic letter in English?':'What is '+question+'?');
-    if(alphabet)append(root,'div',question,null,'adult-letter');
     const feedback=append(root,'div','',null,'proof-feedback');
     feedback.setAttribute('role','status');
     function verify(value){
@@ -247,20 +272,24 @@
       return false;
     }
     if(format==='choice'){
+      if(alphabet)append(root,'div',question,null,'adult-letter');
       const wrong=[...new Set(bank.map(([,key])=>key))].filter(key=>key!==answer);
       const choices=shuffle([answer,...shuffle(wrong).slice(0,count-1)]);
       const row=append(root,'div','',null,'answer-choices');
       for(const key of choices)append(row,'button',key,()=>verify(key));
     }else{
-      const input=append(root,'input','',null,'adult-answer');
+      const row=append(root,'div','',null,'proof-entry');
+      if(alphabet)append(row,'div',question,null,'adult-letter');
+      const input=append(row,'input','',null,'adult-answer');
       input.type='text';input.inputMode=alphabet?'text':'numeric';
-      input.placeholder=alphabet?'Type the letter or letters':'Type the sum';
+      input.placeholder=alphabet?'Latin letters':'Sum';
       input.autocomplete='off';input.spellcheck=false;input.enterKeyHint='done';
       input.setAttribute('aria-label',alphabet?'Latin letters':'Sum');
       input.autocapitalize=alphabet?'characters':'off';
       const submit=()=>{if(!verify(input.value)){input.select();input.focus();}};
       input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}};
-      append(root,'button','OK',submit,'action');
+      append(row,'button','OK',submit,'action');
+      fitProof();
       input.focus();
     }
     root.append(feedback);
@@ -329,13 +358,15 @@
     }
   }
   function poster(el,video){
-    const i=videos.indexOf(video);
-    if(i<0||i>=bundled){
+    let tile=posterIndex.get(video.id);
+    if(tile===undefined){
       if(/^[A-Za-z0-9_-]{11}$/.test(video.id))el.style.backgroundImage='url(thumb-'+video.id+'.jpg)';
       el.style.backgroundSize='cover';el.style.backgroundPosition='center';return;
     }
-    const page=Math.floor(i/28), tile=i%28;
-    const rows=page===3?5:7;
+    const sheets=[7,7,7,5,5]; // Rows per sheet, four thumbnails per row.
+    let page=0;
+    while(tile>=4*sheets[page])tile-=4*sheets[page++];
+    const rows=sheets[page];
     el.style.backgroundImage='url(posters-'+page+'.webp)';
     el.style.backgroundSize='400% '+rows*100+'%';
     el.style.backgroundPosition=(tile%4)*100/3+'% '+Math.floor(tile/4)*100/(rows-1)+'%';
