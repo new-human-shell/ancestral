@@ -50,6 +50,7 @@ CASES = {
     'farm-switch': 'farm-faces.* farm-devices.js farm-six-church.js farm-family-keys.js farm-robert.js',
     'farm-robert': 'farm-robert.js farm-cards.js',
     'farm-carlsbad': 'farm-carlsbad.js farm-robert.js',
+    'farm-san-diego': 'farm-san-diego*.js farm-san-diego.css',
     'farm-la-jolla': 'farm-la-jolla*.js farm-missionaries.js',
     'farm-panera-elders': 'farm-missionaries.js farm-cafe-art.js farm-regulars.js farm-town.js farm-day.js',
     'farm-wasatch-elders': 'farm-missionaries.js farm-visits.js',

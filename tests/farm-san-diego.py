@@ -14,7 +14,8 @@ def run(browser):
     p.context.set_offline(True)
     p.set_default_timeout(4000)
     p.set_default_navigation_timeout(60000)
-    p.evaluate("() => { window.greetings=[]; AncestralNative.speakZoo=line=>greetings.push(line); }")
+    voice = "() => { window.greetings=[]; AncestralNative.speakZoo=line=>greetings.push(line); }"
+    p.evaluate(voice)
 
     def door(key, destination=None):
         farm['walk'](p, 'portal', key, destination or key)
@@ -95,15 +96,52 @@ def run(browser):
     assert '15 / 15' in p.locator('#modal-title').inner_text()
     p.reload()
     p.clock.run_for(300)
+    p.evaluate(voice)
     assert set(stamps()) == set(keys)
     # The same elephant lives on both trails. A second hello earns no new stamp.
     p.evaluate("FarmTowns.walk('sandiego')")
     door('san-diego-city')
     door('safari-park')
     farm['walk'](p, 'look', 'elephant', 'modal')
-    assert 'Xiangs' in p.locator('.zoo-line').inner_text()
+    assert 'a Xiang (象).' in p.locator('.zoo-alias').inner_text()
     tap('[data-choice=book]')
     assert len(stamps()) == p.locator('[data-stamp] b').count() == 15
+    tap('[data-choice=leave]')
+
+    # Tap the bottom of each two-line plaque on the zoomed-out phone map.
+    aliases = {'giraffe': 'giraffe', 'elephant': 'Xiang (象)', 'rhino': 'rhino',
+               'fox': 'fox', 'bunny': 'fluff butt', 'panda': 'red panda'}
+    lens = p.locator('#farm-zoom')
+    lens.tap()
+    p.clock.run_for(150)
+    field = p.locator('#farm-canvas').bounding_box()
+    signs = {t['id']: t for t in farm['data'](p)['targets'] if t['kind'] == 'look'}
+    assert signs.keys() == aliases.keys()
+    assert len({t['label'] for t in signs.values()}) == len(aliases)
+    for key, alias in aliases.items():
+        sign = signs[key]
+        genus, species = sign['label'].split()
+        assert genus.istitle() and species.islower()
+        cam = farm['data'](p)['camera']
+        p.touchscreen.tap(field['x'] + (sign['x'] - cam['x']) * field['width'] / cam['w'],
+                          field['y'] + (sign['y'] + 1 - cam['y']) * field['height'] / cam['h'])
+        for _ in range(25):
+            p.clock.run_for(400)
+            if p.locator('.zoo-alias').is_visible():
+                break
+        assert p.locator('#modal-title').inner_text() == sign['label'], key
+        description = f'Also known in some circles as a {alias}.'
+        assert p.locator('.zoo-alias').inner_text() == description
+        if key in ('elephant', 'bunny'):
+            hello = p.locator('.zoo-line').inner_text()
+            tap('[data-choice=listen]')
+            assert p.evaluate('greetings.at(-1)') == description.replace('Xiang (象)', 'Shyahng') + ' ' + hello
+            tap('.zoo-play')
+            assert p.locator('.zoo-alias').inner_text() == description
+        tap('[data-choice=leave]')
+    assert set(stamps()) == set(keys)
+    lens.tap()
+    p.clock.run_for(150)
 
     # Tap the visible bunny from the middle entrance on the phone. A quick
     # touch can end on the canvas before WebKit transfers pointer capture.
@@ -116,6 +154,7 @@ def run(browser):
             break
         p.clock.run_for(400)
     assert 'Fluffbutts' in p.locator('.zoo-line').inner_text()
+    assert not p.locator('.zoo-alias').count()
     assert not errors, errors
     p.context.close()
 

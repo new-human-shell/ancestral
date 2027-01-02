@@ -158,7 +158,13 @@ window.FarmSanDiegoArt=(()=>{
     if(o.id==='elephant'||o.id==='rhino'||o.id==='piglet'){
       e(x,y-2,29,6,o.id==='elephant'?'#5ac5c2':'#ae623d');r(x-21,y-3,6,1,white);
     }
-    sign(x,y+5,o.label.split(' ·')[0].toUpperCase(),party?'#713657':safari?'#81412e':pine);
+    if(safari){
+      const [genus,species]=o.label.toUpperCase().split(' ');
+      a.box(x-35,y+5,70,20,'#66392d',ink,gold);
+      a.text(x,y+9,genus,white);
+      a.text(x,y+16,species,'#ffda86');
+      for(const dx of [-31,30])r(x+dx,y+14,2,2,gold);
+    }else sign(x,y+5,o.label.split(' ·')[0].toUpperCase(),party?'#713657':pine);
   }
   function map(id,t,w,h,targets,stamps){
     const a=kit(w,h),city=id==='san-diego-city',safari=id==='safari-park',party=id==='san-diego-friends';
